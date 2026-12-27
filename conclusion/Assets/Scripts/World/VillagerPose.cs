@@ -1,0 +1,208 @@
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace Conclusion.World
+{
+    // Reads the simulation and drives the shared Animator. It never writes back to the server.
+    public sealed class VillagerPose : MonoBehaviour
+    {
+        public enum Motion { Move, Chop, Gather, Reap, Sleep, Trade, Jump, Talk }
+        public Transform figure;
+        public Animator animator;
+        public CharacterVisual visual;
+        [Tooltip("The hero in armour")] public CharacterOutfit armoured;
+        CharacterOutfit plain;
+        [Tooltip("Ground speed at which the run clip plays at its authored rate")]
+        public float runSpeed=4.2f;
+        public Vector3 bedOffset=new Vector3(.93f,1.02f,0);
+        public Motion Current { get; private set; }
+        static readonly int speedId=Animator.StringToHash("Speed"), rateId=Animator.StringToHash("Rate"), actId=Animator.StringToHash("Act");
+        NavMeshAgent agent;
+        CharacterController controller;
+        Relative relative;
+        Bandit bandit;
+        PlayerView player;
+        float speed, hold, carry;
+        HandView hand;
+        Visitor visitor;
+        Puppet puppet;
+        // The same figure in a few bytes, for the other players.
+        public Look Seen { get; private set; }
+
+        void Awake()
+        {
+            agent=GetComponent<NavMeshAgent>();
+            controller=GetComponent<CharacterController>();
+            relative=GetComponent<Relative>();
+            bandit=GetComponent<Bandit>();
+            player=GetComponent<PlayerView>();
+            hand=GetComponent<HandView>();
+        }
+
+        public static (Motion motion,string tool) WorkFor(WorldSite site)
+        {
+            if(!site) return (Motion.Move,null);
+            return site.kind switch
+            {
+                SiteKind.Timber=>(Motion.Chop,"Tool_Axe"),
+                SiteKind.Stone or SiteKind.Ore or SiteKind.Coal or SiteKind.Sulfur or SiteKind.Saltpeter=>(Motion.Chop,"Tool_Pick"),
+                SiteKind.Field when site.Plot!=null && site.Plot.Stage is Phase.Ready or Phase.Harvesting=>(Motion.Reap,"Tool_Sickle"),
+                _=>(Motion.Gather,null)
+            };
+        }
+
+        void LateUpdate()
+        {
+            if(!animator) return;
+            if(!puppet) TryGetComponent(out puppet);
+            if(puppet) { Mimic(puppet.Now); return; }
+            if(!visitor) TryGetComponent(out visitor);
+            var v=agent?agent.velocity:controller?controller.velocity:Vector3.zero;
+            v.y=0;
+            speed=Mathf.MoveTowards(speed,v.magnitude,Time.deltaTime*22);
+            var site=relative?relative.ActiveSite:player?player.host.Work:visitor?visitor.Work:null;
+            bool rest=relative && relative.State?.ActivityMode==NPCActivityMode.Sleeping && relative.Bed;
+            var (motion,tool)=rest?(Motion.Sleep,null):WorkFor(site);
+            if(!agent && !controller) motion=Motion.Trade;
+            if(speed>.6f && motion!=Motion.Sleep) { motion=Motion.Move; tool=null; }
+            if(player && player.host.Airborne || visitor && visitor.Legs.Airborne) { motion=Motion.Jump; tool=null; }
+            bool over=(relative || bandit) && agent.enabled && agent.isOnOffMeshLink;
+            if(over) { motion=Motion.Jump; tool=null; }
+            bool down=player && player.host.Downed || bandit && !bandit.Alive;
+            if(player && player.host.Striking || relative && relative.Striking || bandit && bandit.Striking) { motion=Motion.Chop; tool=relative || (bandit?bandit.weapon:player.host.Swung)==Item.Axe?"Tool_Axe":null; }
+            if(bandit && bandit.Robbing) { motion=Motion.Gather; tool=null; }
+            if(down) { motion=Motion.Sleep; tool=null; }
+            bool listens=relative && relative.Listening && !rest;
+            var gaze=relative && !listens && motion==Motion.Move && speed<.6f && !relative.Quarry && (relative.GazeUntil>Time.time || relative.Gaze && relative.Brain!=null && relative.AtLeisure)?relative.Gaze:null;
+            if(gaze && Time.time<relative.SpeakUntil) { motion=Motion.Talk; tool=null; }
+            if(listens && speed<.6f) { motion=Time.time<relative.SpeakUntil?Motion.Talk:Motion.Move; tool=null; }
+            Current=motion;
+            animator.SetFloat(speedId,speed);
+            animator.SetFloat(rateId,Mathf.Clamp(speed/runSpeed,1,2.2f));
+            animator.SetInteger(actId,(int)motion);
+            bool swings=player && player.host.Striking || bandit && bandit.Striking;
+            bool free=motion is Motion.Move or Motion.Jump || swings;
+            var item=free && player ? player.host.InHand : free && visitor ? visitor.InHand : free && bandit ? bandit.weapon : free && relative && relative.Quarry ? (relative.Melee?Item.Axe:Item.Bow) : Item.Count;
+            if(item==Item.Axe) tool="Tool_Axe";
+            visual.Hold(tool);
+            if(player && armoured)
+            {
+                if(!plain) plain=visual.outfit;
+                var wear=player.host.Armoured?armoured:plain;
+                if(visual.outfit!=wear) visual.Apply(wear);
+            }
+            Carry(item,swings);
+            if(rest)
+            {
+                figure.SetPositionAndRotation(relative.Bed.TransformPoint(bedOffset),Quaternion.LookRotation(Vector3.up,-relative.Bed.right));
+                Record(tool,item,Look.Rest,0,transform.eulerAngles.y);
+                return;
+            }
+            if(down)
+            {
+                figure.SetPositionAndRotation(transform.position+Vector3.up*.17f,Quaternion.LookRotation(Vector3.up,-transform.forward));
+                Record(tool,item,Look.Down,0,transform.eulerAngles.y);
+                return;
+            }
+            float hop=0;
+            if(over)
+            {
+                var link=agent.currentOffMeshLinkData;
+                float whole=Vector3.Distance(link.startPos,link.endPos);
+                hop=whole<.1f?0:Mathf.Sin(Mathf.Clamp01(Vector3.Distance(transform.position,link.startPos)/whole)*Mathf.PI)*.95f;
+            }
+            figure.localPosition=Vector3.up*hop;
+            var facing=transform.rotation;
+            if(site && motion!=Motion.Move)
+            {
+                var d=site.transform.position-transform.position;
+                if(site.kind==SiteKind.Field) d=site.transform.position-site.access.position;
+                d.y=0;
+                if(d.sqrMagnitude>.01f) facing=Quaternion.LookRotation(d);
+            }
+            if(relative && (relative.Aiming || relative.Striking) && relative.Quarry)
+            {
+                var d=relative.Quarry.transform.position-transform.position;
+                d.y=0;
+                if(d.sqrMagnitude>.01f) facing=Quaternion.LookRotation(d);
+            }
+            if(gaze)
+            {
+                var d=gaze.position-transform.position;
+                d.y=0;
+                if(d.sqrMagnitude>.01f) facing=Quaternion.LookRotation(d);
+            }
+            if(listens)
+            {
+                var d=relative.Host.player.transform.position-transform.position;
+                d.y=0;
+                if(d.sqrMagnitude>.01f) facing=Quaternion.LookRotation(d);
+            }
+            figure.rotation=Quaternion.Slerp(figure.rotation,facing,1-Mathf.Exp(-12*Time.deltaTime));
+            Record(tool,item,swings || relative && relative.Striking?Look.Swings:(byte)0,hop,figure.eulerAngles.y);
+        }
+
+        void Carry(Item item,bool swings)
+        {
+            if(!hand) return;
+            int grip=hand.Show(item);
+            if(item==Item.Axe) grip=1;
+            if(swings) grip=0;
+            hold=Mathf.MoveTowards(hold,grip==1?1:0,Time.deltaTime*6);
+            carry=Mathf.MoveTowards(carry,grip==2?1:0,Time.deltaTime*6);
+            animator.SetLayerWeight(1,hold);
+            animator.SetLayerWeight(2,carry);
+        }
+
+        void Record(string tool,Item item,byte flags,float hop,float turn)
+        {
+            var l=new Look{at=transform.position,turn=turn,speed=speed,hop=hop,motion=(byte)Current,tool=(byte)Mathf.Max(0,System.Array.IndexOf(Look.Tools,tool)),item=(byte)item,flags=flags};
+            var chest=transform.position+Vector3.up*1.35f;
+            bool aims=false;
+            if(player)
+            {
+                var h=player.host;
+                aims=h.Drawing;
+                if(aims) { l.Way=h.AimWay; l.pull=h.DrawShare; }
+                l.shots=(byte)h.Shots; l.hurts=(byte)h.Harmed;
+                if(armoured && h.Armoured) l.flags|=Look.Armoured;
+            }
+            else if(relative)
+            {
+                aims=relative.Aiming && relative.Quarry;
+                if(aims) { l.Way=relative.Quarry.Heart-chest; l.pull=1; }
+                l.shots=(byte)relative.Shots; l.hurts=(byte)relative.Wounds;
+            }
+            else if(bandit)
+            {
+                aims=bandit.Aiming;
+                if(aims) { l.Way=bandit.AimAt-chest; l.pull=1; }
+                l.shots=(byte)bandit.Shots; l.hurts=(byte)bandit.Hits;
+            }
+            if(aims) l.flags|=Look.Aims;
+            Seen=l;
+        }
+
+        // The figure of somebody who is moved by another computer.
+        void Mimic(in Look l)
+        {
+            speed=l.speed;
+            Current=(Motion)l.motion;
+            animator.SetFloat(speedId,speed);
+            animator.SetFloat(rateId,Mathf.Clamp(speed/runSpeed,1,2.2f));
+            animator.SetInteger(actId,l.motion);
+            var item=(Item)l.item;
+            visual.Hold(item==Item.Axe?"Tool_Axe":Look.Tools[l.tool]);
+            if(armoured)
+            {
+                if(!plain) plain=visual.outfit;
+                var wear=l.Has(Look.Armoured)?armoured:plain;
+                if(visual.outfit!=wear) visual.Apply(wear);
+            }
+            Carry(item,l.Has(Look.Swings));
+            if(l.Has(Look.Rest) && puppet.Bed) figure.SetPositionAndRotation(puppet.Bed.TransformPoint(bedOffset),Quaternion.LookRotation(Vector3.up,-puppet.Bed.right));
+            else if(l.Has(Look.Down)) figure.SetPositionAndRotation(transform.position+Vector3.up*.17f,Quaternion.LookRotation(Vector3.up,-transform.forward));
+            else { figure.localPosition=Vector3.up*l.hop; figure.rotation=Quaternion.Slerp(figure.rotation,transform.rotation,1-Mathf.Exp(-18*Time.deltaTime)); }
+        }
+    }
+}

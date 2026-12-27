@@ -1,0 +1,572 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Text;
+using Unity.Collections;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using UnityEngine;
+
+namespace Conclusion.World
+{
+    // The wire between the host and up to three guests. The host decides everything. Guests send where they want to go
+    // and receive pictures of the world. LOGIC 1.2: Listen Host, 2 to 4 players.
+    [DefaultExecutionOrder(100)]
+    public sealed class Link : MonoBehaviour
+    {
+        public const int Protocol=3, Most=4;
+        public const ushort Port=7777;
+        const int Limit=4<<20;
+        const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
+        const float SendEvery=.05f, SayEvery=.033f, Behind=.12f;
+        public enum Stage { Off, Hosting, Joining, Visiting }
+        public static Link Current { get; private set; }
+        public static Stage State=>Current?Current.stage:Stage.Off;
+        // Why the last connection ended. The next world tells it.
+        public static string News;
+        public static int Revision { get; private set; }
+
+        [Serializable] sealed class Card { public int protocol; public string id, name; }
+        sealed class Member { public ulong client; public int slot; public string id, name; public float asked, calm, told; public string purse; public Visitor who; }
+
+        Stage stage;
+        NetworkManager net;
+        UnityTransport wire;
+        HamletServer host;
+        readonly List<Member> members=new();
+        bool over, reload, closing;
+
+        public static string PlayerName { get => Told("-name") ?? PlayerPrefs.GetString("player.name","Гість"); set => PlayerPrefs.SetString("player.name",Clean(value)); }
+        public static string PlayerId
+        {
+            get
+            {
+                if(Told("-player") is {} told) return told;
+                var id=PlayerPrefs.GetString("player.id","");
+                if(id=="") PlayerPrefs.SetString("player.id",id=Guid.NewGuid().ToString("N"));
+                return id;
+            }
+        }
+        // Several games on one computer need different players.
+        static string Told(string key)
+        {
+            var a=Environment.GetCommandLineArgs();
+            int i=Array.IndexOf(a,key);
+            return i>=0 && i+1<a.Length?a[i+1]:null;
+        }
+        static string Clean(string s)
+        {
+            s=new string((s??"").Where(c=>!char.IsControl(c) && c is not ('<' or '>')).Take(20).ToArray()).Trim();
+            return s==""?"Гість":s;
+        }
+
+        // ------------------------------------------------------------ opening and closing
+        static Link Make()
+        {
+            // The world of a host must go on while the window is behind another one.
+            background=Application.runInBackground;
+            Application.runInBackground=true;
+            var g=new GameObject("Link");
+            g.SetActive(false);
+            DontDestroyOnLoad(g);
+            var l=g.AddComponent<Link>();
+            l.wire=g.AddComponent<UnityTransport>();
+            l.net=g.AddComponent<NetworkManager>();
+            l.net.NetworkConfig=new NetworkConfig{NetworkTransport=l.wire,EnableSceneManagement=false,ForceSamePrefabs=false,ConnectionApproval=true,
+                ConnectionData=Encoding.UTF8.GetBytes(JsonUtility.ToJson(new Card{protocol=Protocol,id=PlayerId,name=PlayerName}))};
+            l.wire.ConnectTimeoutMS=1000;
+            l.wire.MaxConnectAttempts=8;
+            g.SetActive(true);
+            return Current=l;
+        }
+
+        public static string Open(HamletServer host,string listen="0.0.0.0",ushort port=Port)
+        {
+            if(Current || !host || !host.IsServer) return "Зараз не вийде";
+            var l=Make();
+            l.host=host;
+            l.wire.SetConnectionData(true,"127.0.0.1",port,listen);
+            l.net.ConnectionApprovalCallback=l.Judge;
+            l.net.OnClientConnectedCallback+=l.Arrive;
+            l.net.OnClientDisconnectCallback+=l.Depart;
+            if(!l.net.StartHost()) { l.Drop(); return "Не вдалося відкрити гру. Можливо, порт "+port+" зайнятий"; }
+            l.net.CustomMessagingManager.RegisterNamedMessageHandler("step",l.Hear);
+            l.net.CustomMessagingManager.RegisterNamedMessageHandler("ask",l.Answer);
+            l.stage=Stage.Hosting;
+            Revision++;
+            return null;
+        }
+
+        public static string Join(HamletServer own,string address,ushort port=Port)
+        {
+            if(Current || !own || !own.IsServer) return "Зараз не вийде";
+            address=(address??"").Trim();
+            if(address.Contains(':'))
+            {
+                var part=address.Split(':');
+                if(part.Length!=2 || !ushort.TryParse(part[1],out port)) return "Адреса має вигляд 192.168.0.10";
+                address=part[0];
+            }
+            if(!System.Net.IPAddress.TryParse(address,out var ip) || ip.AddressFamily!=AddressFamily.InterNetwork) return "Адреса має вигляд 192.168.0.10";
+            var l=Make();
+            l.host=own;
+            l.wire.SetConnectionData(true,address,port);
+            l.net.OnClientDisconnectCallback+=l.Lost;
+            if(!l.net.StartClient()) { l.Drop(); return "Не вдалося почати з’єднання"; }
+            var post=l.net.CustomMessagingManager;
+            post.RegisterNamedMessageHandler("world",l.Enter);
+            post.RegisterNamedMessageHandler("names",l.Meet);
+            post.RegisterNamedMessageHandler("look",l.Watch);
+            post.RegisterNamedMessageHandler("land",l.Till);
+            post.RegisterNamedMessageHandler("arrow",l.Shoot);
+            post.RegisterNamedMessageHandler("own",l.Receive);
+            post.RegisterNamedMessageHandler("note",l.Read);
+            l.stage=Stage.Joining;
+            Revision++;
+            return null;
+        }
+
+        // The player closes the game for others, or goes home.
+        public static void Close()
+        {
+            if(!Current) return;
+            Current.reload=Current.stage==Stage.Visiting;
+            Current.over=true;
+        }
+
+        static bool background;
+        void Drop()
+        {
+            if(Current==this) { Current=null; Application.runInBackground=background; }
+            Revision++;
+            stage=Stage.Off;
+            net.OnClientConnectedCallback-=Arrive;
+            net.OnClientDisconnectCallback-=Depart;
+            net.OnClientDisconnectCallback-=Lost;
+            if(net.IsListening) net.Shutdown();
+            if(host) foreach(var m in members) host.Farewell(m.who);
+            members.Clear();
+            if(host) host.Company.Clear();
+            closing=true;
+        }
+        void OnDestroy() { if(Current==this) Current=null; }
+
+        void Update()
+        {
+            if(closing)
+            {
+                // The transport must outlive the last words of the manager.
+                if(!net.IsListening && !net.ShutdownInProgress) Destroy(gameObject);
+                return;
+            }
+            if(stage==Stage.Hosting && !host) over=true;
+            if(over)
+            {
+                var scene=host && reload?host.gameObject.scene.name:null;
+                Drop();
+                if(scene!=null) UnityEngine.SceneManagement.SceneManager.LoadScene(scene);
+                return;
+            }
+            if(stage!=Stage.Visiting || !host || !host.Visiting || !synced) return;
+            double t=Time.unscaledTimeAsDouble+shift-Behind;
+            foreach(var p in puppets) if(p) p.Step(t);
+        }
+
+        // ------------------------------------------------------------ host
+        void Judge(NetworkManager.ConnectionApprovalRequest ask,NetworkManager.ConnectionApprovalResponse answer)
+        {
+            answer.CreatePlayerObject=false;
+            if(ask.ClientNetworkId==NetworkManager.ServerClientId) { answer.Approved=true; return; }
+            members.RemoveAll(m=>!m.who && Time.unscaledTime-m.asked>15);
+            Card card=null;
+            try { if(ask.Payload!=null && ask.Payload.Length is >0 and <=512) card=JsonUtility.FromJson<Card>(Encoding.UTF8.GetString(ask.Payload)); } catch(ArgumentException) { }
+            answer.Reason=card==null || string.IsNullOrEmpty(card.id) || card.id.Length>64?Strange:
+                card.protocol!=Protocol?Other:
+                card.id==PlayerId || members.Exists(m=>m.id==card.id)?Twice:
+                members.Count>=Most-1?Full:"";
+            answer.Approved=answer.Reason=="";
+            if(!answer.Approved) return;
+            int slot=1;
+            while(members.Exists(m=>m.slot==slot)) slot++;
+            members.Add(new Member{client=ask.ClientNetworkId,slot=slot,id=card.id,name=Clean(card.name),asked=Time.unscaledTime});
+        }
+
+        void Arrive(ulong client)
+        {
+            var m=members.Find(x=>x.client==client);
+            if(m==null || !host) return;
+            m.who=host.Admit(m.id,m.name,m.slot);
+            var at=m.who.transform.position;
+            Send("world",client,w=>
+            {
+                w.Write((byte)m.slot);
+                Look.Put(w,at);
+                Pack(w,JsonUtility.ToJson(host.Postcard()));
+            });
+            Introduce();
+            host.Report(m.name+" приєднується до гри");
+        }
+
+        void Depart(ulong client)
+        {
+            var m=members.Find(x=>x.client==client);
+            if(m==null) return;
+            members.Remove(m);
+            if(m.who && host) { host.Farewell(m.who); host.Report(m.name+" залишає гру"); }
+            m.who=null;
+            Introduce();
+        }
+
+        void Introduce()
+        {
+            Revision++;
+            if(!host) return;
+            host.Company.Clear();
+            foreach(var m in members) if(m.who) host.Company.Add((m.who.transform,m.name,m.slot));
+            SendAll("names",w=>
+            {
+                w.Write((byte)(1+members.Count(m=>m.who)));
+                w.Write((byte)0); w.Write(PlayerName);
+                foreach(var m in members) if(m.who) { w.Write((byte)m.slot); w.Write(m.name); }
+            });
+        }
+
+        void Hear(ulong client,FastBufferReader data)
+        {
+            var m=members.Find(x=>x.client==client);
+            if(m==null || !m.who) return;
+            Open(data,r=>
+            {
+                var s=new Step(r.ReadUInt32(),r.ReadSingle(),r.ReadSingle(),r.ReadBoolean(),r.ReadByte());
+                if(s.Good) m.who.Wish(s);
+            });
+        }
+
+        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit }
+        void Answer(ulong client,FastBufferReader data)
+        {
+            var m=members.Find(x=>x.client==client);
+            if(m==null || !m.who) return;
+            // Nobody presses keys faster than this.
+            if(Time.unscaledTime<m.calm-1) return;
+            m.calm=Mathf.Max(m.calm,Time.unscaledTime)+.08f;
+            Open(data,r=>
+            {
+                string reply=(Ask)r.ReadByte() switch
+                {
+                    Ask.Use=>host.Serve(m.who,r.ReadString()),
+                    Ask.Trade=>host.Serve(m.who,r.ReadByte(),r.ReadBoolean(),r.ReadInt32(),r.ReadInt32()),
+                    Ask.Hold=>host.Serve(m.who,(Item)r.ReadByte()),
+                    Ask.Deal=>host.ServeDeal(m.who,r.ReadByte()),
+                    Ask.Offer=>host.ServeOffer(m.who,(Item)r.ReadByte(),r.ReadInt32()),
+                    Ask.Agree=>host.ServeAgree(m.who,r.ReadInt32()),
+                    Ask.Quit=>host.ServeQuit(m.who),
+                    _=>throw new InvalidDataException()
+                };
+                m.told=0;
+                if(reply!=null) Note(m.who,reply);
+            });
+        }
+        internal void Note(Visitor who,string text)
+        {
+            var m=members.Find(x=>x.who==who);
+            if(m!=null && stage==Stage.Hosting) Send("note",m.client,w=>w.Write(text));
+        }
+        void Tell(Member m)
+        {
+            if(Time.unscaledTime<m.told) return;
+            m.told=Time.unscaledTime+.25f;
+            var now=JsonUtility.ToJson(host.Describe(m.who));
+            if(now==m.purse) return;
+            m.purse=now;
+            Send("own",m.client,w=>Pack(w,now));
+        }
+
+        float nextLook, nextLand;
+        string land;
+        void LateUpdate()
+        {
+            if(stage!=Stage.Hosting || !host || Time.unscaledTime<nextLook) return;
+            nextLook=Time.unscaledTime+SendEvery;
+            if(!members.Exists(m=>m.who)) { land=null; return; }
+            var body=Picture();
+            foreach(var m in members)
+            {
+                if(!m.who) continue;
+                Tell(m);
+                Send("look",m.client,w=>
+                {
+                    w.Write(Time.unscaledTimeAsDouble); w.Write(host.Seconds); w.Write(m.who.Heard); Look.Put(w,m.who.transform.position); w.Write(body);
+                },NetworkDelivery.UnreliableSequenced);
+            }
+            if(Time.unscaledTime<nextLand) return;
+            nextLand=Time.unscaledTime+2;
+            var now=JsonUtility.ToJson(host.Survey());
+            if(now==land) return;
+            land=now;
+            SendAll("land",w=>Pack(w,now));
+        }
+
+        byte[] Picture()
+        {
+            using var s=new MemoryStream();
+            using var w=new BinaryWriter(s);
+            w.Write((byte)host.family.Length);
+            foreach(var r in host.family) r.GetComponent<VillagerPose>().Seen.Write(w);
+            w.Write((byte)host.wild.Length);
+            foreach(var p in host.wild)
+            {
+                w.Write(p.gameObject.activeSelf);
+                if(!p.gameObject.activeSelf) continue;
+                p.Describe().Write(w);
+                (p.TryGetComponent<VillagerPose>(out var pose)?pose.Seen:new Look{at=p.transform.position,turn=p.transform.eulerAngles.y}).Write(w);
+            }
+            w.Write((byte)(1+members.Count(m=>m.who)));
+            w.Write((byte)0); host.player.GetComponent<VillagerPose>().Seen.Write(w);
+            foreach(var m in members) if(m.who) { w.Write((byte)m.slot); m.who.GetComponent<VillagerPose>().Seen.Write(w); }
+            w.Flush();
+            return s.ToArray();
+        }
+
+        internal void Shot(Vector3 from,Vector3 to)
+        {
+            if(stage==Stage.Hosting) SendAll("arrow",w=>{ Look.Put(w,from); Look.Put(w,to); });
+        }
+
+        // ------------------------------------------------------------ guest
+        SaveData world;
+        int slot;
+        Vector3 start;
+        bool synced;
+        int strange;
+        double shift;
+        Puppet[] puppets={};
+        readonly Dictionary<int,Puppet> others=new();
+        readonly Dictionary<int,string> names=new();
+        readonly List<(uint number,Vector3 at)> path=new();
+        uint said;
+        float nextSay, still;
+
+        void Enter(ulong _,FastBufferReader data)
+        {
+            if(stage!=Stage.Joining) return;
+            Open(data,r=>{ slot=r.ReadByte(); start=Look.Point(r); world=JsonUtility.FromJson<SaveData>(Unpack(r)); });
+            if(world==null || world.Problem()!=null) { News="Не вдалося прочитати світ господаря"; world=null; Close(); return; }
+            stage=Stage.Visiting;
+            Revision++;
+            host.Depart();
+            host=null;
+        }
+
+        // The scene has opened again and asks whose world it is.
+        internal bool Take(HamletServer h,out SaveData data,out int mine,out Vector3 at)
+        {
+            data=world; mine=slot; at=start;
+            if(stage!=Stage.Visiting || world==null) return false;
+            world=null;
+            host=h;
+            return true;
+        }
+        internal void Settle()
+        {
+            var beds=Array.FindAll(host.sites,s=>s.kind==SiteKind.Bed);
+            foreach(var r in host.family) r.GetComponent<Puppet>().Bed=beds.OrderBy(b=>(b.access.position-r.transform.position).sqrMagnitude).FirstOrDefault()?.transform;
+            Gather();
+        }
+        void Gather() => puppets=host.family.Select(r=>r.GetComponent<Puppet>()).Concat(host.wild.Select(p=>p.GetComponent<Puppet>())).Concat(others.Values).ToArray();
+
+        void Meet(ulong _,FastBufferReader data)
+        {
+            Open(data,r=>
+            {
+                names.Clear();
+                for(int n=r.ReadByte();n>0;n--) names[r.ReadByte()]=Clean(r.ReadString());
+            });
+            Revision++;
+            if(host && host.Visiting) Greet();
+        }
+        void Greet()
+        {
+            foreach(var gone in others.Keys.Where(k=>!names.ContainsKey(k)).ToArray()) { Destroy(others[gone].gameObject); others.Remove(gone); }
+            host.Company.Clear();
+            foreach(var o in others) host.Company.Add((o.Value.transform,names[o.Key],o.Key));
+            Gather();
+        }
+        public string HostName=>names.TryGetValue(0,out var n)?n:"господаря";
+
+        void Watch(ulong _,FastBufferReader data)
+        {
+            if(stage!=Stage.Visiting || !host || !host.Visiting) return;
+            Open(data,r=>
+            {
+                double t=r.ReadDouble(), off=t-Time.unscaledTimeAsDouble;
+                // One late letter is only a hiccup. A clock that is wrong for half a second in a row is really wrong.
+                strange=synced && Math.Abs(off-shift)>.25?strange+1:0;
+                if(!synced || strange>10) { shift=off; strange=0; } else if(strange==0) shift+=(off-shift)*.05;
+                host.SetClock(r.ReadDouble());
+                uint heard=r.ReadUInt32();
+                var mine=Look.Point(r);
+                if(r.ReadByte()!=host.family.Length) throw new InvalidDataException();
+                foreach(var p in host.family)
+                {
+                    var l=Look.Read(r);
+                    var puppet=p.GetComponent<Puppet>();
+                    if(l.Has(Look.Rest)) puppet.Bed=Array.FindAll(host.sites,s=>s.kind==SiteKind.Bed).OrderBy(b=>(b.access.position-l.at).sqrMagnitude).FirstOrDefault()?.transform;
+                    puppet.Push(t,l);
+                }
+                if(r.ReadByte()!=host.wild.Length) throw new InvalidDataException();
+                foreach(var p in host.wild)
+                {
+                    bool here=r.ReadBoolean();
+                    var b=here?Beast.Read(r):default;
+                    var l=here?Look.Read(r):default;
+                    p.GetComponent<Puppet>().Push(t,l,b,!here);
+                }
+                for(int n=r.ReadByte();n>0;n--)
+                {
+                    int who=r.ReadByte();
+                    var l=Look.Read(r);
+                    if(who==slot || !names.ContainsKey(who)) continue;
+                    if(!others.TryGetValue(who,out var o)) { others[who]=o=host.Welcome(who,l.at,false).GetComponent<Puppet>(); Greet(); }
+                    o.Push(t,l);
+                }
+                Correct(heard,mine);
+                synced=true;
+            });
+        }
+
+        // Walks at once and does not wait for the answer. The host's word is still the last one.
+        internal void Say(Vector3 way,bool run,int jumps)
+        {
+            if(way!=Vector3.zero) still=Time.unscaledTime;
+            if(!synced || Time.unscaledTime<nextSay) return;
+            nextSay=Time.unscaledTime+SayEvery;
+            said++;
+            path.Add((said,host.player.transform.position));
+            if(path.Count>90) path.RemoveAt(0);
+            Send("step",NetworkManager.ServerClientId,w=>{ w.Write(said); w.Write(way.x); w.Write(way.z); w.Write(run); w.Write((byte)jumps); },NetworkDelivery.UnreliableSequenced);
+        }
+        void Correct(uint heard,Vector3 there)
+        {
+            int i=path.FindIndex(p=>p.number==heard);
+            if(i<0) return;
+            path.RemoveRange(0,i);
+            var miss=there-path[0].at;
+            float far=miss.magnitude;
+            if(far>3) { host.Place(there); path.Clear(); return; }
+            miss.y=0;
+            // While walking the two are a few steps apart in time, standing still they must agree.
+            float spare=Time.unscaledTime-still>.4f?.04f:.45f;
+            if(miss.magnitude<=spare) return;
+            var fix=miss*((miss.magnitude-spare)/miss.magnitude*.3f);
+            host.player.Move(fix);
+            for(int k=0;k<path.Count;k++) path[k]=(path[k].number,path[k].at+fix);
+        }
+
+        void Till(ulong _,FastBufferReader data)
+        {
+            if(stage!=Stage.Visiting) return;
+            Open(data,r=>
+            {
+                var l=JsonUtility.FromJson<Land>(Unpack(r));
+                if(host && host.Visiting) host.Redraw(l); else late=l;
+            });
+        }
+        Purse purse;
+        void Receive(ulong _,FastBufferReader data)
+        {
+            if(stage!=Stage.Visiting) return;
+            Open(data,r=>
+            {
+                var p=JsonUtility.FromJson<Purse>(Unpack(r));
+                if(host && host.Visiting) host.Own(p); else purse=p;
+            });
+        }
+        void Read(ulong _,FastBufferReader data)
+        {
+            if(host && host.Visiting) Open(data,r=>host.Report(r.ReadString()));
+        }
+        void Beg(Action<BinaryWriter> what) { if(stage==Stage.Visiting) Send("ask",NetworkManager.ServerClientId,what); }
+        internal void AskUse(string place) => Beg(w=>{ w.Write((byte)Ask.Use); w.Write(place); });
+        internal void AskTrade(int index,bool buy,int quantity,int revision) => Beg(w=>{ w.Write((byte)Ask.Trade); w.Write((byte)index); w.Write(buy); w.Write(quantity); w.Write(revision); });
+        internal void AskDeal(int slot) => Beg(w=>{ w.Write((byte)Ask.Deal); w.Write((byte)slot); });
+        internal void AskOffer(Item item,int n) => Beg(w=>{ w.Write((byte)Ask.Offer); w.Write((byte)item); w.Write(n); });
+        internal void AskAgree(int revision) => Beg(w=>{ w.Write((byte)Ask.Agree); w.Write(revision); });
+        internal void AskQuit() => Beg(w=>w.Write((byte)Ask.Quit));
+        internal void AskHold(Item item) => Beg(w=>{ w.Write((byte)Ask.Hold); w.Write((byte)item); });
+
+        Land late;
+        internal void CatchUp() { if(late!=null) host.Redraw(late); late=null; if(purse!=null) host.Own(purse); purse=null; if(names.Count>0) Greet(); }
+        void Shoot(ulong _,FastBufferReader data)
+        {
+            if(host && host.Visiting) Open(data,r=>host.Loose(Look.Point(r),Look.Point(r)));
+        }
+
+        void Lost(ulong _)
+        {
+            // Only our own words are for the player, the library has its own in English.
+            var why=net.DisconnectReason;
+            News=why is Strange or Other or Twice or Full?why:stage==Stage.Joining?"Не вдалося з’єднатися. Перевірте адресу й чи відкрито гру":"Господар закрив гру або зв’язок утрачено";
+            if(stage==Stage.Joining && host) { host.Report(News); News=null; }
+            Close();
+        }
+
+        // ------------------------------------------------------------ bytes
+        void SendAll(string what,Action<BinaryWriter> fill) { foreach(var m in members) if(m.who) Send(what,m.client,fill); }
+        void Send(string what,ulong to,Action<BinaryWriter> fill,NetworkDelivery how=NetworkDelivery.ReliableFragmentedSequenced)
+        {
+            using var s=new MemoryStream();
+            using var w=new BinaryWriter(s);
+            fill(w);
+            w.Flush();
+            var bytes=s.ToArray();
+            using var buffer=new FastBufferWriter(bytes.Length,Allocator.Temp,bytes.Length+16);
+            buffer.WriteBytesSafe(bytes);
+            net.CustomMessagingManager.SendNamedMessage(what,to,buffer,how);
+        }
+        // Whatever comes over the wire may be broken. A bad message is dropped as a whole.
+        static void Open(FastBufferReader data,Action<BinaryReader> read)
+        {
+            int n=data.Length-data.Position;
+            if(n<=0 || n>Limit) return;
+            var bytes=new byte[n];
+            data.ReadBytesSafe(ref bytes,n);
+            try { using var r=new BinaryReader(new MemoryStream(bytes)); read(r); }
+            catch(Exception e) when(e is IOException or InvalidDataException or ArgumentException or FormatException) { Debug.LogWarning("Dropped a message: "+e.Message); }
+        }
+        internal static void Pack(BinaryWriter w,string text)
+        {
+            using var s=new MemoryStream();
+            using(var z=new GZipStream(s,System.IO.Compression.CompressionLevel.Fastest,true)) { var b=Encoding.UTF8.GetBytes(text); z.Write(b,0,b.Length); }
+            w.Write((int)s.Length);
+            w.Write(s.ToArray());
+        }
+        internal static string Unpack(BinaryReader r)
+        {
+            int n=r.ReadInt32();
+            if(n<=0 || n>Limit) throw new InvalidDataException();
+            using var z=new GZipStream(new MemoryStream(r.ReadBytes(n)),CompressionMode.Decompress);
+            using var all=new MemoryStream();
+            var part=new byte[16384];
+            for(int k;(k=z.Read(part,0,part.Length))>0;) { all.Write(part,0,k); if(all.Length>Limit) throw new InvalidDataException(); }
+            return Encoding.UTF8.GetString(all.ToArray());
+        }
+
+        // Addresses in the home network. A friend types one of these.
+        public static string[] Addresses()
+        {
+            try
+            {
+                return NetworkInterface.GetAllNetworkInterfaces().Where(n=>n.OperationalStatus==OperationalStatus.Up && n.NetworkInterfaceType!=NetworkInterfaceType.Loopback)
+                    .OrderByDescending(n=>n.GetIPProperties().GatewayAddresses.Count).SelectMany(n=>n.GetIPProperties().UnicastAddresses)
+                    .Where(a=>a.Address.AddressFamily==AddressFamily.InterNetwork && !a.Address.ToString().StartsWith("169.254")).Select(a=>a.Address.ToString()).Distinct().Take(3).ToArray();
+            }
+            catch(NetworkInformationException) { return new string[0]; }
+        }
+        public int People=>stage==Stage.Hosting?1+members.Count(m=>m.who):names.Count;
+    }
+}

@@ -1,0 +1,1 @@
+{"name":"Conclusion.Hamlet.Play","references":["Conclusion.World","Conclusion.NPC.Brain","Conclusion.NPC.Needs","Unity.InputSystem","Unity.Netcode.Runtime","Unity.Collections"],"optionalUnityReferences":["TestAssemblies"]}

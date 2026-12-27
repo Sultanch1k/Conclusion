@@ -1,0 +1,219 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace Conclusion.World
+{
+    // LOGIC 9. From 0 to 100, apart from the mood. Falling below zero scatters a man for ten seconds.
+    public sealed class Morale
+    {
+        public float Value { get; private set; }=70;
+        public float Base { get; internal set; }=70;
+        float routed=-1, wounds, calm;
+        public bool Routed=>Time.time<routed;
+        public bool Flees=>Value<20 || Routed;
+        public bool Wavers=>Value<40;
+        public void Reset(float value) { Value=Base=value; routed=-1; wounds=0; }
+        public void Shake(float loss,MoraleRules rules)
+        {
+            calm=Time.time+rules.calmAfter;
+            Value-=loss;
+            if(Value<0) { routed=Time.time+rules.routSeconds; Value=0; }
+            Value=Mathf.Min(100,Value);
+        }
+        public void Lift(float gain)=>Value=Mathf.Min(100,Value+gain);
+        // Every fifth of the health costs heart.
+        public void Hurt(float share,bool behind,MoraleRules rules)
+        {
+            wounds+=share;
+            float loss=behind?rules.back:0;
+            while(wounds>=.2f) { wounds-=.2f; loss+=rules.wound; }
+            if(loss>0) Shake(loss,rules);
+        }
+        public void Tick(float dt,MoraleRules rules)
+        {
+            if(Time.time<calm || Value>=Base) return;
+            Value=Mathf.Min(Base,Value+rules.perMinute*dt/60);
+        }
+    }
+
+    [System.Serializable]
+    public sealed class MoraleRules
+    {
+        [Header("LOGIC 9, the middle of each range")]
+        public float back=12, wound=7, friendFell=18, victory=7, perMinute=5, routSeconds=10;
+        [Header("Ours")] public float start=70, brave=15, timid=15, shot=10, outnumbered=10, calmAfter=6, weakHealth=25;
+    }
+
+    // A robber. Shares targeting, wounds and loot with the animals, but thinks like a man: comes for the pantry, fights, loses heart.
+    public sealed class Bandit : Prey
+    {
+        public enum Plan { Come, Rob, Leave }
+        public Item weapon=Item.Axe;
+        public Plan Doing { get; private set; }
+        public Morale Spirit { get; }=new();
+        public bool Aiming { get; private set; }
+        public Vector3 AimAt { get; private set; }
+        public int Shots { get; private set; }
+        public bool Striking=>Time.time<strikeUntil;
+        public bool Robbing { get; private set; }
+        public bool Fights=>target;
+        internal readonly Dictionary<Item,int> Sack=new();
+        internal int Carried { get { int n=0; foreach(var s in Sack) n+=s.Value; return n; } }
+        public override string Breed=>"Bandit";
+        public override string Victim=>"розбійника";
+        public override Vector3 Heart=>transform.position+Vector3.up*1.15f;
+        public override float Girth=>.38f;
+        float strikeUntil, strike, steal, stay, aimed, left, grudge=-1;
+        bool judged;
+        Vector3 exit;
+        Transform target;
+        RaidRules Rules=>config.raid;
+
+        internal override void Spawn(HamletServer server,int seed)
+        {
+            base.Spawn(server,seed);
+            Agent.areaMask=NavMesh.AllAreas;
+            gameObject.SetActive(false);
+        }
+        protected override Species Nature()=>config.bandit;
+        // A raid is never restored from a file. What they carried is back in the pantry there.
+        internal override void Restore(AnimalData d) { }
+
+        internal void Raid(Vector3 from,Vector3 away)
+        {
+            home=from;
+            Restore();
+            transform.rotation=Quaternion.LookRotation(host.Pantry.access.position-from);
+            Spirit.Reset(config.morale.start);
+            Sack.Clear();
+            Doing=Plan.Come;
+            exit=away;
+            target=null;
+            grudge=-1;
+            Aiming=Robbing=judged=false;
+            strike=steal=stay=left=0;
+        }
+
+        protected override void Rest()
+        {
+            if(gameObject.activeSelf && host.Seconds>=goneAt) gameObject.SetActive(false);
+        }
+
+        internal override void Tick(float dt)
+        {
+            if(!gameObject.activeSelf) return;
+            if(Mood==Mood.Dead) { Rest(); return; }
+            cooldown-=dt;
+            Spirit.Tick(dt,config.morale);
+            if(Spirit.Flees && Doing!=Plan.Leave) Scatter();
+            if(strike>0)
+            {
+                strike-=dt;
+                if(strike<=0 && target && Flat(transform.position,target.position)<Kind.reach+.7f) host.Smite(this,target);
+            }
+            if(Striking) { if(target) Face(target.position,dt); return; }
+            target=Doing==Plan.Leave?null:host.Victim(this,Time.time<grudge?22:Rules.notice);
+            Robbing=false;
+            if(target) { TroubleUntil=Time.time+1; Fight(dt); return; }
+            Aiming=false;
+            aimed=0;
+            Mood=Doing==Plan.Leave?Mood.Flee:Mood.Calm;
+            Agent.speed=(Doing==Plan.Leave?Kind.run:Kind.walk)*host.Stride;
+            var goal=Doing==Plan.Leave?exit:host.Pantry.access.position;
+            if(Doing==Plan.Leave) left+=dt;
+            // Nobody runs forever, even if a new fence closed the road.
+            if(left<Rules.leaveSeconds && Flat(transform.position,goal)>(Doing==Plan.Leave?1.2f:1.7f)) { Walk(goal,dt); return; }
+            if(Doing==Plan.Leave) { gameObject.SetActive(false); host.Escaped(this); return; }
+            if(Agent.hasPath) Agent.ResetPath();
+            Face(host.Pantry.transform.position,dt);
+            Doing=Plan.Rob;
+            Robbing=true;
+            steal+=dt;
+            stay+=dt;
+            if(steal>=Rules.stealSeconds) { steal=0; host.Steal(this); }
+            if(Carried>=Rules.sack || stay>Rules.staySeconds) Doing=Plan.Leave;
+        }
+
+        void Walk(Vector3 goal,float dt)
+        {
+            repath-=dt;
+            if(repath>0) return;
+            repath=.5f;
+            Agent.isStopped=false;
+            // The bounds of the forest are for animals. Robbers use the whole ground.
+            if(Agent.isOnNavMesh && NavMesh.SamplePosition(goal,out var at,3,NavMesh.AllAreas)) Agent.SetDestination(at.position);
+        }
+
+        void Fight(float dt)
+        {
+            if(!judged) { judged=true; if(host.Outnumbers(this)) Spirit.Shake(config.morale.outnumbered,config.morale); }
+            float d=Flat(transform.position,target.position);
+            Agent.speed=Kind.run*host.Stride;
+            float pace=Rules.pace*(Spirit.Wavers?2:1);
+            if(weapon==Item.Bow && d>2.6f)
+            {
+                Mood=Mood.Attack;
+                if(d>Rules.bowRange || host.CoverOf(this,target)<0) { Aiming=false; aimed=0; Mood=Mood.Chase; Walk(target.position,dt); return; }
+                if(Agent.hasPath) Agent.ResetPath();
+                Face(target.position,dt);
+                Aiming=true;
+                AimAt=target.position+Vector3.up*1.15f;
+                aimed+=dt;
+                if(aimed<.9f || cooldown>0) return;
+                cooldown=config.bowInterval*pace;
+                aimed=0;
+                Shots++;
+                host.Volley(this,target);
+                return;
+            }
+            Aiming=false;
+            // A man who wavers keeps out of reach between his blows.
+            if(Spirit.Wavers && cooldown>.6f && d<3.6f)
+            {
+                Mood=Mood.Chase;
+                Agent.speed=Kind.walk*host.Stride;
+                Walk(transform.position+(transform.position-target.position).normalized*2,dt);
+                return;
+            }
+            if(d>Kind.reach) { Mood=Mood.Chase; repath=Mathf.Min(repath,.2f); Walk(target.position,dt); return; }
+            Mood=Mood.Attack;
+            if(Agent.hasPath) Agent.ResetPath();
+            Face(target.position,dt);
+            if(cooldown>0) return;
+            cooldown=(weapon==Item.Sabre?config.sabreInterval:weapon==Item.Axe?config.axeInterval:config.fistInterval)*pace;
+            strike=.75f;
+            strikeUntil=Time.time+1.02f;
+            Blows++;
+        }
+
+        void Scatter()
+        {
+            Doing=Plan.Leave;
+            target=null;
+            repath=0;
+            if(host.TakeBack(this)>0) host.Report("Розбійник кинув награбоване й тікає");
+        }
+
+        internal override void Startle(Vector3 from) { if(Alive && gameObject.activeSelf) Spirit.Shake(config.morale.shot,config.morale); }
+        internal override void Provoke(bool hurt) { grudge=Time.time+12; }
+        internal override void Wound(float amount,bool byHero,Relative helper=null)
+        {
+            if(!Alive || !gameObject.activeSelf) return;
+            var by=helper?helper.transform.position:host.player.transform.position;
+            Health-=amount;
+            Hits++;
+            grudge=Time.time+12;
+            Spirit.Hurt(amount/Kind.health,!Faces(by),config.morale);
+            if(Health>0) return;
+            Health=0;
+            Mood=Mood.Dead;
+            Aiming=Robbing=false;
+            strike=0;
+            target=null;
+            goneAt=host.Seconds+Rules.bodyHours*3600;
+            Agent.enabled=false;
+            host.Fell(this);
+        }
+    }
+}

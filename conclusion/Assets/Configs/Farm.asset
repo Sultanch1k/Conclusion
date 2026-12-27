@@ -1,0 +1,297 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa73f48cc80ef8741b25f83b8eefe5eb, type: 3}
+  m_Name: Farm
+  m_EditorClassIdentifier: Conclusion.World::Conclusion.World.FarmConfig
+  warehouse: 200
+  bag: 16
+  stack: 20
+  wood: 30
+  seeds: 10
+  arrows: 20
+  coins: 50
+  seedCost: 5
+  returnMin: 5
+  returnMax: 10
+  yieldPerPlot: 30
+  sowHours: 2
+  growHours: 72
+  harvestHours: 2
+  oreRate: 1
+  mineralRate: 1
+  snareRate: 0.5
+  skillBonus: 0.08
+  noTool: 0.5
+  basic: 0.8
+  quality: 1
+  improved: 1.2
+  child: 0.5
+  teen: 0.8
+  low: 0.7
+  critical: 0.3
+  lowAt: 30
+  criticalAt: 10
+  xpPerHour: 1
+  levels: 140000003c000000960000002c01000058020000i
+  workPace: 1
+  normal: 1
+  fast: 10
+  faster: 30
+  wait: 100
+  overload: 0.7
+  followGap: 2
+  patrolRadius: 3
+  commandRange: 80
+  quests:
+    everyHours: 6
+    firstHour: 1
+    offerHours: 24
+    repeatHours: 24
+    open: 2
+    minDays: 3
+    maxDays: 6
+    rewardPerTier: 100
+    shortage: 0.65
+    tiers: 2d0000006e000000dc000000i
+    reputation: 20
+    gain: 3
+    gainPerTier: 2
+    loss: 5
+    trustStep: 20
+    goods: 00000000010000000200000003000000070000000c0000000b000000i
+  kin:
+    smart: 1.2
+    childLearns: 0.5
+    teenLearns: 1.2
+    weakBelow: 40
+    strongAbove: 60
+    combatDaily: 60
+    strong: 1.1
+    frail: 0.9
+    sociable: 1.2
+    solitary: 0.8
+    brave: 1.3
+    timid: 0.65
+    talk: 1
+    praise: 2
+    victory: 10
+    wakeUp: 5
+    giftShare: 0.1
+    giftInNeed: 2
+    fadePerMonth: 1
+    deepFade: 0.25
+    talksPerDay: 3
+    coinGift: 10
+    memories: 5
+    slowBelow: 20
+    stopBelow: 10
+    slow: 0.5
+    moodPerHour: 8
+    food: 0.25
+    rest: 0.25
+    body: 0.15
+    company: 0.3
+    opinion: 0.15
+  build:
+    reach: 7
+    refund: 0.5
+    snap: 0.7
+    clearance: 0.55
+    land:
+      serializedVersion: 2
+      x: -24.5
+      y: -25
+      width: 49
+      height: 49
+    list:
+    - id: Storage
+      icon: b_Storage
+      name: "\u0421\u043A\u043B\u0430\u0434"
+      note: "\u0429\u0435 200 \u043C\u0456\u0441\u0446\u044C. \u0407\u0436\u0443 \u0439 \u0440\u0435\u0447\u0456 \u043C\u043E\u0436\u043D\u0430 \u0431\u0440\u0430\u0442\u0438 \u0439 \u0442\u0443\u0442"
+      first: 1
+      second: 22
+      a: 30
+      b: 0
+      hours: 3
+      look: {fileID: 8728019871489697526, guid: a6cf278755463de47bd774037542e13f, type: 3}
+      scale: 0.62
+      turn: 180
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 5, y: 2.9, z: 3.7}
+      access: 2.9
+      station: 1
+      kind: 0
+      slots: 200
+      strength: 0
+      most: 4
+    - id: Oven
+      icon: b_Oven
+      name: "\u041F\u0456\u0447"
+      note: "\u041F\u0435\u0447\u0435 \u0445\u043B\u0456\u0431. \u041A\u043E\u0436\u043D\u0430 \u043F\u0456\u0447 \u043F\u0440\u0430\u0446\u044E\u0454 \u043E\u043A\u0440\u0435\u043C\u043E"
+      first: 2
+      second: 22
+      a: 20
+      b: 0
+      hours: 1.5
+      look: {fileID: 1508562170379238838, guid: c8caa7f1e2d69b4409f1fa9e3831bcc0, type: 3}
+      scale: 1
+      turn: 180
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 1.9, y: 2, z: 1.7}
+      access: 1.7
+      station: 1
+      kind: 10
+      slots: 0
+      strength: 0
+      most: 4
+    - id: Bench
+      icon: b_Bench
+      name: "\u041C\u0430\u0439\u0441\u0442\u0435\u0440\u043D\u044F"
+      note: "\u0429\u0435 \u043E\u0434\u0438\u043D \u0432\u0435\u0440\u0441\u0442\u0430\u0442 \u0456\u0437 \u0432\u043B\u0430\u0441\u043D\u043E\u044E \u0447\u0435\u0440\u0433\u043E\u044E"
+      first: 7
+      second: 2
+      a: 30
+      b: 10
+      hours: 2
+      look: {fileID: 891208152028170700, guid: 87de91a202943924180717b4634bbc43, type: 3}
+      scale: 1
+      turn: 180
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 2.3, y: 1.1, z: 1.15}
+      access: 1.5
+      station: 1
+      kind: 5
+      slots: 0
+      strength: 0
+      most: 4
+    - id: Bed
+      icon: b_Bed
+      name: "\u041B\u0456\u0436\u043A\u043E"
+      note: "\u0420\u043E\u0434\u0438\u043D\u0430 \u0441\u043F\u0438\u0442\u044C \u0443 \u043D\u0430\u0439\u0431\u043B\u0438\u0436\u0447\u043E\u043C\u0443 \u0432\u0456\u043B\u044C\u043D\u043E\u043C\u0443"
+      first: 7
+      second: 22
+      a: 4
+      b: 0
+      hours: 0.5
+      look: {fileID: 249371246088255012, guid: 9176a8711fb1c2240889913e1f2208fb, type: 3}
+      scale: 1
+      turn: 180
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 2.34, y: 0.6, z: 1.17}
+      access: 1.55
+      station: 1
+      kind: 1
+      slots: 0
+      strength: 0
+      most: 4
+    - id: Fence
+      icon: b_Fence
+      name: "\u041F\u0430\u0440\u043A\u0430\u043D"
+      note: "\u0421\u0442\u0440\u0438\u043C\u0443\u0454 \u0437\u0432\u0456\u0440\u0430. \u041B\u044E\u0434\u0438 \u043F\u0435\u0440\u0435\u0441\u0442\u0443\u043F\u0430\u044E\u0442\u044C"
+      first: 1
+      second: 22
+      a: 3
+      b: 0
+      hours: 0.25
+      look: {fileID: 4657430935326820328, guid: 18b98e849c1328f488510e270cbc1f88, type: 3}
+      scale: 1
+      turn: 0
+      shift: {x: 0.85, y: 0, z: 0}
+      size: {x: 1.7, y: 0.95, z: 0.2}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 60
+      most: 80
+  courses:
+    price: 100
+    hours: 8
+    room: 5
+  recipes:
+  - product: 0
+    first: 6
+    second: 22
+    count: 1
+    a: 2
+    b: 0
+    hours: 0.25
+  - product: 7
+    first: 1
+    second: 22
+    count: 1
+    a: 2
+    b: 0
+    hours: 0.5
+  - product: 8
+    first: 3
+    second: 4
+    count: 1
+    a: 1
+    b: 1
+    hours: 1
+  - product: 9
+    first: 8
+    second: 7
+    count: 1
+    a: 2
+    b: 1
+    hours: 3
+  - product: 10
+    first: 7
+    second: 12
+    count: 1
+    a: 3
+    b: 1
+    hours: 3
+  - product: 11
+    first: 1
+    second: 8
+    count: 5
+    a: 1
+    b: 1
+    hours: 0.25
+  - product: 15
+    first: 8
+    second: 22
+    count: 10
+    a: 1
+    b: 0
+    hours: 0.5
+  - product: 16
+    first: 4
+    second: 17
+    count: 5
+    a: 2
+    b: 1
+    hours: 1
+  - product: 13
+    first: 12
+    second: 1
+    count: 1
+    a: 1
+    b: 1
+    hours: 0.5
+  - product: 14
+    first: 13
+    second: 22
+    count: 1
+    a: 4
+    b: 0
+    hours: 6
+  - product: 20
+    first: 8
+    second: 13
+    count: 1
+    a: 3
+    b: 1
+    hours: 4

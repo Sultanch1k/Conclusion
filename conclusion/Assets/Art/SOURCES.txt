@@ -1,0 +1,21 @@
+CONCLUSION • власні ресурси, 26.12.2026
+Автор: Claude Opus для проєкту CONCLUSION. Сторонніх моделей, текстур чи анімацій тут немає.
+Характер: оригінальна геометрія, згенерована скриптами Blender 5.3.1 + NumPy.
+
+Characters/Villager.fbx           модульний гардероб, скелет Humanoid, 12 анімацій  Tools/Characters/sdf.py, parts.py, villager.py
+Characters/VillagerRamp.png       спільна тінь і рум'янець                         Tools/Characters/villager.py
+Characters/VillagerEye.png        текстура ока                                     Tools/Characters/villager.py
+Village/VillageProps.fbx          ринковий прилавок, липа, дуб, береза             Tools/Characters/props.py
+Village/Homestead.fbx, MeadowGround.png   хати, піч, тин, ялини, кущі, каміння, трава, ґрунт    Tools/Characters/village.py
+Items/HandItems.fbx               19 предметів для рук, сокира у Villager.fbx         Tools/Characters/icons.py, MODELS=1
+Sounds/*.wav                      29 синтезованих звуків, без чужих записів          Tools/Sounds/sounds.py
+../UI/Icons/*.png                 35 іконок і 4 портрети                             Tools/Characters/icons.py
+
+Стороннє: ../UI/Inter-SemiBold.ttf, шрифт Inter із комплекту Unity 6000.7.1f1, SIL Open Font License 1.1, текст ліцензії в ../UI/Inter-LICENSE.txt.
+
+Редагований файл Blender: Tools/Characters/out/Villager.blend
+Референси власника використано лише як орієнтир стилю, їхню геометрію й текстури не копійовано.
+Одяг є художнім кандидатом. Перелік деталей, що потребують історичної перевірки, у Docs/ART_DIRECTION.md.
+
+Fauna (block 5): Boar, Wolf, Arrow, BowBare. Own work, Tools/Characters/fauna.py and Tools/MainWorld/Hunt.cs. No third-party data.
+Sounds draw, shot, swing, hit_0, hit_1, hurt, grunt, squeal, growl, yelp, howl: own synthesis, Tools/Sounds/sounds.py.

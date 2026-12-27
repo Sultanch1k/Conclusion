@@ -1,0 +1,62 @@
+using UnityEngine;
+
+namespace Conclusion.World
+{
+    // View of the host clock: sun path, dusk, moonlight and the matching nature bed.
+    public sealed class DayLight : MonoBehaviour
+    {
+        public HamletServer host;
+        public Light sun;
+        public AudioSource day, night;
+        public float sunrise=5.5f, sunset=20.5f;
+        Color sunColor, sky, equator, ground, fog;
+        float intensity, noon, yaw;
+        Material dome;
+
+        void Start()
+        {
+            sunColor=sun.color; intensity=sun.intensity;
+            noon=sun.transform.eulerAngles.x; yaw=sun.transform.eulerAngles.y;
+            sky=RenderSettings.ambientSkyColor; equator=RenderSettings.ambientEquatorColor; ground=RenderSettings.ambientGroundColor;
+            fog=RenderSettings.fogColor;
+            if(RenderSettings.skybox) RenderSettings.skybox=dome=new Material(RenderSettings.skybox);
+        }
+
+        void OnDestroy() { if(dome) Destroy(dome); }
+
+        // 0 at night, 1 in full day, with a two hour dawn and dusk.
+        public float Daylight(float hour) => Mathf.SmoothStep(0,1,Mathf.Min(hour-sunrise+1,sunset+1-hour)/2);
+
+        void LateUpdate()
+        {
+            float hour=(float)((host.Seconds/3600+8)%24);
+            float light=Daylight(hour);
+            float t=Mathf.InverseLerp(sunrise,sunset,hour);
+            float height=Mathf.Sin(t*Mathf.PI);
+            float gold=(1-Mathf.SmoothStep(0,1,height*1.9f))*light;
+            bool moon=light<.02f || hour<sunrise || hour>sunset;
+            if(moon)
+            {
+                sun.transform.rotation=Quaternion.Euler(48,yaw+150,0);
+                sun.color=new Color(.62f,.74f,1);
+                sun.intensity=.42f*(1-Mathf.Clamp01(light*2));
+            }
+            else
+            {
+                sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(7,noon,Mathf.Clamp01(height*1.15f)),yaw+Mathf.Lerp(-55,55,t),0);
+                sun.color=Color.Lerp(sunColor,new Color(1,.62f,.34f),gold);
+                sun.intensity=intensity*Mathf.Clamp01(light*2-1);
+            }
+            var dusk=new Color(.38f,.45f,.66f);
+            Color Tint(Color c)=>Color.Lerp(c*dusk*.95f,Color.Lerp(c,c*new Color(1.05f,.86f,.72f),gold),light);
+            RenderSettings.ambientSkyColor=Tint(sky);
+            RenderSettings.ambientEquatorColor=Tint(equator);
+            RenderSettings.ambientGroundColor=Tint(ground);
+            RenderSettings.fogColor=Color.Lerp(new Color(.13f,.19f,.30f),Color.Lerp(fog,new Color(.93f,.72f,.55f),gold*.7f),light);
+            if(dome) dome.SetFloat("_Exposure",Mathf.Lerp(.16f,1.3f,light));
+            float nature=Loudness.Get(Mix.Nature);
+            day.volume=nature*light;
+            night.volume=nature*(1-light);
+        }
+    }
+}

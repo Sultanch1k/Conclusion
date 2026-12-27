@@ -1,0 +1,121 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Conclusion.World
+{
+    [DefaultExecutionOrder(-50)]
+    public sealed class PlayerView : MonoBehaviour
+    {
+        public HamletServer host;
+        public Camera view;
+        public GameHud hud;
+        public float yaw, pitch=19, distance=5.8f;
+        public float lookSpeed=.16f;
+        [Header("Aiming")] public float aimDistance=2.5f, aimSide=.62f, aimField=44;
+        float field, lean;
+        bool held;
+        public Transform Near { get; private set; }
+
+        void Update()
+        {
+            if(!host.Active) return;
+            bool busy=hud && hud.Busy;
+            var m=Mouse.current;
+            if(m!=null && !busy)
+            {
+                if(m.rightButton.isPressed || host.Drawing)
+                {
+                    var d=m.delta.ReadValue()*lookSpeed;
+                    yaw+=d.x;
+                    pitch=Mathf.Clamp(pitch-d.y,4,68);
+                }
+                distance=Mathf.Clamp(distance-m.scroll.ReadValue().y*.007f,2.4f,10f);
+            }
+            if(!host.Visiting) Hands(m,busy);
+            var k=Keyboard.current;
+            if(k==null) return;
+            if(hud) hud.Keys(k);
+            host.Pace(HamletServer.Owner,k.hKey.isPressed,k.tKey.wasPressedThisFrame);
+            if(busy) return;
+            var v=new Vector3((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),0,
+                (k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));
+            if(k.leftArrowKey.isPressed) yaw-=120*Time.deltaTime;
+            if(k.rightArrowKey.isPressed) yaw+=120*Time.deltaTime;
+            host.MoveIntent(HamletServer.Owner,Quaternion.Euler(0,yaw,0)*v,k.shiftKey.isPressed);
+            if(k.spaceKey.wasPressedThisFrame) host.JumpIntent(HamletServer.Owner);
+            if(k.eKey.wasPressedThisFrame) Use();
+        }
+
+        // The left button uses whatever is in the hand: hold and release for the bow, one press for the rest.
+        void Hands(Mouse m,bool busy)
+        {
+            const string me=HamletServer.Owner;
+            bool pressed=m!=null && m.leftButton.isPressed;
+            if(m!=null && m.leftButton.wasPressedThisFrame && !busy && (!hud || hud.Free && !hud.Placing))
+            {
+                held=host.InHand is Item.Bow or Item.Musket;
+                if(host.InHand is Item.Axe or Item.Sabre or Item.Count) host.Swing(me);
+                if(host.InHand==Item.Food) host.Eat(me);
+            }
+            if(!pressed || busy)
+            {
+                if(held && host.Drawing) { if(busy) host.Draw(me,false); else host.Release(me); }
+                held=false;
+            }
+            else if(held) host.Draw(me,true);
+            if(m==null) return;
+            var want=host.Drawing && held?CursorLockMode.Locked:CursorLockMode.None;
+            if(Cursor.lockState!=want) Cursor.lockState=want;
+            if(host.Drawing && held) host.Aim(me,AimWay());
+        }
+
+        // From the chest to the thing under the crosshair.
+        public Vector3 AimWay()
+        {
+            var ray=new Ray(view.transform.position,view.transform.forward);
+            float skip=Vector3.Distance(ray.origin,host.player.transform.position+Vector3.up*1.45f), far=host.AimRange;
+            if(Physics.Raycast(ray.GetPoint(skip),ray.direction,out var hit,far,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) far=hit.distance;
+            foreach(var p in host.wild)
+            {
+                if(!p.Alive || !p.gameObject.activeSelf) continue;
+                float along=Vector3.Dot(p.Heart-ray.GetPoint(skip),ray.direction);
+                if(along>0 && along<far && (ray.GetPoint(skip+along)-p.Heart).sqrMagnitude<1.2f) far=along;
+            }
+            return ray.GetPoint(skip+far)-(host.player.transform.position+Vector3.up*1.45f);
+        }
+
+        public void Use()
+        {
+            var t=host.Nearby();
+            if(hud && hud.Open(t)) return;
+            if(host.Visiting) { if(t && Link.Current) Link.Current.AskUse(t.name); return; }
+            host.Report(host.Interact(HamletServer.Owner,t));
+        }
+
+        void OnDisable() { Cursor.lockState=CursorLockMode.None; }
+
+        void LateUpdate()
+        {
+            if(!host.Active) return;
+            Near=host.Nearby();
+            var center=host.player.transform.position+Vector3.up*1.48f;
+            var rotation=Quaternion.Euler(pitch,yaw,0);
+            var ray=rotation*Vector3.back;
+            if(field==0) field=view.fieldOfView;
+            lean=Mathf.MoveTowards(lean,host.Drawing?1:0,Time.deltaTime*4);
+            float zoom=Mathf.SmoothStep(0,1,lean);
+            if(lean>0 || view.fieldOfView!=field) view.fieldOfView=Mathf.Lerp(field,aimField,zoom);
+            float want=Mathf.Lerp(distance,Mathf.Min(distance,aimDistance),zoom);
+            if(zoom>0)
+            {
+                float side=aimSide*zoom;
+                if(Physics.SphereCast(center,.2f,rotation*Vector3.right,out var wall,side,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) side=wall.distance;
+                center+=rotation*Vector3.right*side;
+            }
+            float radius=want;
+            if(Physics.SphereCast(center,.23f,ray,out var hit,want,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                radius=Mathf.Max(.32f,hit.distance-.12f);
+            view.transform.SetPositionAndRotation(center+radius*ray,rotation);
+        }
+    }
+}

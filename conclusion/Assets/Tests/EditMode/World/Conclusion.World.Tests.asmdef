@@ -1,0 +1,1 @@
+{"name":"Conclusion.World.Tests","references":["Conclusion.World","Unity.AI.Navigation","Conclusion.NPC.Brain","Conclusion.NPC.Needs"],"includePlatforms":["Editor"],"optionalUnityReferences":["TestAssemblies"]}

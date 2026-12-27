@@ -1,0 +1,485 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+using Conclusion.AI;
+
+namespace Conclusion.World
+{
+    // Screen layer only. Every change goes through HamletServer requests that can be refused.
+    public sealed partial class GameHud : MonoBehaviour
+    {
+        public HamletServer host;
+        public PlayerView player;
+        // Loaded here and not referenced by the scene: scene objects are built on a loading thread, and there
+        // UI Toolkit's static tables race with the main thread. That left some launches of a build with no HUD.
+        public UiKit kit { get; private set; }
+        public UIDocument Document { get; private set; }
+        public AudioSource source;
+        public enum Panel { None, Bag, Craft, Orders, Market, Quests, Build, Settings, Study, Together, Deal }
+        public Panel Shown { get; private set; }
+        public bool Busy => Shown!=Panel.None;
+        const string Me=HamletServer.Owner;
+        static readonly (Panel panel,string icon,string name,string key)[] tabs={
+            (Panel.Bag,"a_Bag","Запаси","I"),(Panel.Craft,"a_Work","Ремесло","C"),(Panel.Orders,"a_Orders","Накази","O"),
+            (Panel.Market,"a_Market","Ринок","M"),(Panel.Quests,"a_Quest","Доручення","J"),(Panel.Build,"a_Build","Будова","B"),(Panel.Settings,"a_Gear","Меню","Esc")};
+
+        VisualElement root, world, chrome, prompt, work, workFill, workIcon, toast, craft, craftFill, craftIcon, clockIcon;
+        VisualElement healthFill, aim, aimFill, pain;
+        Label aimText;
+        Label promptText, promptKey, workText, toastText, clock, date, coins, load, goal, craftText, waiting;
+        readonly Dictionary<Panel,VisualElement> tabButtons=new();
+        readonly List<(Relative who,Label state,VisualElement food,VisualElement rest,VisualElement card)> cards=new();
+        readonly List<(Item item,Label count)> stores=new();
+        readonly VisualElement[] pace=new VisualElement[3];
+        readonly List<Label> tags=new();
+        Button handSlot;
+        VisualElement handIcon;
+        // Things that must be at hand in a fight, keys 1 to 5. The last two appear once they are owned.
+        static readonly Item[] belt={Item.Axe,Item.Bow,Item.Food,Item.Sabre,Item.Musket};
+        readonly Button[] beltSlots=new Button[belt.Length];
+        VisualElement loadFill, armour;
+        Label quiver, meals, rounds;
+        Item lastHeld=Item.Axe;
+        int alarms;
+        string lastNotice;
+        float noticeSeen;
+        int workshopRuns;
+        bool workshopBusy, ready;
+
+        void Update()
+        {
+            if(!host || !host.Active || !host.Pantry || host.family[0].State==null || host.IsServer && host.family[0].Brain==null) return;
+            if(!ready) Build();
+            RefreshHud();
+            RefreshMenu();
+            WatchDeal();
+            if(Busy) RefreshPanel();
+            RefreshPlan();
+            PointAtPeople();
+        }
+
+        internal void Sound(AudioClip clip,float volume=1) { if(clip) source.PlayOneShot(clip,volume*Loudness.Get(Mix.Interface)); }
+
+        Button Push(VisualElement parent,string classes,Action act,string text=null,AudioClip clip=null)
+        {
+            var b=parent.Add(new Button{focusable=false,text=text??""},classes);
+            b.clicked+=()=>{ Sound(clip?clip:kit.sounds.click); act(); };
+            b.RegisterCallback<PointerEnterEvent>(_=>Sound(kit.sounds.hover,.6f));
+            return b;
+        }
+
+        void Build()
+        {
+            ready=true;
+            kit=Resources.Load<UiKit>("UiKit");
+            var screen=new GameObject("Screen");
+            screen.SetActive(false);
+            screen.transform.SetParent(transform,false);
+            Document=screen.AddComponent<UIDocument>();
+            Document.panelSettings=kit.panel;
+            screen.SetActive(true);
+            root=Document.rootVisualElement;
+            root.styleSheets.Add(kit.style);
+            root.pickingMode=PickingMode.Ignore;
+            root.AddToClassList("root");
+            world=root.Box("layer",true);
+            chrome=root.Box("layer",true);
+
+            pain=root.Box("pain",true);
+            pain.SendToBack();
+            aim=chrome.Box("aim",true);
+            aimFill=aim.Box("aim-ring",true);
+            aim.Box("aim-dot",true);
+            aimText=aim.Text("","aim-text");
+            var family=chrome.Box("family",true);
+            foreach(var r in host.family)
+            {
+                var card=Push(family,"card member",()=>OpenMenu(r));
+                card.Icon(kit.Of("p_"+r.GetComponent<VillagerPose>().visual.outfit.name),"portrait");
+                var body=card.Box("grow",true);
+                body.Text(r.id,"name");
+                var state=body.Text("","note");
+                var a=body.Box("row need",true); a.Icon(kit.Of(Item.Food),"icon-xs"); var food=a.Bar("gold");
+                var b=body.Box("row need",true); b.Icon(kit.Of("a_Sleep"),"icon-xs"); var rest=b.Bar("teal");
+                cards.Add((r,state,food,rest,card));
+            }
+
+            var nav=chrome.Box("nav",true);
+            foreach(var t in tabs)
+            {
+                var b=Push(nav,"nav-button",()=>Toggle(t.panel),null,kit.sounds.open);
+                b.Icon(kit.Of(t.icon),"nav-icon");
+                b.Text(t.name,"nav-name");
+                b.Text(t.key,"key nav-key");
+                if(t.panel==Panel.Quests) questBadge=b.Text("","badge");
+                tabButtons[t.panel]=b;
+                b.Show(!host.Visiting || t.panel is Panel.Bag or Panel.Market);
+            }
+
+            var strap=chrome.Box("belt",true);
+            for(int i=0;i<belt.Length;i++)
+            {
+                int at=i;
+                var slot=beltSlots[i]=Push(strap,"hand belt-slot",()=>Quick(at));
+                slot.Icon(kit.Of(belt[i]),"hand-icon");
+                slot.Text((i+1).ToString(),"key nav-key");
+                if(belt[i]==Item.Bow) quiver=slot.Text("","belt-count");
+                if(belt[i]==Item.Food) meals=slot.Text("","belt-count");
+                if(belt[i]==Item.Musket) { loadFill=slot.Bar("","bar belt-load"); rounds=slot.Text("","belt-count"); }
+            }
+            var me=chrome.Box("card hero",true);
+            var face=kit.Of("p_"+player.GetComponent<VillagerPose>().visual.outfit.name.Split('_')[0]);
+            me.Icon(face?face:kit.Of("p_Hero"),"portrait portrait-big");
+            var info=me.Box("grow",true);
+            var purse=info.Box("row",true);
+            purse.Icon(kit.Of(Item.Coin),"icon-s"); coins=purse.Text("","number");
+            purse.Icon(kit.Of("a_Bag"),"icon-s gap"); load=purse.Text("","number");
+            var life=info.Box("row need life",true); life.Icon(kit.Of("a_Heart"),"icon-xs"); healthFill=life.Bar("red"); armour=life.Icon(kit.Of(Item.Armour),"icon-xs");
+            goal=info.Text("","note goal");
+            handSlot=Push(me,"hand",SwapHand);
+            handIcon=handSlot.Icon(null,"hand-icon");
+            handSlot.Text("Q","key nav-key");
+
+            var time=chrome.Box("time",true);
+            clockIcon=time.Icon(kit.Of("a_Sun"),"icon-m");
+            var when=time.Box("when",true);
+            clock=when.Text("","clock"); date=when.Text("","note light");
+            for(int i=0;i<3;i++)
+            {
+                int step=i;
+                pace[i]=Push(time,"pace",()=>host.SetPace(Me,step));
+                pace[i].Add(new PaceMark(i+1));
+            }
+            waiting=time.Text("","note light wait");
+
+            var side=chrome.Box("side",true);
+            craft=side.Box("card craft",true);
+            craftIcon=craft.Icon(null,"icon-m");
+            var made=craft.Box("grow",true); craftText=made.Text("","note"); craftFill=made.Bar("gold");
+            var stock=side.Box("card stores",true);
+            foreach(var i in new[]{Item.Food,Item.Grain,Item.Seeds,Item.Wood,Item.Stone})
+            {
+                var cell=stock.Box("store",true);
+                cell.Icon(kit.Of(i),"icon-s");
+                stores.Add((i,cell.Text("","number")));
+            }
+
+            var centre=chrome.Box("centre",true);
+            work=centre.Box("work",true);
+            workIcon=work.Icon(null,"icon-m");
+            var w=work.Box("grow",true); workText=w.Text("","name light-ink"); workFill=w.Bar("gold");
+            prompt=Push(centre,"prompt",()=>player.Use());
+            promptKey=prompt.Text("E","key"); promptText=prompt.Text("","prompt-text");
+
+            guestNote=chrome.Text("","guest-note");
+            chrome.EnableInClassList("guest",host.Visiting);
+            BuildMenu();
+            BuildPanel();
+            toast=root.Box("toast",true);
+            toastText=toast.Text("","toast-text");
+        }
+
+        // ------------------------------------------------------------ status text
+        internal string Doing(WorldSite s,Relative r=null)
+            => (s.Plot==null?Labels.Resource(s):Labels.PhaseName(s.Plot.Stage))+"  "+host.TimeLeft(s,r);
+
+        internal string StateOf(Relative r)
+        {
+            if(r.Listening) return "Слухає вас";
+            if(r.Defending && r.Quarry is Bandit) return r.Spirit.Flees || host.Weak(r)?"Рятується":"Б’ється";
+            if(r.Defending) return "Захищає вас";
+            if(r.Quarry) return r.Aiming?"Цілиться в кабана":"Вистежує кабана";
+            if(r.ActiveSite) return Doing(r.ActiveSite,r);
+            if(r.State.ActivityMode==NPCActivityMode.Sleeping)
+                return "Спить  "+host.Eta((host.needsConfig.Thresholds.EnergyTarget-r.State.Energy)*3600/host.needsConfig.EnergySleepRecovery);
+            if(r.Brain==null) return "";
+            return r.Brain.Current switch
+            {
+                Act.Eat=>"Іде їсти", Act.Sleep=>"Іде спати", Act.Work=>"Іде до роботи",
+                Act.Guard=>"Охороняє", Act.Escort=>"Іде за вами", Act.Retreat=>"Повертається",
+                Act.Wander=>"Прогулюється", Act.Idle=>"Відпочиває", Act.Inspect=>"Оглядає двір", Act.Socialize=>"Розмовляє",
+                _=>r.Problem??"Вільний час"
+            };
+        }
+
+        string Hint(Transform t)
+        {
+            if(t.TryGetComponent<Prey>(out var game)) return game is Bandit?"Обшукати":"Забрати здобич:  "+game.Kind.name;
+            foreach(var c in host.Company) if(c.who==t) return "Обмінятися:  "+c.name;
+            if(!t.TryGetComponent<WorldSite>(out var s)) return t.TryGetComponent<Relative>(out var r) ? "Говорити:  "+r.id : "";
+            if(s==host.Work) return "Зупинити";
+            if(s.Product!=Item.Count) return Labels.Resource(s)+"  ("+s.units+")";
+            return s.kind switch
+            {
+                SiteKind.Merchant=>"Торгувати", SiteKind.Office=>"Говорити з писарем", SiteKind.Pantry=>"Відкрити комору", SiteKind.Bench=>"Майструвати", SiteKind.Oven=>"Пекти хліб",
+                SiteKind.Field=>s.Plot.Stage switch
+                {
+                    Phase.Empty or Phase.Sowing=>"Сіяти", Phase.Growing=>"Достигне за "+host.Eta(s.Plot.RipeAt-host.Seconds), _=>"Жати"
+                },
+                _=>"Оглянути"
+            };
+        }
+
+        string Goal()
+        {
+            if(host.Visiting) return host.HasSold?"Збирайте, торгуйте, допомагайте друзям":"Зберіть щось у лісі й продайте Микиті";
+            if(host.Raiding) return "Захистіть комору від розбійників";
+            if(host.Studying!=null) return "Лишайтеся біля писаря до кінця науки";
+            foreach(var q in host.Quests) if(q.taken) return QuestGoal(q);
+            if(!host.HasSold) return "Продайте деревину купцеві Микиті";
+            if(!host.HasGathered) return "Зберіть будь-який ресурс самі";
+            if(Array.TrueForAll(host.Fields,f=>f.Plot.Stage==Phase.Empty)) return "Засійте поле за дорогою";
+            if(Array.Exists(host.Fields,f=>f.Plot.Stage is Phase.Ready or Phase.Harvesting)) return "Пшениця достигла, час жати";
+            if(host.hunt && !host.HasHunted) return "Візьміть лук у руки й уполюйте кабана в лісі";
+            return "Садиба живе. Розвивайте господарство";
+        }
+
+        void RefreshHud()
+        {
+            int minutes=(int)(host.Seconds/60)+480, hour=minutes/60%24;
+            clock.Set($"{hour:00}:{minutes%60:00}");
+            date.Set("День "+(minutes/1440+1));
+            bool night=hour<5 || hour>=21;
+            clockIcon.style.backgroundImage=kit.Of(night?"a_Sleep":"a_Sun");
+            float[] speeds={host.farm.normal,host.farm.fast,host.farm.faster};
+            for(int i=0;i<3;i++) pace[i].EnableInClassList("on",!host.Waiting && host.multiplier==speeds[i]);
+            waiting.Set(host.Waiting?"×"+host.farm.wait:"H  чекати");
+            foreach(var c in cards)
+            {
+                c.state.Set(StateOf(c.who));
+                c.food.Fill(c.who.State.Satiety/100); c.rest.Fill(c.who.State.Energy/100);
+                c.food.EnableInClassList("low",c.who.State.Satiety<host.needsConfig.Thresholds.SatietyUrgent);
+                c.rest.EnableInClassList("low",c.who.State.Energy<host.needsConfig.Thresholds.EnergyUrgent);
+                c.card.EnableInClassList("on",talking==c.who);
+            }
+            coins.Set(host.Bag[Item.Coin].ToString());
+            load.Set(host.Bag.Used+" / "+host.Bag.Capacity);
+            load.EnableInClassList("alert",host.Bag.Used>=host.Bag.Capacity);
+            goal.Set(Goal());
+            guestNote.Show(host.Visiting);
+            if(host.Visiting && Link.Current) guestNote.Set("Ви в гостях.  Господар: "+Link.Current.HostName+"  •  Esc");
+            int offers=0;
+            foreach(var q in host.Quests) if(!q.taken) offers++;
+            questBadge.Set(offers.ToString());
+            questBadge.Show(offers>0);
+            var held=host.InHand;
+            if(held!=Item.Count) lastHeld=held;
+            handIcon.style.backgroundImage=kit.Of(held);
+            for(int i=0;i<belt.Length;i++)
+            {
+                beltSlots[i].EnableInClassList("on",held==belt[i]);
+                beltSlots[i].EnableInClassList("none",host.Bag[belt[i]]==0);
+                if(i>2) beltSlots[i].Show(host.Bag[belt[i]]>0);
+            }
+            quiver.Set(host.Bag[Item.Arrow].ToString());
+            meals.Set(host.Bag[Item.Food].ToString());
+            rounds.Set(Mathf.Min(host.Bag[Item.Bullet],host.Bag[Item.Powder]).ToString());
+            loadFill.Fill(host.Load);
+            loadFill.parent.Show(host.Load<1);
+            armour.Show(host.Armoured);
+            handSlot.EnableInClassList("on",held!=Item.Count);
+            foreach(var s in stores) s.count.Set(host.Store[s.item].ToString());
+
+            var shop=host.Shop;
+            craft.Show(shop.Busy);
+            if(shop.Busy)
+            {
+                craftIcon.style.backgroundImage=kit.Of(shop.Current.product);
+                craftText.Set(host.Seconds>=shop.Finish?"Немає місця в коморі":Labels.Name(shop.Current.product)+"  "+host.Eta(shop.Finish-host.Seconds));
+                craftFill.Fill((float)((host.Seconds-shop.Started)/(shop.Finish-shop.Started)));
+            }
+            if(workshopBusy && !shop.Busy) Sound(kit.sounds.done);
+            if(!workshopBusy && shop.Busy) Sound(kit.sounds.craft);
+            workshopBusy=shop.Busy;
+
+            foreach(var t in tabButtons) t.Value.EnableInClassList("on",Shown==t.Key);
+            if(alarms!=host.Alarms) { alarms=host.Alarms; Sound(kit.sounds.alarm); }
+            Life();
+            work.Show((host.Work || host.Downed || host.Studying!=null) && !Busy);
+            if(host.Work)
+            {
+                workIcon.style.backgroundImage=host.Work.kind==SiteKind.Berries?kit.Of("a_Berries"):host.Work.Plot==null?kit.Of(host.Work.Product):kit.Of("a_Field");
+                workText.Set(Doing(host.Work));
+                workFill.Fill(host.ProgressOf(host.Work));
+            }
+            else if(host.Studying is {} lesson)
+            {
+                workIcon.style.backgroundImage=CourseLook(lesson);
+                workText.Set(Labels.Name(lesson)+"  "+host.Eta(host.StudyLeft));
+                workFill.Fill(host.StudyShare);
+            }
+            var near=player.Near;
+            prompt.Show(near && !Busy && !MenuOpen && !Placing && !host.Drawing && !host.Downed);
+            if(near) promptText.Set(Hint(near));
+
+            if(host.Notice!=lastNotice || host.NoticeUntil>noticeSeen+.5f)
+            {
+                lastNotice=host.Notice;
+                if(!string.IsNullOrEmpty(host.Notice))
+                {
+                    toastText.Set(host.Notice);
+                    if(host.Notice.StartsWith("+1")) Sound(kit.sounds.item);
+                }
+            }
+            noticeSeen=host.NoticeUntil;
+            toast.EnableInClassList("shown",Time.unscaledTime<host.NoticeUntil);
+            Tags();
+        }
+
+        void Life()
+        {
+            healthFill.Fill(host.HealthShare);
+            pain.style.opacity=host.Downed?1:Mathf.Clamp01((.45f-host.HealthShare)*1.8f);
+            if(host.Downed)
+            {
+                workIcon.style.backgroundImage=kit.Of("a_Heart");
+                workText.Set(host.Rescue>0?"Вас піднімають":"Чекайте на допомогу");
+                workFill.Fill(host.Rescue>0?host.Rescue/host.hunt.reviveSeconds:host.DownFor/host.hunt.aloneSeconds);
+            }
+            aim.Show(host.Drawing);
+            if(!host.Drawing) return;
+            var target=host.Sight(out float chance,out float cover);
+            float share=host.DrawShare;
+            aimFill.style.scale=new Scale(Vector3.one*Mathf.Lerp(1.9f,1,share));
+            aimFill.style.opacity=.35f+.65f*share;
+            aim.EnableInClassList("on",target && share>=1);
+            aimText.Set(target?$"{target.Kind.name}  {Mathf.RoundToInt(chance*100)}%{(cover>0?"  •  за укриттям":"")}":"");
+        }
+
+        // ------------------------------------------------------------ names over the world
+        bool Project(Vector3 point,out Vector2 at)
+        {
+            at=default;
+            var v=player.view.WorldToViewportPoint(point);
+            if(v.z<.2f) return false;
+            at=RuntimePanelUtils.CameraTransformWorldToPanel(root.panel,point,player.view);
+            return v.x>-.05f && v.x<1.05f && v.y>-.05f && v.y<1.05f;
+        }
+
+        void Tags()
+        {
+            int n=0;
+            void Put(Vector3 p,string text,string tone)
+            {
+                if(!Project(p,out var at)) return;
+                if(n==tags.Count) tags.Add(world.Text("","tag"));
+                var l=tags[n++];
+                l.Show(true);
+                l.Set(text);
+                l.EnableInClassList("tag-place",tone=="place");
+                l.EnableInClassList("tag-goal",tone=="goal");
+                l.style.left=at.x; l.style.top=at.y;
+            }
+            if(!Busy)
+            {
+                foreach(var (who,name,_) in host.Company) if(who) Put(who.position+Vector3.up*2.15f,name,"place");
+                var eye=player.view.transform.position;
+                foreach(var r in host.family)
+                {
+                    var head=r.transform.position+Vector3.up*2.05f;
+                    if(talking==r || Vector3.Distance(head,eye)>17 || Physics.Linecast(eye,r.transform.position+Vector3.up*1.6f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) continue;
+                    Put(head,r.id,"");
+                }
+                foreach(var p in host.wild)
+                    if(p is Bandit thief)
+                    {
+                        if(!p.Alive || !p.gameObject.activeSelf) continue;
+                        float off=Vector3.Distance(p.transform.position,host.player.transform.position);
+                        Put(p.transform.position+Vector3.up*2.1f,thief.Doing==Bandit.Plan.Leave?(thief.Carried>0?"Тікає зі здобиччю":"Тікає"):p.Hits>0?$"Розбійник  {Mathf.CeilToInt(p.Health)}{(thief.Spirit.Wavers?"  •  вагається":"")}":$"Розбійник  {Mathf.RoundToInt(off)} м","goal");
+                    }
+                    else if(p.Alive && p.gameObject.activeSelf && p.Hits>0 && p.Health<p.Kind.health && Vector3.Distance(p.Heart,eye)<24) Put(p.Heart+Vector3.up*.75f,$"{p.Kind.name}  {Mathf.CeilToInt(p.Health)}","");
+                if(host.trader && !host.HasSold && Vector3.Distance(host.player.transform.position,host.trader.access.position)>3)
+                    Put(host.trader.access.position+Vector3.up*3.1f,"Ринок  "+Mathf.RoundToInt(Vector3.Distance(host.player.transform.position,host.trader.access.position))+" м","goal");
+                if(Keyboard.current?.tabKey.isPressed==true)
+                    foreach(var s in host.sites)
+                    {
+                        float d=Vector3.Distance(s.access.position,host.player.transform.position);
+                        if(s.kind==SiteKind.Bed || s.Product!=Item.Count && s.units<=0 || d>40 || s.kind is SiteKind.Berries or SiteKind.Timber && d>9) continue;
+                        Put(s.access.position+Vector3.up*1.35f,s.kind switch
+                        {
+                            SiteKind.Merchant=>"Купець", SiteKind.Office=>"Писар", SiteKind.Pantry=>"Комора", SiteKind.Oven=>"Піч", SiteKind.Bench=>"Верстат",
+                            SiteKind.Field=>s==host.Fields[0]?"Поле 1":"Поле 2", _=>Labels.Resource(s)
+                        },"place");
+                    }
+            }
+            for(int i=n;i<tags.Count;i++) tags[i].Show(false);
+        }
+
+        // ------------------------------------------------------------ input
+        public void Keys(Keyboard k)
+        {
+            if(!ready || PlanKeys(k)) return;
+            if(Typing && !k.escapeKey.wasPressedThisFrame) return;
+            if(k.iKey.wasPressedThisFrame) Toggle(Panel.Bag);
+            if(k.mKey.wasPressedThisFrame) Toggle(Panel.Market);
+            // The rest is the household of the host.
+            if(!host.Visiting)
+            {
+                if(k.bKey.wasPressedThisFrame) Toggle(Panel.Build);
+                if(k.cKey.wasPressedThisFrame) Toggle(Panel.Craft);
+                if(k.oKey.wasPressedThisFrame) Toggle(Panel.Orders);
+                if(k.jKey.wasPressedThisFrame) Toggle(Panel.Quests);
+                if(k.f1Key.wasPressedThisFrame) OpenMenu(host.family[0]);
+                if(k.f2Key.wasPressedThisFrame) OpenMenu(host.family[1]);
+            }
+            if(k.qKey.wasPressedThisFrame) SwapHand();
+            if(k.digit1Key.wasPressedThisFrame) Quick(0);
+            if(k.digit2Key.wasPressedThisFrame) Quick(1);
+            if(k.digit3Key.wasPressedThisFrame) Quick(2);
+            if(k.digit4Key.wasPressedThisFrame) Quick(3);
+            if(k.digit5Key.wasPressedThisFrame) Quick(4);
+            if(!k.escapeKey.wasPressedThisFrame) return;
+            if(MenuOpen) CloseMenu();
+            else Toggle(Busy?Shown:host.Visiting?Panel.Together:Panel.Settings);
+        }
+
+        // Puts the thing away, or takes the last one out again.
+        void SwapHand()
+        {
+            if(host.InHand!=Item.Count) Take(Item.Count);
+            else if(host.Bag[lastHeld]>0) Take(lastHeld);
+            else host.Report("Виберіть предмет у наплічнику");
+        }
+        // One key, one thing. The same key again frees the hands.
+        void Quick(int slot)
+        {
+            var i=belt[slot];
+            if(host.InHand==i) Take(Item.Count);
+            else if(host.Bag[i]>0) Take(i);
+            else { Sound(kit.sounds.error); host.Report("Немає в наплічнику:  "+Labels.Name(i)); }
+        }
+        void Take(Item i)
+        {
+            if(!host.Equip(Me,i)) { Sound(kit.sounds.error); return; }
+            Sound(kit.sounds.item);
+            host.Report(i==Item.Count?"Руки вільні":"У руках:  "+Labels.Name(i));
+        }
+
+        // True when the thing has a screen of its own.
+        public bool Open(Transform t)
+        {
+            if(!t || !ready) return false;
+            if(host.IsPlayer(t)) { OpenDeal(t); return true; }
+            if(t.TryGetComponent<Relative>(out var r)) { OpenMenu(r); return true; }
+            if(!t.TryGetComponent<WorldSite>(out var s)) return false;
+            var p=s.kind switch
+            {
+                SiteKind.Merchant=>Panel.Market, SiteKind.Office=>Panel.Study, SiteKind.Pantry=>Panel.Bag, SiteKind.Bench or SiteKind.Oven=>Panel.Craft, _=>Panel.None
+            };
+            if(p==Panel.None) return false;
+            if(p==Panel.Craft) recipe=s.kind==SiteKind.Oven?0:Mathf.Max(1,recipe);
+            Show(p);
+            Sound(kit.sounds.open);
+            return true;
+        }
+
+        public void Toggle(Panel p)
+        {
+            bool open=Shown!=p;
+            Show(open?p:Panel.None);
+            Sound(open?kit.sounds.open:kit.sounds.close);
+        }
+    }
+}

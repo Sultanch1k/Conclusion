@@ -1,0 +1,106 @@
+using System;
+using UnityEngine;
+
+namespace Conclusion.World
+{
+    // The changing state of the world, separate from the configs. Items and places go by name,
+    // so a new item in the middle of a list does not spoil older files.
+    [Serializable]
+    public sealed class SaveData
+    {
+        public const int Current=1;
+        public int saveVersion;
+        public string worldId, timestamp;
+        public int seed;
+        public double seconds;
+        public float pace;
+        public HeroData hero=new();
+        public Amount[] bag={}, store={};
+        public MarketData market=new();
+        public CraftData craft=new();
+        public PlotData[] plots={};
+        public SiteData[] sites={};
+        public PersonData[] family={};
+        public AnimalData[] animals={};
+        // Added later in version 1. A negative reputation means the file has none of this.
+        public Quest[] quests={};
+        public Asked[] asked={};
+        public float reputation=-1;
+        public int questsDone;
+        public double nextEvent;
+        public int built;
+        public BuildData[] buildings={};
+        public CraftData[] crafts={};
+        public RaidData raid=new();
+        public StudyData study=new();
+        // Other players who have been here.
+        public GuestData[] guests={};
+
+        // Null when the file can be used. Checked in full before anything in the world changes.
+        public string Problem()
+        {
+            if(saveVersion<1 || string.IsNullOrEmpty(worldId)) return "Файл пошкоджено";
+            if(saveVersion>Current) return "Збереження зроблено новішою версією гри";
+            bool ok=Good(seconds) && seconds>=0 && Good(pace) && hero!=null && market!=null && craft!=null &&
+                bag!=null && store!=null && plots!=null && sites!=null && family!=null && animals!=null && quests!=null && asked!=null && buildings!=null && crafts!=null && guests!=null;
+            if(!ok) return "Файл пошкоджено";
+            ok=Near(hero.at) && Good(hero.turn) && Good(hero.yaw) && Good(hero.pitch) && Share(hero.health) && Good(hero.downFor) && Good(hero.load) && Fine(hero.skills) &&
+                Fine(bag) && Fine(store) && Fine(market.goods) && Fine(market.bought) && Fine(market.sold) && market.cash>=0 && market.experience>=0 &&
+                Good(craft.started) && Good(craft.finish) &&
+                Array.TrueForAll(plots,p=>(uint)p.stage<=(uint)Phase.Harvesting && Good(p.ripeAt) && Good(p.labour) && p.labour>=0 && Good(p.remainder) && p.remainder>=0 && p.seedYield>=0) &&
+                Array.TrueForAll(sites,s=>s.units>=0 && s.full>=0 && Good(s.restoreAt)) &&
+                Array.TrueForAll(family,f=>Near(f.at) && Good(f.turn) && Share(f.satiety) && Share(f.energy) && Share(f.health) && Share(f.social) && Good(f.lastTalk) && Near(f.post) && Fine(f.skills) && Fine(f)) &&
+                Array.TrueForAll(buildings,b=>!string.IsNullOrEmpty(b.id) && Near(b.at) && Good(b.turn) && Good(b.started) && Good(b.done) && Good(b.strength)) &&
+                Array.TrueForAll(guests,g=>g!=null && !string.IsNullOrEmpty(g.id) && Near(g.at) && Fine(g.bag) && Fine(g.skills) && g.trade>=0) &&
+                Array.TrueForAll(crafts,c=>c!=null && Good(c.started) && Good(c.finish)) && built>=0 &&
+                Array.TrueForAll(quests,q=>q!=null && q.Good()) && study!=null && study.passed!=null && study.paid!=null && Good(study.until) && raid!=null && Good(raid.at) && raid.quiet>=0 && raid.seen>=0 && Good(reputation) && reputation<=100 && Good(nextEvent) &&
+                Array.TrueForAll(animals,a=>Near(a.at) && Good(a.turn) && Good(a.health) && a.health>=0 && a.loot>=0 && a.more>=0 && a.arrows>=0 && Good(a.goneAt));
+            return ok?null:"Файл пошкоджено";
+        }
+
+        static bool Good(double v)=>!double.IsNaN(v) && !double.IsInfinity(v);
+        static bool Share(float v)=>v>=0 && v<=100;
+        static bool Near(Vector3 p)=>Good(p.x) && Good(p.y) && Good(p.z) && p.sqrMagnitude<1e6f;
+        static bool Fine(Amount[] list)=>list!=null && Array.TrueForAll(list,a=>Good(a.n) && a.n>=0 && a.n<1e6);
+        static bool Fine(PersonData p)=>p.traits!=null && p.talents!=null && Array.TrueForAll(p.talents,t=>t>=.5f && t<=1.5f) && Good(p.mood) && p.mood<=100 &&
+            Math.Abs(p.everyday)<=100 && Math.Abs(p.deep)<=100 && p.memories!=null && Array.TrueForAll(p.memories,m=>m.what!=null && Good(m.change) && Good(m.at));
+        static bool Fine(SkillData s)=>s!=null && s.crafting>=0 && Good(s.crafting) && s.melee>=0 && Good(s.melee) && s.drill>=0 && Good(s.drill) && s.farming>=0 && Good(s.farming) && s.mining>=0 && Good(s.mining) &&
+            s.survival>=0 && Good(s.survival) && s.shooting>=0 && Good(s.shooting) && Fine(s.unfinished);
+    }
+
+    [Serializable] public struct Amount { public string item; public double n; }
+    [Serializable] public sealed class SkillData { public double farming, mining, survival, shooting, crafting, melee, drill; public int drillDay=-1; public Amount[] unfinished={}; }
+    [Serializable] public sealed class HeroData
+    {
+        public Vector3 at;
+        public float turn, yaw, pitch, health, downFor;
+        public bool downed, gathered, traded, sold, hunted;
+        public string hand;
+        // Added later in version 1.
+        public bool worn;
+        public float load=1;
+        public SkillData skills=new();
+    }
+    [Serializable] public sealed class MarketData { public int cash, experience, day; public Amount[] goods={}, bought={}, sold={}; }
+    [Serializable] public sealed class CraftData { public string place, product; public double started, finish; }
+    [Serializable] public struct PlotData { public string id; public int stage, seedYield; public double ripeAt, labour, remainder; }
+    [Serializable] public struct BuildData { public string id, kind; public Vector3 at; public float turn, strength; public double started, done; public bool ready; }
+    [Serializable] public struct SiteData { public string id; public int units, full; public double restoreAt; }
+    [Serializable] public sealed class PersonData
+    {
+        public string id, job, order;
+        public Vector3 at, post;
+        public float turn, satiety, energy, health, social;
+        public double lastTalk;
+        public int collected;
+        public bool asleep;
+        public SkillData skills=new();
+        // Character, added later in version 1. A negative mood means the file has none of this.
+        public string[] traits={};
+        public float[] talents={};
+        public float mood=-1, everyday, deep;
+        public int day=-1, talks, praised, victoryDay=-1;
+        public Memory[] memories={};
+    }
+    [Serializable] public struct AnimalData { public string id; public Vector3 at; public float turn, health; public int loot, more, arrows; public bool dead, gone; public double goneAt; }
+}

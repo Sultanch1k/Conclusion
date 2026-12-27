@@ -1,0 +1,27 @@
+# Unity
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]serSettings/
+*.csproj
+*.sln
+*.slnx
+.vs/
+.idea/
+.vscode/
+# Local checks, backups, test copy and saves
+/Checks/
+/SliceCheck/
+/NPC*-results.xml
+/NPC*-unity.log
+# Python
+__pycache__/
+# Secrets
+.env
+*.pem
+*.key
+# Pictures of other authors, used only as a reference
+/Docs/References/

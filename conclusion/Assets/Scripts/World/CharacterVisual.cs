@@ -1,0 +1,62 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Conclusion.World
+{
+    [Serializable]
+    public sealed class WearPart
+    {
+        public string name;
+        public WearSlot slot;
+        public SkinnedMeshRenderer near, far;
+        public string[] surfaces;
+    }
+
+    // View only. Swapping an outfit leaves the agent, needs, brain and inventory untouched.
+    public sealed class CharacterVisual : MonoBehaviour
+    {
+        public CharacterOutfit outfit;
+        public WearPart[] wardrobe;
+        public LODGroup lod;
+        public float nearHeight=.17f, farHeight=.012f;
+        string tool;
+        public string Held=>tool;
+
+        public WearPart Find(string part)=>Array.Find(wardrobe,p=>p.name==part);
+
+        public void Apply(CharacterOutfit look)
+        {
+            if(!look) return;
+            outfit=look;
+            transform.localScale=Vector3.one*look.scale;
+            var near=new List<Renderer>();
+            var far=new List<Renderer>();
+            foreach(var p in wardrobe)
+            {
+                bool worn=Array.IndexOf(look.parts,p.name)>=0;
+                bool held=p.slot==WearSlot.Tool;
+                p.near.gameObject.SetActive(worn || held && p.name==tool);
+                p.far.gameObject.SetActive(worn);
+                if(!worn && !held) continue;
+                var set=new Material[p.surfaces.Length];
+                for(int i=0;i<set.Length;i++) set[i]=look.Find(p.surfaces[i]);
+                p.near.sharedMaterials=set;
+                p.far.sharedMaterials=set;
+                near.Add(p.near);
+                if(!held) far.Add(p.far);
+            }
+            if(!lod) return;
+            lod.SetLODs(new[]{new LOD(nearHeight,near.ToArray()),new LOD(farHeight,far.ToArray())});
+            lod.RecalculateBounds();
+        }
+
+        public void Hold(string part)
+        {
+            if(tool==part) return;
+            tool=part;
+            foreach(var p in wardrobe)
+                if(p.slot==WearSlot.Tool) p.near.gameObject.SetActive(p.name==part);
+        }
+    }
+}

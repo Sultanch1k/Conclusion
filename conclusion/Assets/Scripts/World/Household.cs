@@ -1,0 +1,245 @@
+using System;
+using UnityEngine;
+using Conclusion.AI;
+
+namespace Conclusion.World
+{
+    internal sealed class Worker
+    {
+        internal readonly double[] fraction=new double[(int)Item.Count];
+        internal readonly double[] xp=new double[6];
+        internal readonly float[] talent={1,1,1,1,1,1};
+        // Fighting practice of the current day.
+        internal double drill;
+        internal int drillDay=-1;
+    }
+
+    public sealed partial class HamletServer
+    {
+        public FarmConfig farm;
+        public Stock Store {get; private set;}
+        public Stock Bag {get; private set;}
+        public WorldSite[] Fields {get; private set;}
+        public WorldSite Work {get; private set;}
+        public string Notice {get; private set;}
+        public float NoticeUntil {get; private set;}
+        public bool Waiting {get; private set;}
+        public float Speed => Raiding?farm.normal:Waiting?farm.wait:multiplier;
+        readonly Worker hero=new Worker();
+
+
+        void InitFarm()
+        {
+            Market=new LocalMarket(marketConfig,farm);
+            Store=new Stock(farm.warehouse,farm.stack);
+            Bag=new Stock(farm.bag,farm.stack);
+            Store.Add(Item.Food,Pantry.units);
+            Store.Add(Item.Wood,farm.wood);
+            Store.Add(Item.Seeds,farm.seeds);
+            Bag.Add(Item.Axe,1);
+            Bag.Add(Item.Bow,1);
+            Bag.Add(Item.Arrow,farm.arrows);
+            Bag.Add(Item.Coin,farm.coins);
+            Pantry.FoodStore=Store;
+            Fields=Array.FindAll(sites,s=>s.kind==SiteKind.Field);
+            Array.Sort(Fields,(a,b)=>a.transform.position.x.CompareTo(b.transform.position.x));
+            for(int i=0;i<Fields.Length;i++) Fields[i].Plot=new Plot(farm,1648+i);
+            multiplier=farm.normal;
+        }
+
+        public void Pace(string sender,bool wait,bool cycle)
+        {
+            if(!IsServer || sender!=Owner) return;
+            if(Waiting==wait && !cycle) return;
+            Waiting=wait;
+            if(cycle) multiplier=multiplier==farm.normal?farm.fast:multiplier==farm.fast?farm.faster:farm.normal;
+            ApplyPace();
+        }
+
+        public void SetPace(string sender,int step)
+        {
+            if(!IsServer || sender!=Owner || (uint)step>2) return;
+            multiplier=step==0?farm.normal:step==1?farm.fast:farm.faster;
+            ApplyPace();
+        }
+
+        void ApplyPace()
+        {
+            // Keep path traversal responsive during fast-forward without teleporting actors.
+            float pace=Mathf.Max(1,Mathf.Sqrt(Speed/farm.normal));
+            foreach(var r in family)
+            {
+                r.Agent.speed=r.Listening && !r.Defending?0:(r.Defending?Mathf.Max(r.walkSpeed,hunt.helpRun):r.walkSpeed)*pace;
+                r.Agent.acceleration=r.acceleration*pace*pace*(r.Defending?2:1);
+            }
+        }
+
+        public void Report(string text)
+        {
+            Notice=text;
+            NoticeUntil=Time.unscaledTime+3;
+        }
+
+        // The old chest or any store built later.
+        public bool IsPantry(Transform t)=>t && t.TryGetComponent<WorldSite>(out var s) && s.kind==SiteKind.Pantry && s.FoodStore!=null;
+        public bool Transfer(string sender,Item item,bool deposit,int n)
+        {
+            if(!IsServer || sender!=Owner || !IsPantry(Nearby()) || n<=0) return false;
+            return deposit?Bag.MoveTo(Store,item,n):Store.MoveTo(Bag,item,n);
+        }
+
+        Item grip=Item.Count;
+        // What the player shows in hand. It stays in the backpack, so weight, trade and crafting do not change.
+        public Item InHand => (uint)grip<(uint)Item.Count && Bag[grip]>0 ? grip : Item.Count;
+        public bool Equip(string sender,Item item)
+        {
+            if(!Active || sender!=Owner || item!=Item.Count && Bag[item]==0) return false;
+            if(Visiting && Link.Current) Link.Current.AskHold(item);
+            Drawing=false;
+            grip=item;
+            return true;
+        }
+
+        public bool Craft(string sender,int index)
+        {
+            if(!IsServer || sender!=Owner || (uint)index>=farm.recipes.Length) return false;
+            var near=Nearby();
+            var recipe=farm.recipes[index];
+            var station=recipe.product==Item.Food?SiteKind.Oven:SiteKind.Bench;
+            return near && near.TryGetComponent<WorldSite>(out var s) && s.kind==station &&
+                MakeAt(s,recipe);
+        }
+
+        bool MakeAt(WorldSite s,Recipe recipe)
+        {
+            if(!s.Shop.Start(Store,recipe,Seconds,(float)CraftPace)) return false;
+            Practice(null,Skill.Crafting,recipe.hours*farm.xpPerHour);
+            return true;
+        }
+
+        public void StopWork()
+        {
+            if(!IsServer || !Work) return;
+            Work.Release(Owner,Act.Work);
+            Work=null;
+        }
+
+        string BeginWork(WorldSite s)
+        {
+            if(Work==s) { StopWork(); return "Роботу призупинено"; }
+            if(Work) StopWork();
+            bool sow=s.Plot!=null && s.Plot.Stage is Phase.Empty or Phase.Sowing;
+            if(s.Plot?.Stage==Phase.Growing) return "Дозрівання • "+Eta(s.Plot.RipeAt-Seconds);
+            if(!s.TryReserve(Owner,Act.Work,out var reason)) return reason;
+            if(s.Plot!=null && !s.Plot.Begin(sow,Store))
+            {
+                s.Release(Owner,Act.Work);
+                return "Потрібне насіння на складі";
+            }
+            Work=s;
+
+            return s.Plot==null?"Збір ресурсу • "+s.units:sow?"Посів":"Жнива";
+        }
+
+        public string Eta(double seconds)
+        {
+            int t=Mathf.CeilToInt((float)Math.Max(0,seconds)/(gameSecondsPerSecond*Speed));
+            return $"{t/60}:{t%60:00}";
+        }
+
+        public double Rate(WorldSite s,Relative r=null)
+        {
+            return RateOf(s,r?r.Skills:hero,r?r.Context.Age:16,r?r.State:null,Bag[Item.Axe]+Store[Item.Axe]>0)*MoodPace(r);
+        }
+        double RateOf(WorldSite s,Worker skills,int age,NPCNeedsState state,bool axe)
+        {
+            float tool=s.kind==SiteKind.Timber && !axe?farm.noTool:farm.quality;
+            double m=farm.Modifier(age,farm.Level(skills.xp[(int)SkillOf(s.kind)]),state,tool);
+            return m*(s.kind switch
+            {
+                SiteKind.Berries=>berryRate, SiteKind.Timber=>timberRate, SiteKind.Stone=>stoneRate,
+                SiteKind.Ore=>farm.oreRate, SiteKind.Snare=>farm.snareRate, SiteKind.Field=>1,
+                _=>farm.mineralRate
+            });
+        }
+
+        // Real time left on the current unit or field stage, at the present pace.
+        public string TimeLeft(WorldSite s,Relative r=null)
+        {
+            double duration=s.Plot?.Duration ?? 3600/Rate(s,r);
+            return Eta(duration*(1-ProgressOf(s,r))/(farm.workPace*(r?farm.helperPace:1)));
+        }
+
+        public float ProgressOf(WorldSite s,Relative r=null) => s.Plot!=null ?
+            (float)(s.Plot.Labour/s.Plot.Duration) : (float)(r?r.Skills:hero).fraction[(int)s.Product];
+
+        // Credits earned time only to the current resource. Field work belongs to its plot.
+        internal Progress Produce(WorldSite s,Relative r,double elapsed,out string reason)
+        {
+            var worker=r?r.Skills:hero;
+            var output=r?Store:Bag;
+            reason="Немає місця";
+            if(Refuses(r)) { reason="Немає настрою працювати"; return Progress.Failed; }
+            double rate=Rate(s,r);
+            elapsed*=farm.workPace*(r?farm.helperPace:1);
+            if(s.Plot!=null)
+            {
+                if(s.Plot.Labour<s.Plot.Duration) Practice(r,SkillOf(s.kind),elapsed/3600*farm.xpPerHour);
+                if(s.Plot.Work(Seconds,elapsed,Store,rate))
+                {
+                    SaveSoon();
+                    Report(s.Plot.Stage==Phase.Growing?"Поле засіяно":"Жнива завершено • зерно на складі");
+                    return Progress.Done;
+                }
+                return s.Plot.Labour>=s.Plot.Duration?Progress.Failed:Progress.Running;
+            }
+            if(!output.Fits(s.Product,1)) return Progress.Failed;
+            Practice(r,SkillOf(s.kind),elapsed/3600*farm.xpPerHour);
+            ref double part=ref worker.fraction[(int)s.Product];
+            part+=rate*elapsed/3600;
+            if(part<1-1e-9) return Progress.Running;
+            if(!s.Extract(r?r.id:Owner,output)) return Progress.Failed;
+            part=Math.Max(0,part-1);
+            if(r) r.Collected++;
+            else
+            {
+                HasGathered=true;
+                Report("+1  "+Labels.Name(s.Product)+"  •  наплічник");
+            }
+            return s.units==0?Progress.Done:Progress.Running;
+        }
+
+        void FarmTick(double elapsed)
+        {
+            MarketTick();
+            KinTick(elapsed);
+            foreach(var r in family)
+            {
+                var orders=r.Brain.Orders;
+                var pending=orders.Get(Kind.Situational);
+                if(pending!=null && (pending.Target is MoveTarget move && move.Finished ||
+                    pending.Target.Action==Act.Sleep && r.State.Energy>=needsConfig.Thresholds.EnergyTarget))
+                    orders.EndEvent(pending.OrderId);
+            }
+            foreach(var s in Fields)
+            {
+                var stage=s.Plot.Stage;
+                s.Refresh(Seconds,farm);
+                if(stage==Phase.Growing && s.Plot.Stage==Phase.Ready) Report("Урожай достиг • час жнив");
+            }
+            ShopTick();
+            BuildTick();
+            StudyTick();
+            foreach(var v in Visitors.ToArray()) GuestTick(v,elapsed);
+            if(!Work) return;
+            if(!Work.Holds(Owner,Act.Work) || Vector3.Distance(Work.access.position,player.transform.position)>interactionRange)
+            {
+                StopWork();
+                return;
+            }
+            var result=Produce(Work,null,elapsed,out var problem);
+            if(result==Progress.Failed) Report(problem);
+            if(result!=Progress.Running) StopWork();
+        }
+    }
+}

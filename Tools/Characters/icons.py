@@ -1,0 +1,158 @@
+"""blender -b --factory-startup -P icons.py -- none   Renders UI icons from the same SDF toolkit."""
+import sys,os; sys.argv=[a for a in sys.argv if a!='none']+['none']
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'villager.py'),encoding='utf-8').read().split("# ================================================================ rig")[0].replace("sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))","sys.path.insert(0,'D:/CONCLUSION/Tools/Characters')"))
+IC='D:/CONCLUSION/Tools/Characters/out/icons/'; os.makedirs(IC,exist_ok=True)
+C=dict(wood='B07A48',bark='7A5236',cut='E0B983',stone='A7A9A6',ore='B5673F',rock='7E7F80',coal='3A3B42',coal2='565962',leaf='6FA345',seed='C99A4E',grain='EBB84A',steel='B9C3C8',iron='8C979D',string='F1E8D2',red='C6402F',hide='A9764A',fur='E3CDA9',leather='8E5530',dark='4A2F22',brass='E0A93C',lead='6D7480',powder='4B4C54',white='F4F1E8',pale='DDE7EA',yellow='F0CF3E',bread='D08E45',crust='F2C98A',teal='2F7D80',cream='F3E7C9',blue='4E7FB5',night='F2D679',roof='C9743F',pink='E4696B',green='4F8A53')
+mt=lambda p,f:bump(f,p)
+rock=lambda c,r,s:bump(ell(c,r),lambda p:.07*np.sin(p[:,0]*3.1+s)*np.sin(p[:,1]*3.7+2*s)*np.sin(p[:,2]*3.3+s)+.035*np.abs(np.sin(p[:,0]*6+s)*np.cos(p[:,2]*5)))
+def rot(f,ax,a):
+    a=np.radians(a); c,s=np.cos(a),np.sin(a); R=dict(x=[[1,0,0],[0,c,-s],[0,s,c]],y=[[c,0,s],[0,1,0],[-s,0,c]],z=[[c,-s,0],[s,c,0],[0,0,1]])[ax]; R=np.array(R); return lambda p:f(p@R)
+def disc(c,r,h,ax=1,k=.03):
+    o=[i for i in range(3) if i!=ax]; return both(lambda p:np.hypot(p[:,o[0]]-c[o[0]],p[:,o[1]]-c[o[1]])-r,lambda p:np.abs(p[:,ax]-c[ax])-h,k=k)
+def log(c): 
+    x,z=c; return disc((x,0,z),.33,.85),disc((x,-.86,z),.27,.02),both(disc((x,-.885,z),.17,.02),lambda p:-(np.hypot(p[:,0]-x,p[:,2]-z)-.12))
+logs=[log(c) for c in((-.36,-.36),(.36,-.36),(0,.25))]
+haft=tube([(-.55,0,-.85),(-.1,0,-.05),(.34,0,.62)],[.075,.07,.075])
+head=un(both(lambda p:np.maximum(np.hypot(p[:,0]-.95,p[:,2]-.02)-.62,-(np.hypot(p[:,0]-1.15,p[:,2]+.62)-.55)),lambda p:np.abs(p[:,1])-.05*np.clip(1.3-p[:,0],0.2,1),k=.02),box((.38,0,.62),(.16,.09,.16),.03),k=.05)
+axeh=rot(un(box((.0,0,.55),(.17,.10,.15),.03),both(both(lambda p:np.hypot(p[:,0]-.05,p[:,2]-.55)-.68,lambda p:-(p[:,0]-.1)+.0),both(lambda p:np.abs(p[:,2]-.55)-(.13+.42*np.clip(p[:,0]-.1,0,1)),lambda p:np.abs(p[:,1])-.07+.06*np.clip(p[:,0],0,1)),k=.02),k=.04),'y',30)
+axew=rot(tube([(0,0,-1.0),(.03,0,-.1),(0,0,.78)],[.085,.07,.08]),'y',30)
+bowc=[(-.30+.62*np.cos(t),0,.95*np.sin(t)) for t in np.linspace(-1.45,1.45,13)]
+bow=rot(tube(bowc,[.035,.05,.06,.065,.065,.07,.085,.07,.065,.065,.06,.05,.035]),'y',-25); bstr=rot(tube([bowc[0],bowc[-1]],[.016,.016]),'y',-25)
+def arrow(x,a): return [rot(q,'y',a) for q in(tube([(x,0,-.8),(x,0,.65)],[.035,.035]),cone((x,0,.68),(x,0,.98),.085,.008),un(*[both(box((x+.09*s,0,-.68+.0),(.09,.02,.20),.01),lambda p:p[:,2]*0-1) for s in(-1,1)],k=0))]
+ar=[arrow(-.22,28),arrow(0,20),arrow(.22,12)]
+spread=lambda t:un(ell((0,0,0),(.62,t,.62)),*[ell((x,0,z),(.30,t,.28)) for x,z in((-.62,-.62),(.62,-.62),(-.6,.55),(.6,.55))],ell((0,0,.78),(.20,t,.24)),k=.22)
+wrap=lambda f:f
+def sheaf():
+    st=[];gr=[]
+    for i in range(5):
+        a=(i-2)*.27; st.append(tube([(-a*.55,.05*(i%2),-1.0),(a*.12,.05*(i%2),-.35),(a*1.0,.05*(i%2),.10)],[.055]*3))
+        d=V(a*1.25,0,1); d/=np.linalg.norm(d); b=V(a*1.0,.05*(i%2)-.03,.02)
+        for j in range(5):
+            for s in(-1,1): c=b+d*.165*j; o=V(d[2],0,-d[0])*s*.085; gr.append(cone(tuple(c+o),tuple(c+o*1.5+d*.13),.098,.035))
+    return un(*st,k=.02),un(*gr,k=.01)
+sst,sgr=sheaf()
+ingot=lambda c,a:rot(both(both(lambda p:np.abs(p[:,0]-c[0])-(.62-.28*(p[:,2]-c[2])),lambda p:np.abs(p[:,1]-c[1])-(.27-.28*(p[:,2]-c[2]))),lambda p:np.abs(p[:,2]-c[2])-.17,k=.03),'z',a)
+keg=loft([(-.8,0,0,.44,.44),(-.4,0,0,.57,.57),(0,0,0,.62,.62),(.4,0,0,.57,.57),(.8,0,0,.44,.44)]); hoop=lambda z:both(grow(keg,.035),lambda p:np.abs(p[:,2]-z)-.075,k=.01)
+crys=lambda pts:un(*[both(cone(a,b,r,r*.75),lambda p,a=V(*a),b=V(*b):(p-b)@((b-a)/np.linalg.norm(b-a)),k=.0) for a,b,r in pts],k=0)
+sack=un(ell((0,0,-.32),(.70,.58,.58)),ell((0,0,.22),(.40,.34,.25)),ell((0,0,.55),(.34,.30,.13)),k=.25)
+heart=both(un(mir(ell((.33,0,.25),(.42,.30,.42))),cone((0,0,.0),(0,0,-.55),.42,.08),k=.25),lambda p:np.abs(p[:,1])-.28,k=.1)
+sh=both(both(lambda p:np.hypot(np.abs(p[:,0])+.45,p[:,2]-.25)-1.18,lambda p:p[:,2]-.72-.10*np.cos(p[:,0]*3.3)),lambda p:np.abs(p[:,1]+.25*p[:,0]**2*-1)-.10,k=.05)
+moon=cut(ell((0,0,0),(.82,.25,.82)),ell((.42,0,.22),(.66,.6,.66)),k=.06); star=lambda x,z,r:ell((x,-.05,z),(r,r*.6,r))
+bub=un(ell((0,0,.15),(.92,.28,.66)),cone((-.35,0,-.35),(-.62,0,-.82),.20,.03),k=.12)
+boot=un(tube([(-.18,0,.75),(-.16,0,.0),(-.12,0,-.45)],[.33,.29,.27]),tube([(-.10,0,-.52),(.35,0,-.56),(.68,0,-.60)],[.27,.25,.20]),k=.15); boot=both(boot,lambda p:-.76-p[:,2],k=.04); boot=both(boot,lambda p:p[:,2]-.78,k=.03)
+house=box((0,0,-.35),(.62,.50,.42),.03); roof=both(lambda p:np.abs(p[:,0])*.72+p[:,2]*.70-.44,lambda p:np.maximum(np.abs(p[:,1])-.64,.02-p[:,2]),k=.03)
+hamh=rot(box((0,0,.55),(.50,.21,.21),.05),'y',30); hamw=rot(tube([(0,0,-.95),(0,0,.62)],[.09,.075]),'y',30)
+pack=un(box((0,0,-.12),(.60,.36,.62),.18),box((0,-.36,-.32),(.42,.16,.30),.09),k=.03); flap=both(grow(box((0,0,.10),(.60,.36,.46),.18),.05),lambda p:.16-p[:,2],k=.03)
+scr=un(box((0,0,0),(.52,.05,.66),.02),k=0); rolls_=un(tube([(-.66,-.03,.70),(.66,-.03,.70)],[.15,.15]),tube([(-.66,-.03,-.70),(.66,-.03,-.70)],[.15,.15]),k=0); ln=un(*[box((-.04 if i%2 else 0,-.06,.38-.24*i),(.30 if i%2 else .36,.02,.035),.01) for i in range(4)],k=0)
+gearf=lambda p:np.hypot(p[:,0],p[:,2])-(.66+.13*np.clip(3*np.cos(8*np.arctan2(p[:,2],p[:,0])),-1,1)); gear=cut(both(gearf,lambda p:np.abs(p[:,1])-.16,k=.05),lambda p:np.hypot(p[:,0],p[:,2])-.27,k=.04)
+spr=un(tube([(0,0,-.6),(.03,0,-.1),(0,0,.25)],[.07,.06,.05]),rot(ell((.42,0,.28),(.44,.09,.20)),'y',-14),rot(ell((-.40,0,.30),(.42,.09,.19)),'y',16),k=.04)
+coin=lambda c,a:rot(disc(c,.52,.075,1,.03),'z',a)
+stall=un(*[both(tube([(x,-.55,.32),(x,.35,.72)],[.155,.155]),lambda p:p[:,2]*0-1) for x in(-.60,.60,0)],k=0); stall2=un(*[tube([(x,-.55,.32),(x,.35,.72)],[.155,.155]) for x in(-.30,.30)],k=0); post=un(*[tube([(x,-.3,-.85),(x,-.3,.42)],[.06,.06]) for x in(-.62,.62)],box((0,-.25,-.35),(.74,.32,.08),.02),box((0,-.25,-.62),(.66,.26,.20),.02),k=0)
+trap=un(both(lambda p:np.hypot(np.hypot(p[:,0],p[:,2]-.05)-.50,p[:,1])-.045,lambda p:p[:,2]*0-1),tube([(0,0,-.45),(0,0,-.95)],[.05,.05]),k=.03); peg=box((0,0,-.80),(.10,.10,.22),.03)
+berries=[ell((x,y,z),(.24,.24,.24)) for x,y,z in((-.30,-.1,-.30),(.28,-.12,-.34),(0,-.2,.06),(-.02,.2,-.38),(.42,.15,.05),(-.44,.15,.05))]
+pl=[bump(rot(box((0,0,-.42+.34*i),(.34,.88,.13),.03),'z',(-18,12,-6)[i]),lambda p:.008*np.sin(p[:,0]*40)) for i in range(3)]
+cuir=un(loft([(-.75,0,0,.52,.36),(-.25,0,0,.46,.33),(.25,0,0,.60,.40),(.55,0,0,.50,.32)]),mir(cone((.35,0,.52),(.55,0,.62),.20,.20)),k=.12); cuir=cut(cut(cuir,ell((0,0,.85),(.34,.6,.36)),k=.04),mir(ell((.78,0,.25),(.22,.6,.32))),k=.04)
+hrow=un(both(grow(cuir,.03),lambda p:np.minimum(np.abs(p[:,2]+.30)-.06,np.abs(p[:,2]+.62)-.05),k=.01),k=0); studs=un(*[ell((x,-.42,z),(.045,.04,.045)) for x in(-.30,-.1,.1,.30) for z in(.12,)],k=0)
+# a cossack sabre and a matchlock, both drawn tilted like the bow
+_c=[(.34*((z+.55)/1.6)**2-.10,z) for z in np.linspace(-.62,1.05,12)]
+def _bl(p):
+    zz=np.clip(p[:,2],-.62,1.05); x=.34*((zz+.55)/1.6)**2-.10; w=np.interp(zz,[-.62,.55,.80,1.05],[.075,.080,.085,.004]); return np.maximum(np.maximum(np.abs(p[:,0]-x)-w,np.abs(p[:,1])-.012-.20*np.clip(p[:,0]-x+w,0,.12)),np.maximum(p[:,2]-1.05,-.62-p[:,2]))*.8
+sbl=rot(_bl,'y',28); sgu=rot(un(tube([(-.36,0,-.60),(-.10,0,-.64),(.17,0,-.60)],[.045,.055,.045]),ell((-.10,0,-.64),(.075,.075,.13)),k=.03),'y',28); sgr_=rot(un(tube([(-.10,0,-.66),(-.075,0,-.88),(-.02,0,-1.02)],[.058,.062,.058]),tube([(-.02,0,-1.04),(.07,0,-1.06)],[.062,.050]),k=.03),'y',28)
+mst=rot(un(tube([(-.50,0,-.02),(.85,0,-.02)],[.062,.045]),tube([(-.48,0,-.03),(-.66,0,-.09)],[.066,.060]),both(both(lambda p:np.abs(p[:,2]+.15+.16*(p[:,0]+.70)*-1*-1)-.10-.16*np.clip(-.66-p[:,0],0,1),lambda p:np.abs(p[:,1])-.045),lambda p:np.abs(p[:,0]+.88)-.24,k=.03),k=.05),'y',-32)
+mba=rot(un(tube([(-.42,0,.052),(1.10,0,.052)],[.050,.036]),tube([(1.07,0,.052),(1.12,0,.052)],[.050,.050]),box((-.36,-.065,.02),(.11,.018,.045),.01),tube([(-.42,-.08,.05),(-.40,-.08,.16),(-.31,-.08,.17)],[.016,.018,.014]),tube([(-.50,0,-.09),(-.42,0,-.17),(-.34,0,-.09)],[.013]*3),k=.008),'y',-32)
+mbr=rot(un(*[both(lambda p,x=x:np.hypot(p[:,1],p[:,2]-.012)-.078,lambda p,x=x:np.abs(p[:,0]-x)-.022,k=.01) for x in(.10,.45,.78)],k=0),'y',-32)
+ICONS={
+ 'Food':[(un(ell((-.05,0,-.15),(.85,.50,.42)),k=0),'bread'),(un(*[rot(ell((x,-.16,.06),(.07,.34,.17)),'y',18) for x in(-.45,-.08,.30)],k=.0),'crust')],
+ 'Wood':[(un(*[l[0] for l in logs],k=0),'bark'),(un(*[l[1] for l in logs],k=0),'cut'),(un(*[l[2] for l in logs],k=0),'wood')],
+ 'Stone':[(un(rock((-.28,0,-.25),(.55,.48,.44),1),rock((.42,-.12,-.38),(.40,.38,.30),4),rock((.12,.1,.28),(.42,.38,.36),7),k=0),'stone')],
+ 'Ore':[(rock((0,0,-.05),(.80,.62,.66),2),'rock'),(un(*[rock(c,(r,)*3,3) for c,r in(((-.35,-.42,.12),.21),((.22,-.50,-.12),.24),((.05,-.35,.42),.19),((.55,-.25,.22),.17),((-.28,-.45,-.36),.17))],k=0),'ore')],
+ 'Coal':[(un(rock((-.32,0,-.28),(.50,.45,.42),3),rock((.40,-.1,-.32),(.45,.42,.38),5),k=0),'coal'),(rock((.05,-.05,.28),(.46,.42,.40),8),'coal2')],
+ 'Seeds':[(sack,'hide'),(un(*[ell((.24*np.cos(i*2.4)*np.sqrt(i/9),.22*np.sin(i*2.4)*np.sqrt(i/9),.64),(.10,.07,.07)) for i in range(10)],*[ell((x,-.7,-.80),(.11,.07,.07)) for x in(-.45,-.15,.35)],k=0),'grain'),(both(grow(sack,.03),lambda p:np.abs(p[:,2]-.36)-.05,k=.01),'dark')],
+ 'Grain':[(sst,'seed'),(sgr,'grain'),(ell((0,0,-.30),(.30,.20,.10)),'red')],
+ 'Board':[(un(*pl,k=0),'cut')],
+ 'Ingot':[(un(ingot((0,-.30,-.35),0),ingot((0,.32,-.35),0),k=0),'iron'),(ingot((0,0,.02),0),'steel')],
+ 'Axe':[(axew,'wood'),(axeh,'steel')],'Bow':[(bow,'wood'),(bstr,'string'),(rot(ell((.32,0,0),(.10,.10,.17)),'y',-25),'red')],
+ 'Sabre':[(sbl,'steel'),(sgu,'brass'),(sgr_,'dark')],'Musket':[(mst,'bark'),(mba,'iron'),(mbr,'brass')],
+ 'Arrow':[(un(*[a[0] for a in ar],k=0),'wood'),(un(*[a[1] for a in ar],k=0),'steel'),(un(*[a[2] for a in ar],k=0),'red')],
+ 'Hide':[(spread(.07),'hide'),(un(ell((0,-.06,-.05),(.38,.05,.42)),k=0),'fur')],
+ 'Leather':[(un(tube([(-.75,0,-.35),(.75,0,-.35)],[.30,.30]),tube([(-.72,.05,.18),(.72,.05,.18)],[.26,.26]),k=0),'leather'),(un(*[both(grow(un(tube([(-.75,0,-.35),(.75,0,-.35)],[.30,.30]),tube([(-.72,.05,.18),(.72,.05,.18)],[.26,.26]),k=0),.03),lambda p,x=x:np.abs(p[:,0]-x)-.05) for x in(-.4,.4)],k=0),'seed')],
+ 'Armour':[(cuir,'leather'),(hrow,'dark'),(studs,'brass')],
+ 'Bullet':[(un(*[ell(c,(.29,)*3) for c in((-.32,-.1,-.38),(.32,-.1,-.38),(0,.35,-.38),(0,.0,.08))],k=0),'lead')],
+ 'Powder':[(keg,'wood'),(un(hoop(-.55),hoop(.55),k=0),'coal2'),(ell((0,0,.82),(.36,.36,.10)),'powder')],
+ 'Saltpeter':[(crys([((-.05,0,-.7),(0,0,.80),.27),((-.2,0,-.6),(-.62,-.05,.30),.21),((.2,0,-.6),(.60,-.05,.42),.20),((.05,-.2,-.6),(.15,-.42,.05),.17)]),'pale'),(rock((0,0,-.70),(.60,.45,.20),2),'stone')],
+ 'Sulfur':[(crys([((0,0,-.6),(.10,0,.55),.30),((-.2,0,-.6),(-.55,-.1,.12),.26),((.2,0,-.6),(.58,-.1,.20),.24)]),'yellow'),(rock((0,0,-.65),(.68,.50,.24),2),'rock')],
+ 'Coin':[(un(coin((-.28,0,-.20),18),coin((.36,-.18,.12),-14),k=0),'brass'),(un(rot(both(disc((.36,-.27,.12),.36,.03,1),lambda p:-(np.hypot(p[:,0]-.36,p[:,2]-.12)-.28)),'z',-14),k=0),'crust')],
+ 'a_Talk':[(bub,'white'),(un(*[ell((x,-.28,.15),(.115,.08,.115)) for x in(-.38,0,.38)],k=0),'teal')],
+ 'a_Follow':[(boot,'leather'),(both(grow(boot,.05),lambda p:np.abs(p[:,2]-.66)-.12,k=.02),'hide'),(both(grow(boot,.03),lambda p:p[:,2]+.66,k=.01),'dark')],
+ 'a_Guard':[(sh,'teal'),(both(grow(sh,.03),lambda p:-(sh(p)+.0)-.0+0*p[:,0] if False else -(both(lambda q:np.hypot(np.abs(q[:,0])+.45,q[:,2]-.25)-1.06,lambda q:q[:,2]-.60-.10*np.cos(q[:,0]*3.3))(p))),'brass'),(ell((0,-.12,.10),(.17,.10,.17)),'brass')],
+ 'a_Sleep':[(moon,'night'),(un(star(.42,.42,.13),star(.70,-.05,.09),star(.30,-.10,.07),k=0),'white')],
+ 'a_Retreat':[(house,'cream'),(roof,'roof'),(box((0,-.50,-.46),(.17,.05,.31),.02),'dark')],
+ 'a_Heart':[(heart,'pink')],'a_Work':[(hamw,'wood'),(hamh,'steel')],
+ 'a_Field':[(spr,'leaf'),(rock((0,0,-.68),(.62,.45,.24),2),'leather')],
+ 'a_Berries':[(un(*berries,k=0),'red'),(un(rot(ell((.25,-.1,.52),(.34,.12,.17)),'y',-25),rot(ell((-.28,-.1,.50),(.34,.12,.17)),'y',25),k=.05),'leaf')],
+ 'a_Snare':[(trap,'hide'),(peg,'wood')],'a_Bag':[(pack,'leather'),(flap,'hide'),(un(box((0,-.50,.12),(.09,.05,.13),.02),k=0),'brass')],
+ 'a_Orders':[(scr,'cream'),(rolls_,'fur'),(ln,'leather')],'a_Market':[(stall,'red'),(stall2,'white'),(post,'wood')],
+ 'a_Quest':[(rot(box((0,0,0),(.86,.09,.60),.05),'y',-10),'cream'),(rot(un(tube([(-.80,-.10,.54),(0,-.12,-.10),(.80,-.10,.54)],[.045]*3),k=0),'y',-10),'seed'),(rot(disc((0,-.16,-.12),.25,.07),'y',-10),'red')],
+ 'a_Build':[(un(*[tube([(x,0,-.85),(x,0,.10)],[.09,.09]) for x in(-.62,.62)],tube([(-.62,0,-.80),(.62,0,-.80)],[.08,.08]),tube([(-.62,0,.08),(.62,0,.08)],[.08,.08]),tube([(-.62,0,-.75),(.55,0,.02)],[.06,.06]),k=0),'wood'),(un(tube([(-.92,0,.02),(0,0,.86)],[.10,.10]),tube([(.92,0,.02),(0,0,.86)],[.10,.10]),k=0),'cut')],
+ 'b_Storage':[(un(box((0,0,-.40),(.72,.52,.46),.04),k=0),'wood'),(un(*[tube([(-.76,-.54,z),(.76,-.54,z)],[.07,.07]) for z in(-.74,-.52,-.30,-.08)],k=0),'bark'),(un(tube([(-.98,0,-.02),(0,0,.80)],[.12,.12]),tube([(.98,0,-.02),(0,0,.80)],[.12,.12]),both(both(lambda p:np.abs(p[:,0])*.82+p[:,2]-.80,lambda p:-p[:,2]-.02),lambda p:np.abs(p[:,1])-.62),k=.02),'grain'),(box((0,-.62,-.52),(.20,.05,.32),.02),'dark')],
+ 'b_Oven':[(un(box((0,0,-.68),(.82,.62,.20),.06),k=0),'stone'),(both(ell((0,0,-.42),(.74,.62,.74)),lambda p:-p[:,2]-.52,k=.04),'cream'),(tube([(.30,.12,.10),(.30,.12,.92)],[.17,.15]),'cream'),(un(disc((.30,.12,.90),.20,.06,2),k=0),'roof'),(both(ell((-.08,-.56,-.40),(.32,.16,.32)),lambda p:-p[:,2]-.52,k=.02),'dark'),(ell((-.08,-.64,-.44),(.17,.08,.11)),'ore')],
+ 'b_Bench':[(box((0,0,.10),(.95,.46,.10),.03),'cut'),(un(*[box((x,y,-.42),(.09,.09,.44),.02) for x in(-.74,.74) for y in(-.30,.30)],box((0,0,-.55),(.74,.06,.06),.02),k=0),'wood'),(rot(box((.35,-.1,.30),(.34,.12,.10),.03),'y',0),'red'),(tube([(-.62,-.1,.26),(-.12,-.1,.26)],[.05,.05]),'wood'),(box((-.12,-.1,.30),(.08,.20,.10),.02),'steel')],
+ 'b_Bed':[(un(box((0,0,-.42),(.98,.50,.12),.03),box((-.98,0,-.18),(.07,.54,.46),.03),box((.98,0,-.32),(.07,.54,.32),.03),k=0),'wood'),(box((.14,0,-.22),(.80,.48,.14),.10),'teal'),(box((-.66,0,-.12),(.24,.38,.13),.10),'cream')],
+ 'b_Fence':[(un(*[tube([(x,0,-.85),(x,0,.62+.08*(i%2))],[.075,.06]) for i,x in enumerate((-.85,-.28,.28,.85))],k=0),'bark'),(un(*[tube([(-1.0+.0,.10*(-1)**i,z),(-.56,-.10*(-1)**i,z),(0,.10*(-1)**i,z),(.56,-.10*(-1)**i,z),(1.0,.10*(-1)**i,z)],[.075]*5) for i,z in enumerate((-.62,-.42,-.22,-.02,.18,.38))],k=0),'hide')],
+ 'a_Gear':[(gear,'steel')],'a_Sun':[(ell((0,0,0),(.48,.48,.48)),'grain'),(un(*[cone((.62*np.cos(t),0,.62*np.sin(t)),(.88*np.cos(t),0,.88*np.sin(t)),.085,.05) for t in np.linspace(0,2*np.pi,9)[:-1]],k=0),'brass')]}
+sc=bpy.context.scene; sc.render.engine='BLENDER_EEVEE'; sc.render.film_transparent=True; sc.render.image_settings.color_mode='RGBA'; sc.view_settings.view_transform='Standard'
+w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; bg=next(n for n in w.node_tree.nodes if n.type=='BACKGROUND'); bg.inputs[0].default_value=(.80,.84,.92,1); bg.inputs[1].default_value=.8
+for e,r,c in((3.4,(48,0,-38),(1,.94,.84)),(1.3,(65,0,140),(.75,.85,1))):
+    l=bpy.data.lights.new('s','SUN'); l.energy=e; l.color=c; l.angle=.3; o=bpy.data.objects.new('s',l); o.rotation_euler=[math.radians(a) for a in r]; sc.collection.objects.link(o)
+from mathutils import Vector
+cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co
+def shot(path,eye,to,size,ortho=None,lens=None):
+    sc.render.resolution_x=sc.render.resolution_y=size; co.location=eye; co.rotation_euler=(Vector(to)-Vector(eye)).to_track_quat('-Z','Y').to_euler()
+    cam.type='ORTHO' if ortho else 'PERSP'
+    if ortho: cam.ortho_scale=ortho
+    else: cam.lens=lens
+    sc.render.filepath=path; bpy.ops.render.render(write_still=True)
+for k,c in C.items(): 
+    m=material('i_'+k,hexc(c),RAMP,.55 if k not in('steel','iron','brass','lead') else .32)
+only=os.environ.get('ONLY','').split()
+if os.environ.get('MODELS'): # the same shapes as light meshes for the hands
+    for n,subs in ICONS.items():
+        if n.startswith(('a_','b_')) or n=='Axe': continue
+        full=un(*[f for f,_ in subs],k=0); obs=[]
+        for f,mat in subs:
+            p,q=mesh(f,(-1.25,-1.15,-1.15),(1.25,1.15,1.15),.036); me=bpy.data.meshes.new(n); me.from_pydata(p.tolist(),[],q.tolist()); t=bpy.data.objects.new('t',me); sc.collection.objects.link(t)
+            d=t.modifiers.new('d','DECIMATE'); d.ratio=min(1,(1500 if mat in('grain','bark','wood','hide','bread') else 700)/(2*len(q)))
+            ev=t.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); p=np.array([v.co for v in ev.vertices]); T=[tuple(x.vertices) for x in ev.polygons]; bpy.data.objects.remove(t)
+            nn=grad(f,p,.006); s=ao(full,p,nn,(.04,.10,.2,.3)); me=bpy.data.meshes.new(n); me.from_pydata(p.tolist(),[],T); me.materials.append(bpy.data.materials['i_'+mat]); me.polygons.foreach_set('use_smooth',[True]*len(T))
+            l=me.uv_layers.new(name='UV'); ix=np.zeros(len(me.loops),int); me.loops.foreach_get('vertex_index',ix); l.data.foreach_set('uv',np.column_stack([np.full(len(p),.03),.06+.9*s])[ix].ravel().astype(np.float32)); me.update(); me.normals_split_custom_set_from_vertices(nn.tolist())
+            o=bpy.data.objects.new(n,me); sc.collection.objects.link(o); obs.append(o)
+        for o in bpy.context.selected_objects: o.select_set(False)
+        for o in obs: o.select_set(True)
+        bpy.context.view_layer.objects.active=obs[0]; bpy.ops.object.join(); o=bpy.context.view_layer.objects.active; o.name='Item_'+n; print('ITEM',n,len(o.data.polygons))
+    for o in list(bpy.data.objects):
+        if not o.name.startswith('Item_'): bpy.data.objects.remove(o)
+    bpy.ops.export_scene.fbx(filepath='D:/CONCLUSION/Tools/Characters/out/HandItems.fbx',object_types={'MESH'},apply_scale_options='FBX_SCALE_ALL',mesh_smooth_type='OFF',path_mode='STRIP')
+    import json; json.dump(C,open('D:/CONCLUSION/Tools/Characters/out/items.json','w')); ICONS={}; only=['none']
+for n,subs in ICONS.items():
+    if only and n not in only: continue
+    full=un(*[f for f,_ in subs],k=0); obs=[]
+    for f,mat in subs:
+        p,q=mesh(f,(-1.25,-1.15,-1.15),(1.25,1.15,1.15),.030); me=bpy.data.meshes.new(n); me.from_pydata(p.tolist(),[],q.tolist()); me.materials.append(bpy.data.materials['i_'+mat])
+        nn=grad(f,p,.006); s=ao(full,p,nn,(.04,.10,.2,.3)); me.polygons.foreach_set('use_smooth',[True]*len(q)); l=me.uv_layers.new(name='UV'); ix=np.zeros(len(me.loops),int); me.loops.foreach_get('vertex_index',ix)
+        l.data.foreach_set('uv',np.column_stack([np.full(len(p),.03),.06+.9*s])[ix].ravel().astype(np.float32)); me.update(); me.normals_split_custom_set_from_vertices(nn.tolist())
+        ob=bpy.data.objects.new(n,me); sc.collection.objects.link(ob); obs.append(ob)
+    e=(-2.2,-6,2.6) if not n.startswith('a_') or n in('a_Retreat','a_Market','a_Bag') else (-1.2,-6,1.0)
+    if n in('Wood','Board'): e=(-3.4,-5,3.2)
+    if n in('Axe','Bow','Sabre','Musket','Arrow','Grain','Hide','Coin','a_Work'): e=(-.8,-6,.9)
+    shot(IC+n+'.png',e,(0,0,-.05),160,2.35)
+    for o in obs: bpy.data.objects.remove(o)
+if not only or 'portraits' in only or any(n.startswith('p_') for n in only):
+    for n,o in P.OUTFITS.items():
+        if only and 'portraits' not in only and 'p_'+n not in only: continue
+        for m in MATS+['Eye']:
+            if m in bpy.data.materials: bpy.data.materials.remove(bpy.data.materials[m])
+        for m in MATS: material(m,hexc({**dict(Wood='8A5F3A',Metal='99A2A6'),**o['colors']}[m]),RAMP)
+        material('Eye',(1,1,1,1),EYE,.25); gloss()
+        obs=[build(q) for q in o['parts'].split()]
+        shot(IC+'p_'+n+'.png',(-.42,-1.9,1.66),(0,0,1.635 if n!='Mykyta' else 1.665),256,None,128)
+        for b in obs: bpy.data.objects.remove(b)

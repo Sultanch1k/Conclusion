@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6cc5dbbf829347f0b5de78722af0a811, type: 3}
+  m_Name: NPCBrainConfig
+  DefenseBeforeCritical: 0
+  Wander: 40
+  Socialize: 30
+  Idle: 20
+  Inspect: 10
+  SocialBonus: 20
+  SocialThreshold: 30
+  SocialRadius: 10
+  ForcedHours: 4
+  Attempts: 3
+  ActiveSeconds: 1
+  ReducedSeconds: 10
+  AggregateSeconds: 60
+  HoldSeconds: 5
+  MaxFreeSeconds: 3600
+  CooldownSeconds: 10
+  BatchSize: 32

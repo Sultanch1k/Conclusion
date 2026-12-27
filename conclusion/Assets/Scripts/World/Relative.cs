@@ -1,0 +1,85 @@
+using Conclusion.AI;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace Conclusion.World
+{
+    [RequireComponent(typeof(NavMeshAgent))]
+    public sealed class Relative : MonoBehaviour
+    {
+        public string id;
+        public SiteKind job;
+        public bool feminine;
+        public float initialFood, initialEnergy;
+        public NavMeshAgent Agent { get; private set; }
+        public NPCNeedsState State { get; private set; }
+        public NPCBrain Brain { get; private set; }
+        public NPCDecisionContext Context { get; private set; }
+        public int Collected { get; internal set; }
+        public string Problem { get; internal set; }
+        public Transform Bed { get; internal set; }
+        internal readonly Worker Skills=new Worker();
+        public Morale Spirit { get; }=new Morale();
+        public int Wounds { get; internal set; }
+        public Character Nature { get; }=new Character();
+        public WorldSite ActiveSite { get; internal set; }
+        internal float walkSpeed, acceleration;
+        internal double LastTalk = -10000;
+        // Set while the owner holds a conversation. The body waits, the simulation goes on.
+        public bool Listening { get; internal set; }
+        public float SpeakUntil { get; internal set; }
+        // What the relative looks at in free time.
+        internal Transform Gaze;
+        internal float GazeUntil;
+        public bool AtLeisure => Brain!=null && !Quarry && State.ActivityMode==NPCActivityMode.Resting && Brain.Current is Act.None or Act.Wander or Act.Idle or Act.Inspect or Act.Socialize;
+        public Prey Quarry { get; internal set; }
+        public bool Aiming { get; internal set; }
+        public int Shots { get; internal set; }
+        public bool Defending { get; internal set; }
+        public bool Melee { get; internal set; }
+        internal float StrikeUntil;
+        public bool Striking => Time.time<StrikeUntil;
+        // Where a restored guard stood. Used once, when the order is given again.
+        internal Vector3? Post;
+
+        public HamletServer Host { get; private set; }
+        internal void Spawn(HamletServer host, int seed, PersonData past=null)
+        {
+            Host=host;
+            host.Shape(this,seed-1648,past);
+            var m=host.hunt?host.hunt.morale:new MoraleRules();
+            Spirit.Reset(m.start+(Nature.Has("Brave")?m.brave:Nature.Has("Timid")?-m.timid:0));
+            Agent = GetComponent<NavMeshAgent>();
+            walkSpeed=Agent.speed;
+            acceleration=Agent.acceleration;
+            if(past!=null)
+            {
+                if(NavMesh.SamplePosition(past.at,out var ground,3,NavMesh.AllAreas)) Agent.Warp(ground.position);
+                transform.rotation=Quaternion.Euler(0,past.turn,0);
+                if(System.Enum.TryParse(past.job,out SiteKind was)) job=was;
+            }
+            State = past==null ? new NPCNeedsState(id,initialFood,initialEnergy,100,80) :
+                new NPCNeedsState(id,past.satiety,past.energy,past.health,past.social,NPCActivityMode.Resting,host.Seconds/3600);
+            Context = new NPCDecisionContext(State,HamletServer.Owner,20,new System.Collections.Generic.HashSet<string>(Nature.Traits));
+            // Somebody else decides for the relatives of another household.
+            if(host.Visiting) return;
+            Brain = new NPCBrain(host,Context,host.Needs,host.brainConfig,seed);
+            Brain.Failed += (_,reason) => Problem = reason;
+            Brain.NotifyOwner += (_,_,reason) =>
+            {
+                reason=reason.Split('.')[0];
+                // Nothing to gather for a while is no trouble, there is free time until it grows back.
+                if(reason==GatherTarget.Nothing) { Problem=null; return; }
+                Problem=reason;
+                host.Report(id+" • "+reason);
+            };
+            var queue = Brain.Orders;
+            string refusal=null;
+            void Hear(string sender,string order,bool ok,string reason) => refusal=reason;
+            queue.Reply+=Hear;
+            if (!queue.RequestGiveOrder(Context.Owner,"home-"+id,Kind.Permanent,job.ToString(),queue.Revision,host.Seconds))
+                Problem = refusal ?? "Робота недоступна";
+            queue.Reply-=Hear;
+        }
+    }
+}

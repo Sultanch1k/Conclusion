@@ -1,0 +1,181 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using Conclusion.AI;
+
+namespace Conclusion.World
+{
+    // What a guest keeps in this world. It stays with the host's save and waits for the guest to come back.
+    [Serializable] public sealed class GuestData
+    {
+        public string id, name, hand;
+        public Vector3 at;
+        public Amount[] bag={};
+        public SkillData skills=new();
+        public int trade;
+    }
+
+    // The guest's own things as they are sent to him.
+    [Serializable] public sealed class Purse
+    {
+        public GuestData own=new();
+        public string work;
+        public MarketData market=new();
+        public int revision;
+        public DealView deal=new();
+    }
+
+    // Work and trade of the guests. The guest only asks, everything is counted here.
+    public sealed partial class HamletServer
+    {
+        internal readonly List<Visitor> Visitors=new();
+        readonly List<GuestData> absent=new();
+        // Answers are a little late, so the host allows one more step than on his own screen.
+        const float Late=.6f;
+
+        internal Visitor Admit(string id,string name,int slot)
+        {
+            int at=absent.FindIndex(g=>g.id==id);
+            var past=at<0?null:absent[at];
+            if(at>=0) absent.RemoveAt(at);
+            var v=Welcome(slot,past!=null?past.at:Doorstep(),true).GetComponent<Visitor>();
+            v.Id=id;
+            v.Name=name;
+            v.Slot=slot;
+            v.Key="guest-"+id;
+            v.Bag=new Stock(farm.bag,farm.stack);
+            if(past==null)
+            {
+                v.Bag.Add(Item.Axe,1);
+                v.Bag.Add(Item.Coin,farm.coins);
+            }
+            else
+            {
+                Fill(v.Bag,past.bag);
+                Unpack(past.skills,v.Skills);
+                v.Trade[0]=past.trade;
+                v.Grip=Known(past.hand,out var held)?held:Item.Count;
+            }
+            Visitors.Add(v);
+            SaveSoon();
+            return v;
+        }
+
+        internal void Farewell(Visitor v)
+        {
+            if(!v || !Visitors.Remove(v)) return;
+            Quit(v);
+            Halt(v);
+            absent.Add(Pack(v));
+            Destroy(v.gameObject);
+            SaveSoon();
+        }
+
+        static GuestData Pack(Visitor v)=>new(){id=v.Id,name=v.Name,at=v.transform.position,hand=v.InHand==Item.Count?"":v.InHand.ToString(),
+            bag=List(i=>v.Bag[i]),skills=Pack(v.Skills),trade=v.Trade[0]};
+        GuestData[] CaptureGuests()
+        {
+            var all=new List<GuestData>(absent);
+            foreach(var v in Visitors) all.Add(Pack(v));
+            return all.ToArray();
+        }
+        void RestoreGuests(SaveData d) { absent.Clear(); absent.AddRange(d.guests); }
+
+        // The world for a guest's eyes: without the host's stores and without the identities of others.
+        internal SaveData Postcard()
+        {
+            var d=Capture();
+            d.guests=Array.Empty<GuestData>();
+            d.bag=d.store=Array.Empty<Amount>();
+            d.hero=new HeroData{at=d.hero.at,health=100};
+            d.quests=Array.Empty<Quest>();
+            d.asked=Array.Empty<Asked>();
+            d.study=new StudyData();
+            return d;
+        }
+
+        internal Purse Describe(Visitor v)
+        {
+            var p=new Purse{own=Pack(v),work=v.Work?v.Work.name:"",market=Market.Capture(),revision=Market.Revision,deal=ViewOf(v)};
+            p.own.id="";
+            // The place comes with every picture anyway.
+            p.own.at=default;
+            p.market.experience=v.Trade[0];
+            return p;
+        }
+
+        static bool Beside(Visitor v,WorldSite s,float spare)=>s && s.isActiveAndEnabled && Vector3.Distance(v.transform.position,s.access.position)<v.Host.interactionRange+spare;
+        internal void Halt(Visitor v)
+        {
+            if(v.Work) v.Work.Release(v.Key,Act.Work);
+            v.Work=null;
+        }
+
+        // Fields, stores and workshops belong to the household of the host. The forest and the rocks belong to nobody.
+        internal string Serve(Visitor v,string place)
+        {
+            var s=Array.Find(sites,x=>x.name==place);
+            if(!Beside(v,s,Late)) return "Підійдіть ближче";
+            if(s.Product==Item.Count) return "Це належить господарю";
+            if(v.Work==s) { Halt(v); return "Роботу призупинено"; }
+            Halt(v);
+            if(!v.Bag.Fits(s.Product,1)) return "Немає місця";
+            if(!s.TryReserve(v.Key,Act.Work,out var reason)) return reason;
+            v.Work=s;
+            return "Збір ресурсу • "+s.units;
+        }
+        internal string Serve(Visitor v,Item hold)
+        {
+            if(hold!=Item.Count && v.Bag[hold]==0) return "Немає в наплічнику";
+            v.Grip=hold;
+            return null;
+        }
+        internal string Serve(Visitor v,int index,bool buy,int quantity,int revision)
+        {
+            if(!Beside(v,trader,Late)) return "Підійдіть до прилавка";
+            if((uint)index>=marketConfig.goods.Length) return "Такого товару немає";
+            int sum=Market.Quote(index,buy,quantity,v.Trade);
+            var error=Market.Exchange(v.Bag,v.Bag,index,buy,quantity,revision,v.Trade);
+            if(error!=null) return error;
+            SaveSoon();
+            return $"{Labels.Name(marketConfig.goods[index].item)} ×{quantity}:  {(buy?"−":"+")}{sum} монет";
+        }
+
+        void GuestTick(Visitor v,double elapsed)
+        {
+            var s=v.Work;
+            if(!s) return;
+            if(!s.Holds(v.Key,Act.Work) || !Beside(v,s,Late)) { Halt(v); return; }
+            void End(string why) { Halt(v); if(Link.Current) Link.Current.Note(v,why); }
+            if(!v.Bag.Fits(s.Product,1)) { End("Немає місця"); return; }
+            elapsed*=farm.workPace;
+            var skill=SkillOf(s.kind);
+            int before=farm.Level(v.Skills.xp[(int)skill]);
+            v.Skills.xp[(int)skill]+=elapsed/3600*farm.xpPerHour;
+            int now=farm.Level(v.Skills.xp[(int)skill]);
+            if(now!=before && Link.Current) Link.Current.Note(v,"Ви  •  "+Labels.Name(skill)+": рівень "+now);
+            ref double part=ref v.Skills.fraction[(int)s.Product];
+            part+=RateOf(s,v.Skills,16,null,v.Bag[Item.Axe]>0)*elapsed/3600;
+            if(part<1-1e-9) return;
+            if(!s.Extract(v.Key,v.Bag)) { End("Немає місця"); return; }
+            part=Math.Max(0,part-1);
+            if(Link.Current) Link.Current.Note(v,"+1  "+Labels.Name(s.Product)+"  •  наплічник");
+            if(s.units==0) Halt(v);
+        }
+
+        // ------------------------------------------------------------ on the guest's computer
+        internal void Own(Purse p)
+        {
+            told=p.deal;
+            Fill(Bag,p.own.bag);
+            Unpack(p.own.skills,hero);
+            // Fractions that are gone are not in the list.
+            foreach(var s in sites) if(s.Product!=Item.Count && !Array.Exists(p.own.skills.unfinished,a=>a.item==s.Product.ToString())) hero.fraction[(int)s.Product]=0;
+            grip=Known(p.own.hand,out var held)?held:Item.Count;
+            Work=string.IsNullOrEmpty(p.work)?null:Array.Find(sites,s=>s.name==p.work);
+            HasSold=p.own.trade>0;
+            Market.Restore(p.market);
+            Market.Stamp(p.revision);
+        }
+    }
+}

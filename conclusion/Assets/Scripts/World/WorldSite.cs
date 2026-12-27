@@ -1,0 +1,119 @@
+using UnityEngine;
+using Conclusion.AI;
+
+namespace Conclusion.World
+{
+    public enum SiteKind { Pantry, Bed, Berries, Timber, Field, Bench, Stone, Ore, Coal, Snare, Oven, Sulfur, Saltpeter, Merchant, Hunt, Office }
+    public sealed class WorldSite : MonoBehaviour, INeedStation
+    {
+        public SiteKind kind;
+        public Transform access;
+        [UnityEngine.Serialization.FormerlySerializedAs("units")]
+        [SerializeField] int remaining;
+        public Stock FoodStore { get; internal set; }
+        public Plot Plot { get; internal set; }
+        Workshop shop;
+        public Workshop Shop => kind is SiteKind.Bench or SiteKind.Oven?shop??=new Workshop():null;
+        public Transform crop;
+        public Material green, ripe;
+        Phase shown;
+        public int units
+        {
+            get => FoodStore==null ? remaining : FoodStore[Item.Food];
+            set => remaining=value;
+        }
+        public Item Product => kind switch
+        {
+            SiteKind.Berries=>Item.Food, SiteKind.Timber=>Item.Wood, SiteKind.Stone=>Item.Stone,
+            SiteKind.Ore=>Item.Ore, SiteKind.Coal=>Item.Coal, SiteKind.Snare=>Item.Hide,
+            SiteKind.Sulfur=>Item.Sulfur, SiteKind.Saltpeter=>Item.Saltpeter,
+            _=>Item.Count
+        };
+        internal void Refresh(double now,FarmConfig config)
+        {
+            if(Plot==null) return;
+            Plot.Tick(now);
+            if(!crop) return;
+            if(Plot.Stage!=shown)
+            {
+                shown=Plot.Stage;
+                crop.gameObject.SetActive(shown is Phase.Growing or Phase.Ready or Phase.Harvesting);
+                crop.GetComponent<Renderer>().sharedMaterial=shown==Phase.Growing?green:ripe;
+            }
+            if(crop.gameObject.activeSelf)
+                crop.localScale=new Vector3(1,Mathf.Clamp(1-(float)((Plot.RipeAt-now)/(3600*config.growHours)),.12f,1),1);
+        }
+
+        internal bool Extract(string who,Stock destination)
+        {
+            if(!Holds(who,Act.Work) || !destination.Add(Product,1)) return false;
+            remaining--;
+            if(remaining==0 && kind==SiteKind.Berries)
+                foreach(Transform child in transform)
+                    if(child.name=="Berries") child.gameObject.SetActive(false);
+            if(remaining==0 && kind==SiteKind.Timber)
+                foreach(Transform child in transform)
+                    if(child.name=="Fir") child.gameObject.SetActive(false);
+            return true;
+        }
+        int original;
+        double restoreAt;
+        internal bool Renew(double now,double delay)
+        {
+            if(Product==Item.Count) return false;
+            if(remaining>0) { original=Mathf.Max(original,remaining); return false; }
+            if(original==0 || Occupant!=null) return false;
+            if(restoreAt==0) restoreAt=now+delay;
+            if(now<restoreAt) return false;
+            remaining=original;
+            restoreAt=0;
+            foreach(Transform child in transform)
+                if(child.name=="Berries" || child.name=="Fir") child.gameObject.SetActive(true);
+            return true;
+        }
+
+        internal SiteData Capture()=>new(){id=name,units=remaining,full=Mathf.Max(original,remaining),restoreAt=restoreAt};
+        internal void Restore(SiteData d)
+        {
+            remaining=d.units;
+            original=d.full;
+            restoreAt=d.restoreAt;
+            foreach(Transform child in transform)
+                if(child.name=="Berries" || child.name=="Fir") child.gameObject.SetActive(remaining>0);
+        }
+
+        public Transform AccessPoint => access;
+        public string Occupant { get; private set; }
+        bool Supports(Act a) => a switch
+        {
+            Act.Sleep => kind == SiteKind.Bed,
+            Act.Eat => kind == SiteKind.Pantry && units > 0,
+            Act.Work => kind==SiteKind.Field || Product!=Item.Count && units>0,
+            _ => false
+        };
+        public bool CanReserve(string id, Act action, out string reason)
+        {
+            reason = Occupant != null ? "Зайнято" : "Ресурс недоступний";
+            return isActiveAndEnabled && access && Occupant == null && !string.IsNullOrEmpty(id) && Supports(action);
+        }
+        public bool TryReserve(string id, Act action, out string reason)
+        {
+            if (!CanReserve(id, action, out reason)) return false;
+            Occupant = id;
+            return true;
+        }
+        public bool Holds(string id, Act action) => isActiveAndEnabled && Occupant != null &&
+            Occupant == id && Supports(action);
+        public bool TryTakePortion(string id)
+        {
+            if (!Holds(id, Act.Eat)) return false;
+            if(FoodStore!=null) return FoodStore.Take(Item.Food,1);
+            units--;
+            return true;
+        }
+        public void Release(string id, Act action)
+        {
+            if (Occupant == id) Occupant = null;
+        }
+    }
+}

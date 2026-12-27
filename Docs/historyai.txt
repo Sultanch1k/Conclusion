@@ -1,0 +1,646 @@
+CONCLUSION | Журнал передачі проєкту між ChatGPT, Codex і Claude Opus
+26.12.2026 • Українська • Стан і останні перевірки завжди дивись наприкінці файлу.
+
+ЯК ПРОДОВЖУВАТИ
+Власник просить працювати самостійно вертикальними блоками. Після кожного блоку залишити сцену придатною для Play, додати тести, перевірити компіляцію через Unity MCP, оновити Docs/CHANGELOG.md, Docs/MainWorld.md та цей журнал. Вказати, що перевірити вручну, і зупинитися. Писати сюди дату, автора, змінені шляхи, причини, тести з результатами та відкриті ризики. Перевіряти реальні файли перед правкою, узгоджувати паралельне редагування сцен, .asset, .meta і спільних класів. Цей файл не синхронізує чати самостійно. Не передавати сюди паролі, ключі чи токени.
+
+ОРІЄНТИРИ
+Корінь D:\CONCLUSION. Проєкт Unity лежить у conclusion, тобто D:\CONCLUSION\conclusion. Windows PC, Unity 6000.7.1f1 LTS, C#, URP, нова Input System, AI Navigation 2.0.17. Відкрити Assets/Scenes/MainWorld.unity, дочекатися імпорту, Play, клік у Game. Не працювати в SampleScene. Git у корені раніше не був ініціалізований. Не перезаписувати несуміжні зміни автора.
+Спершу прочитати Docs/Logic.md v3.0, Docs/AGENTS.md, Docs/TASKS/TASK 01 NPCNeeds.md, Docs/TASKS/TASK 02 NPCBrain.md. Ці 4 файли мають розширення md, фактично це Word OOXML. Відкрити як ZIP, зчитати word/document.xml і текст вузлів w:t в порядку абзаців w:p. Не конвертувати оригінали на місці. Docs/CHANGELOG.md, Docs/MainWorld.md, Docs/NPCBrain-integration.md — звичайні текстові файли. DESIGN.md раніше не знайдено.
+Задум — стилізоване 3D поселення 1648 року, кооператив 2–4 на Windows. Лише прямий контроль власного героя, рівно двоє автономних родичів. Сервер підтверджує дії та зміни світу. Без Android, найму NPC, шлюбів, генеалогії, спадкування, MMO та повної релігійної симуляції. Жіночі персонажі мають бути візуально привабливими, історично доречними та відповідати віку. Не змінювати погоджені формули мовчки. Нові припущення позначати [ПРОПОЗИЦІЯ]. Автор доручив самостійно підібрати швидший темп, просить відібрані CC0/CC-BY ресурси, облік ліцензій та справжні джерела. Якщо завантаження неможливе, дозволив замінники й код інтеграції.
+
+ІСТОРІЯ ДО БЛОКУ 4
+01 • NPCNeeds. Assets/Scripts/NPC/Needs. Окремі стан, ScriptableObject, пороги, модифікатори, події, сервіс. AdvanceTime приймає ІГРОВІ ГОДИНИ. Значення 0–100. Голод та втома критичні нижче 10, цілі відновлення 70 і 90. Health нижче 10 дає критичну подію, 0 дає сигнал для Downed. Combat припиняє природні витрати і регенерацію. 20/20 EditMode, NPCNeeds-results.xml.
+02 • NPCBrain. Assets/Scripts/NPC/Brain. NPCDecisionContext, NPCOrderQueue, NPCActionSelector, IOrderTarget, INPCWorld, NavMeshNeedTarget з резервуванням, NPCBehaviorScheduler. Час рішень в ІГРОВИХ СЕКУНДАХ. Peace/Combat задаються ззовні. Смертельна загроза перед потребою, звичайний самозахист конфігурується. Forced до 4 год, Permanent поновлюється, Situational завершується з подією. 3 невдачі блокують наказ. 19 нових тестів, сукупно 39/39 у NPCBrain-results.xml. Тест 100 NPC із тестовими цілями не є профілюванням реальної сцени.
+1 • MainWorld. Assets/Hamlet містить матеріали, геометрію й запечений HamletNav.asset. NavMeshSurface збирає фізичні колайдери дочірніх об’єктів. Побудовано садибу, комору, майстерню, піч, ліжка, скриню, два поля, ліс, ставок, огорожі. Інтер’єри закриті. Тестувати повні шляхи до WorldSite.access і обхід будинку. 42/42 Checks/Block1.xml.
+2 • Assets/Scripts/World. HamletServer керує локальною симуляцією хоста, PlayerView надсилає наміри, CharacterController і камера від третьої особи. Relative, VillagerPose, GatherTarget, WorldSite з NavMeshAgent для Оксани та Остапа. 44/44 Checks/Block2.xml та 4/4 Checks/Play.xml включно з тимчасовим рендером. Checks/MainWorld.png і Hamlet.png показують стару версію сцени. Tools/MainWorld містить допоміжні генератори. НЕ запускати BuildHamlet поверх актуальної сцени — він згенерує її з нуля.
+3 • Household.cs та Commands.cs доповнюють HamletServer. FarmHud.cs доповнює PlayerView. Stock, Plot, Workshop, FarmConfig та Assets/Configs/Farm.asset. Гравець збирає в наплічник, NPC і поля відразу на склад. Їжа спільна. Дробова праця по працівнику й предмету, склад 200 слотів, 2 поля, 10 рецептів §6.4, сильця замість бою. Накази на 1/2/O, запаси I, ремесло C, взаємодія E, мітки Tab, швидкість T і утримання H. За початкового ×10 було довго. Остап стартує з 84 бадьорості, Оксана з 28 ситості. 58/58 EditMode, 7/7 PlayMode, звіти Checks/FarmEdit.xml, Checks/FarmPlay.xml, FarmMCP.log, зміни Checks/Block3-files.txt.
+
+ПЕРЕВІРКИ
+Unity часто вже відкритий, не видаляй UnityLockfile і не закривай роботу власника. Тести запускали в окремій тимчасовій копії Assets + Packages + ProjectSettings, виключаючи Library/Temp. У копії для com.coplaydev.unity-mcp використано локальний кеш ідентичного пакета з основного проєкту. Tools/MainWorld/SliceAudit.cs тимчасово скопійовано до Assets/Editor копії, запуск Unity -batchmode -executeMethod SliceAudit.Check -quit. Це виклик HandleCommand інструмента ReadConsole встановленого пакета Unity MCP, не віддалене підключення. Окремі запуски -runTests -testPlatform EditMode та PlayMode з -testResults XML і -logFile. PlayMode з графікою. Звіряти файли за хешами, не копіювати службовий manifest копії замість робочого. Звичайний запуск тестів у Unity через Window → General → Test Runner.
+
+26.12.2026 • Codex • Початок 4А
+Базова компіляція обох NPC-збірок успішна, Checks/TradeBaseline.log. Заплановано швидший цикл, місцевий торговець, ринок, декор та ефекти. Основний Unity-проєкт на початку — версія 3. Архіви kenney.nl повернули 403. У тестову копію завантажено 16 FBX та атлас KayKit Medieval Hexagon Pack 1.0 і 5 WAV Kenney Interface Sounds 1.0. Ліцензійні файли обох наборів CC0, Git-хеші звірені з деревами репозиторіїв. Збережено SHA-256 та постійні адреси в SOURCES.txt. Результати інтеграції нижче.
+
+
+26.12.2026 • Claude Opus • Блок 4А завершено, перший крок до нового художнього напрямку
+Дата: 26.12.2026
+Автор: Claude Opus
+Блок: 4А • місцевий ринок, швидший цикл, перші персонажі нового стилю
+Статус: завершено, чекає на перегляд власника
+
+ЩО БУЛО ЗРОБЛЕНО
+Виявлено, що код ринку Codex лежав лише в тестовій копії SliceCheck, сцену ним ще не будували. Запущено BuildMarket, знайдено 2 застарілі тести, код перенесено в робочий проєкт. Мініатюрну будівлю KayKit замінено власним прилавком. Герой, Оксана, Остап і купець Микита отримали модульні моделі та анімації. Нове світло, листяні дерева. Виправлено підсвічування вкладок HUD (panel==i+1), обрізаний заголовок, гілки робочих ялин, крізь які стояв лісоруб.
+
+ЗМІНЕНІ ФАЙЛИ (від D:\CONCLUSION)
+conclusion/Assets/Scripts/World: нові MarketConfig.cs, LocalMarket.cs, MarketHost.cs, MarketView.cs (Codex), CharacterOutfit.cs, CharacterVisual.cs (Claude). Змінено Household.cs, HamletServer.cs, PlayerView.cs, Stock.cs, WorldSite.cs, FarmHud.cs. VillagerPose.cs переписано, GUID той самий.
+conclusion/Assets/Configs: Market.asset, QuickFarm.asset, NPC/QuickNeeds.asset. Farm.asset і NPCNeedsConfig.asset не змінено.
+conclusion/Assets/Art: Characters (Villager.fbx, .prefab, .controller, Materials, Outfits), Village (VillageProps.fbx, 4 префаби), SOURCES.txt.
+conclusion/Assets/ThirdParty: KayKit, Kenney. conclusion/Assets/Hamlet: HamletNav.asset (перезапечено), KayAtlas.mat, MainWorldLook.asset. conclusion/Assets/Scenes/MainWorld.unity.
+conclusion/Assets/Tests: EditMode/World/MarketTests.cs, CharacterTests.cs, PlayMode/MarketPlayTests.cs, FarmPlayTests.cs (темп читається з конфігурації).
+Docs: ART_DIRECTION.md, References/ArtStyle, CHANGELOG.md, MainWorld.md, цей журнал.
+Tools/Characters: sdf.py, parts.py, villager.py, props.py, out. Tools/MainWorld: BuildMarket.cs, VillageArt.cs, ShotsTemp.cs, check.sh, run.sh, sheet.ps1.
+
+АРХІТЕКТУРНІ РІШЕННЯ
+Зовнішність відділена від логіки: дочірній об’єкт Figure без колайдерів, CharacterVisual вдягає CharacterOutfit, VillagerPose тільки читає стан. applyRootMotion вимкнено, рух лишається за CharacterController і NavMeshAgent. Швидкий темп в окремих конфігураціях, щоб базові числа LOGIC.md збереглися для тестів і повернення.
+Поза спокою моделі A-подібна. У FBX вузли зберігають кадр анімації, тому VillageArt.Import відновлює позу з bindposes і будує T-позу аватара. Не вмикати автоматичне налаштування аватара.
+
+ГРАФІЧНІ РЕСУРСИ
+Власні: Assets/Art/SOURCES.txt. Сторонні: KayKit Medieval Hexagon Pack 1.0 і Kenney Interface Sounds 1.0, обидва CC0, адреси та SHA-256 у SOURCES.txt поруч. Нових сторонніх завантажень у цьому записі немає.
+
+ПЕРЕВІРКИ
+Компіляція робочого проєкту: 0 помилок. EditMode 70/70, Checks/Block4A-Edit.xml. PlayMode 11/11, Checks/Block4A-Play.xml. Обидва прогони в робочому проєкті, бо власник закрив Unity о 20:13.
+MCP: ReadConsole викликано з пакета в копії SliceCheck, 0 помилок, Checks/ClaudeTrees.log. Віддаленого підключення MCP до відкритого редактора не було, у робочому проєкті ReadConsole не викликали.
+Окрема збірка Windows із копії: HUD, ринок, накази, рубання та сон переглянуто на знімках, продаж 5 деревини пройшов. 4 персонажі, GTX 1650, 1600×900: середній кадр 3,17 мс, p99 3,66 мс. Checks/ClaudePlayer.log, кадри Checks/Shots/h1–h7. Керування мишею й клавіатурою та звук вручну не перевірено.
+
+ВІДОМІ ПРОБЛЕМИ
+Темп ×60 [ПРОПОЗИЦІЯ]: ігрова доба триває 2 хвилини, одиниця деревини близько 1,3 с. Можливо, зашвидко. Змінюється полем fast у QuickFarm.asset.
+Хати, дахи, паркан, ялини, кущі та квіти ще старі. Нерівний край свити під пахвою, немає міміки, очі уві сні відкриті. Частини одягу не об’єднані в одну сітку. Історичні деталі одягу не перевірено, перелік в ART_DIRECTION.md. Окремих звуків сокири й кроків немає. Збереження після Play та мережі немає.
+VillageArt.Dress та BuildMarket розраховані на одноразовий запуск. НЕ запускати поверх актуальної сцени.
+
+ЩО ПЕРЕВІРИТИ ВЛАСНИКУ
+Відкрити MainWorld, дочекатися імпорту, Play. Продати деревину купцеві, роздивитися чотирьох персонажів, зрубати дерево, оцінити темп ×60. Затвердити або змінити обличчя, пропорції, кольори.
+
+НАСТУПНИЙ РЕКОМЕНДОВАНИЙ БЛОК
+4Б • садиба в новому стилі: хати з побіленими стінами та солом’яними дахами, тин замість дощаного паркану, кущі, трава, звуки роботи. Колайдери, WorldSite та access залишити на місці. За LOGIC.md наступна механіка після ринку — полювання й перша сутичка.
+
+НЕЗАВЕРШЕНІ ЗМІНИ
+Немає. Резервна копія до початку роботи: Checks/Backup/before-claude-4A-20261226.zip. SliceCheck містить ту саму версію та Assets/Editor з допоміжними скриптами.
+
+
+
+26.12.2026 • Claude Opus • Блок 4Б завершено, відчуття гри, персонажі та інтерфейс
+Дата: 26.12.2026
+Автор: Claude Opus
+Блок: 4Б • темп, стрибок, предмети в руках, звук, розмови, HUD та вікна
+Статус: перенесено в робочий проєкт. Власник переглянув тестову збірку без предметів у руках: «наразі мені все подобається». Предмети в руках чекають на перегляд
+
+ЩО БУЛО ЗРОБЛЕНО
+За відгуком власника на 4А. Темп розділено на незалежні величини. Стрибок на пробіл. Предмети в руках (Q або кнопка в запасах). Нова зовнішність Оксани, деталі одягу. Меню дій навколо людини. Новий HUD і 5 вікон на UI Toolkit. 29 звуків. День і ніч.
+
+ЗМІНЕНІ ФАЙЛИ (від D:\CONCLUSION)
+conclusion/Assets/Scripts/World: нові Conversation.cs, DayLight.cs, HandView.cs, SoundKit.cs, VillagerSound.cs, UI/GameHud.cs, UI/Panels.cs, UI/TalkMenu.cs, UI/UiKit.cs. Змінено HamletServer, Household, MarketHost, Relative, Stock, FarmConfig, Labels, CharacterOutfit, CharacterVisual, VillagerPose. PlayerView переписано, GUID той самий. Видалено FarmHud.cs і MarketView.cs, їх замінив GameHud.
+conclusion/Assets/UI: Game.uss, Runtime.tss, GamePanel.asset, Resources/UiKit.asset, Icons, шрифт Inter з ліцензією.
+conclusion/Assets/Art: Characters (нова модель, 12 анімацій, образи; невживані матеріали видалено), Items/HandItems.fbx, Sounds, SOURCES.txt.
+conclusion/Assets/Configs: QuickFarm.asset, Market.asset. conclusion/Assets/Scenes/MainWorld.unity.
+conclusion/Assets/Tests/PlayMode: FarmPlayTests.cs, новий FeelPlayTests.cs.
+Tools: Characters (parts, villager, icons), Sounds/sounds.py, MainWorld (Polish.cs, VillageArt.cs, TourTemp.cs, BuildTour.cs, tour.sh, starts.sh).
+
+АРХІТЕКТУРНІ РІШЕННЯ
+workPace множить лише працю, ремесло й досвід, календар задає gameSecondsPerSecond. При зміні одного перераховуйте решту, таблиця в MainWorld.md.
+Предмет у руках (InHand) не залишає наплічник, сервер перевіряє власника й наявність.
+UI Toolkit НЕ можна посилати зі сцени: GameHud сам завантажує UiKit з Resources і створює UIDocument. Інакше фоновий потік завантаження сцени та головний потік одночасно заповнюють статичний словник рушія, і гра часом стартує без HUD (TypeInitializationException UIDocument). Причину виведено зі стеку, а не підтверджено Unity.
+
+ГРАФІЧНІ РЕСУРСИ Й ЗВУКИ
+Усе власне, скрипти в Tools. Стороннє лише Inter-SemiBold.ttf з комплекту Unity, SIL OFL 1.1.
+
+ПЕРЕВІРКИ
+Копія SliceCheck: EditMode 70/70, PlayMode 17/17, ReadConsole 0 помилок. Після цих прогонів змінено один рядок VillagerPose.cs (сокира в зігнутій руці), його видно на знімках збірки, тести після нього не запускали.
+Робочий проєкт: лише імпорт і компіляція, 0 помилок. EditMode і PlayMode там НЕ запускали: власник попросив припинити тести.
+Запуск без HUD: до виправлення щонайменше 3 збої приблизно на 70 запусків, після 5 із 5 добре. Серію скорочено на прохання власника, цього замало, щоб довести усунення.
+Збірка Windows: усі вікна, меню людини, стрибок, день і ніч, 20 предметів переглянуто на знімках Checks/Shots/t-*. Середній кадр близько 3,7 мс, 1600×900.
+Не перевірено: звуки на слух, керування мишею та клавіатурою вручну, перетягування предметів.
+
+ВІДОМІ ПРОБЛЕМИ
+Сокира в руках поки не змінює швидкість рубання, достатньо мати її в запасах. Їсти самому герою ще не можна, потреб у нього немає. Історичні деталі нового одягу не перевірено. Хати, паркан, ялини та квіти ще старі. Збереження після Play немає.
+Polish.cs і VillageArt.cs лише для копії, НЕ запускати в робочому проєкті.
+
+ЩО ПЕРЕВІРИТИ ВЛАСНИКУ
+Play, відкрити I, вибрати предмет, «Узяти в руки», потім Q. Перетягнути речі біля скрині. Оцінити звук і темп.
+
+НАСТУПНИЙ РЕКОМЕНДОВАНИЙ БЛОК
+4В • садиба в новому стилі: хати, тин, ялини, кущі, трава. Далі за LOGIC.md полювання й перша сутичка, де лук у руках отримає дію.
+
+НЕЗАВЕРШЕНІ ЗМІНИ
+Немає. Резервна копія: Checks/Backup/before-claude-4B-20261226.zip.
+
+
+
+26.12.2026 • Claude Opus • Блок 4В завершено, садиба в новому стилі
+Дата: 26.12.2026
+Автор: Claude Opus
+Блок: 4В • хати, подвір'я, поля, ліс, ставок
+Статус: перенесено в робочий проєкт, вигляд є кандидатом до схвалення власника. Порядок блоків власник доручив обирати агентові: «роби що хочеш першим»
+
+ЩО БУЛО ЗРОБЛЕНО
+Усі прості куби, кулі й конуси садиби замінено моделями: хата, комора, кузня, піч, скриня, ліжка, верстак, стіг, колоди, тин, борозни, колосся, 84 лісові та 4 робочі ялини, кущі з ягодами, скелі, жили, сильце. Земля з намальованими стежками, трава, квіти, очерет.
+
+ЗМІНЕНІ ФАЙЛИ (від D:\CONCLUSION)
+conclusion/Assets/Art/Village: Homestead.fbx, MeadowGround.png і .asset, Materials, 22 нові префаби. conclusion/Assets/Scenes/MainWorld.unity. conclusion/Assets/Hamlet/KayAtlas.mat (відтінок із цегляного на коричневий). conclusion/Assets/Art/SOURCES.txt.
+Tools: Characters/village.py, vv.sh; MainWorld/Homestead.cs, YardTemp.cs, yard.sh. Docs: ART_DIRECTION, CHANGELOG, MainWorld.
+
+АРХІТЕКТУРНІ РІШЕННЯ
+Змінено лише вигляд. Колайдери, NavMeshModifierVolume, WorldSite, access і HamletNav.asset ті самі, навігацію не перепікали. Код гри не змінювали.
+WorldSite ховає дочірні об'єкти з назвами Fir і Berries, тому ці назви в сцені треба зберігати. Стовбур тепер усередині Fir, окремо стоїть Stump.
+Координати x, y у village.py дорівнюють світовим x, z. Нову стежку додавати у функцію path: від неї залежать і текстура, і трава.
+
+ГРАФІЧНІ РЕСУРСИ Й ЗВУКИ
+Усе власне, скрипт Tools/Characters/village.py. Нових сторонніх ресурсів немає.
+
+ПЕРЕВІРКИ
+Копія SliceCheck, по одному прогону: EditMode 70/70, PlayMode 17/17, ReadConsole 0 помилок. Збірка Windows: 13 видів переглянуто на знімках Checks/Shots/y-*. Середній кадр 3,4 мс, 1600×900.
+Робочий проєкт: імпорт і компіляція, тести там не запускали. Результат у Checks/Block4C-Import.log.
+Не перевірено: проходження всієї карти вручну.
+
+ВІДОМІ ПРОБЛЕМИ
+Після рубання колайдер стовбура лишається, поки дерево не відросте, як і раніше. Стовпи ґанку та ліс без змін у фізиці, крізь стовпи ґанку можна пройти. Бочки, ящики, тачка й намет ще з набору KayKit. Форму будівель історично не перевірено.
+Homestead.cs лише для копії й одноразовий, НЕ запускати в робочому проєкті. Матеріали-кольори та Fir.asset, Wheat.asset в Assets/Hamlet частково вже не потрібні, їх не видаляли.
+
+ЩО ПЕРЕВІРИТИ ВЛАСНИКУ
+Play, обійти подвір'я, зрубати дерево, глянути на поля та ставок. Сказати, що не подобається.
+
+НАСТУПНИЙ БЛОК
+Полювання за LOGIC.md: тварини в лісі, лук у руках стріляє.
+
+НЕЗАВЕРШЕНІ ЗМІНИ
+Немає. Резервна копія змінених файлів: Checks/Backup/before-claude-4C-20261226.
+
+
+26.12.2026 • Claude Opus • Блок 5 завершено, полювання
+Дата: 26.12.2026
+Автор: Claude Opus
+Блок: 5 • звірі, лук, поранення, наказ полювати
+Статус: перенесено в робочий проєкт, баланс і вигляд є кандидатами до схвалення власника
+
+ЩО БУЛО ЗРОБЛЕНО
+Три кабани й два вовки в лісі. Стрільба з лука, удар сокирою, здобич у наплічник, підбирання стріл. Здоров'я героя, поранення й допомога родича. Наказ «Полювання» для родичів. Ялини не закривають камеру.
+
+ЗМІНЕНІ ФАЙЛИ (від D:\CONCLUSION)
+Нові в conclusion/Assets: Scripts/World/Hunting.cs, HuntConfig.cs, Prey.cs, PreyPose.cs, ArrowFlight.cs, Clearing.cs; Art/Fauna; Art/Items/BowBare.asset; Configs/Hunt.asset; 10 звуків у Art/Sounds; Tests HuntTests.cs, HuntPlayTests.cs.
+Змінені: Scenes/MainWorld.unity, Art/Sounds/SoundKit.asset, Art/SOURCES.txt, UI/Game.uss, Scripts/World: Commands, Conversation, HamletServer, HandView, Household, Labels, PlayerView, Relative, SoundKit, VillagerPose, VillagerSound, WorldSite, UI/GameHud, UI/Panels, UI/TalkMenu.
+Tools: Characters/fauna.py, fv.sh; Sounds/sounds.py; MainWorld/Hunt.cs, HuntTemp.cs, hunt.sh. Docs: CHANGELOG, MainWorld, ART_DIRECTION.
+
+АРХІТЕКТУРНІ РІШЕННЯ
+Усе рішення приймає HamletServer (частина Hunting.cs): натяг, постріл, влучання, шкода, здобич. PlayerView лише передає натискання й напрям. Стріла в польоті є виглядом, шкода настає після прильоту.
+Звірів веде хост через Prey.Tick, PreyPose лише малює. SiteKind.Hunt додано в КІНЕЦЬ переліку, щоб не зсунути збережені в сцені значення.
+Поза лучника накладається кодом у HandView після анімації, нового кліпу немає. Тятива є LineRenderer, лук без тятиви лежить у BowBare.asset.
+Навігацію не перепікали.
+
+ГРАФІЧНІ РЕСУРСИ Й ЗВУКИ
+Усе власне: fauna.py, sounds.py. Нових сторонніх ресурсів немає.
+
+ПЕРЕВІРКИ
+Копія SliceCheck, по одному прогону: EditMode 76/76, PlayMode 22/22, ReadConsole 0 помилок. Збірка Windows: постріл справжнім шляхом миші, влучання, здобич, укус вовка, поранення, допомога, полювання Остапа; знімки Checks/Shots/h-*. Середній кадр 3,1 мс, 1600×900.
+Робочий проєкт: імпорт і компіляція, 0 помилок, тести там не запускали. ProjectSettings і Packages не змінилися. Результат у Checks/Block5-Import.log.
+Не перевірено: довга гра вручну, баланс, полювання вночі.
+
+ВІДОМІ ПРОБЛЕМИ
+Звірі не мають колайдера, крізь них можна пройти. Звірі не нападають на родичів. Гілки ялин не спиняють стрілу. Ведмедя, мушкета, броні та укриттів ще немає. Дані не зберігаються після Play.
+Hunt.cs лише для копії, НЕ запускати в робочому проєкті.
+
+ЩО ПЕРЕВІРИТИ ВЛАСНИКУ
+Розділ «Полювання» в Docs/MainWorld.md. Чи зручно цілитися, чи не заважкий кабан, чи не надокучають вовки.
+
+НАСТУПНИЙ БЛОК
+[ПРОПОЗИЦІЯ] Збереження та завантаження гри, бо зараз після виходу все зникає.
+
+НЕЗАВЕРШЕНІ ЗМІНИ
+Немає. Резервна копія змінених файлів: Checks/Backup/before-claude-5-20261226.
+
+
+26.12.2026 • Claude Opus • Блок 6 завершено, збереження гри
+Дата: 26.12.2026
+Автор: Claude Opus
+Блок: 6 • запис і відновлення світу
+Статус: перенесено в робочий проєкт
+
+ЩО БУЛО ЗРОБЛЕНО
+Світ записується сам (кожні 5 хв, при виході, після важливих дій) і відновлюється під час наступного запуску. Кнопки «Зберегти» й «Нова гра» в меню.
+
+ЗМІНЕНІ ФАЙЛИ (від D:\CONCLUSION)
+Нові в conclusion/Assets: Scripts/World/SaveData.cs, SaveFiles.cs, Keeping.cs; Tests/EditMode/World/SaveTests.cs, Tests/PlayMode/SavePlayTests.cs.
+Змінені: Scripts/World: Commands, HamletServer, Household, Hunting, LocalMarket, MarketHost, Plot, Prey, Relative, Stock, WorldSite, UI/Panels; Scripts/NPC/Brain: NPCOrder, NPCOrderQueue (лише нове поле TargetId); UI/Game.uss. Сцену не змінювали.
+Tools/MainWorld: SaveTemp.cs, saves.sh; hunt.sh, starts.sh, tour.sh, yard.sh тепер мають окрему теку збережень. Docs: CHANGELOG, MainWorld.
+
+АРХІТЕКТУРНІ РІШЕННЯ
+SaveData містить лише дані світу, налаштування лишаються в ScriptableObject. Предмети й місця записуються за назвою, тож нові можна додавати. Перейменування ділянки чи родича в сцені втратить його запис.
+При зміні формату збільшити SaveData.Current і додати перехід зі старої версії.
+Тести й перевірні збірки не чіпають гру власника: у batchmode збереження вимкнене, NoRealSaves вимикає його в PlayMode, параметр збірки -saves <тека> змінює місце.
+Тека: %USERPROFILE%\AppData\LocalLow\DefaultCompany\conclusion\Saves. Копія SliceCheck має ту саму назву продукту, тому Play у вікні редактора SliceCheck писав би в ту саму теку.
+
+ГРАФІЧНІ РЕСУРСИ Й ЗВУКИ
+Нових немає.
+
+ПЕРЕВІРКИ
+Копія SliceCheck: EditMode 85/85. PlayMode спершу 24/25 (надто суворе порівняння дробів у тесті, виправлено), потім повний прогін 26/26. Після EditMode змінено лише текст причини в Relative.cs і підказку в Panels.cs, EditMode не повторювали.
+Збірка Windows: гра, вихід, повторний запуск; година, сокира в руках, робота Остапа й запаси збереглися. Один запис близько 40 мс. Знімки Checks/Shots/s-*.
+Робочий проєкт: імпорт і компіляція, 0 помилок, тести там не запускали. ProjectSettings і Packages не змінилися. Результат у Checks/Block6-Import.log.
+Не перевірено: довга гра вручну, вимкнення живлення під час запису, кнопки меню справжньою мишею.
+
+ВІДОМІ ПРОБЛЕМИ
+Одне місце збереження, вибору між кількома світами немає. Розпочатий героєм удар чи обмін під час виходу не продовжується. Родич, що працював, після запуску починає підхід до роботи знову.
+
+ЩО ПЕРЕВІРИТИ ВЛАСНИКУ
+Розділ «Збереження» в Docs/MainWorld.md.
+
+НАСТУПНИЙ БЛОК
+Визначити за LOGIC.md і відгуком власника про полювання та збереження.
+
+НЕЗАВЕРШЕНІ ЗМІНИ
+Немає. Резервна копія змінених файлів: Checks/Backup/before-claude-6-20261226.
+
+
+26.12.2026 • Claude Opus • Блок 6Б завершено, полювання після відгуку
+Дата: 26.12.2026
+Автор: Claude Opus
+Блок: 6Б • швидкі клавіші, захист від родичів, вовки
+Статус: перенесено в робочий проєкт, баланс є кандидатом до схвалення власника
+
+ВІДГУК ВЛАСНИКА
+«тяжко переключатися з сокири на лук, потім нпс мені не допомагають вбивати кабана ... вовка взагалі не зустрів»
+
+ЩО БУЛО ЗРОБЛЕНО
+Клавіші й слоти 1 сокира, 2 лук, 3 їжа. Меню родичів перейшло на F1, F2. Родичі захищають героя від звіра. Зграя вовків ходить навколо садиби й виє, коли наближається.
+
+ЗМІНЕНІ ФАЙЛИ (від D:\CONCLUSION)
+conclusion/Assets: Art/Sounds/howl.wav (новий), SoundKit.asset, Art/SOURCES.txt, Configs/Hunt.asset, UI/Game.uss, Tests/PlayMode/HuntPlayTests.cs, Scripts/World: HamletServer, Household, HuntConfig, Hunting, Prey, PreyPose, Relative, SoundKit, VillagerPose, VillagerSound, UI/GameHud, UI/Panels. Сцену не змінювали.
+Tools: Sounds/sounds.py; MainWorld/Trail.cs, AidTemp.cs, aid.sh, HuntTemp.cs. Docs: CHANGELOG, MainWorld, Screens/6-help.png.
+
+АРХІТЕКТУРНІ РІШЕННЯ
+Захист іде через наявну загрозу NPCBrain (Context.Threat і Act.Defend), мозок не змінювали. HamletServer.Foe вирішує, кому й від кого допомагати, DefendTarget веде бій. Родич із наказом повернутися додому та той, хто спить, не втручаються.
+Маршрут зграї є списком точок HuntConfig.trail. Trail.Probe у копії перевіряє, що між сусідніми точками є шлях поза подвір'ям.
+
+ГРАФІЧНІ РЕСУРСИ Й ЗВУКИ
+Один власний звук, sounds.py.
+
+ПЕРЕВІРКИ
+Копія SliceCheck: EditMode 85/85, PlayMode 30/30 (плюс один окремий прогін HuntPlayTests 9/9). Збірка Windows: клавіші 1, 2, 3, F2 справжнім вводом, бій луком і сокирою, вовки; знімки Checks/Shots/a-*. Середній кадр 3,7 мс, 1600×900. Під час перегляду вовків у вікно надходив сторонній ввід, тому час їх появи (48 с) орієнтовний.
+Робочий проєкт: імпорт і компіляція, 0 помилок, тести там не запускали. ProjectSettings і Packages не змінилися. Результат у Checks/Block6B-Import.log.
+Не перевірено: довга гра вручну, баланс, як звучить виття.
+
+ВІДОМІ ПРОБЛЕМИ
+Звірі все ще не нападають на родичів, тож родич у бою нічим не ризикує.
+
+ЩО ПЕРЕВІРИТИ ВЛАСНИКУ
+Чи не надто часто приходять вовки, чи не надто легко стало з допомогою.
+
+НАСТУПНИЙ БЛОК
+Визначити за LOGIC.md і відгуком власника.
+
+НЕЗАВЕРШЕНІ ЗМІНИ
+Немає. Резервна копія змінених файлів: Checks/Backup/before-claude-6B-20261226.
+
+
+26.12.2026 • Claude Opus • Блок 7 завершено, доручення й події
+Дата: 26.12.2026
+Автор: Claude Opus
+Блок: 7 • подієвий директор, доручення, репутація
+Статус: перенесено в робочий проєкт
+
+ДОРУЧЕННЯ ВЛАСНИКА
+«розпочинай розкривати мехіники з нашого файлу Logic.md v3.0 ... всі правила створення при цьому залишаються ... Перевіряти вовків я поки немаю часу тому вирішуй сам такі завдання»
+
+ЩО БУЛО ЗРОБЛЕНО
+Село просить те, чого бракує в крамниці, або полювання на звіра. Доручення беруть і здають у Микити. Нагорода, строк, репутація.
+
+ЗМІНЕНІ ФАЙЛИ (від D:\CONCLUSION)
+Нові в conclusion/Assets: Scripts/World/Quests.cs, UI/QuestPanel.cs, UI/Icons/a_Quest.png, Tests/PlayMode/QuestPlayTests.cs.
+Змінені: Configs/Farm.asset, QuickFarm.asset, UI/Game.uss, UI/Resources/UiKit.asset, Scripts/World: FarmConfig, HamletServer, Keeping, LocalMarket, MarketHost, Prey, SaveData, UI/GameHud, UI/Panels. Сцену не змінювали.
+Tools: Characters/icons.py; MainWorld/QuestArt.cs, QuestTemp.cs, quest.sh, migrate.sh (перенесення з копією, одним імпортом і звіркою). Docs: CHANGELOG, MainWorld, Screens/7-quests.png.
+
+ВАЖЛИВО
+Docs/Logic.md є файлом Word із розширенням .md. Звичайний пошук у ньому нічого не знаходить. Текст витягнуто в Checks/logic.txt.
+
+АРХІТЕКТУРНІ РІШЕННЯ
+Правила в FarmConfig.quests, стан у SaveData (версія формату лишилася 1, відсутні поля означають старий файл). Вибір події залежить лише від години світу, тож відтворюваний.
+
+ПЕРЕВІРКИ
+Копія SliceCheck: EditMode 85/85, PlayMode 34/34 (плюс окремий прогін QuestPlayTests 4/4). Збірка Windows: перше прохання о 9:00, узяти, здати, монети; знімки Checks/Shots/q-*. Після знімків змінено значок і назву полювання на вовків, формат строку та порядок підказки на головному екрані.
+Робочий проєкт: імпорт і компіляція, тести там не запускали. Результат у Checks/Block7-Import.log.
+Не перевірено: баланс нагород у довгій грі.
+
+ВІДОМІ ПРОБЛЕМИ
+Немає каравану, листів, розбійників.
+
+НАСТУПНИЙ БЛОК
+Блок 8: характер родини за LOGIC §2.3, §5, §10: риси, навички, думка, настрій, подарунки.
+
+НЕЗАВЕРШЕНІ ЗМІНИ
+Немає. Резервна копія: Checks/Backup/before-claude-7-*.
+
+
+27.12.2026 • Claude Opus • Блок 8 завершено, характер родини
+Дата: 27.12.2026
+Автор: Claude Opus
+Блок: 8 • риси, навички, настрій, ставлення, подарунки
+Статус: перенесено в робочий проєкт
+
+ДОРУЧЕННЯ ВЛАСНИКА
+Те саме, що в блоці 7: розкривати механіки з Logic.md.
+
+ЩО БУЛО ЗРОБЛЕНО
+Риси, хист, ремесло й ближній бій як навички, ставлення й спогади, настрій, подарунки, сторінка «Характер» і вкладка «Ви».
+
+ЗМІНЕНІ ФАЙЛИ (від D:\CONCLUSION)
+Нові в conclusion/Assets: Scripts/World/Kin.cs, UI/PersonPanel.cs, Tests/PlayMode/KinPlayTests.cs.
+Змінені: Configs/Farm.asset, QuickFarm.asset, UI/Game.uss, Scripts/World: Commands, Conversation, FarmConfig, GatherTarget, HamletServer, Household, Hunting, Keeping, Labels, Quests, Relative, SaveData, UI/Panels, UI/TalkMenu. Сцену не змінювали.
+Tools/MainWorld: KinTemp.cs, kin.sh. Docs: CHANGELOG, MainWorld, Screens/8-character.png.
+
+АРХІТЕКТУРНІ РІШЕННЯ
+Правила в FarmConfig.kin. Характер у класі Character, твориться з насіння світу й далі береться зі збереження. Увесь досвід іде через HamletServer.Practice. Версія збереження лишилася 1.
+
+ПЕРЕВІРКИ
+Копія SliceCheck: EditMode 85/85, PlayMode 41/41 (плюс окремий прогін KinPlayTests 7/7). Збірка Windows: подарунок, сторінки вікна, 45 секунд роботи; знімки Checks/Shots/k-*. Після знімків єдину сокиру й лук прибрано зі списку подарунків.
+Робочий проєкт: імпорт і компіляція, тести там не запускали. Результат у Checks/Block8-Import.log.
+Не перевірено: довга гра, баланс настрою.
+
+ВІДОМІ ПРОБЛЕМИ
+Звірі не нападають на родичів, тому «допомога в бою» рахується за спільну перемогу. Родичі не працюють за верстатом. «Переносима вага» для дужих і кволих не діє, бо родичі не мають наплічника.
+
+НАСТУПНИЙ БЛОК
+Блок 9: будівництво за LOGIC §6.5: склад, піч, майстерня, ліжко, паркан.
+
+НЕЗАВЕРШЕНІ ЗМІНИ
+Немає. Резервна копія: Checks/Backup/before-claude-8-*.
+
+
+27.12.2026 • Claude Opus • Блок 9 завершено, будівництво
+Дата: 27.12.2026
+Автор: Claude Opus
+Блок: 9 • склад, піч, майстерня, ліжко, паркан
+Статус: перенесено в робочий проєкт
+
+ДОРУЧЕННЯ ВЛАСНИКА
+Те саме, що в блоці 7: розкривати механіки з Logic.md.
+
+ЩО БУЛО ЗРОБЛЕНО
+Режим будівництва (B), п'ять споруд, розбирання, окремі черги верстатів і печей, паркан проти звірів, збереження.
+
+ЗМІНЕНІ ФАЙЛИ (від D:\CONCLUSION)
+Нові в conclusion/Assets: Scripts/World/Building.cs, UI/BuildMode.cs, UI/Icons/a_Build і b_*.png, Tests/PlayMode/BuildPlayTests.cs.
+Змінені: Configs/Farm.asset, QuickFarm.asset, UI/Game.uss, UI/Resources/UiKit.asset, Scripts/World: FarmConfig, Household, Keeping, PlayerView, Prey, SaveData, Stock, VillagerPose, WorldSite, UI/GameHud, UI/Panels, UI/TalkMenu, Tests/PlayMode/SavePlayTests. Сцену не змінювали.
+Tools: Characters/icons.py; MainWorld/BuildArt.cs, BuildTemp.cs, buildings.sh. Docs: CHANGELOG, MainWorld, Screens/9-buildings.png.
+
+АРХІТЕКТУРНІ РІШЕННЯ
+Споруди створює HamletServer під час гри за правилами FarmConfig.build. Навігація без перезапікання: NavMeshObstacle з вирізанням. Перехід людей через паркан іде вбудованою областю Jump (2), звірям вона заборонена, тому ProjectSettings не змінювали. host.Shop тепер повертає чергу найближчого верстата, далі будь-яку зайняту.
+
+ПЕРЕВІРКИ
+Копія SliceCheck: EditMode 85/85, PlayMode 46/46. Перший варіант тесту паркану не знайшов у сцені вільного місця, тест зменшено, далі пройшов. Збірка Windows: меню, привид, відмова, ріст, усі споруди; знімки Checks/Shots/b-*. Після знімків додано захист підходу до ще недобудованих споруд.
+Робочий проєкт: імпорт і компіляція, тести там не запускали. Результат у Checks/Block9-Import.log.
+Не перевірено: ланцюг паркану мишею вручну, багато споруд одразу, продуктивність.
+
+ВІДОМІ ПРОБЛЕМИ
+Звірі й далі ніколи не заходять у двір, тож паркан корисний лише за його межами. Полагодити секцію не можна, лише поставити нову.
+
+НАСТУПНИЙ БЛОК
+Блок 10: бій за LOGIC §8: шабля, мушкет, броня, мораль, ведмідь, розбійники.
+
+НЕЗАВЕРШЕНІ ЗМІНИ
+Немає. Резервна копія: Checks/Backup/before-claude-9-*.
+
+
+27.12.2026 • Claude Opus • Блок 10 завершено, зброя, броня, ведмідь
+Дата: 27.12.2026
+Автор: Claude Opus
+Блок: 10 • шабля, мушкет, кулаки, шкіряна броня, укриття, фланг, ведмідь
+Статус: перенесено в робочий проєкт
+
+ДОРУЧЕННЯ ВЛАСНИКА
+Те саме, що в блоці 7: розкривати механіки з Logic.md.
+
+ЩО БУЛО ЗРОБЛЕНО
+Зброя й броня за LOGIC §8.2–8.4, ведмідь за §8.5, моделі, іконки, звуки, дим, збереження, п'ять місць на поясі.
+
+ЗМІНЕНІ ФАЙЛИ (від D:\CONCLUSION)
+Нові в conclusion/Assets: Art/Effects (дим), Art/Fauna/Bear.prefab і матеріали Bear*, Art/Characters/Outfits/Hero_Armour.asset, Art/Characters/Materials/Leather_7A4B2C.mat, Art/Sounds/bear, blade, musket, reload, roar, UI/Icons/Sabre, Musket, Tests/PlayMode/ArmsPlayTests.cs.
+Змінені: Scenes/MainWorld.unity (ведмідь, предмети в руках героя), Art/Fauna/Fauna.fbx, Art/Items/HandItems.fbx, SoundKit.asset, UiKit.asset, Configs: Farm, QuickFarm, Hunt, Market; Scripts/World: FarmConfig, HandView, HuntConfig, Hunting, Keeping, Kin, Labels, MarketConfig, PlayerView, Prey, PreyPose, Quests, SaveData, SoundKit, Stock, VillagerPose, VillagerSound, UI/GameHud, Panels, QuestPanel, TalkMenu; UI/Game.uss; Tests/EditMode/World/HuntTests.
+Tools: Characters/fauna.py, icons.py; Sounds/sounds.py; MainWorld/Arms.cs, ArmsTemp.cs, arms.sh, Hunt.cs. Docs: CHANGELOG, MainWorld, Screens/10-bear.png, 10-musket.png.
+
+АРХІТЕКТУРНІ РІШЕННЯ
+УВАГА: Item.Count тепер 22, було 20. У FarmConfig «немає другого матеріалу» зберігається числом Item.Count, тому при кожному новому предметі треба оновити second у Farm.asset і QuickFarm.asset. Збереження пишуть назви предметів і від цього не залежать.
+Постріл рахує HamletServer, HandView лише показує. Шабля прив'язана до кістки руки так само, як сокира моделі. Ведмідь останній у host.wild, щоб старі збереження вказували на тих самих звірів.
+
+ПЕРЕВІРКИ
+Копія SliceCheck: EditMode 85/85, PlayMode 51/51. Збірка Windows: шабля, мушкет, броня, постріл, бій із ведмедем, здобич; знімки Checks/Shots/w-*. Під час перегляду виправлено: ведмідь спершу ходив зі зграєю вовків, приклад мушкета заходив на обличчя.
+Робочий проєкт: імпорт і компіляція, тести там не запускали. Результат у Checks/Block10-Import.log.
+Не перевірено: баланс бою, гучність нових звуків на слух, довга гра.
+
+ВІДОМІ ПРОБЛЕМИ
+Удари зблизька поки завжди влучають: формулі для ближнього бою потрібен захист супротивника, він з'явиться з розбійниками. Металевої броні немає, у Logic.md для неї є лише відсоток, без рецепта. Родичі користуються луком і сокирою, шаблею й мушкетом ні.
+
+НАСТУПНИЙ БЛОК
+Блок 11: розбійники й мораль за LOGIC §8.3, §9 і §16.
+
+НЕЗАВЕРШЕНІ ЗМІНИ
+Немає. Резервна копія: Checks/Backup/before-claude-10-*.
+
+
+27.12.2026 • Claude Opus • Блок 11 завершено, розбійники й мораль
+Дата: 27.12.2026
+Автор: Claude Opus
+Блок: 11 • напади розбійників, мораль, влучання в ближньому бою, оборона двору
+Статус: перенесено в робочий проєкт
+
+ДОРУЧЕННЯ ВЛАСНИКА
+Те саме, що в блоці 7: розкривати механіки з Logic.md, баланс вирішувати самостійно.
+
+ЩО БУЛО ЗРОБЛЕНО
+Три розбійники з різною зброєю, розклад нападів, крадіжка з комори й повернення награбованого, мораль за LOGIC §9, навички в ближньому бою за §8.3, родина обороняє двір, дзвін тривоги.
+
+ЗМІНЕНІ ФАЙЛИ (від D:\CONCLUSION)
+Нові в conclusion/Assets: Scripts/World/Bandit.cs, Raids.cs, Art/Characters/Outfits/Robber_*.asset, Art/Sounds/alarm.wav, Tests/EditMode/World/MoraleTests.cs, Tests/PlayMode/RaidPlayTests.cs.
+Змінені: Scenes/MainWorld.unity (група Robbers), Configs/Hunt.asset, SoundKit.asset, UI/Game.uss, Scripts/World: HandView, Household, HuntConfig, Hunting, Keeping, Labels, Prey, Relative, SaveData, SoundKit, VillagerPose, VillagerSound, UI/GameHud, UI/PersonPanel, Tests/PlayMode/ArmsPlayTests.cs.
+Tools: Sounds/sounds.py; MainWorld/Robbers.cs, RaidTemp.cs, raid.sh. Docs: CHANGELOG, MainWorld, Screens/11-robbers.png, 11-raid.png.
+
+АРХІТЕКТУРНІ РІШЕННЯ
+Bandit успадковує Prey, тому прицілювання, стріли, рани й обшук спільні зі звірами. Розбійники лежать у кінці host.wild і вимкнені до нападу. День нападу залежить від зерна світу й номера дня. Під час нападу збереження рахує вкрадене як таке, що лежить у коморі, а сам напад після завантаження не продовжується. Родичі від розбійників не гинуть, бо смерть потребує окремого рішення власника (LOGIC §8.6).
+
+ПЕРЕВІРКИ
+Копія SliceCheck: EditMode 87/87. PlayMode 57/58 у повному прогоні, помилка була в припущенні старого тесту, після виправлення його набір 5/5. Збірка Windows: перегляд нападу (Checks/Shots/r-*) і бої для балансу, герой лише стояв біля комори з сокирою: 12 боїв по двоє розбійників, усі відбито, здоров'я героя в кінці від 42 до 100.
+Робочий проєкт: імпорт і компіляція, тести там не запускали. Після прогону тестів додано лише пункт меню Raid now, його перевірено компіляцією.
+Не перевірено: гучність дзвону на слух, напад трьох на слабку родину, довга гра.
+
+ВІДОМІ ПРОБЛЕМИ
+В одному з перших чотирьох боїв утікач не міг вийти з мапи близько двох хвилин. Причину не знайдено, у наступних восьми боях це не повторилося. Тепер утеча обмежена 40 секундами, після чого розбійник зникає. Збереження й завантаження посеред нападу скасовує його. Таблички над розбійниками накладаються, коли ті стоять поруч.
+
+НАСТУПНИЙ БЛОК
+Блок 12: курси, перша посада, дві сторони 1648 року.
+
+НЕЗАВЕРШЕНІ ЗМІНИ
+Немає. Резервна копія: Checks/Backup/before-claude-11-*.
+
+
+27.12.2026 • Claude Opus • Блок 12 завершено, курси
+Дата: 27.12.2026
+Автор: Claude Opus
+Блок: 12 • курси писаря, сільський уряд
+Статус: перенесено в робочий проєкт
+
+ДОРУЧЕННЯ ВЛАСНИКА
+Те саме, що в блоці 7: розкривати механіки з Logic.md.
+
+ЩО БУЛО ЗРОБЛЕНО
+Шість курсів за LOGIC §11.1, будинок уряду, писар Лука, вікно курсів, збереження.
+
+ЗМІНЕНІ ФАЙЛИ (від D:\CONCLUSION)
+Нові в conclusion/Assets: Scripts/World/Courses.cs, UI/StudyPanel.cs, Art/Characters/Outfits/Luka.asset, UI/Icons/p_Luka.png, Tests/PlayMode/CoursePlayTests.cs.
+Змінені: Scenes/MainWorld.unity (група Village office), Configs/Farm.asset, QuickFarm.asset, UiKit.asset, UI/Game.uss, Scripts/World: FarmConfig, Household, Keeping, Labels, SaveData, WorldSite, UI/GameHud, UI/Panels.
+Tools: Characters/icons.py, parts.py; MainWorld/OfficeArt.cs, CourseTemp.cs, course.sh. Docs: CHANGELOG, MainWorld, Screens/12-office.png, 12-courses.png.
+
+АРХІТЕКТУРНІ РІШЕННЯ
+Навігацію не перезапікали: будинок і писар вирізають своє місце через NavMeshObstacle. Стан навчання зберігається назвами курсів.
+
+ПЕРЕВІРКИ
+Копія SliceCheck: EditMode 87/87, PlayMode 61/61. Збірка Windows: уряд, вікно, навчання, завершення; знімки Checks/Shots/c-*.
+Робочий проєкт: імпорт і компіляція, тести там не запускали. Результат у Checks/Block12-Import.log.
+Не перевірено: довга гра.
+
+ВІДОМІ ПРОБЛЕМИ
+Пройдений курс поки нічого не змінює в грі.
+
+ВІДКРИТЕ ПИТАННЯ ДО ВЛАСНИКА
+Які дві сторони й посади 1648 року робити першими. Порада: сотник і отаман хутора від козаків, староста й підстароста від Речі Посполитої. Точні повноваження за джерелами ще не підтверджено.
+
+НАСТУПНИЙ БЛОК
+Перша посада після відповіді власника або спільна гра.
+
+НЕЗАВЕРШЕНІ ЗМІНИ
+Немає. Резервна копія: Checks/Backup/before-claude-12-*.
+
+
+27.12.2026 • Claude Opus • Блок 13, спільна гра, перша частина
+Дата: 27.12.2026
+Автор: Claude Opus
+Блок: 13А • з'єднання 2–4 гравців, спільний світ
+Статус: готово лише в тестовій копії SliceCheck, у робочий проєкт не перенесено
+
+ДОРУЧЕННЯ ВЛАСНИКА
+Те саме, що в блоці 7: розкривати механіки з Logic.md. Спільну гру взято, бо посади чекають на відповідь власника.
+
+ЩО БУЛО ЗРОБЛЕНО
+Вікно «Спільна гра», відкриття світу для інших, вхід за адресою, до трьох гостей, відмова з поясненням (немає місць, той самий гравець, інша версія), вихід, повернення на те саме місце. Гості бачать людей, звірів, розбійників, стріли, поля, споруди, час. Своя садиба гостя зберігається і чекає.
+
+ЗМІНЕНІ ФАЙЛИ (від D:\CONCLUSION, усе в SliceCheck)
+Packages: manifest.json, packages-lock.json (com.unity.netcode.gameobjects 3.3.1 і залежності).
+Нові в Assets: Scripts/World/Net/Walker.cs, Look.cs, Company.cs, Link.cs; Scripts/World/UI/TogetherPanel.cs; Art/Characters/Companion.prefab; Outfits/Guest_Green, Guest_Ochre, Guest_Plum; Tests/PlayMode/TogetherPlayTests.cs.
+Змінені: Scenes/MainWorld.unity (поля companion і companionLooks), UI/Game.uss, asmdef світу й тестів PlayMode, Scripts/World: HamletServer, Building, Hunting, Keeping, HandView, PlayerView, Prey, PreyPose, Relative, VillagerPose, VillagerSound, UI/GameHud, UI/Panels.
+Tools/MainWorld: Guests.cs, NetTemp.cs, net.sh, net-compare.py, play-together.cmd; migrate.sh.
+
+АРХІТЕКТУРНІ РІШЕННЯ
+Світ рахує тільки господар. Гість надсилає напрямок, біг і лічильник стрибків, а не положення, тому швидше за дозволене рухатися не може. Свого героя гість рухає одразу й підправляє за відповіддю господаря. Решту показує з затримкою 0,12 с, щоб рух був рівним. Увесь світ (дані збереження) надсилається один раз при вході, далі невеликі знімки. У гостя родичі не мають NPCBrain. Замість NetworkObject використано іменовані повідомлення Netcode, щоб не перебудовувати сцену. migrate.sh тепер зупиняється, якщо в робочому проєкті немає пакета Netcode.
+
+ПЕРЕВІРКИ
+EditMode 87/87, PlayMode 66/66 (Checks/M-Edit.xml, M-Play.xml), із них 5 нових. Чотири запущені збірки на одному комп'ютері через 127.0.0.1: положення чужих гравців, родини, звірів і розбійників відхиляються від шляху господаря щонайбільше на 0,1 м; під час руху власний герой гостя випереджає відповідь до 1,2 м. Знімок світу 370 байтів, 20 разів на секунду.
+Не перевірено: гра між різними комп'ютерами, затримки й втрати справжньої мережі, довга сесія, вплив пакета Netcode на швидкість гри для одного.
+
+ВІДОМІ ПРОБЛЕМИ
+Гість не збирає, не торгує, не має родичів, не б'ється, розбійники й звірі його не помічають. Місце гостя господар пам'ятає лише до закриття гри. Гра через інтернет без VPN потребує сервісу Relay, його не підключено. Netcode 3.x тягне за собою пакет Entities.
+
+ВІДКРИТЕ ПИТАННЯ ДО ВЛАСНИКА
+Які дві сторони й посади 1648 року робити першими (з блоку 12).
+
+НАСТУПНИЙ БЛОК
+13Б: власне господарство гостя (наплічник, комора, двоє родичів, накази лише своїм), потім обмін між гравцями й перенесення в робочий проєкт разом із пакетом.
+
+НЕЗАВЕРШЕНІ ЗМІНИ
+SliceCheck випереджає робочий проєкт на блок 13. Копія пакетів і налаштувань SliceCheck до змін: Checks/Backup/slicecheck-before-netcode.
+
+
+27.12.2026 • Claude Opus • Блок 13Б, спільна гра, речі й праця гостя
+Дата: 27.12.2026
+Автор: Claude Opus
+Блок: 13Б • наплічник, збір і торгівля гостя
+Статус: готово лише в тестовій копії SliceCheck, у робочий проєкт не перенесено
+
+ДОРУЧЕННЯ ВЛАСНИКА
+Те саме, що в блоці 7: розкривати механіки з Logic.md.
+
+ЩО БУЛО ЗРОБЛЕНО
+Гість має власні речі, монети, навички й предмет у руках у світі господаря, збирає ресурси, торгує з Микитою, його речі зберігаються у файлі світу господаря.
+
+ЗМІНЕНІ ФАЙЛИ (від D:\CONCLUSION, усе в SliceCheck/Assets)
+Новий: Scripts/World/Net/Guest.cs.
+Змінені: Scripts/World/Net/Company.cs, Link.cs; Household, LocalMarket, MarketHost, HamletServer, SaveData, Keeping, PlayerView, VillagerPose; UI/GameHud, Panels, TogetherPanel; UI/Game.uss; Tests/PlayMode/TogetherPlayTests.cs. Tools/MainWorld/NetTemp.cs.
+
+АРХІТЕКТУРНІ РІШЕННЯ
+Гість надсилає прохання (узяти роботу, торгувати, узяти в руки), господар відповідає словами й новим станом речей. На комп'ютері гостя той самий інтерфейс показує надіслані дані. Угода прив'язана до номера цін, тому повторний лист нічого не робить. SaveData.guests додано без зміни версії збереження. Версія протоколу 2.
+
+ПЕРЕВІРКИ
+EditMode 87/87, PlayMode 68/68 (Checks/N-Edit.xml, N-Play.xml), із них 7 для спільної гри. Чотири запущені збірки через 127.0.0.1: гість зрубав дерево, інший продав 5 деревини за 7 монет.
+Не перевірено: різні комп'ютери, справжня мережа, довга сесія.
+
+ВІДОМІ ПРОБЛЕМИ
+У двох із трьох гостей раз зафіксовано різкий стрибок чужої фігури за один кадр (понад 50 м/с). Імовірно, це коротка затримка на боці господаря, причину не підтверджено. Гість не має родичів, поля й комори, не б'ється, розбійники та звірі його не помічають. Обміну між гравцями немає.
+
+ВІДКРИТЕ ПИТАННЯ ДО ВЛАСНИКА
+Які дві сторони й посади 1648 року робити першими (з блоку 12). Чи додавати пакет Netcode у робочий проєкт.
+
+НАСТУПНИЙ БЛОК
+13В: обмін між гравцями з підтвердженням обох, бій гостя, потім родичі й двір гостя.
+
+НЕЗАВЕРШЕНІ ЗМІНИ
+SliceCheck випереджає робочий проєкт на блоки 13А і 13Б.
+
+
+27.12.2026 • Claude Opus • Блок 13В, обмін між гравцями
+Дата: 27.12.2026
+Автор: Claude Opus
+Блок: 13В • обмін між гравцями
+Статус: готово лише в тестовій копії SliceCheck, у робочий проєкт не перенесено
+
+ДОРУЧЕННЯ ВЛАСНИКА
+Те саме, що в блоці 7: розкривати механіки з Logic.md.
+
+ЩО БУЛО ЗРОБЛЕНО
+Два гравці міняються речами й монетами з наплічників. Потрібна згода обох, обмін відбувається цілком або не відбувається.
+
+ЗМІНЕНІ ФАЙЛИ (від D:\CONCLUSION, усе в SliceCheck/Assets)
+Нові: Scripts/World/Net/Deals.cs, Scripts/World/UI/DealPanel.cs.
+Змінені: Scripts/World/Net/Company.cs, Guest.cs, Link.cs; HamletServer, Building; UI/GameHud, Panels; UI/Game.uss; Tests/PlayMode/TogetherPlayTests.cs, FeelPlayTests.cs. Tools/MainWorld/NetTemp.cs.
+
+АРХІТЕКТУРНІ РІШЕННЯ
+Угоду тримає господар. Кожна зміна дає їй новий номер і знімає обидві згоди, тому згода зі старим номером нічого не робить. Обмін рахується на копіях наплічників і записується тільки після успіху обох половин. Незавершений обмін не зберігається. Версія протоколу 3.
+
+ПЕРЕВІРКИ
+EditMode 87/87, PlayMode 69/69 (Checks/O-Edit.xml, O-Play.xml), із них 8 для спільної гри. Перший повний прогін PlayMode був 68/69: загальний тест вікон чекав, що вікно обміну відкриється без обміну. Очікування тесту уточнено, вікно зі справжнім обміном перевіряє TogetherPlayTests.
+Чотири запущені збірки через 127.0.0.1: 10 стріл господаря обміняно на 12 монет гостя.
+Не перевірено: обмін між двома гостями в запущеній грі, різні комп'ютери, справжня мережа, довга сесія.
+
+ВІДОМІ ПРОБЛЕМИ
+Ті самі, що в 13Б, крім обміну між гравцями: він уже є.
+
+ВІДКРИТЕ ПИТАННЯ ДО ВЛАСНИКА
+Які дві сторони й посади 1648 року робити першими. Чи додавати пакет Netcode у робочий проєкт (запитано у звіті про 13Б, відповіді ще немає).
+
+НАСТУПНИЙ БЛОК
+13Г: бій гостя, щоб звірі й розбійники його помічали. Потім родичі й двір гостя.
+
+НЕЗАВЕРШЕНІ ЗМІНИ
+SliceCheck випереджає робочий проєкт на блоки 13А, 13Б і 13В.
+
+
+27.12.2026 • Claude Opus • Блок 14, рішення власника, родичі, будівництво, Netcode
+Дата: 27.12.2026
+Автор: Claude Opus
+Блок: 14 • рішення власника, поведінка родичів, анімація будівництва, перенесення спільної гри
+Статус: готово, перенесено в робочий проєкт
+
+ДОРУЧЕННЯ ВЛАСНИКА
+Записати рішення в Logic.md; родичі стоять без діла й здобувають занадто швидко; анімація будівництва погана; дозволено Netcode у робочому проєкті; ціль: сервер, на якому всі з'являються й ходять у масштабному світі; пуш на GitHub; далі по блоках.
+
+ЩО БУЛО ЗРОБЛЕНО
+Розділ «Рішення власника від 27.12.2026» у Logic.md. Родичі самі знаходять іншу роботу й мають вільний час. Будівлі складаються з частин. Netcode і блоки 13А, 13Б, 13В у робочому проєкті.
+
+ЗМІНЕНІ ФАЙЛИ (від D:\CONCLUSION)
+Нові: conclusion/Assets/Scripts/World/Leisure.cs, Construction.cs; Tests/PlayMode/LeisurePlayTests.cs; Tools/Docs/append.py, decisions-20261227.txt; усі файли блоків 13А, 13Б, 13В.
+Змінені: GatherTarget, HamletServer, Household, Relative, FarmConfig, Building, VillagerPose, Net/Link, UI/GameHud; Configs/QuickFarm.asset, NPCBrainConfig.asset; Art/Village/Homestead.fbx.meta (Read/Write увімкнено, інакше модель не можна розібрати на частини); Packages/manifest.json, packages-lock.json; Docs/Logic.md, CHANGELOG.md, MainWorld.md.
+Пакет сам додав: Assets/NetcodeConfig.asset, DefaultNetworkPrefabs.asset, три файли NetCode/Entities у ProjectSettings.
+
+АРХІТЕКТУРНІ РІШЕННЯ
+Заміна роботи живе всередині того самого постійного наказу, тому черга наказів не змінилася. Construction лише показує: час дає господар, тому гість і завантажений світ бачать ту саму стадію. migrate.sh не переносить NetcodeConfig і DefaultNetworkPrefabs, бо в кожного проєкту вони свої.
+
+ПЕРЕВІРКИ
+У робочому проєкті EditMode 87/87, PlayMode 73/73 (Checks/Q-Edit.xml, Q-Play.xml). У копії перший прогін був 72/73: тест посіву чекав старого темпу родича, очікування оновлено.
+Не перевірено: робочий проєкт у відкритому редакторі, збірка саме з робочого проєкту, гра між різними комп'ютерами.
+
+ВІДНОВЛЕННЯ
+Повна копія Assets, Packages і ProjectSettings до Netcode: Checks/Backup/working-project-before-netcode-20261227.
+
+ВІДКРИТЕ ПИТАННЯ ДО ВЛАСНИКА
+Чи втрачається при поразці екіпірування, яке надіте або в руках. Баланс смертності NPC, розмір великого світу.
+
+НАСТУПНИЙ БЛОК
+15: Downed, взаємна допомога, поразка групи, речі на місці поразки, пробудження в ліжку.
+
+НЕЗАВЕРШЕНІ ЗМІНИ
+Немає.

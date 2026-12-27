@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d53f7cd90d134439be910c653ccda414, type: 3}
+  m_Name: NPCNeedsConfig
+  m_EditorClassIdentifier: 
+  MinValue: 0
+  MaxValue: 100
+  SatietyRestDecay: 3
+  SatietyWorkDecay: 5
+  SatietyFoodRecovery: 40
+  EnergyRestDecay: 1
+  EnergyWorkDecay: 3
+  EnergySleepRecovery: 10
+  SatietySleepDecay: 3
+  SatietyDownedDecay: 3
+  EnergyDownedDecay: 0
+  HealthRecovery: 2
+  StarvationDamage: 2
+  SocialDecay: 1
+  SocialSleepDecay: 1
+  SocialDownedDecay: 1
+  SocialRecovery: 20
+  Thresholds:
+    SatietyUrgent: 30
+    SatietyCritical: 10
+    SatietyTarget: 70
+    EnergyUrgent: 25
+    EnergyCritical: 10
+    EnergyTarget: 90
+    HealthCritical: 10
+    HealthRecoverySatiety: 50
+    HealthRecoveryEnergy: 50
+    SocialLow: 20
+  Modifiers:
+  - TraitId: Hardworking
+    NeedType: 1
+    ActivityMode: 1
+    AppliesToAllModes: 0
+    Multiplier: 0.9
+  - TraitId: Lazy
+    NeedType: 1
+    ActivityMode: 1
+    AppliesToAllModes: 0
+    Multiplier: 1.1
+  - TraitId: Frugal
+    NeedType: 0
+    ActivityMode: 1
+    AppliesToAllModes: 1
+    Multiplier: 0.9
+  - TraitId: Glutton
+    NeedType: 0
+    ActivityMode: 1
+    AppliesToAllModes: 1
+    Multiplier: 1.1
