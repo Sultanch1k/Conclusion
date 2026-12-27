@@ -199,7 +199,7 @@ namespace Conclusion.World
         Texture2D Face(Relative r)=>kit.Of("p_"+r.GetComponent<VillagerPose>().visual.outfit.name);
 
         // Visitors have fewer windows. A homestead of their own brings its work and its building.
-        bool Has(Panel p)=>!host.Visiting || p is Panel.Bag or Panel.Market or Panel.Map || host.Settled && (p is Panel.Craft or Panel.Build) || p==Panel.Orders && host.Household.Length>0;
+        bool Has(Panel p)=>!host.Visiting || p is Panel.Bag or Panel.Market or Panel.Map or Panel.Quests || host.Settled && (p is Panel.Craft or Panel.Build) || p==Panel.Orders && host.Household.Length>0;
         int estatesSeen=-1;
         void WatchEstate()
         {
@@ -260,6 +260,7 @@ namespace Conclusion.World
                 return way<25?"Захистіть свою скриню від розбійників":$"На вашу садибу напали. До неї {Mathf.RoundToInt(way/5)*5} м";
             }
             if(host.Packs.Exists(host.Mine)) return "Поверніться по речі на місце поразки";
+            if(host.Visiting) foreach(var q in host.Quests) if(q.taken) return QuestGoal(q);
             if(host.Visiting && !host.Settled) return host.Estates.Count<(host.land?host.land.lots.Length:0)?"Знайдіть вільну ділянку на карті й оселіться":"Збирайте, торгуйте, допомагайте друзям";
             if(host.Visiting) return host.CountOf("Field")==0?"Розорайте поле на своїй землі":host.HasSold?"Ваша садиба росте. Будуйте, сійте, майструйте":"Зберіть щось у лісі й продайте Микиті";
             if(host.RaidOn(-1)) return "Захистіть комору від розбійників";
@@ -299,7 +300,7 @@ namespace Conclusion.World
             guestNote.Show(host.Visiting);
             if(host.Visiting && Link.Current) guestNote.Set(Link.Current.Whereabouts+"  •  Esc");
             int offers=0;
-            foreach(var q in host.Quests) if(!q.taken) offers++;
+            foreach(var q in host.Quests) if(!q.taken && q.tier<=host.MostTier) offers++;
             questBadge.Set(offers.ToString());
             questBadge.Show(offers>0);
             var held=host.InHand;
@@ -487,7 +488,7 @@ namespace Conclusion.World
                 if(k.bKey.wasPressedThisFrame) Toggle(Panel.Build);
                 if(k.cKey.wasPressedThisFrame) Toggle(Panel.Craft);
             }
-            if(!host.Visiting && k.jKey.wasPressedThisFrame) Toggle(Panel.Quests);
+            if(k.jKey.wasPressedThisFrame) Toggle(Panel.Quests);
             var kin=host.Household;
             if(kin.Length>0 && k.oKey.wasPressedThisFrame) Toggle(Panel.Orders);
             if(kin.Length>0 && k.f1Key.wasPressedThisFrame) OpenMenu(kin[0]);

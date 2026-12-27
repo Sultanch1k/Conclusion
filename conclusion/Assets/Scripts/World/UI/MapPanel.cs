@@ -48,6 +48,7 @@ namespace Conclusion.World
             if(host.Household.Length>0) info.Text("Ваша родина","note legend kin");
             if(host.Company.Count>0) info.Text("Інші гравці","note legend others");
             if(host.Packs.Exists(host.Mine)) info.Text("Ваші речі","note legend goods");
+            var target=info.Text("Місце доручення","note legend errand");
             var alarm=info.Text("Напад розбійників","note legend raid");
             info.Text("Найближчі місця","subtitle spaced");
             var near=new Label[6];
@@ -58,6 +59,7 @@ namespace Conclusion.World
             var folk=host.Household;
             var kin=Array.ConvertAll(folk,_=>Mark("kin"));
             var friends=new List<(VisualElement dot,Label name)>();
+            var hunts=new List<VisualElement>();
             var goods=Mark("goods");
             var fire=Mark("raid");
             var me=paper.Add(new MapArrow(),"me");
@@ -82,6 +84,15 @@ namespace Conclusion.World
                 var mine=host.Packs.Find(host.Mine);
                 goods.Show(mine);
                 if(mine) Set(goods,mine.transform.position);
+                int n=0;
+                foreach(var q in host.Quests)
+                {
+                    if(!q.taken || !q.Far || q.have>=q.need) continue;
+                    if(n==hunts.Count) { hunts.Add(Mark("errand")); hunts[n].SendToBack(); }
+                    Set(hunts[n++],q.at);
+                }
+                for(int i=0;i<hunts.Count;i++) hunts[i].Show(i<n);
+                target.Show(n>0);
                 alarm.Show(host.Raiding);
                 fire.Show(host.Raiding);
                 if(host.Raiding) Set(fire,host.Hearth(host.RaidLot).transform.position);
@@ -92,11 +103,11 @@ namespace Conclusion.World
                 float home=back.magnitude;
                 way.Set(settled && host.Ours(land.LotAt(man)) || !host.Visiting && home<30?"Ви вдома":$"До {(settled?"вашої садиби":"хутора")} {Mathf.RoundToInt(home/10)*10} м, на {Side(back)}");
                 sorted.Sort((a,b)=>Gap(a).CompareTo(Gap(b)));
-                for(int i=0,n=0;i<sorted.Count && n<near.Length;i++)
+                for(int i=0,k=0;i<sorted.Count && k<near.Length;i++)
                 {
                     if(sorted[i]==place) continue;
                     var to=sorted[i].at-new Vector2(man.x,man.z);
-                    near[n++].Set($"{sorted[i].name}  {Mathf.RoundToInt(to.magnitude/10)*10} м, {Side(to)}");
+                    near[k++].Set($"{sorted[i].name}  {Mathf.RoundToInt(to.magnitude/10)*10} м, {Side(to)}");
                 }
                 float Gap(Lands.Place p)=>(p.at-new Vector2(man.x,man.z)).sqrMagnitude;
             }

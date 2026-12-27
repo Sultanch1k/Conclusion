@@ -63,6 +63,12 @@ MonoBehaviour:
     minDays: 3
     maxDays: 6
     rewardPerTier: 100
+    emptyHours: 0.5
+    board: 6
+    hold: 2
+    far: 1
+    farPay: 60
+    spoil: 110
     shortage: 0.65
     tiers: 2d0000006e000000dc000000i
     reputation: 20

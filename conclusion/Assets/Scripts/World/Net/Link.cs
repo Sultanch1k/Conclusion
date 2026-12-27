@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=12, Most=4;
+        public const int Protocol=13, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -31,7 +31,7 @@ namespace Conclusion.World
         public static int Revision { get; private set; }
 
         [Serializable] sealed class Card { public int protocol; public string id, name; }
-        sealed class Member { public ulong client; public int slot; public string id, name; public float asked, calm, told; public string purse, kin; public float heard; public Visitor who; }
+        sealed class Member { public ulong client; public int slot; public string id, name; public float asked, calm, told; public string purse, kin; public float heard; public int board=-1; public Visitor who; }
 
         Stage stage;
         NetworkManager net;
@@ -135,6 +135,7 @@ namespace Conclusion.World
             post.RegisterNamedMessageHandler("picked",l.Pick);
             post.RegisterNamedMessageHandler("own",l.Receive);
             post.RegisterNamedMessageHandler("kin",l.Hearken);
+            post.RegisterNamedMessageHandler("board",l.Study);
             post.RegisterNamedMessageHandler("note",l.Read);
             l.stage=Stage.Joining;
             Revision++;
@@ -262,7 +263,7 @@ namespace Conclusion.World
             });
         }
 
-        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend }
+        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand }
         void Answer(ulong client,FastBufferReader data)
         {
             var m=members.Find(x=>x.client==client);
@@ -295,6 +296,7 @@ namespace Conclusion.World
                     Ask.Talk=>host.ServeTalk(m.who,r.ReadString(),r.ReadByte()),
                     Ask.Gift=>host.ServeGift(m.who,r.ReadString(),(Item)r.ReadByte()),
                     Ask.Attend=>host.ServeAttend(m.who,r.ReadString(),r.ReadBoolean()),
+                    Ask.Errand=>host.ServeErrand(m.who,(Errand)r.ReadByte(),r.ReadString()),
                     _=>throw new InvalidDataException()
                 };
                 m.told=m.heard=0;
@@ -314,6 +316,13 @@ namespace Conclusion.World
             if(now==m.purse) return;
             m.purse=now;
             Send("own",m.client,w=>Pack(w,now));
+        }
+        // The board by the stall and what everybody has promised. Only when something has changed there.
+        void TellBoard(Member m)
+        {
+            if(m.board==host.QuestRevision) return;
+            m.board=host.QuestRevision;
+            Send("board",m.client,w=>Pack(w,JsonUtility.ToJson(host.BoardFor(m.who))));
         }
         // How the family of this player is doing. Twice a second is enough for bars and words.
         void TellKin(Member m)
@@ -341,6 +350,7 @@ namespace Conclusion.World
                 if(!m.who) continue;
                 Tell(m);
                 TellKin(m);
+                TellBoard(m);
                 Send("look",m.client,w=>
                 {
                     w.Write(Time.unscaledTimeAsDouble); w.Write(host.Seconds); w.Write(m.who.Heard); Look.Put(w,m.who.transform.position); w.Write(Picture(m.who));
@@ -594,6 +604,16 @@ namespace Conclusion.World
                 if(host && host.Visiting) host.Own(l); else kin=l;
             });
         }
+        BoardLetter board;
+        void Study(ulong _,FastBufferReader data)
+        {
+            if(stage!=Stage.Visiting) return;
+            Open(data,r=>
+            {
+                var l=JsonUtility.FromJson<BoardLetter>(Unpack(r));
+                if(host && host.Visiting) host.Own(l); else board=l;
+            });
+        }
         Purse purse;
         void Receive(ulong _,FastBufferReader data)
         {
@@ -630,10 +650,11 @@ namespace Conclusion.World
         internal void AskTalk(string who,Topic topic) => Beg(w=>{ w.Write((byte)Ask.Talk); w.Write(who); w.Write((byte)topic); });
         internal void AskGift(string who,Item item) => Beg(w=>{ w.Write((byte)Ask.Gift); w.Write(who); w.Write((byte)item); });
         internal void AskAttend(string who,bool on) => Beg(w=>{ w.Write((byte)Ask.Attend); w.Write(who); w.Write(on); });
+        internal void AskErrand(string id,Errand what) => Beg(w=>{ w.Write((byte)Ask.Errand); w.Write((byte)what); w.Write(id); });
         internal void AskWear(bool on) => Beg(w=>{ w.Write((byte)Ask.Wear); w.Write(on); });
 
         Land late;
-        internal void CatchUp() { if(late!=null) host.Redraw(late); late=null; if(purse!=null) host.Own(purse); purse=null; if(kin!=null) host.Own(kin); kin=null; if(names.Count>0) Greet(); }
+        internal void CatchUp() { if(late!=null) host.Redraw(late); late=null; if(purse!=null) host.Own(purse); purse=null; if(kin!=null) host.Own(kin); kin=null; if(board!=null) host.Own(board); board=null; if(names.Count>0) Greet(); }
         void Shoot(ulong _,FastBufferReader data)
         {
             if(host && host.Visiting) Open(data,r=>host.Loose(r.ReadInt32(),Look.Point(r),Look.Point(r),r.ReadSByte(),r.ReadBoolean()));
@@ -699,7 +720,7 @@ namespace Conclusion.World
         {
             try
             {
-                return NetworkInterface.GetAllNetworkInterfaces().Where(n=>n.OperationalStatus==OperationalStatus.Up && n.NetworkInterfaceType!=NetworkInterfaceType.Loopback)
+                return NetworkInterface.GetAllNetworkInterfaces().Where(n=>n.OperationalStatus==OperationalStatus.Up && n.NetworkInterfaceType!=NetworkInterfaceType.Loopback && !n.Description.Contains("Hyper-V"))
                     .OrderByDescending(n=>n.GetIPProperties().GatewayAddresses.Count).SelectMany(n=>n.GetIPProperties().UnicastAddresses)
                     .Where(a=>a.Address.AddressFamily==AddressFamily.InterNetwork && !a.Address.ToString().StartsWith("169.254")).Select(a=>a.Address.ToString()).Distinct().Take(3).ToArray();
             }

@@ -16,6 +16,7 @@ namespace Conclusion.World
         internal Stock Bag;
         internal readonly Worker Skills=new();
         internal readonly int[] Trade={0};
+        internal readonly Errands Errands=new();
         internal Item Grip=Item.Count;
         Plight plight;
         public Plight Plight=>plight??=new Plight(transform,null,this);

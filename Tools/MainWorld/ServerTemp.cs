@@ -85,6 +85,23 @@ public class ServerTemp : MonoBehaviour
         bool ran=false; for(float e=Time.time+25;!ran && Time.time<e;) { yield return Go(deer.transform.position,3,.6f); ran=host.wild.Any(p=>p.deer && p.Mood==Mood.Flee && Vector3.Distance(p.transform.position,me.position)<40); }
         yield return new WaitForSeconds(.5f); yield return Shot("8-deer-runs"); int together=host.wild.Count(p=>p.deer && p.herd==deer.herd && p.Alive && p.Mood==Mood.Flee); Debug.Log("TOUR "+(ran?"ok ":"TIMEOUT ")+"the herd runs, together "+together+" pace "+deer.Pace.ToString("0.0")+" harmed "+host.Harmed);
     }
+    void Tasks(string when)=>Debug.Log("TOUR tasks "+when+": reputation "+host.Reputation.ToString("0")+" done "+host.QuestsDone+" mine "+string.Join(", ",host.Quests.Where(q=>q.taken).Select(q=>q.Key+" "+host.QuestCount(q)+"/"+q.need+" left h "+((q.until-host.Seconds)/3600).ToString("0")))+" board "+string.Join(", ",host.Quests.Where(q=>!q.taken).Select(q=>q.Key+" t"+q.tier))+" others "+string.Join(", ",host.Promises.Select(p=>p.name+" "+p.quest.Key)));
+    // Takes a task from the board by the stall, as a player does.
+    IEnumerator Promise()
+    {
+        int seat=int.Parse(Arg("-srvguest")); yield return Go(host.trader.access.position+new Vector3((seat-6)*.7f,0,seat%2*-.7f),.4f,40); yield return Until("at the stall",()=>host.AtMarket,5);
+        yield return Until("a task on the board",()=>host.Quests.Any(q=>!q.taken && q.tier<=host.MostTier),100);
+        yield return Tap(Key.J); yield return new WaitForSeconds(.6f); yield return Shot("e1-board"); Tasks("seen");
+        for(int go=0;go<4 && !host.Quests.Any(q=>q.taken);go++)
+        {
+            var q=host.Quests.Where(x=>!x.taken && x.tier<=host.MostTier).OrderByDescending(x=>x.Far).FirstOrDefault(); if(q==null) { yield return new WaitForSeconds(12); continue; }
+            Debug.Log("TOUR takes "+q.Key+" "+(host.TakeQuest(HamletServer.Owner,q.id)??"asked")); yield return new WaitForSeconds(1);
+        }
+        yield return Until("has a task",()=>host.Quests.Any(q=>q.taken),1); yield return Shot("e2-taken"); yield return Tap(Key.J); Tasks("taken");
+        yield return Tap(Key.N); yield return new WaitForSeconds(.5f); yield return Shot("e3-map"); yield return Tap(Key.N);
+        // The shortest way on the walking map leads over a crate, a player walks round it.
+        yield return Go(new Vector3(0,0,-6),1,20);
+    }
     void Woods(string when)
     {
         var ids=new System.Collections.Generic.List<int>(); foreach(var k in new[]{SiteKind.Timber,SiteKind.Berries,SiteKind.Stone}) host.Woods.Collect(k,Vector3.zero,400,ids);
@@ -101,7 +118,7 @@ public class ServerTemp : MonoBehaviour
         yield return new WaitForSeconds(1);
         int all=int.Parse(Arg("-all") ?? "4");
         Debug.Log("TOUR where "+Link.Current.Whereabouts+" food "+host.Bag[Item.Food]+" wood "+host.Bag[Item.Wood]+" coins "+host.Bag[Item.Coin]+" at "+host.player.transform.position+" clock "+host.Seconds.ToString("0"));
-        if(Arg("-back")!=null) { yield return new WaitForSeconds(3); Woods("back"); Herds("back"); Home("back"); yield return Until("family at home",()=>host.Household.Length==2 && host.Household.All(r=>host.StateOf(r)!=""),6); Kin("back"); view.hud.Toggle(GameHud.Panel.Orders); yield return new WaitForSeconds(.5f); yield return Shot("5-orders"); view.hud.Toggle(GameHud.Panel.Orders); view.hud.Toggle(GameHud.Panel.Bag); yield return new WaitForSeconds(.5f); yield return Shot("5-bag"); view.hud.Toggle(GameHud.Panel.Bag); yield return new WaitForSeconds(3); yield return Shot("5-back"); Debug.Log("TOUR done"); Application.Quit(); yield break; }
+        if(Arg("-back")!=null) { yield return new WaitForSeconds(3); Tasks("back"); Woods("back"); Herds("back"); Home("back"); yield return Until("family at home",()=>host.Household.Length==2 && host.Household.All(r=>host.StateOf(r)!=""),6); Kin("back"); view.hud.Toggle(GameHud.Panel.Orders); yield return new WaitForSeconds(.5f); yield return Shot("5-orders"); view.hud.Toggle(GameHud.Panel.Orders); view.hud.Toggle(GameHud.Panel.Bag); yield return new WaitForSeconds(.5f); yield return Shot("5-bag"); view.hud.Toggle(GameHud.Panel.Bag); yield return new WaitForSeconds(3); yield return Shot("5-back"); Debug.Log("TOUR done"); Application.Quit(); yield break; }
         yield return Until("everybody",()=>Link.Current.People==all,30); StartCoroutine(Hear());
         yield return new WaitForSeconds(1); view.pitch=18; view.distance=7; yield return Shot("1-arrived");
         view.hud.Toggle(GameHud.Panel.Together); yield return new WaitForSeconds(.4f); yield return Shot("2-window"); view.hud.Toggle(GameHud.Panel.Together);
@@ -122,6 +139,7 @@ public class ServerTemp : MonoBehaviour
         State("pressed E");
         yield return Until("works",()=>host.Work,5); yield return new WaitForSeconds(2); yield return Shot("3-work");
         yield return Until("wood",()=>host.Bag[Item.Wood]>0,40);
+        if(n>=4) yield return Promise();
         // Everybody walks to a piece of land of his own, far from the others.
         var lot=host.land.lots[(n-1)%host.land.lots.Length]; yield return Go(host.land.Rest(new Vector3(lot.at.x,0,lot.at.y)),1.5f,75);
         Debug.Log("TOUR lot "+lot.name+" from it "+Vector2.Distance(lot.at,new Vector2(host.player.transform.position.x,host.player.transform.position.z)).ToString("0.0")+" animals here "+host.wild.Count(w=>w.gameObject.activeSelf)+" of "+host.wild.Length);
@@ -203,6 +221,6 @@ public class ServerTemp : MonoBehaviour
         if(n==1) yield return Fell(SiteKind.Timber,"8-tree");
         float dt=0, worst=0; int frames=0; for(float e=Time.time+5;Time.time<e;) { frames++; dt+=Time.unscaledDeltaTime; worst=Mathf.Max(worst,Time.unscaledDeltaTime); yield return null; }
         Debug.Log("TOUR fps "+(frames/dt).ToString("0")+" worst ms "+(worst*1000).ToString("0")+" wood "+host.Bag[Item.Wood]+" sees "+string.Join(",",host.Company.Select(c=>c.name))+" at "+host.player.transform.position+" clock "+host.Seconds.ToString("0"));
-        Debug.Log("TOUR done"); Application.Quit();
+        Tasks("last"); Debug.Log("TOUR done"); Application.Quit();
     }
 }

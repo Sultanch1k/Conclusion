@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Conclusion.World
@@ -11,7 +12,15 @@ namespace Conclusion.World
     {
         [Header("LOGIC 14. The share, the first hour and the limits are ours")]
         public float everyHours=6, firstHour=1, offerHours=24, repeatHours=24;
-        public int open=2, minDays=3, maxDays=6, rewardPerTier=100;
+        [Tooltip("Offers and accepted tasks for every household that is here now")] public int open=2;
+        public int minDays=3, maxDays=6, rewardPerTier=100;
+        [Tooltip("While several households share an empty board, the next news comes in this many hours or sooner")] public float emptyHours=.5f;
+        [Tooltip("The board has room for so many offers, however many players there are")] public int board=6;
+        [Tooltip("Tasks one household can carry at a time")] public int hold=2;
+        [Header("Beasts far from the hamlet")]
+        public bool far=true;
+        [Tooltip("Coins added for the way")] public int farPay=60;
+        [Tooltip("Metres from a sown field to the boars that spoil it")] public float spoil=110;
         [Tooltip("The village asks for goods when the stall holds less than this share of its target")] public float shortage=.65f;
         [Tooltip("Total price of the goods for tiers 1, 2 and 3")] public int[] tiers={45,110,220};
         [Header("Reputation 0 to 100")]
@@ -29,60 +38,80 @@ namespace Conclusion.World
         public int need, have, tier, reward;
         public double until;
         public bool taken;
-        public string Key=>kind+target;
+        // Added later. A beast far from the hamlet: the number of its pack and where it was seen. Zero is any beast of that kind.
+        public int herd;
+        public Vector3 at;
+        public string Key=>herd>0?kind+target+herd:kind+target;
+        public bool Far=>herd>0;
+        // Tasks of a player who is away keep the time that is left, not the hour.
+        internal Quest Shift(double by) { var q=(Quest)MemberwiseClone(); q.until+=by; return q; }
         public bool Wolf=>target=="Wolf";
         public bool Bear=>target=="Bear";
-        public bool Good()=>!string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(target) && Enum.IsDefined(typeof(QuestKind),kind) && need>0 && have>=0 && tier>0 && reward>=0 && !double.IsNaN(until);
+        public bool Good()=>!string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(target) && herd>=0 && !float.IsNaN(at.x+at.z) && !float.IsInfinity(at.x+at.z) && Enum.IsDefined(typeof(QuestKind),kind) && need>0 && have>=0 && tier>0 && reward>=0 && !double.IsNaN(until);
     }
     [Serializable] public struct Asked { public string key; public double at; }
 
     // The event director. Every task has a cause that is visible in the world.
     public sealed partial class HamletServer
     {
-        readonly List<Quest> quests=new();
+        // One board for the whole land, the tasks themselves belong to households. See Errands.
+        readonly List<Quest> board=new();
         readonly List<Asked> asked=new();
-        public IReadOnlyList<Quest> Quests=>quests;
-        public float Reputation { get; private set; }
-        public int QuestsDone { get; private set; }
         public int QuestRevision { get; private set; }
         double nextEvent;
         QuestRules Village=>farm.quests;
 
         void InitQuests()
         {
-            Reputation=Village.reputation;
+            mine.reputation=Village.reputation;
             nextEvent=Seconds+Village.firstHour*3600;
         }
 
         void QuestTick()
         {
-            // Errands are for a household with a hero. Guests do not have them yet.
-            if(!Hosted) return;
-            for(int i=quests.Count-1;i>=0;i--)
+            bool changed=board.RemoveAll(q=>Seconds>=q.until)>0;
+            int homes=0;
+            foreach(var (who,e) in Parties())
             {
-                var q=quests[i];
-                if(Seconds<q.until) continue;
-                quests.RemoveAt(i);
-                QuestRevision++;
-                if(!q.taken) continue;
-                Trust(-Village.loss);
-                Report("Строк доручення минув  •  репутація −"+Village.loss);
-                SaveSoon();
+                homes++;
+                for(int i=e.taken.Count-1;i>=0;i--)
+                {
+                    if(Seconds<e.taken[i].until) continue;
+                    e.taken.RemoveAt(i);
+                    e.Trust(-Village.loss);
+                    Say(who,"Строк доручення минув  •  репутація −"+Village.loss);
+                    changed=true;
+                    SaveSoon();
+                }
             }
+            if(Track()) changed=true;
+            if(changed) Repost();
+            if(homes>1 && board.Count==0) nextEvent=Math.Min(nextEvent,Seconds+Village.emptyHours*3600);
             if(Seconds<nextEvent) return;
-            nextEvent=Seconds+Village.everyHours*3600;
+            // More households, more news.
+            nextEvent=Seconds+Village.everyHours*3600/Math.Max(1,homes);
             Direct();
         }
-
-        void Trust(float change)=>Reputation=Mathf.Clamp(Reputation+change,0,100);
 
         // Looks at real shortages and real animals, then picks one cause that was not used lately.
         internal bool Direct()
         {
-            if(quests.Count>=Village.open) return false;
+            // Whoever has the least to choose from is asked first, and the task is made for his trust.
+            int homes=0, held=0, least=int.MaxValue;
+            Errands needy=null;
+            foreach(var (_,e) in Parties())
+            {
+                homes++;
+                held+=e.taken.Count;
+                int choice=e.taken.Count+board.FindAll(q=>q.tier<=MostFor(e)).Count;
+                if(choice>=least) continue;
+                least=choice;
+                needy=e;
+            }
+            if(needy==null || board.Count>=Village.board || board.Count+held>=Village.open*homes) return false;
             asked.RemoveAll(a=>Seconds-a.at>=Village.repeatHours*3600);
             var options=new List<Quest>();
-            int most=1+Mathf.FloorToInt(Reputation/Village.trustStep);
+            int most=MostFor(needy);
             foreach(var item in Village.goods)
             {
                 int at=Array.FindIndex(marketConfig.goods,g=>g.item==item);
@@ -99,18 +128,19 @@ namespace Conclusion.World
             if(wolves>0) options.Add(new Quest{kind=QuestKind.Hunt,target="Wolf",need=Mathf.Min(wolves,most),tier=Mathf.Min(wolves,most)});
             if(boars>0 && Array.Exists(Fields,f=>f.Plot.Stage is Phase.Growing or Phase.Ready)) options.Add(new Quest{kind=QuestKind.Hunt,target="Boar",need=1,tier=1});
             if(most>=3 && Array.Exists(wild,p=>p.bear && p.Alive)) options.Add(new Quest{kind=QuestKind.Hunt,target="Bear",need=1,tier=3});
-            options.RemoveAll(o=>asked.Exists(a=>a.key==o.Key) || quests.Exists(q=>q.Key==o.Key));
+            if(Village.far) Afar(options,most);
+            options.RemoveAll(o=>asked.Exists(a=>a.key==o.Key) || board.Exists(q=>q.Key==o.Key) || Held(o.Key));
             if(options.Count==0) return false;
             // The same world and hour always give the same choice.
             var dice=new System.Random(1648+(int)(Seconds/3600)*31);
             var chosen=options[dice.Next(options.Count)];
             chosen.id="quest-"+(int)Seconds+"-"+chosen.Key;
-            chosen.reward=Village.rewardPerTier*chosen.tier;
+            chosen.reward=Village.rewardPerTier*chosen.tier+(chosen.Far?Village.farPay:0);
             chosen.until=Seconds+Village.offerHours*3600;
-            quests.Add(chosen);
+            board.Add(chosen);
             asked.Add(new Asked{key=chosen.Key,at=Seconds});
-            QuestRevision++;
-            Report("Нове доручення в Микити  •  J");
+            Repost();
+            foreach(var (who,e) in Parties()) if(e.taken.Count<Village.hold && chosen.tier<=MostFor(e)) Say(who,"Нове доручення в Микити  •  J");
             SaveSoon();
             return true;
         }
@@ -124,89 +154,46 @@ namespace Conclusion.World
 
         public int DaysFor(Quest q)=>Mathf.Min(Village.maxDays,Village.minDays+q.tier-1);
         public float TrustFor(Quest q)=>Village.gain+Village.gainPerTier*(q.tier-1);
-        // Goods count from the backpack and the pantry together.
-        public int QuestCount(Quest q)=>q.kind==QuestKind.Hunt?q.have:Known(q.target,out var i)?Bag[i]+Store[i]:0;
+        // What was given before and what can be given now: from the backpack, and from the pantry that stands beside the stall.
+        public int QuestCount(Quest q)=>q.kind==QuestKind.Hunt?q.have:Known(q.target,out var i)?q.have+Bag[i]+(Visiting?0:Store[i]):0;
 
         public string TakeQuest(string sender,string id)
         {
-            var q=quests.Find(x=>x.id==id);
-            if(!IsServer || sender!=Owner || q==null || q.taken) return "Доручення вже недоступне";
-            if(!AtMarket) return "Підійдіть до Микити";
-            q.taken=true;
-            q.until=Seconds+DaysFor(q)*86400;
-            QuestRevision++;
-            SaveSoon();
-            return null;
+            if(Visiting) return AskErrand(sender,id,Errand.Take);
+            return IsServer && sender==Owner?Take(mine,AtMarket,id):Gone;
         }
-
         public string FinishQuest(string sender,string id)
         {
-            var q=quests.Find(x=>x.id==id);
-            if(!IsServer || sender!=Owner || q==null || !q.taken) return "Доручення вже недоступне";
-            if(!AtMarket) return "Підійдіть до Микити";
-            if(QuestCount(q)<q.need) return "Ще не все готово";
-            // Both inventories change only after every step has succeeded.
-            var purse=Bag.Copy();
-            var pantry=Store.Copy();
-            if(q.kind==QuestKind.Goods)
-            {
-                Known(q.target,out var item);
-                int own=Math.Min(purse[item],q.need);
-                if(own>0 && !purse.Take(item,own) || q.need>own && !pantry.Take(item,q.need-own)) return "Ще не все готово";
-            }
-            if(!purse.Add(Item.Coin,q.reward)) return "Немає місця для монет";
-            Bag.Commit(purse);
-            Store.Commit(pantry);
-            if(q.kind==QuestKind.Goods && Known(q.target,out var given)) Market.Receive(given,q.need);
-            quests.Remove(q);
-            Trust(TrustFor(q));
-            QuestsDone++;
-            QuestRevision++;
-            SaveSoon();
-            return null;
+            if(Visiting) return AskErrand(sender,id,Errand.Finish);
+            return IsServer && sender==Owner?Finish(mine,AtMarket,Bag,Store,id,out _):Gone;
         }
-
         public bool DropQuest(string sender,string id)
         {
-            var q=quests.Find(x=>x.id==id);
-            if(!IsServer || sender!=Owner || q==null) return false;
-            quests.Remove(q);
-            if(q.taken) Trust(-Village.loss);
-            QuestRevision++;
-            SaveSoon();
-            return true;
-        }
-
-        // Counts for the family as a whole, whoever struck last.
-        internal void Felled(Prey p)
-        {
-            SharedVictory(p);
-            Mourn(p);
-            var q=quests.Find(x=>x.taken && x.kind==QuestKind.Hunt && x.target==p.Breed && x.have<x.need);
-            if(q==null) return;
-            q.have++;
-            QuestRevision++;
+            if(Visiting) return AskErrand(sender,id,Errand.Drop)==null;
+            return IsServer && sender==Owner && Drop(mine,id);
         }
 
         void CaptureQuests(SaveData d)
         {
-            d.quests=quests.ToArray();
+            d.quests=Quests.ToArray();
             d.asked=asked.ToArray();
-            d.reputation=Reputation;
-            d.questsDone=QuestsDone;
+            d.reputation=mine.reputation;
+            d.questsDone=mine.done;
             d.nextEvent=nextEvent;
         }
         void RestoreQuests(SaveData d)
         {
             // Older files have no tasks yet.
             if(d.reputation<0) { nextEvent=Seconds+Village.firstHour*3600; return; }
-            quests.Clear();
-            quests.AddRange(d.quests);
+            mine.taken.Clear();
+            board.Clear();
+            foreach(var q in d.quests) (q.taken?mine.taken:board).Add(q);
             asked.Clear();
             asked.AddRange(d.asked);
-            Reputation=d.reputation;
-            QuestsDone=d.questsDone;
+            mine.reputation=d.reputation;
+            mine.done=d.questsDone;
             nextEvent=d.nextEvent;
+            Repost();
         }
     }
 }

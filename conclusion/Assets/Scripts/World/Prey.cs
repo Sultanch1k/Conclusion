@@ -37,6 +37,8 @@ namespace Conclusion.World
         public int Howls { get; internal set; }
         // The hero is in trouble because of this animal, or has just hurt it.
         internal float TroubleUntil=-1, MarkedUntil=-1;
+        // Households whose people have hurt it.
+        internal readonly System.Collections.Generic.HashSet<string> Hands=new();
         internal void Settle(Vector3 place)
         {
             home=place;
@@ -79,6 +81,7 @@ namespace Conclusion.World
             Arrows=0;
             Hunter=null;
             angry=false;
+            Hands.Clear();
             TroubleUntil=MarkedUntil=-1;
             Agent.enabled=true;
             Agent.Warp(home);
@@ -295,6 +298,8 @@ namespace Conclusion.World
             if(!Alive) return;
             Health-=amount;
             Hits++;
+            if(by!=null) Hands.Add(by.Key);
+            if(helper) Hands.Add(helper.Household);
             angry=true;
             if(Health<=0)
             {

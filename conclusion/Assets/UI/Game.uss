@@ -140,6 +140,7 @@ Label { padding: 0; margin: 0; }
 .quest { margin-top: 10px; padding: 16px 18px; flex-shrink: 0; } .quest.taken { background-color: rgba(63,158,156,.14); }
 .quest-body { margin-left: 16px; margin-right: 18px; } .quest-body .bar { flex-grow: 0; height: 12px; margin-top: 8px; } .quest-pay { margin-top: 8px; }
 .quest-side { width: 250px; } .quest-side .action { margin-top: 6px; } .quest-count { -unity-text-align: middle-center; margin-left: 8px; }
+.quest-trust { -unity-text-align: middle-center; margin-top: 6px; } .quest-others { margin-top: 14px; padding: 14px 18px; flex-shrink: 0; } .quest-others .row { margin-top: 6px; align-items: center; }
 .quest-none { margin-top: 14px; padding: 34px; align-items: center; }
 
 /* ---------------------------------------------------------------- courses */
@@ -169,12 +170,12 @@ Label { padding: 0; margin: 0; }
 .paper { width: 620px; height: 620px; flex-shrink: 0; border-radius: 14px; border-width: 4px; border-color: rgb(150,112,66); background-size: cover; overflow: hidden; }
 .map-info { flex-grow: 1; flex-shrink: 1; margin-left: 22px; }
 .mark { position: absolute; width: 12px; height: 12px; border-radius: 6px; border-width: 2px; border-color: rgb(255,250,234); translate: -50% -50%; }
-.mark.kin { background-color: rgb(63,158,156); } .mark.others { background-color: rgb(118,78,160); } .mark.goods { background-color: rgb(240,170,62); } .mark.raid { width: 22px; height: 22px; border-radius: 11px; border-width: 5px; border-color: rgb(199,56,41); background-color: rgba(255,236,200,.35); }
+.mark.kin { background-color: rgb(63,158,156); } .mark.others { background-color: rgb(118,78,160); } .mark.goods { background-color: rgb(240,170,62); } .mark.errand { width: 26px; height: 26px; border-radius: 13px; border-width: 4px; border-color: rgb(40,92,168); background-color: rgba(214,232,255,.4); } .mark.raid { width: 22px; height: 22px; border-radius: 11px; border-width: 5px; border-color: rgb(199,56,41); background-color: rgba(255,236,200,.35); }
 .me { position: absolute; width: 24px; height: 28px; translate: -50% -50%; transform-origin: center; }
 .place-name { position: absolute; translate: -50% -50%; font-size: 14px; color: rgb(60,36,18); background-color: rgba(247,233,196,.72); border-radius: 7px; padding: 0 5px; }
 .place-name.lot { color: rgb(142,59,46); } .place-name.taken, .place-name.home { translate: -50% -150%; } .place-name.taken { color: rgb(38,88,90); -unity-text-align: middle-center; } .place-name.home { color: rgb(255,250,234); background-color: rgb(47,118,84); -unity-text-align: middle-center; }
 .friend-name { position: absolute; translate: -50% 6px; font-size: 13px; color: rgb(78,46,116); text-shadow: 0 0 3px rgb(250,238,206); }
-.legend { margin-top: 5px; padding-left: 10px; border-left-width: 12px; } .legend.mine { border-color: rgb(199,56,41); margin-top: 14px; } .legend.kin { border-color: rgb(63,158,156); } .legend.others { border-color: rgb(118,78,160); } .legend.goods { border-color: rgb(240,170,62); } .legend.raid { border-color: rgb(199,56,41); color: rgb(178,48,36); }
+.legend { margin-top: 5px; padding-left: 10px; border-left-width: 12px; } .legend.mine { border-color: rgb(199,56,41); margin-top: 14px; } .legend.kin { border-color: rgb(63,158,156); } .legend.others { border-color: rgb(118,78,160); } .legend.goods { border-color: rgb(240,170,62); } .legend.errand { border-color: rgb(40,92,168); } .legend.raid { border-color: rgb(199,56,41); color: rgb(178,48,36); }
 .near { margin-bottom: 6px; }
 .arrival { position: absolute; left: 0; right: 0; top: 132px; -unity-text-align: middle-center; font-size: 34px; color: rgb(255,248,228); text-shadow: 0 2px 6px rgba(20,34,34,.85); opacity: 0; translate: 0 -10px; transition: opacity .5s, translate .5s; }
 .arrival.shown { opacity: 1; translate: 0 0; }

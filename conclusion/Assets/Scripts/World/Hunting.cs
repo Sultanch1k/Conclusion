@@ -538,6 +538,7 @@ namespace Conclusion.World
                 if(!hit || !p.Alive) return;
                 Practice(r,Skill.Shooting,hunt.hitXp);
                 if(helps) { Helped(r,p,damage); return; }
+                p.Hands.Add(r.Household);
                 p.Wound(damage,null);
                 if(p.Alive) return;
                 int n=p.TakeLoot(store);

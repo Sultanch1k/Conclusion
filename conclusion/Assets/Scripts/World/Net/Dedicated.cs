@@ -82,7 +82,8 @@ namespace Conclusion.World
             Self.State=Life.Active;
             Health=hunt.health;
             study=new StudyData();
-            quests.Clear();
+            mine.taken.Clear();
+            Repost();
             Fighters.Remove(Hero);
             Hero.graceUntil=float.PositiveInfinity;
             multiplier=farm.normal;

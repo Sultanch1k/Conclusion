@@ -19,6 +19,10 @@ namespace Conclusion.World
         public float armour=1, load=1;
         // How he looks. The same every time he comes.
         public int look=-1;
+        // What he has promised to the village. The hours in these tasks are the time that is left.
+        public Quest[] quests={};
+        public float reputation=-1;
+        public int questsDone;
     }
 
     // The guest's own things as they are sent to him.
@@ -78,7 +82,9 @@ namespace Conclusion.World
                 v.Grip=Known(past.hand,out var held)?held:Item.Count;
             }
             v.Fighter.graceUntil=Time.time+hunt.graceSeconds;
+            UnpackErrands(past,v);
             Visitors.Add(v);
+            Repost();
             if(EstateOf(v) is {} e && e.Name!=name) { e.Name=name; EstateRevision++; }
             Fighters.Add(v.Fighter);
             SaveSoon();
@@ -106,12 +112,19 @@ namespace Conclusion.World
             if(nursing==v.Plight) nursing=null;
             foreach(var o in Visitors) if(o.Nursing==v.Plight) o.Nursing=null;
             absent.Add(Pack(v));
+            Repost();
             Dismiss(v.Key);
             Destroy(v.gameObject);
             SaveSoon();
         }
 
-        static GuestData Pack(Visitor v)=>new(){id=v.Id,name=v.Name,at=v.transform.position,hand=v.InHand==Item.Count?"":v.InHand.ToString(),
+        GuestData Pack(Visitor v)
+        {
+            var d=PackSelf(v);
+            PackErrands(v,d);
+            return d;
+        }
+        static GuestData PackSelf(Visitor v)=>new(){id=v.Id,name=v.Name,at=v.transform.position,hand=v.InHand==Item.Count?"":v.InHand.ToString(),
             bag=List(i=>v.Bag[i]),skills=Pack(v.Skills),trade=v.Trade[0],health=v.Health,
             worn=v.Fighter.wears,armour=v.Fighter.ArmourLeft,load=v.Fighter.Load,look=v.Look};
         GuestData[] CaptureGuests()
@@ -131,6 +144,8 @@ namespace Conclusion.World
             d.hero=new HeroData{at=d.hero.at,health=100};
             d.quests=Array.Empty<Quest>();
             d.asked=Array.Empty<Asked>();
+            d.reputation=-1;
+            d.questsDone=0;
             d.study=new StudyData();
             d.packs=CapturePacks(false);
             d.estates=CaptureEstates(false);
@@ -142,7 +157,7 @@ namespace Conclusion.World
 
         internal Purse Describe(Visitor v)
         {
-            var p=new Purse{own=Pack(v),work=v.Work?v.Work.name:"",market=Market.Capture(),revision=Market.Revision,deal=ViewOf(v),life=(int)v.Plight.State,waits=Mathf.Round(v.Plight.For),help=v.Plight.Help};
+            var p=new Purse{own=PackSelf(v),work=v.Work?v.Work.name:"",market=Market.Capture(),revision=Market.Revision,deal=ViewOf(v),life=(int)v.Plight.State,waits=Mathf.Round(v.Plight.For),help=v.Plight.Help};
             p.own.health=Mathf.Round(v.Health);
             p.own.armour=Mathf.Ceil(v.Fighter.ArmourLeft*20)/20;
             p.own.load=Mathf.Floor(v.Fighter.Load*4)/4;

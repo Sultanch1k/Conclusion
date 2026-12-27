@@ -20,6 +20,7 @@ public class QuestPlayTests
         host.player.GetComponent<PlayerView>().enabled=false;
         host.farm=Object.Instantiate(host.farm); // rules may be changed below
         host.farm.quests.repeatHours=0;
+        host.farm.quests.far=false;
     }
     void Stand(Vector3 at)
     {
