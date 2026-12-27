@@ -79,6 +79,8 @@ namespace Conclusion.World
         {
             Notice=text;
             NoticeUntil=Time.unscaledTime+3;
+            // Nobody looks at the screen of a server, but somebody reads its log.
+            if(!Hosted) Debug.Log($"{DateTime.Now:HH:mm:ss}  {text}");
         }
 
         // The old chest or any store built later.

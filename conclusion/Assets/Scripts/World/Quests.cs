@@ -56,6 +56,8 @@ namespace Conclusion.World
 
         void QuestTick()
         {
+            // Errands are for a household with a hero. Guests do not have them yet.
+            if(!Hosted) return;
             for(int i=quests.Count-1;i>=0;i--)
             {
                 var q=quests[i];

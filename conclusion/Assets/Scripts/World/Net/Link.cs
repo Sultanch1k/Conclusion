@@ -13,12 +13,12 @@ using UnityEngine;
 
 namespace Conclusion.World
 {
-    // The wire between the host and up to three guests. The host decides everything. Guests send where they want to go
-    // and receive pictures of the world. LOGIC 1.2: Listen Host, 2 to 4 players.
+    // The wire between the world and its players. The world decides everything. Guests send where they want to go
+    // and receive pictures of it. LOGIC 1.2: Listen Host, 2 to 4 players, or a dedicated server without a hero.
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=5, Most=4;
+        public const int Protocol=6, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -39,6 +39,9 @@ namespace Conclusion.World
         HamletServer host;
         readonly List<Member> members=new();
         bool over, reload, closing;
+        int seats=Most-1;
+        // The name of a dedicated server. Null while a player is the host.
+        string server;
 
         public static string PlayerName { get => Told("-name") ?? PlayerPrefs.GetString("player.name","Гість"); set => PlayerPrefs.SetString("player.name",Clean(value)); }
         public static string PlayerId
@@ -52,7 +55,7 @@ namespace Conclusion.World
             }
         }
         // Several games on one computer need different players.
-        static string Told(string key)
+        internal static string Told(string key)
         {
             var a=Environment.GetCommandLineArgs();
             int i=Array.IndexOf(a,key);
@@ -84,19 +87,25 @@ namespace Conclusion.World
             return Current=l;
         }
 
-        public static string Open(HamletServer host,string listen="0.0.0.0",ushort port=Port)
+        public static string Open(HamletServer host,string listen="0.0.0.0",ushort port=Port) => Begin(host,true,null,listen,port,Most-1);
+        // A dedicated server. All seats are for guests, the world has no hero of its own.
+        public static string Serve(HamletServer host,string name,string listen="0.0.0.0",ushort port=Port,int seats=Dedicated.Seats) => Begin(host,false,Clean(name),listen,port,seats);
+        static string Begin(HamletServer host,bool plays,string name,string listen,ushort port,int seats)
         {
-            if(Current || !host || !host.IsServer) return "Зараз не вийде";
+            if(Current || !host || !host.IsServer || plays && !host.Hosted) return "Зараз не вийде";
             var l=Make();
             l.host=host;
+            l.seats=seats;
+            l.server=name;
             l.wire.SetConnectionData(true,"127.0.0.1",port,listen);
             l.net.ConnectionApprovalCallback=l.Judge;
             l.net.OnClientConnectedCallback+=l.Arrive;
             l.net.OnClientDisconnectCallback+=l.Depart;
-            if(!l.net.StartHost()) { l.Drop(); return "Не вдалося відкрити гру. Можливо, порт "+port+" зайнятий"; }
+            if(!(plays?l.net.StartHost():l.net.StartServer())) { l.Drop(); return "Не вдалося відкрити гру. Можливо, порт "+port+" зайнятий"; }
             l.net.CustomMessagingManager.RegisterNamedMessageHandler("step",l.Hear);
             l.net.CustomMessagingManager.RegisterNamedMessageHandler("ask",l.Answer);
             l.stage=Stage.Hosting;
+            if(!plays) host.Vacate();
             Revision++;
             return null;
         }
@@ -187,8 +196,8 @@ namespace Conclusion.World
             try { if(ask.Payload!=null && ask.Payload.Length is >0 and <=512) card=JsonUtility.FromJson<Card>(Encoding.UTF8.GetString(ask.Payload)); } catch(ArgumentException) { }
             answer.Reason=card==null || string.IsNullOrEmpty(card.id) || card.id.Length>64?Strange:
                 card.protocol!=Protocol?Other:
-                card.id==PlayerId || members.Exists(m=>m.id==card.id)?Twice:
-                members.Count>=Most-1?Full:"";
+                server==null && card.id==PlayerId || members.Exists(m=>m.id==card.id)?Twice:
+                members.Count>=seats?Full:"";
             answer.Approved=answer.Reason=="";
             if(!answer.Approved) return;
             int slot=1;
@@ -205,11 +214,12 @@ namespace Conclusion.World
             Send("world",client,w=>
             {
                 w.Write((byte)m.slot);
+                w.Write((byte)m.who.Look);
                 Look.Put(w,at);
                 Pack(w,JsonUtility.ToJson(host.Postcard()));
             });
             Introduce();
-            host.Report(m.name+" приєднується до гри");
+            host.Tell(m.name+" приєднується до гри");
         }
 
         void Depart(ulong client)
@@ -217,7 +227,7 @@ namespace Conclusion.World
             var m=members.Find(x=>x.client==client);
             if(m==null) return;
             members.Remove(m);
-            if(m.who && host) { host.Farewell(m.who); host.Report(m.name+" залишає гру"); }
+            if(m.who && host) { host.Farewell(m.who); host.Tell(m.name+" залишає гру"); }
             m.who=null;
             Introduce();
         }
@@ -230,9 +240,11 @@ namespace Conclusion.World
             foreach(var m in members) if(m.who) host.Company.Add((m.who.transform,m.name,m.slot));
             SendAll("names",w=>
             {
-                w.Write((byte)(1+members.Count(m=>m.who)));
-                w.Write((byte)0); w.Write(PlayerName);
-                foreach(var m in members) if(m.who) { w.Write((byte)m.slot); w.Write(m.name); }
+                w.Write(server ?? "");
+                w.Write((byte)(seats+(server==null?1:0)));
+                w.Write((byte)Seen);
+                if(server==null) { w.Write((byte)0); w.Write((byte)0); w.Write(PlayerName); }
+                foreach(var m in members) if(m.who) { w.Write((byte)m.slot); w.Write((byte)m.who.Look); w.Write(m.name); }
             });
         }
 
@@ -331,8 +343,8 @@ namespace Conclusion.World
                 p.Describe().Write(w);
                 (p.TryGetComponent<VillagerPose>(out var pose)?pose.Seen:new Look{at=p.transform.position,turn=p.transform.eulerAngles.y}).Write(w);
             }
-            w.Write((byte)(1+members.Count(m=>m.who)));
-            w.Write((byte)0); host.player.GetComponent<VillagerPose>().Seen.Write(w);
+            w.Write((byte)Seen);
+            if(server==null) { w.Write((byte)0); host.player.GetComponent<VillagerPose>().Seen.Write(w); }
             foreach(var m in members) if(m.who) { w.Write((byte)m.slot); m.who.GetComponent<VillagerPose>().Seen.Write(w); }
             w.Flush();
             return s.ToArray();
@@ -346,7 +358,7 @@ namespace Conclusion.World
 
         // ------------------------------------------------------------ guest
         SaveData world;
-        int slot;
+        int slot, look;
         Vector3 start;
         bool synced;
         int strange;
@@ -354,6 +366,7 @@ namespace Conclusion.World
         Puppet[] puppets={};
         readonly Dictionary<int,Puppet> others=new();
         readonly Dictionary<int,string> names=new();
+        readonly Dictionary<int,int> looks=new();
         readonly List<(uint number,Vector3 at)> path=new();
         uint said;
         float nextSay, still;
@@ -361,7 +374,7 @@ namespace Conclusion.World
         void Enter(ulong _,FastBufferReader data)
         {
             if(stage!=Stage.Joining) return;
-            Open(data,r=>{ slot=r.ReadByte(); start=Look.Point(r); world=JsonUtility.FromJson<SaveData>(Unpack(r)); });
+            Open(data,r=>{ slot=r.ReadByte(); look=r.ReadByte(); start=Look.Point(r); world=JsonUtility.FromJson<SaveData>(Unpack(r)); });
             if(world==null || world.Problem()!=null) { News="Не вдалося прочитати світ господаря"; world=null; Close(); return; }
             stage=Stage.Visiting;
             Revision++;
@@ -372,7 +385,7 @@ namespace Conclusion.World
         // The scene has opened again and asks whose world it is.
         internal bool Take(HamletServer h,out SaveData data,out int mine,out Vector3 at)
         {
-            data=world; mine=slot; at=start;
+            data=world; mine=look; at=start;
             if(stage!=Stage.Visiting || world==null) return false;
             world=null;
             host=h;
@@ -391,8 +404,11 @@ namespace Conclusion.World
         {
             Open(data,r=>
             {
+                server=r.ReadString();
+                if(server!="") server=Clean(server);
+                seats=r.ReadByte();
                 names.Clear();
-                for(int n=r.ReadByte();n>0;n--) names[r.ReadByte()]=Clean(r.ReadString());
+                for(int n=r.ReadByte();n>0;n--) { int who=r.ReadByte(); looks[who]=r.ReadByte(); names[who]=Clean(r.ReadString()); }
             });
             Revision++;
             if(host && host.Visiting) Greet();
@@ -404,7 +420,10 @@ namespace Conclusion.World
             foreach(var o in others) host.Company.Add((o.Value.transform,names[o.Key],o.Key));
             Gather();
         }
-        public string HostName=>names.TryGetValue(0,out var n)?n:"господаря";
+        // Where the guest is: at somebody's home or on a server.
+        public string Whereabouts=>string.IsNullOrEmpty(server)?"Ви в гостях.  Господар: "+(names.TryGetValue(0,out var n)?n:"…"):"Ви на сервері «"+server+"»";
+        public bool OnServer=>!string.IsNullOrEmpty(server);
+        public int Room=>stage==Stage.Hosting?seats+(server==null?1:0):seats;
 
         void Watch(ulong _,FastBufferReader data)
         {
@@ -439,7 +458,7 @@ namespace Conclusion.World
                     int who=r.ReadByte();
                     var l=Look.Read(r);
                     if(who==slot || !names.ContainsKey(who)) continue;
-                    if(!others.TryGetValue(who,out var o)) { others[who]=o=host.Welcome(who,l.at,false).GetComponent<Puppet>(); Greet(); }
+                    if(!others.TryGetValue(who,out var o)) { others[who]=o=host.Welcome(who,looks[who],l.at,false).GetComponent<Puppet>(); Greet(); }
                     if(l.Has(Look.Rest)) o.Bed=BedAt(l.at);
                     o.Push(t,l);
                 }
@@ -529,7 +548,7 @@ namespace Conclusion.World
         {
             // Only our own words are for the player, the library has its own in English.
             var why=net.DisconnectReason;
-            News=why is Strange or Other or Twice or Full?why:stage==Stage.Joining?"Не вдалося з’єднатися. Перевірте адресу й чи відкрито гру":"Господар закрив гру або зв’язок утрачено";
+            News=why is Strange or Other or Twice or Full?why:stage==Stage.Joining?"Не вдалося з’єднатися. Перевірте адресу й чи відкрито гру":(OnServer?"Сервер зупинено":"Господар закрив гру")+" або зв’язок утрачено";
             if(stage==Stage.Joining && host) { host.Report(News); News=null; }
             Close();
         }
@@ -586,6 +605,7 @@ namespace Conclusion.World
             }
             catch(NetworkInformationException) { return new string[0]; }
         }
-        public int People=>stage==Stage.Hosting?1+members.Count(m=>m.who):names.Count;
+        int Seen=>members.Count(m=>m.who)+(server==null?1:0);
+        public int People=>stage==Stage.Hosting?Seen:names.Count;
     }
 }

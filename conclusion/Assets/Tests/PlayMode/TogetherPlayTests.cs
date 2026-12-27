@@ -17,7 +17,8 @@ using Object=UnityEngine.Object;
 // The host is the real one. Guests are bare connections, so a test can also send what the game never would.
 public class TogetherPlayTests
 {
-    const ushort Port=17777;
+    // Two editors may run these tests at the same time.
+    static readonly ushort Port=(ushort)(17000+System.Diagnostics.Process.GetCurrentProcess().Id%3000);
     HamletServer host;
     readonly List<NetworkManager> guests=new();
 
@@ -37,6 +38,7 @@ public class TogetherPlayTests
         guests.Clear();
         Link.Close();
         yield return Until(()=>!Link.Current,5);
+        Time.timeScale=1;
         yield return null;
     }
     static IEnumerator Until(Func<bool> done,float seconds) { for(float end=Time.realtimeSinceStartup+seconds;!done() && Time.realtimeSinceStartup<end;) yield return null; }
@@ -93,6 +95,76 @@ public class TogetherPlayTests
         Assert.AreEqual(0,host.Company.Count);
         yield return null;
         Assert.False(who);
+    }
+
+    [UnityTest] public IEnumerator AServerNeedsNoHero()
+    {
+        Link.Close();
+        yield return Until(()=>!GameObject.Find("Link"),5);
+        Assert.IsNull(Link.Serve(host,"Хутір","127.0.0.1",Port,2));
+        Assert.False(host.Hosted);
+        Assert.False(host.player.gameObject.activeSelf);
+        Assert.AreEqual(0,Link.Current.People);
+        // An empty world waits.
+        host.Doze();
+        double now=host.Seconds;
+        for(int i=0;i<10;i++) yield return null;
+        Assert.True(host.Asleep);
+        Assert.AreEqual(now,host.Seconds,"Nothing happens while nobody is here");
+
+        string place=null, note=null; int room=0, people=0, first=-1;
+        var anna=Guest("anna");
+        BinaryReader Read(FastBufferReader r) { var b=new byte[r.Length-r.Position]; r.ReadBytesSafe(ref b,b.Length); return new BinaryReader(new MemoryStream(b)); }
+        anna.CustomMessagingManager.RegisterNamedMessageHandler("names",(_,data)=>{ var r=Read(data); place=r.ReadString(); room=r.ReadByte(); people=r.ReadByte(); first=r.ReadByte(); });
+        anna.CustomMessagingManager.RegisterNamedMessageHandler("note",(_,data)=>note=Read(data).ReadString());
+        yield return Until(()=>people==1,10);
+        host.Doze();
+        Assert.False(host.Asleep);
+        Assert.AreEqual("Хутір",place);
+        Assert.AreEqual(2,room);
+        Assert.AreEqual(1,first,"There is no player number zero");
+        yield return Until(()=>host.Seconds>now+60,5);
+        Assert.Greater(host.Seconds,now+60,"The world goes on for a guest");
+
+        var who=host.Company[0].who.GetComponent<Visitor>();
+        Assert.Less(Vector3.Distance(who.transform.position,host.Pantry.access.position),6,"Newcomers meet in the yard");
+        void Put(Vector3 at) { who.Body.enabled=false; who.transform.position=at+Vector3.up*.05f; who.Body.enabled=true; Physics.SyncTransforms(); }
+        Put(host.Pantry.access.position);
+        note=null;
+        Tell(anna,w=>{ w.Write((byte)0); w.Write(host.Pantry.name); },"ask");
+        yield return Until(()=>note!=null,3);
+        Assert.AreEqual("Це належить громаді",note);
+        note=null;
+        Tell(anna,w=>{ w.Write((byte)3); w.Write((byte)0); },"ask");
+        yield return Until(()=>note!=null,3);
+        Assert.AreEqual("Гравця немає поруч",note);
+
+        // Defeated on a server: home, a few seconds, and on again.
+        host.Harm(who,5000);
+        Assert.True(who.Plight.Down);
+        // The rules are an asset, other tests need them as they were.
+        float alone=host.hunt.aloneSeconds;
+        host.hunt.aloneSeconds=0;
+        yield return Until(()=>who.Fighter.SickBed,20);
+        host.hunt.aloneSeconds=alone;
+        Assert.True(who.Fighter.SickBed);
+        yield return Until(()=>!who.Fighter.Helpless,10);
+        Assert.False(who.Fighter.Helpless);
+
+        var ivan=Guest("ivan");
+        yield return Until(()=>host.Company.Count==2,10);
+        var third=Guest("petro");
+        yield return Until(()=>!third.IsListening,10);
+        Assert.AreEqual(2,host.Company.Count);
+        Assert.AreEqual("Місць більше немає",third.DisconnectReason);
+
+        anna.Shutdown();
+        ivan.Shutdown();
+        yield return Until(()=>host.Company.Count==0,10);
+        host.Doze();
+        Assert.True(host.Asleep);
+        Assert.AreEqual(2,host.Capture().guests.Length,"Everybody is remembered");
+        Assert.IsNull(host.Capture().Problem());
     }
 
     [UnityTest] public IEnumerator BrokenAndLateWishesDoNothing()
@@ -513,12 +585,19 @@ public class TogetherPlayTests
         for(uint n=1;Time.time-began<1.2f;n++) { Walk(g,n,0,-1); yield return null; }
         yield return new WaitForSeconds(.7f);
         var left=host.Company[0].who.position;
+        int look=host.Company[0].who.GetComponent<Visitor>().Look;
         g.Shutdown();
         yield return Until(()=>host.Company.Count==0,10);
-        Guest("anna");
+        // Somebody else takes the seat meanwhile.
+        Guest("ivan");
         yield return Until(()=>host.Company.Count==1,10);
-        Assert.AreEqual(1,host.Company.Count,"One figure, not two");
-        Assert.Less(Vector3.Distance(left,host.Company[0].who.position),.5f);
+        Assert.AreNotEqual(look,host.Company[0].who.GetComponent<Visitor>().Look,"Two people do not look the same");
+        Guest("anna");
+        yield return Until(()=>host.Company.Count==2,10);
+        Assert.AreEqual(2,host.Company.Count,"One figure of each");
+        var again=host.Company.Find(c=>c.name=="anna").who;
+        Assert.Less(Vector3.Distance(left,again.position),.5f);
+        Assert.AreEqual(look,again.GetComponent<Visitor>().Look,"The same person as before");
     }
 
     [Test] public void ALookSurvivesTheWire()

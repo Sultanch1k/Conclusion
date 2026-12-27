@@ -45,7 +45,7 @@ namespace Conclusion.World
         string Propose(Visitor from,int slot)
         {
             var to=slot==0?null:Visitors.Find(v=>v.Slot==slot);
-            if(slot!=0 && !to || to==from) return "Гравця немає поруч";
+            if(slot!=0 && !to || slot==0 && !Hosted || to==from) return "Гравця немає поруч";
             if(Lies(from) || Lies(to)) return "Зараз не вийде";
             if(Vector3.Distance(PlaceOf(from),PlaceOf(to))>DealReach) return "Підійдіть ближче";
             var old=DealOf(from);

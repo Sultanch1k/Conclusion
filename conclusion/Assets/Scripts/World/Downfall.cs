@@ -113,8 +113,8 @@ namespace Conclusion.World
                 p.guest.Nursing=null;
                 Halt(p.guest);
                 Quit(p.guest);
+                Tell(p.guest.Name+" потребує допомоги");
                 Say(p.guest,"Вас поранено. Чекайте на допомогу");
-                Report(p.guest.Name+" потребує допомоги");
             }
             else
             {

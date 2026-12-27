@@ -113,7 +113,7 @@ namespace Conclusion.World
                 int n=Mathf.Min(Raids.grab,Mathf.Min(Store[item],Raids.sack-b.Carried));
                 if(n<=0 || !Store.Take(item,n)) continue;
                 b.Sack[item]=(b.Sack.TryGetValue(item,out int had)?had:0)+n;
-                Report($"Розбійник тягне з комори:  {Labels.Name(item)} ×{n}");
+                Tell($"Розбійник тягне з комори:  {Labels.Name(item)} ×{n}");
                 return;
             }
         }
@@ -134,7 +134,7 @@ namespace Conclusion.World
             foreach(var x in robbers) if(x!=b && x.Alive && x.gameObject.activeSelf) x.Spirit.Shake(hunt.morale.friendFell,hunt.morale);
             foreach(var r in family) if(r.Defending) r.Spirit.Lift(hunt.morale.victory);
             Felled(b);
-            Report("Розбійника здолано"+(back>0?"  •  награбоване повернуто":""));
+            Tell("Розбійника здолано"+(back>0?"  •  награбоване повернуто":""));
         }
 
         // The nearest person who is a threat to him.

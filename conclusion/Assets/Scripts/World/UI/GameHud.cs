@@ -274,7 +274,7 @@ namespace Conclusion.World
             load.EnableInClassList("alert",host.Bag.Used>=host.Bag.Capacity);
             goal.Set(Goal());
             guestNote.Show(host.Visiting);
-            if(host.Visiting && Link.Current) guestNote.Set("Ви в гостях.  Господар: "+Link.Current.HostName+"  •  Esc");
+            if(host.Visiting && Link.Current) guestNote.Set(Link.Current.Whereabouts+"  •  Esc");
             int offers=0;
             foreach(var q in host.Quests) if(!q.taken) offers++;
             questBadge.Set(offers.ToString());

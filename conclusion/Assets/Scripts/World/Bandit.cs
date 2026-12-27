@@ -192,7 +192,7 @@ namespace Conclusion.World
             Doing=Plan.Leave;
             target=null;
             repath=0;
-            if(host.TakeBack(this)>0) host.Report("Розбійник кинув награбоване й тікає");
+            if(host.TakeBack(this)>0) host.Tell("Розбійник кинув награбоване й тікає");
         }
 
         // The fight is over for him: he goes away with what he already has.

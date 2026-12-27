@@ -88,7 +88,7 @@ namespace Conclusion.World
             float dt=Time.deltaTime;
             if(Helpless) input=Vector3.zero;
             if(input!=Vector3.zero) nursing=null;
-            Lead(Hero,legs,input,running,dt);
+            if(Hosted) Lead(Hero,legs,input,running,dt);
             input=Vector3.zero;
             Advance(dt*gameSecondsPerSecond*Speed);
             HuntTick(dt);

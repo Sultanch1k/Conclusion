@@ -31,7 +31,7 @@ namespace Conclusion.World
                     page.Text("До вашої садиби зможуть завітати ще троє. Гра рахується на вашому комп’ютері, тож друзі грають, доки граєте ви.","note");
                     Do("Відкрити гру",()=>{ refusal=Link.Open(host); drawn=0; });
                     page.Text("Завітати до друга","subtitle spaced");
-                    page.Text("Адресу друг бачить у цьому самому вікні, коли відкриє гру. Ваша садиба збережеться й чекатиме.","note");
+                    page.Text("Адресу друг бачить у цьому самому вікні, коли відкриє гру. Так само заходять на окремий сервер. Ваша садиба збережеться й чекатиме.","note");
                     var where=Line("Адреса",address,24);
                     where.RegisterValueChangedCallback(e=>address=e.newValue);
                     Do("Приєднатися",()=>{ refusal=Link.Join(host,address); drawn=0; });
@@ -49,9 +49,9 @@ namespace Conclusion.World
                     Do("Скасувати",Link.Close,"action sell big");
                     break;
                 default:
-                    page.Text("Ви в гостях.  Господар: "+link.HostName,"subtitle");
-                    page.Text($"Гравців: {link.People} з {Link.Most}","name");
-                    page.Text("Ви збираєте ресурси й торгуєте для себе. Поле, комора й майстерні належать господарю. Ваші речі лишаються в цьому світі й чекають на вас.","note");
+                    page.Text(link.Whereabouts,"subtitle");
+                    page.Text($"Гравців: {link.People} з {link.Room}","name");
+                    page.Text("Ви збираєте ресурси, полюєте й торгуєте для себе. Поле, комора й майстерні належать "+(link.OnServer?"громаді":"господарю")+". Ваші речі лишаються в цьому світі й чекають на вас.","note");
                     Do("Повернутися додому",Link.Close,"action sell big");
                     break;
             }

@@ -41,7 +41,11 @@ namespace Conclusion.World
         internal Fighter FighterAt(Transform t)=>Fighters.Find(f=>!f.Gone && f.At==t);
         // The word goes to the one it is about.
         internal void Say(Fighter f,string text) { if(!f.Gone) Say(f.guest,text); }
-        internal void Tell(string text) { foreach(var f in Fighters) Say(f,text); }
+        internal void Tell(string text)
+        {
+            foreach(var f in Fighters) Say(f,text);
+            if(!Hosted) Report(text);
+        }
         internal int Level(Fighter f,Skill s)=>farm.Level(f.Skills.xp[(int)s]);
         // Whom an animal has in mind. It does not jump from one person to another at every step.
         internal Fighter Mark(Vector3 at,Fighter keep)

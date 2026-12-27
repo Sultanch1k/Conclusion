@@ -17,6 +17,8 @@ namespace Conclusion.World
         public float health=-1;
         public bool worn;
         public float armour=1, load=1;
+        // How he looks. The same every time he comes.
+        public int look=-1;
     }
 
     // The guest's own things as they are sent to him.
@@ -46,7 +48,7 @@ namespace Conclusion.World
             int at=absent.FindIndex(g=>g.id==id);
             var past=at<0?null:absent[at];
             if(at>=0) absent.RemoveAt(at);
-            var v=Welcome(slot,past!=null?past.at:Doorstep(),true).GetComponent<Visitor>();
+            var v=Welcome(slot,past!=null && past.look>=0?past.look:FreshLook(id),past!=null?past.at:Doorstep(),true).GetComponent<Visitor>();
             v.Id=id;
             v.Name=name;
             v.Slot=slot;
@@ -77,6 +79,16 @@ namespace Conclusion.World
             return v;
         }
 
+        // Nobody else here looks like this, as long as there are looks enough. The host keeps the first one.
+        int FreshLook(string id)
+        {
+            for(int look=Hosted?1:0;look<Looks;look++)
+                if(!Visitors.Exists(v=>v.Look==look) && !absent.Exists(g=>g.look==look)) return look;
+            int sum=0;
+            foreach(char c in id) sum=(sum*31+c)&0xffff;
+            return sum%Looks;
+        }
+
         internal void Farewell(Visitor v)
         {
             if(!v || !Visitors.Remove(v)) return;
@@ -94,7 +106,7 @@ namespace Conclusion.World
 
         static GuestData Pack(Visitor v)=>new(){id=v.Id,name=v.Name,at=v.transform.position,hand=v.InHand==Item.Count?"":v.InHand.ToString(),
             bag=List(i=>v.Bag[i]),skills=Pack(v.Skills),trade=v.Trade[0],health=v.Health,
-            worn=v.Fighter.wears,armour=v.Fighter.ArmourLeft,load=v.Fighter.Load};
+            worn=v.Fighter.wears,armour=v.Fighter.ArmourLeft,load=v.Fighter.Load,look=v.Look};
         GuestData[] CaptureGuests()
         {
             var all=new List<GuestData>(absent);
@@ -160,7 +172,7 @@ namespace Conclusion.World
             var pack=Packs.Find(b=>b.name==place);
             if(pack) return Vector3.Distance(v.transform.position,pack.transform.position)<interactionRange+Late?Collect(pack,v.Bag,v.Key):"Підійдіть ближче";
             if(!Beside(v,s,Late)) return "Підійдіть ближче";
-            if(s.Product==Item.Count) return "Це належить господарю";
+            if(s.Product==Item.Count) return Hosted?"Це належить господарю":"Це належить громаді";
             if(v.Work==s) { Halt(v); return "Роботу призупинено"; }
             Halt(v);
             v.Nursing=null;

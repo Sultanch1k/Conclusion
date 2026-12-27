@@ -12,7 +12,7 @@ namespace Conclusion.World
         internal CharacterController Body;
         internal HamletServer Host;
         internal string Id, Name, Key;
-        internal int Slot;
+        internal int Slot, Look;
         internal Stock Bag;
         internal readonly Worker Skills=new();
         internal readonly int[] Trade={0};
@@ -86,27 +86,38 @@ namespace Conclusion.World
             legs.Move(body,way*((run?sprint:walk)*Burden(f.Bag)*(f.Drawing || f.Striking?.4f:1)),gravity,dt);
         }
 
-        internal GameObject Welcome(int slot,Vector3 at,bool live)
+        // Four people and four suits make sixteen different players. The first four wear their own.
+        internal CharacterOutfit LookOf(int look,CharacterVisual visual)
+        {
+            int n=companionLooks.Length, change=look/n%n;
+            var person=companionLooks[look%n];
+            return change==0?person:visual.Dress(person,companionLooks[(look+change)%n]);
+        }
+        internal int Looks=>companionLooks.Length*companionLooks.Length;
+
+        internal GameObject Welcome(int slot,int look,Vector3 at,bool live)
         {
             var g=Instantiate(companion,at,Quaternion.identity,transform);
             g.name="Player "+slot;
-            g.GetComponent<VillagerPose>().visual.Apply(companionLooks[slot%companionLooks.Length]);
+            var visual=g.GetComponent<VillagerPose>().visual;
+            visual.Apply(LookOf(look,visual));
             var body=g.GetComponent<CharacterController>();
             if(live)
             {
                 var v=g.AddComponent<Visitor>();
                 v.Host=this;
                 v.Body=body;
+                v.Look=look;
             }
             else { body.enabled=false; g.AddComponent<Puppet>(); }
             return g;
         }
 
-        // Free ground beside the hero.
+        // Free ground beside the hero. On a server newcomers meet by the pantry.
         internal Vector3 Doorstep()
         {
-            var c=player.transform.position;
-            for(float far=1.6f;far<6;far+=1.1f) for(int a=0;a<360;a+=45)
+            var c=Hosted?player.transform.position:Pantry.access.position;
+            for(float far=Hosted?1.6f:.1f;far<6;far+=1.1f) for(int a=0;a<360;a+=45)
             {
                 var p=c+Quaternion.Euler(0,player.transform.eulerAngles.y+a,0)*Vector3.right*far;
                 if(NavMesh.SamplePosition(p,out var hit,.4f,NavMesh.AllAreas) && !Company.Exists(m=>m.who && (m.who.position-hit.position).sqrMagnitude<.8f) && !Physics.CheckCapsule(hit.position+Vector3.up*.5f,hit.position+Vector3.up*1.6f,.35f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) return hit.position;
@@ -115,7 +126,7 @@ namespace Conclusion.World
         }
 
         // ------------------------------------------------------------ being a guest
-        void Visit(SaveData d,int slot,Vector3 at)
+        void Visit(SaveData d,int look,Vector3 at)
         {
             Visiting=true;
             localHost=false;
@@ -126,7 +137,8 @@ namespace Conclusion.World
             InitQuests();
             Restore(d);
             Place(at);
-            player.GetComponent<VillagerPose>().visual.Apply(companionLooks[slot%companionLooks.Length]);
+            var visual=player.GetComponent<VillagerPose>().visual;
+            visual.Apply(LookOf(look,visual));
             grip=Item.Count;
             Health=hunt.health;
             Hero.wears=false;
