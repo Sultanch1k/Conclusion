@@ -178,16 +178,17 @@ namespace Conclusion.World
         public Transform Nearby()
         {
             Transform result=null;
-            float best=interactionRange;
+            float best=float.MaxValue;
             void Consider(Transform t,Vector3 p,float favour=0)
             {
                 float distance=Vector3.Distance(p,player.transform.position)-favour;
-                if(distance>=best || Physics.Linecast(player.transform.position+Vector3.up,p+Vector3.up,
+                if(distance>=best || distance+Mathf.Min(favour,0)>=interactionRange || Physics.Linecast(player.transform.position+Vector3.up,p+Vector3.up,
                     Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) return;
                 result=t;
                 best=distance;
             }
-            if(!Work) foreach(var c in Company) if(c.who) Consider(c.who,c.who.position,IsFallen(c.who)?.9f:0);
+            // Beside a work place E means the work, not an exchange with a neighbour who works there too.
+            if(!Work) foreach(var c in Company) if(c.who) Consider(c.who,c.who.position,IsFallen(c.who)?.9f:-1.2f);
             foreach(var b in Packs) if(Mine(b)) Consider(b.transform,b.transform.position,.4f);
             if(Visiting)
             {

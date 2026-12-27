@@ -113,14 +113,14 @@ namespace Conclusion.World
             return g;
         }
 
-        // Free ground beside the hero. On a server newcomers meet by the pantry.
+        // Free ground beside the hero. On a server newcomers meet by the pantry. A person fits between any two of them.
         internal Vector3 Doorstep()
         {
             var c=Hosted?player.transform.position:Pantry.access.position;
             for(float far=Hosted?1.6f:.1f;far<6;far+=1.1f) for(int a=0;a<360;a+=45)
             {
                 var p=c+Quaternion.Euler(0,player.transform.eulerAngles.y+a,0)*Vector3.right*far;
-                if(NavMesh.SamplePosition(p,out var hit,.4f,NavMesh.AllAreas) && !Company.Exists(m=>m.who && (m.who.position-hit.position).sqrMagnitude<.8f) && !Physics.CheckCapsule(hit.position+Vector3.up*.5f,hit.position+Vector3.up*1.6f,.35f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) return hit.position;
+                if(NavMesh.SamplePosition(p,out var hit,.4f,NavMesh.AllAreas) && !Company.Exists(m=>m.who && (m.who.position-hit.position).sqrMagnitude<2.2f) && !Physics.CheckCapsule(hit.position+Vector3.up*.5f,hit.position+Vector3.up*1.6f,.35f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) return hit.position;
             }
             return c;
         }

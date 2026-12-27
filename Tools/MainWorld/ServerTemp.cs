@@ -12,6 +12,7 @@ public class ServerTemp : MonoBehaviour
     HamletServer host; PlayerView view; string me;
     IEnumerator Shot(string n) { yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot("D:/CONCLUSION/Checks/Shots/s-"+me+"-"+n+".png"); yield return null; yield return null; }
     IEnumerator Until(string what,System.Func<bool> f,float t) { for(float e=Time.realtimeSinceStartup+t;!f() && Time.realtimeSinceStartup<e;) yield return null; Debug.Log("TOUR "+(f()?"ok ":"TIMEOUT ")+what); }
+    void State(string when)=>Debug.Log("TOUR state "+when+": window "+view.hud.Shown+" focus "+Application.isFocused+" W "+Keyboard.current.wKey.isPressed+" keyboards "+InputSystem.devices.Count(d=>d is Keyboard)+" down "+host.Helpless+" near "+(host.Nearby()?host.Nearby().name:"-")+" at "+host.player.transform.position);
     void Press(params Key[] k) => InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState(k));
     IEnumerator Go(Vector3 at,float near,float limit)
     {
@@ -30,6 +31,7 @@ public class ServerTemp : MonoBehaviour
         int n=int.Parse(Arg("-srvguest")); me="p"+n;
         Application.runInBackground=true; InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
         if(Keyboard.current==null) InputSystem.AddDevice<Keyboard>();
+        InputSystem.EnableDevice(Keyboard.current); // a window that opens behind the others starts with it off
         yield return Until("on the server",()=>{ var h=FindAnyObjectByType<HamletServer>(); return h && h.Visiting && h.family[0].State!=null; },40);
         host=FindAnyObjectByType<HamletServer>(); view=host.player.GetComponent<PlayerView>();
         yield return new WaitForSeconds(1);
@@ -41,9 +43,13 @@ public class ServerTemp : MonoBehaviour
         view.hud.Toggle(GameHud.Panel.Together); yield return new WaitForSeconds(.4f); yield return Shot("2-window"); view.hud.Toggle(GameHud.Panel.Together);
         // Everybody goes to a tree of his own and works.
         var trees=host.sites.Where(s=>s.kind==SiteKind.Timber && s.units>2).OrderBy(s=>s.access.position.sqrMagnitude).ToArray(); var tree=trees[n%trees.Length];
+        var began=host.player.transform.position; State("before");
+        StartCoroutine(Later()); IEnumerator Later() { yield return new WaitForSeconds(2); if(!Keyboard.current.wKey.isPressed) Debug.LogError("TOUR INVALID keys do not reach this window, this run says nothing about walking"); State("walks "+Vector3.Distance(began,host.player.transform.position).ToString("0.0")); }
         yield return Go(tree.access.position,.5f,25);
+        State("at the tree");
         yield return Until("near the tree",()=>host.Nearby()==tree.transform,3);
         Press(Key.E); yield return null; yield return null; Press();
+        State("pressed E");
         yield return Until("works",()=>host.Work,5); yield return new WaitForSeconds(2); yield return Shot("3-work");
         yield return Until("wood",()=>host.Bag[Item.Wood]>0,40);
         yield return Go(host.trader.access.position+Vector3.right*(n-2)*.8f,.6f,25); yield return new WaitForSeconds(1); yield return Shot("4-market");

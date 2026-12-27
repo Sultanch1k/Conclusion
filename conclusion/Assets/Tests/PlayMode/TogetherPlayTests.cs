@@ -519,6 +519,33 @@ public class TogetherPlayTests
         if(what==5) w.Write(more[0]);
     },"ask");
 
+    [UnityTest] public IEnumerator WorkComesBeforeAnExchangeWithANeighbour()
+    {
+        Guest("anna");
+        yield return Until(()=>host.Company.Count==1,10);
+        var v=host.Visitors[0];
+        var tree=host.sites.First(s=>s.kind==SiteKind.Timber && s.units>0);
+        var body=host.player;
+        body.enabled=false; body.transform.position=tree.access.position; body.enabled=true;
+        foreach(var way in new[]{Vector3.right,Vector3.left,Vector3.forward,Vector3.back})
+        {
+            Put(v,tree.access.position+way*.8f);
+            Physics.SyncTransforms();
+            Assert.AreEqual(tree.transform,host.Nearby(),"The tree, not the neighbour");
+        }
+        // Far from any work the neighbour is the one who is meant.
+        var open=host.player.transform.position;
+        foreach(var lot in host.land.lots)
+        {
+            open=host.land.Rest(new Vector3(lot.at.x,0,lot.at.y));
+            if(host.sites.All(s=>Vector3.Distance(s.access.position,open)>6)) break;
+        }
+        body.enabled=false; body.transform.position=open; body.enabled=true;
+        Put(v,open+Vector3.right*2);
+        Physics.SyncTransforms();
+        Assert.AreEqual(v.transform,host.Nearby(),"Two steps away in the open");
+    }
+
     [UnityTest] public IEnumerator PlayersExchangeAllOrNothing()
     {
         const string me=HamletServer.Owner;
@@ -592,7 +619,7 @@ public class TogetherPlayTests
         foreach(var id in new[]{"anna","borys","vira"}) Guest(id);
         yield return Until(()=>host.Company.Count==3,15);
         Assert.AreEqual(3,host.Company.Count);
-        for(int i=0;i<3;i++) for(int j=i+1;j<3;j++) Assert.Greater(Vector3.Distance(host.Company[i].who.position,host.Company[j].who.position),.5f,"Not inside each other");
+        for(int i=0;i<3;i++) for(int j=i+1;j<3;j++) Assert.Greater(Vector3.Distance(host.Company[i].who.position,host.Company[j].who.position),1.4f,"Room to walk between them");
         string full=null;
         var fifth=Guest("danylo");
         fifth.OnClientDisconnectCallback+=_=>full=fifth.DisconnectReason;
