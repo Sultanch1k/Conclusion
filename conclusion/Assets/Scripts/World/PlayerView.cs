@@ -90,6 +90,7 @@ namespace Conclusion.World
         public void Use()
         {
             var t=host.Nearby();
+            if(!t && hud && host.Offered>=0) { hud.OfferLand(); return; }
             if(!host.IsFallen(t) && hud && hud.Open(t)) return;
             if(host.Visiting) { if(t && Link.Current) Link.Current.AskUse(host.Ticket(t)); return; }
             host.Report(host.Interact(HamletServer.Owner,t));

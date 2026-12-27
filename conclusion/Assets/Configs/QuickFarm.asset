@@ -136,6 +136,8 @@ MonoBehaviour:
       slots: 200
       strength: 0
       most: 4
+      lotOnly: 0
+      gift: 0
     - id: Oven
       icon: b_Oven
       name: "\u041F\u0456\u0447"
@@ -156,6 +158,8 @@ MonoBehaviour:
       slots: 0
       strength: 0
       most: 4
+      lotOnly: 0
+      gift: 0
     - id: Bench
       icon: b_Bench
       name: "\u041C\u0430\u0439\u0441\u0442\u0435\u0440\u043D\u044F"
@@ -176,6 +180,8 @@ MonoBehaviour:
       slots: 0
       strength: 0
       most: 4
+      lotOnly: 0
+      gift: 0
     - id: Bed
       icon: b_Bed
       name: "\u041B\u0456\u0436\u043A\u043E"
@@ -196,6 +202,8 @@ MonoBehaviour:
       slots: 0
       strength: 0
       most: 4
+      lotOnly: 0
+      gift: 0
     - id: Fence
       icon: b_Fence
       name: "\u041F\u0430\u0440\u043A\u0430\u043D"
@@ -216,6 +224,65 @@ MonoBehaviour:
       slots: 0
       strength: 60
       most: 80
+      lotOnly: 0
+      gift: 0
+    - id: Field
+      icon: a_Field
+      name: "\u041F\u043E\u043B\u0435"
+      note: "\u0421\u0432\u043E\u044F \u043F\u0448\u0435\u043D\u0438\u0446\u044F. \u0417\u0430\u0441\u0456\u0432\u0430\u0439\u0442\u0435 \u0439 \u0436\u043D\u0456\u0442\u044C \u0441\u0430\u043C\u0456, \u0437\u0435\u0440\u043D\u043E \u043B\u044F\u0433\u0430\u0454 \u0443 \u0441\u043A\u0440\u0438\u043D\u044E"
+      first: 1
+      second: 22
+      a: 6
+      b: 0
+      hours: 1
+      look: {fileID: 3897365014418156324, guid: e32bd4953e5f34b4b88b30860f3fca1b, type: 3}
+      scale: 1
+      turn: 0
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 5.8, y: 0.3, z: 8}
+      access: 4.7
+      station: 1
+      kind: 4
+      slots: 0
+      strength: 0
+      most: 3
+      lotOnly: 1
+      gift: 0
+    - id: Chest
+      icon: b_Storage
+      name: "\u0421\u043A\u0440\u0438\u043D\u044F"
+      note: "\u0421\u0442\u043E\u0457\u0442\u044C \u043D\u0430 \u0432\u0430\u0448\u0456\u0439 \u0437\u0435\u043C\u043B\u0456 \u0432\u0456\u0434 \u043F\u0435\u0440\u0448\u043E\u0433\u043E \u0434\u043D\u044F"
+      first: 0
+      second: 22
+      a: 0
+      b: 0
+      hours: 0
+      look: {fileID: 3259995133826095856, guid: 686da8d43945f8043912c2ea4d862153, type: 3}
+      scale: 1
+      turn: 180
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 1.7, y: 1.1, z: 1}
+      access: 1.4
+      station: 1
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 1
+      lotOnly: 1
+      gift: 1
+    estate:
+      chest: 40
+      gifts:
+      - item: 7
+        n: 30
+      - item: 2
+        n: 10
+      - item: 1
+        n: 12
+      - item: 0
+        n: 8
+      - item: 5
+        n: 10
   courses:
     price: 100
     hours: 8

@@ -138,7 +138,8 @@ namespace Conclusion.World
             return now;
         }
 
-        public double CraftPace=>farm.workPace*(1+farm.skillBonus*LevelOf(null,Skill.Crafting));
+        public double CraftPace=>PaceOf(hero);
+        double PaceOf(Worker w)=>farm.workPace*(1+farm.skillBonus*farm.Level(w.xp[(int)Skill.Crafting]));
         internal float MeleeDamage(Relative r,float weapon,bool flank)=>hunt.Damage(weapon,LevelOf(r,Skill.Melee),luck(),flank)*(!r?1:r.Nature.Has("Strong")?Kin.strong:r.Nature.Has("Frail")?Kin.frail:1);
         internal float HelpRange(Relative r)=>hunt.helpRange*(r.Nature.Has("Brave")?Kin.brave:r.Nature.Has("Timid")?Kin.timid:1);
 

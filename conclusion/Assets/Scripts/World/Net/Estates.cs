@@ -1,0 +1,277 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+using Conclusion.AI;
+
+namespace Conclusion.World
+{
+    [Serializable] public sealed class EstateData { public int lot; public string owner="", name=""; public Amount[] store={}; }
+    [Serializable] public struct Gift { public Item item; public int n; }
+    [Serializable] public sealed class EstateRules
+    {
+        [Tooltip("Slots of the first chest")] public int chest=40;
+        [Tooltip("What a new settler finds in the chest")] public Gift[] gifts=Array.Empty<Gift>();
+    }
+
+    // A lot that a player has settled. Everything on it and in its store is his alone.
+    public sealed class Estate
+    {
+        public int Lot { get; internal set; }
+        public string Name { get; internal set; }
+        // Who it is, known only to the host.
+        internal string Owner;
+        internal Stock Store;
+    }
+
+    // Homesteads of the guests. The one from the scene stays with the host, or with the community on a server.
+    public sealed partial class HamletServer
+    {
+        const int Nowhere=-2;
+        readonly List<Estate> estates=new();
+        public IReadOnlyList<Estate> Estates=>estates;
+        public int EstateRevision { get; private set; }
+        // The lot of the player at this computer while he is in somebody else's world. -1 while he has none.
+        public int MyLot { get; private set; }=-1;
+        // There is a store that belongs to this player.
+        public bool Settled=>!Visiting || MyLot>=0;
+
+        public Estate EstateAt(int lot)=>lot<0?null:estates.Find(e=>e.Lot==lot);
+        internal Estate EstateOf(Visitor v)=>v?estates.Find(e=>e.Owner==v.Id):null;
+        bool Holds(Visitor v,WorldSite s)=>s && s.Lot>=0 && EstateAt(s.Lot) is {} e && e.Owner==v.Id;
+        public bool Ours(int lot)=>Visiting?MyLot>=0 && lot==MyLot:lot<0;
+        // On a guest's computer the only store is his own.
+        Stock StoreOf(int lot)=>Visiting?Ours(lot)?Store:null:lot<0?Store:EstateAt(lot)?.Store;
+        void Herald(int lot,string text)
+        {
+            if(lot<0) { Report(text); return; }
+            var e=EstateAt(lot);
+            if(e!=null && Visitors.Find(v=>v.Id==e.Owner) is {} v && v) Say(v,text);
+        }
+
+        // Whoever builds, pays and stands somewhere: the hero here, or a guest.
+        internal readonly struct Party
+        {
+            public readonly Transform body;
+            public readonly int lot;
+            public readonly Stock store;
+            public Party(Transform body,int lot,Stock store) { this.body=body; this.lot=lot; this.store=store; }
+        }
+        Party Here=>new(player.transform,!Visiting?-1:MyLot<0?Nowhere:MyLot,Store);
+        Party PartyOf(Visitor v) { var e=EstateOf(v); return new(v.transform,e?.Lot ?? Nowhere,e?.Store); }
+
+        // ------------------------------------------------------------ settling
+        // The free lot under the feet of a guest who has none, or -1.
+        public int Offered
+        {
+            get
+            {
+                if(!Visiting || MyLot>=0 || !land) return -1;
+                int lot=land.LotAt(player.transform.position);
+                return EstateAt(lot)==null?lot:-1;
+            }
+        }
+        public string Settle(string sender)
+        {
+            int lot=Offered;
+            if(sender!=Owner || lot<0 || !Link.Current) return "Тут не можна оселитися";
+            Link.Current.AskSettle(lot);
+            return null;
+        }
+        internal string ServeSettle(Visitor v,int lot)
+        {
+            if(v.Fighter.Helpless) return "Ви поранені";
+            if(EstateOf(v)!=null) return "У вас уже є садиба";
+            if(!land || (uint)lot>=(uint)land.lots.Length || !land.lots[lot].Holds(v.transform.position)) return "Станьте на вільну ділянку";
+            if(EstateAt(lot) is {} other) return "Тут уже живе "+other.Name;
+            var e=Found(lot,v.Id,v.Name);
+            foreach(var g in farm.build.estate.gifts) e.Store.Add(g.item,g.n);
+            PlaceChest(lot);
+            SaveSoon();
+            Tell(v.Name+" оселяється:  "+land.lots[lot].name);
+            return "Це ваша земля. Скриня з припасами поруч";
+        }
+        Estate Found(int lot,string owner,string name)
+        {
+            var e=new Estate{Lot=lot,Owner=owner,Name=name,Store=Visiting?null:new Stock(farm.build.estate.chest,farm.stack)};
+            estates.Add(e);
+            EstateRevision++;
+            return e;
+        }
+        void PlaceChest(int lot)
+        {
+            var rule=Array.Find(farm.build.list,b=>b.gift);
+            if(rule==null) return;
+            var l=land.lots[lot];
+            var deep=new Vector3(l.inward.x,0,l.inward.y).normalized;
+            if(deep==Vector3.zero) deep=Vector3.forward;
+            var side=Vector3.Cross(Vector3.up,deep);
+            var middle=new Vector3(l.at.x,0,l.at.y);
+            var at=middle+deep*4;
+            // Nobody gets a chest on his head.
+            foreach(var shift in new[]{deep*4,deep*4+side*4,deep*4-side*4,-deep*3,deep*8})
+            {
+                at=middle+shift;
+                if(!Visitors.Exists(v=>(v.transform.position-at).sqrMagnitude<4) && !Physics.CheckSphere(at+Vector3.up,.9f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) break;
+            }
+            Open(Put(rule,rule.id+"-"+(++built),at,Mathf.Atan2(deep.x,deep.z)*Mathf.Rad2Deg,Seconds,Seconds,lot));
+        }
+
+        // ------------------------------------------------------------ the household over the wire
+        internal static bool Kept(Item i)=>i is Item.Axe or Item.Bow or Item.Arrow or Item.Coin or Item.Armour or Item.Bullet or Item.Powder or Item.Sabre or Item.Musket;
+        // Moves everything that is not a tool, a weapon or money. The rest stays when the chest is full.
+        internal static int Unload(Stock bag,Stock store)
+        {
+            int moved=0;
+            for(var i=(Item)0;i<Item.Count;i++)
+            {
+                int n=Kept(i)?0:bag[i];
+                while(n>0 && !store.Fits(i,n)) n--;
+                if(n>0 && bag.MoveTo(store,i,n)) moved+=n;
+            }
+            return moved;
+        }
+        WorldSite OwnBeside(Visitor v,Predicate<WorldSite> which)=>Array.Find(sites,s=>Holds(v,s) && which(s) && Beside(v,s,Late));
+
+        // Item.Count means the whole catch.
+        internal string ServeMove(Visitor v,Item item,bool deposit,int n)
+        {
+            if(v.Fighter.Helpless) return "Ви поранені";
+            var chest=OwnBeside(v,s=>s.kind==SiteKind.Pantry);
+            if(!chest) return "Підійдіть до своєї скрині";
+            var store=StoreOf(chest.Lot);
+            if(item==Item.Count && deposit)
+            {
+                int moved=Unload(v.Bag,store);
+                return moved>0?"До скрині складено: "+moved:"Бракує місця";
+            }
+            if((uint)item>=(uint)Item.Count || n<=0) return "Такої речі немає";
+            return (deposit?v.Bag.MoveTo(store,item,n):store.MoveTo(v.Bag,item,n))?null:"Бракує місця";
+        }
+        internal string ServeCraft(Visitor v,int index)
+        {
+            if(v.Fighter.Helpless || (uint)index>=(uint)farm.recipes.Length) return "Зараз не вийде";
+            var recipe=farm.recipes[index];
+            var kind=StationOf(recipe);
+            var s=OwnBeside(v,x=>x.kind==kind);
+            if(!s) return kind==SiteKind.Oven?"Підійдіть до своєї печі":"Підійдіть до свого верстата";
+            if(!s.Shop.Start(StoreOf(s.Lot),recipe,Seconds,(float)PaceOf(v.Skills))) return s.Shop.Busy?"Верстат зайнятий":"У скрині бракує матеріалів";
+            Train(v.Fighter,Skill.Crafting,recipe.hours*farm.xpPerHour);
+            SaveSoon();
+            return null;
+        }
+        internal string ServeBuild(Visitor v,string id,Vector3 at,float turn)
+        {
+            if(v.Fighter.Helpless) return "Ви поранені";
+            var no=Erect(PartyOf(v),id,at,turn,PaceOf(v.Skills),out var rule);
+            if(no==null) Train(v.Fighter,Skill.Crafting,rule.hours*farm.xpPerHour);
+            return no;
+        }
+        internal string ServeDemolish(Visitor v,string name)
+        {
+            if(v.Fighter.Helpless) return "Ви поранені";
+            var b=buildings.Find(x=>x.name==name);
+            var no=TakeDown(PartyOf(v),b);
+            return no ?? "Розібрано  •  матеріали у скрині";
+        }
+
+        // Sowing and reaping of a guest on his own field.
+        string Till(Visitor v,WorldSite s)
+        {
+            if(v.Work==s) { Halt(v); return "Роботу призупинено"; }
+            Halt(v);
+            v.Nursing=null;
+            if(s.Plot.Stage==Phase.Growing) return "Дозрівання • "+Eta(s.Plot.RipeAt-Seconds);
+            bool sow=s.Plot.Stage is Phase.Empty or Phase.Sowing;
+            if(!s.TryReserve(v.Key,Act.Work,out var reason)) return reason;
+            if(!s.Plot.Begin(sow,StoreOf(s.Lot))) { s.Release(v.Key,Act.Work); return "У скрині бракує насіння"; }
+            v.Work=s;
+            return sow?"Посів":"Жнива";
+        }
+        void TillTick(Visitor v,WorldSite s,double elapsed)
+        {
+            if(s.Plot.Labour<s.Plot.Duration) Train(v.Fighter,Skill.Farming,elapsed/3600*farm.xpPerHour);
+            if(s.Plot.Work(Seconds,elapsed,StoreOf(s.Lot),RateOf(s,v.Skills,16,null,true)))
+            {
+                Halt(v);
+                Say(v,s.Plot.Stage==Phase.Growing?"Поле засіяно":"Жнива завершено • зерно у скрині");
+                SaveSoon();
+            }
+            else if(s.Plot.Labour>=s.Plot.Duration) { Halt(v); Say(v,"Звільніть місце у скрині"); }
+        }
+        // Fields that players have made. The two of the old homestead are in Fields.
+        IEnumerable<WorldSite> Croplands()
+        {
+            foreach(var b in buildings) if(b.Site && b.Site.Plot!=null) yield return b.Site;
+        }
+        PlotData[] CapturePlots()
+        {
+            var list=new List<PlotData>();
+            foreach(var f in Fields) list.Add(f.Plot.Capture(f.name));
+            foreach(var f in Croplands()) list.Add(f.Plot.Capture(f.name));
+            return list.ToArray();
+        }
+        void RestorePlots(PlotData[] list)
+        {
+            foreach(var p in list)
+                foreach(var s in sites) if(s.Plot!=null && s.name==p.id) { s.Plot.Restore(p); break; }
+        }
+        // A new field takes its corn from the old one.
+        void Plough(Building b)
+        {
+            int seed=1648;
+            foreach(char c in b.name) seed=(seed*31+c)&0xffffff;
+            b.Site.Plot=new Plot(farm,seed);
+            var like=Array.Find(Fields,f=>f.crop);
+            if(!like) return;
+            b.Site.green=like.green;
+            b.Site.ripe=like.ripe;
+            b.Site.crop=Instantiate(like.crop.gameObject,b.transform).transform;
+            b.Site.crop.localPosition=Vector3.up*.07f;
+            b.Site.crop.gameObject.SetActive(false);
+        }
+
+        // ------------------------------------------------------------ keeping
+        EstateData[] CaptureEstates(bool open=true)=>estates.ConvertAll(e=>new EstateData{lot=e.Lot,name=e.Name,owner=open?e.Owner:"",store=open?List(i=>e.Store[i]):Array.Empty<Amount>()}).ToArray();
+        // Before the buildings, because they stand on somebody's land.
+        void RestoreEstates(EstateData[] list)
+        {
+            estates.Clear();
+            EstateRevision++;
+            foreach(var d in list) if(land && d.lot<land.lots.Length && EstateAt(d.lot)==null) Found(d.lot,d.owner,d.name);
+        }
+        // After the buildings, because the stores make the chest larger.
+        void FillEstates(EstateData[] list)
+        {
+            foreach(var d in list) if(EstateAt(d.lot) is {Store:{}} e && e.Owner==d.owner) Fill(e.Store,d.store);
+        }
+
+        // ------------------------------------------------------------ on the guest's computer
+        void OwnEstate(Purse p)
+        {
+            if(MyLot!=p.lot)
+            {
+                MyLot=p.lot;
+                BuildRevision++;
+                EstateRevision++;
+            }
+            Store.Grow(Math.Max(1,p.room)-Store.Capacity);
+            Fill(Store,p.store);
+        }
+        void SeeEstates(EstateData[] list)
+        {
+            if(list.Length==estates.Count && Array.TrueForAll(list,d=>EstateAt(d.lot)?.Name==d.name)) return;
+            RestoreEstates(list);
+        }
+        void SeeCrafts(CraftData[] list)
+        {
+            foreach(var s in sites)
+            {
+                if(s.Shop==null) continue;
+                var c=Array.Find(list,x=>x.place==s.name);
+                int at=c==null?-1:Array.FindIndex(farm.recipes,r=>r.product.ToString()==c.product);
+                if(at<0) s.Shop.Clear(); else s.Shop.Restore(farm.recipes[at],c.started,c.finish);
+            }
+        }
+    }
+}

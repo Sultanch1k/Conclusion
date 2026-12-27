@@ -84,10 +84,18 @@ namespace Conclusion.World
         }
 
         // The old chest or any store built later.
-        public bool IsPantry(Transform t)=>t && t.TryGetComponent<WorldSite>(out var s) && s.kind==SiteKind.Pantry && s.FoodStore!=null;
+        public bool IsPantry(Transform t)=>t && t.TryGetComponent<WorldSite>(out var s) && s.kind==SiteKind.Pantry && Ours(s.Lot) && (Visiting || s.FoodStore!=null);
+        // Item.Count means everything but tools, weapons and money.
         public bool Transfer(string sender,Item item,bool deposit,int n)
         {
-            if(!IsServer || sender!=Owner || Helpless || !IsPantry(Nearby()) || n<=0) return false;
+            if(!Active || sender!=Owner || Helpless || !IsPantry(Nearby()) || n<=0) return false;
+            if(Visiting)
+            {
+                if(item!=Item.Count && (deposit?Bag:Store)[item]<n || !Link.Current) return false;
+                Link.Current.AskMove(item,deposit,n);
+                return true;
+            }
+            if(item==Item.Count) return deposit && Unload(Bag,Store)>0;
             return deposit?Bag.MoveTo(Store,item,n):Store.MoveTo(Bag,item,n);
         }
 
@@ -105,13 +113,16 @@ namespace Conclusion.World
 
         public bool Craft(string sender,int index)
         {
-            if(!IsServer || sender!=Owner || Helpless || (uint)index>=farm.recipes.Length) return false;
+            if(!Active || sender!=Owner || Helpless || (uint)index>=farm.recipes.Length) return false;
             var near=Nearby();
             var recipe=farm.recipes[index];
-            var station=recipe.product==Item.Food?SiteKind.Oven:SiteKind.Bench;
-            return near && near.TryGetComponent<WorldSite>(out var s) && s.kind==station &&
-                MakeAt(s,recipe);
+            if(!near || !near.TryGetComponent<WorldSite>(out var s) || s.kind!=StationOf(recipe) || !Ours(s.Lot)) return false;
+            if(!Visiting) return MakeAt(s,recipe);
+            if(s.Shop.Busy || !Store.CanMake(recipe) || !Link.Current) return false;
+            Link.Current.AskCraft(index);
+            return true;
         }
+        static SiteKind StationOf(Recipe r)=>r.product==Item.Food?SiteKind.Oven:SiteKind.Bench;
 
         bool MakeAt(WorldSite s,Recipe recipe)
         {
@@ -230,6 +241,12 @@ namespace Conclusion.World
                 var stage=s.Plot.Stage;
                 s.Refresh(Seconds,farm);
                 if(stage==Phase.Growing && s.Plot.Stage==Phase.Ready) Report("Урожай достиг • час жнив");
+            }
+            foreach(var s in Croplands())
+            {
+                var stage=s.Plot.Stage;
+                s.Refresh(Seconds,farm);
+                if(stage==Phase.Growing && s.Plot.Stage==Phase.Ready) Herald(s.Lot,"Урожай достиг • час жнив");
             }
             ShopTick();
             BuildTick();

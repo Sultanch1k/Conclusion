@@ -128,7 +128,7 @@ namespace Conclusion.World
             var view=player.GetComponent<PlayerView>();
             var d=new SaveData{saveVersion=SaveData.Current,worldId=worldId,timestamp=DateTime.UtcNow.ToString("o"),seed=worldSeed,seconds=Seconds,pace=multiplier,
                 bag=List(i=>Bag[i]),store=List(i=>Store[i]+Stolen(i)),raid=raid,study=study,market=Market.Capture(),
-                plots=Array.ConvertAll(Fields,f=>f.Plot.Capture(f.name)),
+                plots=CapturePlots(),estates=CaptureEstates(),
                 sites=Array.ConvertAll(Array.FindAll(sites,s=>s.Product!=Item.Count),s=>s.Capture()),
                 animals=Array.ConvertAll(wild,p=>p.Capture(p.name+" "+Array.IndexOf(wild,p))),
                 hero=new HeroData{at=player.transform.position,turn=player.transform.eulerAngles.y,yaw=view?view.yaw:0,pitch=view?view.pitch:19,
@@ -160,12 +160,14 @@ namespace Conclusion.World
             worldSeed=d.seed;
             Seconds=nextTick=lastDecision=d.seconds;
             multiplier=Array.Exists(new[]{farm.normal,farm.fast,farm.faster},v=>v==d.pace)?d.pace:farm.normal;
+            RestoreEstates(d.estates);
             RestoreBuildings(d);
+            FillEstates(d.estates);
             Fill(Bag,d.bag);
             Fill(Store,d.store);
             Market.Restore(d.market);
             RestoreCrafts(d);
-            foreach(var p in d.plots) Array.Find(Fields,f=>f.name==p.id)?.Plot.Restore(p);
+            RestorePlots(d.plots);
             foreach(var s in d.sites) Array.Find(sites,x=>x.name==s.id && x.Product!=Item.Count)?.Restore(s);
             foreach(var a in d.animals) Array.Find(wild,p=>p.name+" "+Array.IndexOf(wild,p)==a.id)?.Restore(a);
 

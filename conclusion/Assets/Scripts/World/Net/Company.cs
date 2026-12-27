@@ -176,6 +176,7 @@ namespace Conclusion.World
             if(Math.Abs(Seconds-greened)<30) return;
             greened=Seconds;
             foreach(var f in Fields) f.Refresh(Seconds,farm);
+            foreach(var f in Croplands()) f.Refresh(Seconds,farm);
         }
 
         internal void SetClock(double seconds) => Seconds=seconds;
@@ -185,21 +186,23 @@ namespace Conclusion.World
         {
             var d=new SaveData();
             CaptureBuildings(d);
-            return new Land{buildings=d.buildings,plots=Array.ConvertAll(Fields,f=>f.Plot.Capture(f.name)),
+            return new Land{buildings=d.buildings,crafts=d.crafts,estates=CaptureEstates(false),plots=CapturePlots(),
                 sites=Array.ConvertAll(Array.FindAll(sites,s=>s.Product!=Item.Count),s=>s.Capture()),packs=CapturePacks(false)};
         }
         internal void Redraw(Land l)
         {
-            foreach(var p in l.plots) Array.Find(Fields,f=>f.name==p.id)?.Plot.Restore(p);
+            SeeEstates(l.estates);
             foreach(var s in l.sites) Array.Find(sites,x=>x.name==s.id && x.Product!=Item.Count)?.Restore(s);
             foreach(var b in buildings.ToArray()) if(!Array.Exists(l.buildings,x=>x.id==b.name)) Remove(b);
             foreach(var x in l.buildings)
             {
                 var b=buildings.Find(y=>y.name==x.id);
                 var rule=Array.Find(farm.build.list,r=>r.id==x.kind);
-                if(!b && rule!=null && rule.look) b=Put(rule,x.id,x.at,x.turn,x.started,x.done);
+                if(!b && rule!=null && rule.look) b=Put(rule,x.id,x.at,x.turn,x.started,x.done,x.estate-1);
                 if(b && x.ready && !b.Ready) Open(b);
             }
+            RestorePlots(l.plots);
+            SeeCrafts(l.crafts);
             RestorePacks(l.packs);
             greened=double.NegativeInfinity;
         }
@@ -219,5 +222,5 @@ namespace Conclusion.World
         }
     }
 
-    [Serializable] public sealed class Land { public PlotData[] plots={}; public SiteData[] sites={}; public BuildData[] buildings={}; public PackData[] packs={}; }
+    [Serializable] public sealed class Land { public PlotData[] plots={}; public SiteData[] sites={}; public BuildData[] buildings={}; public PackData[] packs={}; public EstateData[] estates={}; public CraftData[] crafts={}; }
 }

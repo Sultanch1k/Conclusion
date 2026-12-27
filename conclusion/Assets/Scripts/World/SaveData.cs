@@ -36,6 +36,8 @@ namespace Conclusion.World
         // Other players who have been here.
         public GuestData[] guests={};
         public PackData[] packs={};
+        // Homesteads of the players on the free lots.
+        public EstateData[] estates={};
 
         // Null when the file can be used. Checked in full before anything in the world changes.
         public string Problem()
@@ -43,7 +45,7 @@ namespace Conclusion.World
             if(saveVersion<1 || string.IsNullOrEmpty(worldId)) return "Файл пошкоджено";
             if(saveVersion>Current) return "Збереження зроблено новішою версією гри";
             bool ok=Good(seconds) && seconds>=0 && Good(pace) && hero!=null && market!=null && craft!=null &&
-                bag!=null && store!=null && plots!=null && sites!=null && family!=null && animals!=null && quests!=null && asked!=null && buildings!=null && crafts!=null && guests!=null && packs!=null;
+                bag!=null && store!=null && plots!=null && sites!=null && family!=null && animals!=null && quests!=null && asked!=null && buildings!=null && crafts!=null && guests!=null && packs!=null && estates!=null;
             if(!ok) return "Файл пошкоджено";
             ok=Near(hero.at) && Good(hero.turn) && Good(hero.yaw) && Good(hero.pitch) && Share(hero.health) && Good(hero.downFor) && Good(hero.load) && hero.armour>0 && hero.armour<=1 && Fine(hero.skills) &&
                 Fine(bag) && Fine(store) && Fine(market.goods) && Fine(market.bought) && Fine(market.sold) && market.cash>=0 && market.experience>=0 &&
@@ -51,7 +53,8 @@ namespace Conclusion.World
                 Array.TrueForAll(plots,p=>(uint)p.stage<=(uint)Phase.Harvesting && Good(p.ripeAt) && Good(p.labour) && p.labour>=0 && Good(p.remainder) && p.remainder>=0 && p.seedYield>=0) &&
                 Array.TrueForAll(sites,s=>s.units>=0 && s.full>=0 && Good(s.restoreAt)) &&
                 Array.TrueForAll(family,f=>Near(f.at) && Good(f.turn) && Share(f.satiety) && Share(f.energy) && Share(f.health) && Share(f.social) && Good(f.lastTalk) && Near(f.post) && Fine(f.skills) && Fine(f)) &&
-                Array.TrueForAll(buildings,b=>!string.IsNullOrEmpty(b.id) && Near(b.at) && Good(b.turn) && Good(b.started) && Good(b.done) && Good(b.strength)) &&
+                Array.TrueForAll(buildings,b=>!string.IsNullOrEmpty(b.id) && Near(b.at) && Good(b.turn) && Good(b.started) && Good(b.done) && Good(b.strength) && b.estate>=0) &&
+                Array.TrueForAll(estates,e=>e!=null && e.lot>=0 && e.owner!=null && e.name!=null && Fine(e.store)) &&
                 Array.TrueForAll(guests,g=>g!=null && !string.IsNullOrEmpty(g.id) && Near(g.at) && Fine(g.bag) && Fine(g.skills) && g.trade>=0 && Good(g.health) && g.health<=100 && g.armour>0 && g.armour<=1 && g.load>=0 && g.load<=1) &&
                 Array.TrueForAll(packs,p=>p!=null && !string.IsNullOrEmpty(p.id) && p.owner!=null && Near(p.at) && Fine(p.goods)) &&
                 Array.TrueForAll(crafts,c=>c!=null && Good(c.started) && Good(c.finish)) && built>=0 &&
@@ -86,7 +89,16 @@ namespace Conclusion.World
     [Serializable] public sealed class MarketData { public int cash, experience, day; public Amount[] goods={}, bought={}, sold={}; }
     [Serializable] public sealed class CraftData { public string place, product; public double started, finish; }
     [Serializable] public struct PlotData { public string id; public int stage, seedYield; public double ripeAt, labour, remainder; }
-    [Serializable] public struct BuildData { public string id, kind; public Vector3 at; public float turn, strength; public double started, done; public bool ready; }
+    [Serializable] public struct BuildData
+    {
+        public string id, kind;
+        public Vector3 at;
+        public float turn, strength;
+        public double started, done;
+        public bool ready;
+        // The number of the lot plus one. Zero is the old yard, as in older files.
+        public int estate;
+    }
     [Serializable] public struct SiteData { public string id; public int units, full; public double restoreAt; }
     [Serializable] public sealed class PersonData
     {

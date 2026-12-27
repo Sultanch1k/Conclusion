@@ -51,7 +51,7 @@ namespace Conclusion.World
                 default:
                     page.Text(link.Whereabouts,"subtitle");
                     page.Text($"Гравців: {link.People} з {link.Room}","name");
-                    page.Text("Ви збираєте ресурси, полюєте й торгуєте для себе. Поле, комора й майстерні належать "+(link.OnServer?"громаді":"господарю")+". Ваші речі лишаються в цьому світі й чекають на вас.","note");
+                    page.Text(host.Settled?"Ваша земля:  "+host.land.lots[host.MyLot].name+". Садиба, скриня й речі лишаються в цьому світі й чекають на вас.":"Знайдіть на карті вільну ділянку й оселіться: там ви матимете свою скриню, будівлі й поле. Старий двір належить "+(link.OnServer?"громаді":"господарю")+". Ваші речі лишаються в цьому світі.","note");
                     Do("Повернутися додому",Link.Close,"action sell big");
                     break;
             }

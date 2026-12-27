@@ -103,6 +103,7 @@ namespace Conclusion.World
             Finish=finish;
             Busy=true;
         }
+        internal void Clear() => Busy=false;
         internal bool Tick(Stock stock,double now)
         {
             if(!Busy || now<Finish || !stock.Add(Current.product,Current.count)) return false;

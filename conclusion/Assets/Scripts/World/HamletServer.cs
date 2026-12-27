@@ -138,7 +138,7 @@ namespace Conclusion.World
             var path=new NavMeshPath();
             foreach(var s in sites)
             {
-                if(!s || s.kind!=kind || !s.CanReserve(r.id,action,out _) || Pantry && (s.access.position-Pantry.access.position).sqrMagnitude>homeRange*homeRange) continue;
+                if(!s || s.Lot>=0 || s.kind!=kind || !s.CanReserve(r.id,action,out _) || Pantry && (s.access.position-Pantry.access.position).sqrMagnitude>homeRange*homeRange) continue;
                 float dist=(s.access.position-r.transform.position).sqrMagnitude;
                 if(dist>=best || !r.Agent.CalculatePath(s.access.position,path) ||
                     path.status!=NavMeshPathStatus.PathComplete) continue;
@@ -193,12 +193,12 @@ namespace Conclusion.World
             if(Visiting)
             {
                 foreach(var r in family) if(IsFallen(r.transform)) Consider(r.transform,r.transform.position,.9f);
-                foreach(var s in sites) if(s==trader || s.Product!=Item.Count && s.units>0) Consider(s.transform,s.access.position);
+                foreach(var s in sites) if(s==trader || s.Product!=Item.Count && s.units>0 || s.Lot>=0 && Ours(s.Lot)) Consider(s.transform,s.access.position);
                 Game();
                 return result;
             }
             foreach(var r in family) Consider(r.transform,r.transform.position,r.Plight.Down?.9f:0);
-            foreach(var s in sites) Consider(s.transform,s.access.position);
+            foreach(var s in sites) if(s.Lot<0) Consider(s.transform,s.access.position);
             Game();
             return result;
             void Game() { foreach(var p in wild) if(!p.Alive && p.gameObject.activeSelf && p.Loot+p.Arrows>0) Consider(p.transform,p.transform.position,.9f); } // helpers often stand over the game

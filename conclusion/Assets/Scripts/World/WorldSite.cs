@@ -12,6 +12,8 @@ namespace Conclusion.World
         [SerializeField] int remaining;
         public Stock FoodStore { get; internal set; }
         public Plot Plot { get; internal set; }
+        // The lot of the player who owns it. -1 belongs to the old yard or to nobody.
+        public int Lot { get; internal set; }=-1;
         Workshop shop;
         public Workshop Shop => kind is SiteKind.Bench or SiteKind.Oven?shop??=new Workshop():null;
         public Transform crop;

@@ -265,13 +265,15 @@ namespace Conclusion.World
             // Worn armour does not outlive a defeat. All the rest lies where he fell, the thing from his hand too.
             if(f.Armoured) Ruin(f);
             Leave(f.Bag,f.Key,f.Name,at);
-            f.bed=Bed(f.Key);
+            var home=EstateOf(f.guest);
+            f.bed=Bed(f.Key,home?.Lot ?? -1);
             if(f.bed && !f.bed.TryReserve(f.Key,Act.Sleep,out _)) f.bed=null;
-            Place(f.Body,(f.bed?f.bed:Pantry).access.position);
+            var door=home==null?null:Array.Find(sites,s=>s.kind==SiteKind.Pantry && s.Lot==home.Lot);
+            Place(f.Body,(f.bed?f.bed:door?door:Pantry).access.position);
             Rise(p,Defeat.bedHealth);
             p.State=Life.Recovering;
         }
-        WorldSite Bed(string who)=>Array.Find(sites,s=>s.kind==SiteKind.Bed && s.CanReserve(who,Act.Sleep,out _));
+        WorldSite Bed(string who,int lot=-1)=>Array.Find(sites,s=>s.kind==SiteKind.Bed && s.Lot==lot && s.CanReserve(who,Act.Sleep,out _));
 
         void FaintTick(Fighter f,float dt)
         {

@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=6, Most=4;
+        public const int Protocol=7, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -259,7 +259,7 @@ namespace Conclusion.World
             });
         }
 
-        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear }
+        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish }
         void Answer(ulong client,FastBufferReader data)
         {
             var m=members.Find(x=>x.client==client);
@@ -283,6 +283,11 @@ namespace Conclusion.World
                     Ask.Swing=>host.ServeSwing(m.who),
                     Ask.Eat=>host.ServeEat(m.who),
                     Ask.Wear=>host.ServeWear(m.who,r.ReadBoolean()),
+                    Ask.Settle=>host.ServeSettle(m.who,r.ReadByte()),
+                    Ask.Move=>host.ServeMove(m.who,(Item)r.ReadByte(),r.ReadBoolean(),r.ReadInt32()),
+                    Ask.Craft=>host.ServeCraft(m.who,r.ReadByte()),
+                    Ask.Build=>host.ServeBuild(m.who,r.ReadString(),Look.Point(r),r.ReadSingle()),
+                    Ask.Demolish=>host.ServeDemolish(m.who,r.ReadString()),
                     _=>throw new InvalidDataException()
                 };
                 m.told=0;
@@ -305,6 +310,7 @@ namespace Conclusion.World
         }
 
         float nextLook, nextLand;
+        int seenWorks;
         string land;
         void LateUpdate()
         {
@@ -320,6 +326,9 @@ namespace Conclusion.World
                     w.Write(Time.unscaledTimeAsDouble); w.Write(host.Seconds); w.Write(m.who.Heard); Look.Put(w,m.who.transform.position); w.Write(Picture(m.who.transform.position));
                 },NetworkDelivery.UnreliableSequenced);
             }
+            // What somebody has just built is seen at once.
+            int works=host.BuildRevision+host.EstateRevision;
+            if(works!=seenWorks) { seenWorks=works; nextLand=0; }
             if(Time.unscaledTime<nextLand) return;
             nextLand=Time.unscaledTime+2;
             var now=JsonUtility.ToJson(host.Survey());
@@ -533,6 +542,11 @@ namespace Conclusion.World
         internal void AskRelease(Vector3 way) => Beg(w=>{ w.Write((byte)Ask.Release); Look.Put(w,way); });
         internal void AskSwing() => Beg(w=>w.Write((byte)Ask.Swing));
         internal void AskEat() => Beg(w=>w.Write((byte)Ask.Eat));
+        internal void AskSettle(int lot) => Beg(w=>{ w.Write((byte)Ask.Settle); w.Write((byte)lot); });
+        internal void AskMove(Item item,bool deposit,int n) => Beg(w=>{ w.Write((byte)Ask.Move); w.Write((byte)item); w.Write(deposit); w.Write(n); });
+        internal void AskCraft(int index) => Beg(w=>{ w.Write((byte)Ask.Craft); w.Write((byte)index); });
+        internal void AskBuild(string id,Vector3 at,float turn) => Beg(w=>{ w.Write((byte)Ask.Build); w.Write(id); Look.Put(w,at); w.Write(turn); });
+        internal void AskDemolish(string name) => Beg(w=>{ w.Write((byte)Ask.Demolish); w.Write(name); });
         internal void AskWear(bool on) => Beg(w=>{ w.Write((byte)Ask.Wear); w.Write(on); });
 
         Land late;

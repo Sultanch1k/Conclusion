@@ -8,7 +8,10 @@ namespace Conclusion.World
     {
         [Serializable] public sealed class Place { public string name; public Vector2 at; public float radius=20; [Tooltip("Shown on the map")] public bool chart=true; }
         // A free clearing where one homestead fits.
-        [Serializable] public sealed class Lot { public string name; public Vector2 at, half, gate, inward; }
+        [Serializable] public sealed class Lot { public string name; public Vector2 at, half, gate, inward;
+            // Inside the fence line, and farther than this from it.
+            public bool Holds(Vector3 p,float edge=0)=>Mathf.Abs(p.x-at.x)<=half.x-edge && Mathf.Abs(p.z-at.y)<=half.y-edge;
+        }
 
         [Tooltip("People walk from minus this to plus this")] public float half=200;
         public Terrain ground;
@@ -34,6 +37,8 @@ namespace Conclusion.World
             }
             return best;
         }
+        // The number of the lot at this point, or -1.
+        public int LotAt(Vector3 p)=>Array.FindIndex(lots,l=>l.Holds(p));
         // From 0 to 1 on the picture.
         public Vector2 OnChart(Vector3 p)=>new(Mathf.Clamp01(p.x/chartSize+.5f),Mathf.Clamp01(p.z/chartSize+.5f));
     }

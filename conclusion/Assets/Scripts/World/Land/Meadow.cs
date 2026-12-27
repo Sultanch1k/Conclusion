@@ -31,6 +31,8 @@ namespace Conclusion.World
         float side;
         int size;
         public int Drawn { get; private set; }
+        HamletServer host;
+        int built;
 
         void Awake()
         {
@@ -43,12 +45,20 @@ namespace Conclusion.World
             reedsFrom=all.Count; all.AddRange(reeds);
             shapes=all.ToArray();
             crowds=Array.ConvertAll(shapes,_=>new Crowd());
+            host=FindAnyObjectByType<HamletServer>();
         }
 
         int Sort(float x,float z)
         {
             int i=(int)((x+side/2)/side*size), j=(int)((z+side/2)/side*size);
             return (uint)i<size && (uint)j<size?sorts[i+j*size]:0;
+        }
+
+        // Nothing grows through a floor or a ploughed field.
+        bool Covered(Vector3 at)
+        {
+            if(host) foreach(var b in host.Buildings) if(!b.Fence && (b.Closest(at)-at).sqrMagnitude<.02f) return true;
+            return false;
         }
 
         Patch Grow(Vector2Int c)
@@ -76,6 +86,7 @@ namespace Conclusion.World
                 else if(luck<(sort==2?.70f:.10f)) shape=dryFrom+kind%dry.Length;
                 else shape=kind%green.Length;
                 var at=new Vector3(x,0,z);
+                if(Covered(at)) continue;
                 at.y=land.Height(at)-.01f;
                 made.Add(new Plant{shape=shape,at=at,place=Matrix4x4.TRS(at,Quaternion.Euler(0,turn,0),Vector3.one*tall)*shapes[shape].lie});
             }
@@ -86,6 +97,7 @@ namespace Conclusion.World
         {
             if(!view || !view.isActiveAndEnabled) return;
             foreach(var c in crowds) c.Clear();
+            if(host && host.BuildRevision!=built) { built=host.BuildRevision; patches.Clear(); }
             var eye=view.transform.position;
             GeometryUtility.CalculateFrustumPlanes(view,sight);
             int x0=Mathf.FloorToInt((eye.x-reach)/Cell), x1=Mathf.FloorToInt((eye.x+reach)/Cell), z0=Mathf.FloorToInt((eye.z-reach)/Cell), z1=Mathf.FloorToInt((eye.z+reach)/Cell);

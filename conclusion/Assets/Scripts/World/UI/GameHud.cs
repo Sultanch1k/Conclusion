@@ -119,7 +119,7 @@ namespace Conclusion.World
                 b.Text(t.key,"key nav-key");
                 if(t.panel==Panel.Quests) questBadge=b.Text("","badge");
                 tabButtons[t.panel]=b;
-                b.Show(!host.Visiting || t.panel is Panel.Bag or Panel.Market or Panel.Map);
+                b.Show(Has(t.panel));
             }
 
             var strap=chrome.Box("belt",true);
@@ -186,6 +186,33 @@ namespace Conclusion.World
             veil.BringToFront();
         }
 
+        // Visitors have fewer windows. A homestead of their own brings its work and its building.
+        bool Has(Panel p)=>!host.Visiting || p is Panel.Bag or Panel.Market or Panel.Map || host.Settled && (p is Panel.Craft or Panel.Build);
+        int estatesSeen=-1;
+        void WatchEstate()
+        {
+            if(estatesSeen==host.EstateRevision) return;
+            estatesSeen=host.EstateRevision;
+            chrome.EnableInClassList("settled",host.Visiting && host.Settled);
+            foreach(var t in tabButtons) t.Value.Show(Has(t.Key));
+        }
+        // Land is taken once and for good, so the question is asked twice.
+        float landAsked=-10;
+        public void OfferLand()
+        {
+            if(Time.unscaledTime-landAsked>5)
+            {
+                landAsked=Time.unscaledTime;
+                Sound(kit.sounds.click);
+                host.Report("Натисніть E ще раз, щоб оселитися. Ця земля стане вашою");
+                return;
+            }
+            landAsked=-10;
+            var no=host.Settle(Me);
+            Sound(no==null?kit.sounds.craft:kit.sounds.error);
+            if(no!=null) host.Report(no);
+        }
+
         // ------------------------------------------------------------ status text
         internal string Doing(WorldSite s,Relative r=null)
             => (s.Plot==null?Labels.Resource(s):Labels.PhaseName(s.Plot.Stage))+"  "+host.TimeLeft(s,r);
@@ -228,7 +255,7 @@ namespace Conclusion.World
             if(s.Product!=Item.Count) return Labels.Resource(s)+"  ("+s.units+")";
             return s.kind switch
             {
-                SiteKind.Merchant=>"Торгувати", SiteKind.Office=>"Говорити з писарем", SiteKind.Pantry=>"Відкрити комору", SiteKind.Bench=>"Майструвати", SiteKind.Oven=>"Пекти хліб",
+                SiteKind.Merchant=>"Торгувати", SiteKind.Office=>"Говорити з писарем", SiteKind.Pantry=>host.Visiting?"Відкрити скриню":"Відкрити комору", SiteKind.Bed=>host.Visiting?"Ваше ліжко":"Оглянути", SiteKind.Bench=>"Майструвати", SiteKind.Oven=>"Пекти хліб",
                 SiteKind.Field=>s.Plot.Stage switch
                 {
                     Phase.Empty or Phase.Sowing=>"Сіяти", Phase.Growing=>"Достигне за "+host.Eta(s.Plot.RipeAt-host.Seconds), _=>"Жати"
@@ -240,7 +267,8 @@ namespace Conclusion.World
         string Goal()
         {
             if(host.Packs.Exists(host.Mine)) return "Поверніться по речі на місце поразки";
-            if(host.Visiting) return host.HasSold?"Збирайте, торгуйте, допомагайте друзям":"Зберіть щось у лісі й продайте Микиті";
+            if(host.Visiting && !host.Settled) return host.Estates.Count<(host.land?host.land.lots.Length:0)?"Знайдіть вільну ділянку на карті й оселіться":"Збирайте, торгуйте, допомагайте друзям";
+            if(host.Visiting) return host.CountOf("Field")==0?"Розорайте поле на своїй землі":host.HasSold?"Ваша садиба росте. Будуйте, сійте, майструйте":"Зберіть щось у лісі й продайте Микиті";
             if(host.Raiding) return "Захистіть комору від розбійників";
             if(host.Studying!=null) return "Лишайтеся біля писаря до кінця науки";
             foreach(var q in host.Quests) if(q.taken) return QuestGoal(q);
@@ -254,6 +282,7 @@ namespace Conclusion.World
 
         void RefreshHud()
         {
+            WatchEstate();
             int minutes=(int)(host.Seconds/60)+480, hour=minutes/60%24;
             clock.Set($"{hour:00}:{minutes%60:00}");
             date.Set("День "+(minutes/1440+1));
@@ -304,7 +333,7 @@ namespace Conclusion.World
             if(shop.Busy)
             {
                 craftIcon.style.backgroundImage=kit.Of(shop.Current.product);
-                craftText.Set(host.Seconds>=shop.Finish?"Немає місця в коморі":Labels.Name(shop.Current.product)+"  "+host.Eta(shop.Finish-host.Seconds));
+                craftText.Set(host.Seconds>=shop.Finish?"Немає місця "+InStore:Labels.Name(shop.Current.product)+"  "+host.Eta(shop.Finish-host.Seconds));
                 craftFill.Fill((float)((host.Seconds-shop.Started)/(shop.Finish-shop.Started)));
             }
             if(workshopBusy && !shop.Busy) Sound(kit.sounds.done);
@@ -334,8 +363,10 @@ namespace Conclusion.World
                 workFill.Fill(host.StudyShare);
             }
             var near=player.Near;
-            prompt.Show(near && !Busy && !MenuOpen && !Placing && !host.Drawing && !host.Helpless);
+            int free=near?-1:host.Offered;
+            prompt.Show((near || free>=0) && !Busy && !MenuOpen && !Placing && !host.Drawing && !host.Helpless);
             if(near) promptText.Set(Hint(near));
+            else if(free>=0) promptText.Set("Оселитися:  "+host.land.lots[free].name);
 
             if(host.Notice!=lastNotice || host.NoticeUntil>noticeSeen+.5f)
             {
@@ -421,15 +452,25 @@ namespace Conclusion.World
                     else if(p.Alive && p.gameObject.activeSelf && p.Hits>0 && p.Health<p.Kind.health && Vector3.Distance(p.Heart,eye)<24) Put(p.Heart+Vector3.up*.75f,$"{p.Kind.name}  {Mathf.CeilToInt(p.Health)}","");
                 if(host.trader && !host.HasSold && Vector3.Distance(host.player.transform.position,host.trader.access.position)>3)
                     Put(host.trader.access.position+Vector3.up*3.1f,"Ринок  "+Mathf.RoundToInt(Vector3.Distance(host.player.transform.position,host.trader.access.position))+" м","goal");
+                if(host.land)
+                    for(int i=0;i<host.land.lots.Length;i++)
+                    {
+                        var gate=host.land.Rest(new Vector3(host.land.lots[i].gate.x,0,host.land.lots[i].gate.y));
+                        if((gate-host.player.transform.position).sqrMagnitude>45*45) continue;
+                        var e=host.EstateAt(i);
+                        if(e!=null) Put(gate+Vector3.up*2.5f,host.Visiting && host.Ours(i)?"Ваша садиба":"Садиба  •  "+e.Name,"place");
+                        else if(host.Visiting && !host.Settled) Put(gate+Vector3.up*2.5f,"Вільна ділянка  •  "+host.land.lots[i].name,"goal");
+                    }
                 if(Keyboard.current?.tabKey.isPressed==true)
                     foreach(var s in host.sites)
                     {
+                        if(s.Lot>=0 && !host.Ours(s.Lot)) continue;
                         float d=Vector3.Distance(s.access.position,host.player.transform.position);
                         if(s.kind==SiteKind.Bed || s.Product!=Item.Count && s.units<=0 || d>40 || s.kind is SiteKind.Berries or SiteKind.Timber && d>9) continue;
                         Put(s.access.position+Vector3.up*1.35f,s.kind switch
                         {
-                            SiteKind.Merchant=>"Купець", SiteKind.Office=>"Писар", SiteKind.Pantry=>"Комора", SiteKind.Oven=>"Піч", SiteKind.Bench=>"Верстат",
-                            SiteKind.Field=>s==host.Fields[0]?"Поле 1":"Поле 2", _=>Labels.Resource(s)
+                            SiteKind.Merchant=>"Купець", SiteKind.Office=>"Писар", SiteKind.Pantry=>s.Lot>=0?"Скриня":"Комора", SiteKind.Oven=>"Піч", SiteKind.Bench=>"Верстат",
+                            SiteKind.Field=>s==host.Fields[0]?"Поле 1":s==host.Fields[1]?"Поле 2":"Поле", _=>Labels.Resource(s)
                         },"place");
                     }
             }
@@ -445,10 +486,13 @@ namespace Conclusion.World
             if(k.mKey.wasPressedThisFrame) Toggle(Panel.Market);
             if(k.nKey.wasPressedThisFrame) Toggle(Panel.Map);
             // The rest is the household of the host.
-            if(!host.Visiting)
+            if(host.Settled)
             {
                 if(k.bKey.wasPressedThisFrame) Toggle(Panel.Build);
                 if(k.cKey.wasPressedThisFrame) Toggle(Panel.Craft);
+            }
+            if(!host.Visiting)
+            {
                 if(k.oKey.wasPressedThisFrame) Toggle(Panel.Orders);
                 if(k.jKey.wasPressedThisFrame) Toggle(Panel.Quests);
                 if(k.f1Key.wasPressedThisFrame) OpenMenu(host.family[0]);

@@ -21,21 +21,22 @@ namespace Conclusion.World
 
         void DrawBuild()
         {
-            page.Text("Матеріали беруться з комори. Споруда росте сама, поки ви зайняті іншим.","note dark");
+            page.Text(host.Visiting?"Матеріали беруться зі скрині. Будувати можна на своїй ділянці. Споруда росте сама, поки ви зайняті іншим.":"Матеріали беруться з комори. Споруда росте сама, поки ви зайняті іншим.","note dark");
             var grid=page.Box("builds",true);
             foreach(var one in host.farm.build.list)
             {
+                if(!host.Offers(one)) continue;
                 var b=one;
                 var card=Push(grid,"section build-card",()=>
                 {
-                    if(!host.CanPay(b)) { host.Report("У коморі бракує матеріалів"); Sound(kit.sounds.error); return; }
+                    if(!host.CanPay(b)) { host.Report(host.Visiting?"У скрині бракує матеріалів":"У коморі бракує матеріалів"); Sound(kit.sounds.error); return; }
                     Begin(b);
                 });
                 card.EnableInClassList("poor",!host.CanPay(b));
                 card.Icon(kit.Of(b.icon),"build-icon");
                 var t=card.Box("grow",true);
                 t.Text(b.name,"subtitle");
-                t.Text(b.note,"note");
+                t.Text(host.Visiting && b.kind==SiteKind.Bed && b.station?"Тут ви отямитеся після поразки":b.note,"note");
                 var pay=t.Box("row build-pay",true);
                 void Cost(Item i,int n)
                 {
@@ -50,9 +51,11 @@ namespace Conclusion.World
             }
             var foot=page.Box("row build-foot",true);
             var off=Push(foot,"action sell",()=>{ Show(Panel.None); dismantling=true; },"Розібрати споруду");
-            off.SetEnabled(host.Buildings.Count>0);
+            off.SetEnabled(CanTakeDown);
             foot.Text("Повертається половина матеріалів","note gap");
         }
+
+        bool CanTakeDown { get { foreach(var b in host.Buildings) if(host.Ours(b.Lot) && !b.Rule.gift) return true; return false; } }
 
         void Begin(Buildable b)
         {
@@ -124,6 +127,7 @@ namespace Conclusion.World
                 float near=1.4f;
                 foreach(var b in host.Buildings)
                 {
+                    if(!host.Ours(b.Lot) || b.Rule.gift) continue;
                     float d=Vector3.Distance(b.Closest(at),at);
                     if(d>=near) continue;
                     near=d;
@@ -134,8 +138,8 @@ namespace Conclusion.World
                 if(!click || !best) return;
                 var no=host.Demolish(Me,best);
                 Sound(no==null?kit.sounds.item:kit.sounds.error);
-                host.Report(no??"Розібрано  •  матеріали в коморі");
-                if(host.Buildings.Count==0) EndPlan();
+                if(no!=null || !host.Visiting) host.Report(no??"Розібрано  •  матеріали в коморі");
+                if(!CanTakeDown) EndPlan();
                 return;
             }
             at=host.Snap(plan,at,turned);

@@ -37,7 +37,7 @@ namespace Conclusion.World
                     place=yard+turn*Vector3.forward*UnityEngine.Random.Range(3f,host.farm.strollRadius);
                     break;
                 case Act.Inspect:
-                    var things=Array.FindAll(host.sites,s=>s && s.isActiveAndEnabled && s.kind is SiteKind.Field or SiteKind.Oven or SiteKind.Bench or SiteKind.Pantry && s.Occupant==null);
+                    var things=Array.FindAll(host.sites,s=>s && s.Lot<0 && s.isActiveAndEnabled && s.kind is SiteKind.Field or SiteKind.Oven or SiteKind.Bench or SiteKind.Pantry && s.Occupant==null);
                     if(things.Length==0) return;
                     var thing=things[UnityEngine.Random.Range(0,things.Length)];
                     look=thing.transform;

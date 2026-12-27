@@ -33,6 +33,9 @@ namespace Conclusion.World
         public string bed="";
         public float waits, help, liftShare;
         public string lifts="";
+        // His homestead: the number of the lot, the size of the store and what lies in it.
+        public int lot=-1, room=1;
+        public Amount[] store={};
     }
 
     // Work and trade of the guests. The guest only asks, everything is counted here.
@@ -74,6 +77,7 @@ namespace Conclusion.World
             }
             v.Fighter.graceUntil=Time.time+hunt.graceSeconds;
             Visitors.Add(v);
+            if(EstateOf(v) is {} e && e.Name!=name) { e.Name=name; EstateRevision++; }
             Fighters.Add(v.Fighter);
             SaveSoon();
             return v;
@@ -126,6 +130,7 @@ namespace Conclusion.World
             d.asked=Array.Empty<Asked>();
             d.study=new StudyData();
             d.packs=CapturePacks(false);
+            d.estates=CaptureEstates(false);
             return d;
         }
 
@@ -139,6 +144,7 @@ namespace Conclusion.World
             p.hurts=v.Fighter.Harmed;
             p.bed=v.Fighter.bed?v.Fighter.bed.name:"";
             if(v.Nursing!=null) { p.lifts=CallName(v.Nursing); p.liftShare=v.Nursing.Help/hunt.reviveSeconds; }
+            if(EstateOf(v) is {} home) { p.lot=home.Lot; p.room=home.Store.Capacity; p.store=List(i=>home.Store[i]); }
             p.own.id="";
             // The place comes with every picture anyway.
             p.own.at=default;
@@ -172,6 +178,9 @@ namespace Conclusion.World
             var pack=Packs.Find(b=>b.name==place);
             if(pack) return Vector3.Distance(v.transform.position,pack.transform.position)<interactionRange+Late?Collect(pack,v.Bag,v.Key):"Підійдіть ближче";
             if(!Beside(v,s,Late)) return "Підійдіть ближче";
+            if(s.Lot>=0 && !Holds(v,s)) return "Це садиба гравця "+(EstateAt(s.Lot)?.Name ?? "");
+            if(s.Lot>=0)
+                return s.Plot!=null?Till(v,s):s.kind switch { SiteKind.Bed=>"Ваше ліжко. Тут ви отямитеся після поразки", SiteKind.Pantry=>"Ваша скриня", _=>"Ваша майстерня" };
             if(s.Product==Item.Count) return Hosted?"Це належить господарю":"Це належить громаді";
             if(v.Work==s) { Halt(v); return "Роботу призупинено"; }
             Halt(v);
@@ -218,6 +227,7 @@ namespace Conclusion.World
             var s=v.Work;
             if(!s) return;
             if(!s.Holds(v.Key,Act.Work) || !Beside(v,s,Late)) { Halt(v); return; }
+            if(s.Plot!=null) { TillTick(v,s,elapsed*farm.workPace); return; }
             void End(string why) { Halt(v); if(Link.Current) Link.Current.Note(v,why); }
             if(!v.Bag.Fits(s.Product,1)) { End("Немає місця"); return; }
             elapsed*=farm.workPace;
@@ -253,6 +263,7 @@ namespace Conclusion.World
             lifts=p.lifts;
             liftShare=p.liftShare;
             Fill(Bag,p.own.bag);
+            OwnEstate(p);
             Unpack(p.own.skills,hero);
             // Fractions that are gone are not in the list.
             foreach(var s in sites) if(s.Product!=Item.Count && !Array.Exists(p.own.skills.unfinished,a=>a.item==s.Product.ToString())) hero.fraction[(int)s.Product]=0;

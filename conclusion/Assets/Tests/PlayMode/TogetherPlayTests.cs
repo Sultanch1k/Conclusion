@@ -15,62 +15,8 @@ using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 using Object=UnityEngine.Object;
 
-// The host is the real one. Guests are bare connections, so a test can also send what the game never would.
-public class TogetherPlayTests
+public class TogetherPlayTests : WirePlay
 {
-    // Two editors may run these tests at the same time.
-    static readonly ushort Port=(ushort)(17000+System.Diagnostics.Process.GetCurrentProcess().Id%3000);
-    HamletServer host;
-    readonly List<NetworkManager> guests=new();
-
-    [UnitySetUp] public IEnumerator Load()
-    {
-        yield return SceneManager.LoadSceneAsync("MainWorld");
-        yield return null;
-        host=Object.FindAnyObjectByType<HamletServer>();
-        host.player.GetComponent<PlayerView>().enabled=false;
-        Assert.IsNull(Link.Open(host,"127.0.0.1",Port));
-    }
-    [UnityTearDown] public IEnumerator Leave()
-    {
-        foreach(var g in guests) if(g.IsListening) g.Shutdown();
-        yield return Until(()=>!guests.Exists(g=>g.IsListening || g.ShutdownInProgress),5);
-        foreach(var g in guests) Object.Destroy(g.gameObject);
-        guests.Clear();
-        Link.Close();
-        yield return Until(()=>!Link.Current,5);
-        Time.timeScale=1;
-        yield return null;
-    }
-    static IEnumerator Until(Func<bool> done,float seconds) { for(float end=Time.realtimeSinceStartup+seconds;!done() && Time.realtimeSinceStartup<end;) yield return null; }
-
-    NetworkManager Guest(string id,int protocol=Link.Protocol)
-    {
-        var g=new GameObject("Bare guest "+id);
-        g.SetActive(false);
-        Object.DontDestroyOnLoad(g);
-        var wire=g.AddComponent<UnityTransport>();
-        wire.SetConnectionData(true,"127.0.0.1",Port);
-        var n=g.AddComponent<NetworkManager>();
-        n.NetworkConfig=new NetworkConfig{NetworkTransport=wire,EnableSceneManagement=false,ForceSamePrefabs=false,ConnectionApproval=true,
-            ConnectionData=Encoding.UTF8.GetBytes($"{{\"protocol\":{protocol},\"id\":\"{id}\",\"name\":\"{id}\"}}")};
-        g.SetActive(true);
-        guests.Add(n);
-        Assert.True(n.StartClient());
-        return n;
-    }
-    static void Tell(NetworkManager from,Action<BinaryWriter> fill,string what="step")
-    {
-        using var s=new MemoryStream();
-        using var w=new BinaryWriter(s);
-        fill(w);
-        w.Flush();
-        using var b=new FastBufferWriter((int)s.Length,Allocator.Temp);
-        b.WriteBytesSafe(s.ToArray());
-        from.CustomMessagingManager.SendNamedMessage(what,NetworkManager.ServerClientId,b);
-    }
-    static void Walk(NetworkManager who,uint number,float x,float z,bool run=false) => Tell(who,w=>{ w.Write(number); w.Write(x); w.Write(z); w.Write(run); w.Write((byte)0); w.Write(false); });
-
     [UnityTest] public IEnumerator AGuestArrivesWalksAndLeaves()
     {
         int worlds=0, looks=0;
@@ -411,18 +357,6 @@ public class TogetherPlayTests
         Assert.False(anna.Fighter.Helpless);
         Assert.IsNull(anna.Fighter.SickBed);
     }
-
-    static void Use(NetworkManager who,string place) => Tell(who,w=>{ w.Write((byte)0); w.Write(place); },"ask");
-    static void Sell(NetworkManager who,int index,int quantity,int revision,bool buy=false) => Tell(who,w=>{ w.Write((byte)1); w.Write((byte)index); w.Write(buy); w.Write(quantity); w.Write(revision); },"ask");
-    static void Put(Visitor v,Vector3 at)
-    {
-        var body=v.GetComponent<CharacterController>();
-        body.enabled=false;
-        v.transform.position=at+Vector3.up*.05f;
-        body.enabled=true;
-        Physics.SyncTransforms();
-    }
-    WorldSite Tree() => Array.Find(host.sites,s=>s.kind==SiteKind.Timber && s.units>2 && s.Occupant==null);
 
     [UnityTest] public IEnumerator AGuestWorksForHisOwnBackpack()
     {
