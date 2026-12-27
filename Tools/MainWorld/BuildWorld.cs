@@ -390,7 +390,8 @@ public static class BuildWorld
         Debug.Log("ART removed from the roads "+gone);
     }
 
-    static void Bake(Transform hamlet,Forest forest)
+    // The only right way to count the paths again: the trunks of the forest are made at the start of a game, so they are lent for the bake.
+    internal static void Bake(Transform hamlet,Forest forest)
     {
         var trunks=new GameObject("Trunks for the bake").transform;
         trunks.SetParent(hamlet,false);

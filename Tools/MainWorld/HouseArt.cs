@@ -205,6 +205,16 @@ public static class HouseArt
         Debug.Log("ART triangles "+cut);
     }
 
+    // The first bake of block 27 forgot the trees.
+    public static void Rebake()
+    {
+        var scene=EditorSceneManager.OpenScene("Assets/Scenes/MainWorld.unity");
+        BuildWorld.Bake(Object.FindAnyObjectByType<NavMeshSurface>().transform,Object.FindAnyObjectByType<Forest>());
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+    }
+
     public static void Scene()
     {
         var scene=EditorSceneManager.OpenScene("Assets/Scenes/MainWorld.unity");
@@ -235,10 +245,7 @@ public static class HouseArt
         PrefabUtility.SaveAsPrefabAsset(kin,path);
         PrefabUtility.UnloadPrefabContents(kin);
         Debug.Log("ART agents "+n+" and "+path);
-        var surface=Object.FindAnyObjectByType<NavMeshSurface>();
-        Physics.SyncTransforms();
-        surface.BuildNavMesh();
-        AssetDatabase.CreateAsset(surface.navMeshData,"Assets/Hamlet/HamletNav.asset");
+        BuildWorld.Bake(Object.FindAnyObjectByType<NavMeshSurface>().transform,Object.FindAnyObjectByType<Forest>());
         EditorUtility.SetDirty(host);
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);

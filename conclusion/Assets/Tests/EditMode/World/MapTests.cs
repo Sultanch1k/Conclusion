@@ -36,6 +36,23 @@ public class MapTests
         Assert.Less(Vector3.Distance(path.corners.Last(),inside),.6f);
     }
 
+    // The trunks are made when a game starts, so a careless bake forgets them.
+    [Test] public void NobodyWalksThroughTrees()
+    {
+        var woods = Object.FindAnyObjectByType<Forest>();
+        Assert.NotNull(woods.Of(0)); // reads the plan of the forest
+        int trees = 0, open = 0;
+        for (int id = 0; id < woods.Count; id += 5)
+        {
+            var at = woods.Place(id);
+            if (woods.Of(id).trunk <= 0 || woods.Of(id).tall < 2 || Mathf.Max(Mathf.Abs(at.x),Mathf.Abs(at.z)) > 190) continue;
+            trees++;
+            if (NavMesh.SamplePosition(at, out _, .12f, NavMesh.AllAreas)) open++;
+        }
+        Assert.Greater(trees, 300);
+        Assert.AreEqual(0, open, "of " + trees);
+    }
+
     [Test] public void AllSitesReachable()
     {
         foreach (var s in sites)
