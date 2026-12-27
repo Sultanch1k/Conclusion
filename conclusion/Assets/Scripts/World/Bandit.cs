@@ -68,6 +68,7 @@ namespace Conclusion.World
         bool judged;
         Vector3 exit;
         Transform target;
+        WorldSite goal;
         RaidRules Rules=>config.raid;
 
         internal override void Spawn(HamletServer server,int seed)
@@ -80,11 +81,12 @@ namespace Conclusion.World
         // A raid is never restored from a file. What they carried is back in the pantry there.
         internal override void Restore(AnimalData d) { }
 
-        internal void Raid(Vector3 from,Vector3 away)
+        internal void Raid(Vector3 from,Vector3 away,WorldSite larder)
         {
+            goal=larder;
             home=from;
             Restore();
-            transform.rotation=Quaternion.LookRotation(host.Pantry.access.position-from);
+            transform.rotation=Quaternion.LookRotation(Vector3.Scale(goal.access.position-from,new Vector3(1,0,1)));
             Spirit.Reset(config.morale.start);
             Sack.Clear();
             Doing=Plan.Come;
@@ -120,13 +122,13 @@ namespace Conclusion.World
             aimed=0;
             Mood=Doing==Plan.Leave?Mood.Flee:Mood.Calm;
             Agent.speed=(Doing==Plan.Leave?Kind.run:Kind.walk)*host.Stride;
-            var goal=Doing==Plan.Leave?exit:host.Pantry.access.position;
+            var way=Doing==Plan.Leave?exit:goal.access.position;
             if(Doing==Plan.Leave) left+=dt;
             // Nobody runs forever, even if a new fence closed the road.
-            if(left<Rules.leaveSeconds && Flat(transform.position,goal)>(Doing==Plan.Leave?1.2f:1.7f)) { Walk(goal,dt); return; }
+            if(left<Rules.leaveSeconds && Flat(transform.position,way)>(Doing==Plan.Leave?1.2f:1.7f)) { Walk(way,dt); return; }
             if(Doing==Plan.Leave) { gameObject.SetActive(false); host.Escaped(this); return; }
             if(Agent.hasPath) Agent.ResetPath();
-            Face(host.Pantry.transform.position,dt);
+            Face(goal.transform.position,dt);
             Doing=Plan.Rob;
             Robbing=true;
             steal+=dt;
@@ -135,14 +137,14 @@ namespace Conclusion.World
             if(Carried>=Rules.sack || stay>Rules.staySeconds) Doing=Plan.Leave;
         }
 
-        void Walk(Vector3 goal,float dt)
+        void Walk(Vector3 to,float dt)
         {
             repath-=dt;
             if(repath>0) return;
             repath=.5f;
             Agent.isStopped=false;
             // The bounds of the forest are for animals. Robbers use the whole ground.
-            if(Agent.isOnNavMesh && NavMesh.SamplePosition(goal,out var at,3,NavMesh.AllAreas)) Agent.SetDestination(at.position);
+            if(Agent.isOnNavMesh && NavMesh.SamplePosition(to,out var at,3,NavMesh.AllAreas)) Agent.SetDestination(at.position);
         }
 
         void Fight(float dt)
@@ -192,7 +194,7 @@ namespace Conclusion.World
             Doing=Plan.Leave;
             target=null;
             repath=0;
-            if(host.TakeBack(this)>0) host.Tell("Розбійник кинув награбоване й тікає");
+            if(host.TakeBack(this)>0) host.Cry("Розбійник кинув награбоване й тікає");
         }
 
         // The fight is over for him: he goes away with what he already has.

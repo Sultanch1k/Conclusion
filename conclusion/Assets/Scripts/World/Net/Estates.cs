@@ -6,7 +6,7 @@ using Conclusion.AI;
 
 namespace Conclusion.World
 {
-    [Serializable] public sealed class EstateData { public int lot; public string owner="", name=""; public Amount[] store={}; }
+    [Serializable] public sealed class EstateData { public int lot; public string owner="", name=""; public Amount[] store={}; public RaidData raid=new(); }
     [Serializable] public struct Gift { public Item item; public int n; }
     [Serializable] public sealed class EstateRules
     {
@@ -22,6 +22,7 @@ namespace Conclusion.World
         // Who it is, known only to the host.
         internal string Owner;
         internal Stock Store;
+        internal RaidData Raid=new();
     }
 
     // Homesteads of the guests. The one from the scene stays with the host, or with the community on a server.
@@ -85,6 +86,8 @@ namespace Conclusion.World
             if(!land || (uint)lot>=(uint)land.lots.Length || !land.lots[lot].Holds(v.transform.position)) return "Станьте на вільну ділянку";
             if(EstateAt(lot) is {} other) return "Тут уже живе "+other.Name;
             var e=Found(lot,v.Id,v.Name);
+            // The first days are quiet.
+            e.Raid.last=Days;
             foreach(var g in farm.build.estate.gifts) e.Store.Add(g.item,g.n);
             PlaceChest(lot);
             MoveIn(lot);
@@ -234,7 +237,7 @@ namespace Conclusion.World
         }
 
         // ------------------------------------------------------------ keeping
-        EstateData[] CaptureEstates(bool open=true)=>estates.ConvertAll(e=>new EstateData{lot=e.Lot,name=e.Name,owner=open?e.Owner:"",store=open?List(i=>e.Store[i]):Array.Empty<Amount>()}).ToArray();
+        EstateData[] CaptureEstates(bool open=true)=>estates.ConvertAll(e=>new EstateData{lot=e.Lot,name=e.Name,owner=open?e.Owner:"",store=open?List(i=>e.Store[i]+Stolen(i,e.Lot)):Array.Empty<Amount>(),raid=open?e.Raid:new()}).ToArray();
         // Before the buildings, because they stand on somebody's land.
         void RestoreEstates(EstateData[] list)
         {
@@ -245,7 +248,14 @@ namespace Conclusion.World
         // After the buildings, because the stores make the chest larger.
         void FillEstates(EstateData[] list)
         {
-            foreach(var d in list) if(EstateAt(d.lot) is {Store:{}} e && e.Owner==d.owner) Fill(e.Store,d.store);
+            foreach(var d in list)
+            {
+                if(EstateAt(d.lot) is not {Store:{}} e || e.Owner!=d.owner) continue;
+                Fill(e.Store,d.store);
+                e.Raid=d.raid;
+                // A world from before these raids starts with quiet days too.
+                if(e.Raid.last<0) e.Raid.last=Days;
+            }
         }
 
         // ------------------------------------------------------------ on the guest's computer
@@ -257,6 +267,11 @@ namespace Conclusion.World
                 BuildRevision++;
                 EstateRevision++;
             }
+            bool danger=p.raid>Nowhere;
+            // The bell is heard at home, or near the old yard.
+            if(danger && !Raiding && (p.raid<0?Pantry && Vector3.Distance(Pantry.access.position,player.transform.position)<60:Ours(p.raid))) Alarms++;
+            Raiding=danger;
+            RaidLot=danger?p.raid:-1;
             Store.Grow(Math.Max(1,p.room)-Store.Capacity);
             Fill(Store,p.store);
         }

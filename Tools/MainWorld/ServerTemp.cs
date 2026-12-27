@@ -9,6 +9,20 @@ using UnityEngine.InputSystem.LowLevel;
 public class ServerTemp : MonoBehaviour
 {
     static string Arg(string k) { var a=System.Environment.GetCommandLineArgs(); int i=System.Array.IndexOf(a,k); return i<0?null:i+1<a.Length?a[i+1]:""; }
+    const string Bell="D:/CONCLUSION/Checks/SaveRun-server/raid", Push="D:/CONCLUSION/Checks/SaveRun-server/push";
+    // On the server: a raid on the homestead whose number a player has written down. Days of waiting are not for a check.
+    [RuntimeInitializeOnLoadMethod] static void Watch() { if(Arg("-server")==null) return; var g=new GameObject("srvraid"); DontDestroyOnLoad(g); g.AddComponent<Ringer>(); }
+    sealed class Ringer : MonoBehaviour
+    {
+        void Update()
+        {
+            if(Time.frameCount%30!=0) return;
+            // Puts one guest on the other side of a fence, as if the two computers did not agree about a step.
+            if(System.IO.File.Exists(Push)) { var t=System.IO.File.ReadAllText(Push).Split(' '); System.IO.File.Delete(Push); var id=typeof(Visitor).GetField("Id",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic); var v=FindObjectsByType<Visitor>().First(x=>(string)id.GetValue(x)==t[0]); var b=v.GetComponent<CharacterController>(); b.enabled=false; v.transform.position=new Vector3(float.Parse(t[1],System.Globalization.CultureInfo.InvariantCulture),v.transform.position.y,float.Parse(t[2],System.Globalization.CultureInfo.InvariantCulture)); b.enabled=true; Debug.Log("TOUR server push "+v.transform.position); }
+            if(!System.IO.File.Exists(Bell)) return; int lot=int.Parse(System.IO.File.ReadAllText(Bell)); System.IO.File.Delete(Bell);
+            Debug.Log("TOUR server raid "+lot+" "+typeof(HamletServer).GetMethod("StartRaid",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(FindAnyObjectByType<HamletServer>(),new object[]{2,-1,lot}));
+        }
+    }
     [RuntimeInitializeOnLoadMethod] static void Go() { if(Arg("-srvguest")==null) return; var g=new GameObject("srvtour"); DontDestroyOnLoad(g); g.AddComponent<ServerTemp>(); }
     HamletServer host; PlayerView view; string me;
     IEnumerator Shot(string n) { yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot("D:/CONCLUSION/Checks/Shots/s-"+me+"-"+n+".png"); yield return null; yield return null; }
@@ -18,9 +32,12 @@ public class ServerTemp : MonoBehaviour
     IEnumerator Go(Vector3 at,float near,float limit)
     {
         var path=new UnityEngine.AI.NavMeshPath(); UnityEngine.AI.NavMesh.SamplePosition(at,out var goal,3,UnityEngine.AI.NavMesh.AllAreas); UnityEngine.AI.NavMesh.SamplePosition(host.player.transform.position,out var from,3,UnityEngine.AI.NavMesh.AllAreas);
-        UnityEngine.AI.NavMesh.CalculatePath(from.position,goal.position,UnityEngine.AI.NavMesh.AllAreas,path); int k=0;
+        UnityEngine.AI.NavMesh.CalculatePath(from.position,goal.position,UnityEngine.AI.NavMesh.AllAreas,path); int k=0; var stood=host.player.transform.position; float moved=Time.time;
         for(float e=Time.time+limit;Time.time<e && k<path.corners.Length;)
         {
+            // A person who does not get further looks for another way.
+            if(Vector3.Distance(stood,host.player.transform.position)>.6f) { stood=host.player.transform.position; moved=Time.time; }
+            if(Time.time-moved>1.5f) { moved=Time.time; UnityEngine.AI.NavMesh.SamplePosition(stood,out from,3,UnityEngine.AI.NavMesh.AllAreas); UnityEngine.AI.NavMesh.CalculatePath(from.position,goal.position,UnityEngine.AI.NavMesh.AllAreas,path); k=0; Debug.Log("TOUR stood at "+stood); if(path.corners.Length==0) break; }
             var to=path.corners[k]-host.player.transform.position; to.y=0;
             if(to.magnitude<(k==path.corners.Length-1?near:.45f)) { k++; continue; }
             view.yaw=Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg; Press(Key.W,Key.LeftShift); yield return null;
@@ -29,7 +46,9 @@ public class ServerTemp : MonoBehaviour
     }
     IEnumerator Tap(Key k) { Press(k); yield return null; yield return null; Press(); yield return null; }
     void Home(string when)=>Debug.Log("TOUR home "+when+": lot "+host.MyLot+" "+(host.MyLot<0?"-":host.land.lots[host.MyLot].name)+" room "+host.Store.Capacity+" wood "+host.Store[Item.Wood]+" boards "+host.Store[Item.Board]+" seeds "+host.Store[Item.Seeds]+" food "+host.Store[Item.Food]+" buildings "+string.Join(",",host.Buildings.Where(b=>b.Lot==host.MyLot).Select(b=>b.Rule.id+(b.Ready?"":"*")+(b.Site && b.Site.Plot!=null?":"+b.Site.Plot.Stage:"")))+" estates "+string.Join(",",host.Estates.Select(e=>e.Lot+":"+e.Name)));
-    void Kin(string when)=>Debug.Log("TOUR kin "+when+": all "+host.family.Length+" mine "+string.Join("; ",host.Household.Select(r=>r.Name+" "+r.GetComponent<VillagerPose>().visual.outfit.name+(r.gameObject.activeSelf?"":" unseen")+" food "+r.State.Satiety.ToString("0")+" rest "+r.State.Energy.ToString("0")+" mood "+r.Nature.Mood.ToString("0")+" ["+host.StateOf(r)+"] "+r.Does+" got "+r.Collected+" from home "+Vector3.Distance(r.transform.position,host.Hearth(r.Lot).access.position).ToString("0")))+" neighbours near "+host.family.Count(r=>r.gameObject.activeSelf && !host.Ours(r.Lot)));
+    void Kin(string when)=>Debug.Log("TOUR kin "+when+": all "+host.family.Length+" mine "+string.Join("; ",host.Household.Select(r=>r.Name+" "+r.GetComponent<VillagerPose>().visual.outfit.name+(r.gameObject.activeSelf?"":" unseen")+" food "+r.State.Satiety.ToString("0")+" rest "+r.State.Energy.ToString("0")+" health "+r.State.Health.ToString("0")+" mood "+r.Nature.Mood.ToString("0")+" ["+host.StateOf(r)+"] "+r.Does+" got "+r.Collected+" from home "+Vector3.Distance(r.transform.position,host.Hearth(r.Lot).access.position).ToString("0")))+" neighbours near "+host.family.Count(r=>r.gameObject.activeSelf && !host.Ours(r.Lot)));
+    // Everything the player is told, once.
+    IEnumerator Hear() { string last=null; for(;;) { if(host.Notice!=last) { last=host.Notice; Debug.Log("TOUR told "+last); } yield return null; } }
     // Finds room near the player and builds there.
     IEnumerator Raise(string id,bool wait)
     {
@@ -50,9 +69,15 @@ public class ServerTemp : MonoBehaviour
         int all=int.Parse(Arg("-all") ?? "4");
         Debug.Log("TOUR where "+Link.Current.Whereabouts+" food "+host.Bag[Item.Food]+" wood "+host.Bag[Item.Wood]+" coins "+host.Bag[Item.Coin]+" at "+host.player.transform.position+" clock "+host.Seconds.ToString("0"));
         if(Arg("-back")!=null) { Home("back"); yield return Until("family at home",()=>host.Household.Length==2 && host.Household.All(r=>host.StateOf(r)!=""),6); Kin("back"); view.hud.Toggle(GameHud.Panel.Orders); yield return new WaitForSeconds(.5f); yield return Shot("5-orders"); view.hud.Toggle(GameHud.Panel.Orders); view.hud.Toggle(GameHud.Panel.Bag); yield return new WaitForSeconds(.5f); yield return Shot("5-bag"); view.hud.Toggle(GameHud.Panel.Bag); yield return new WaitForSeconds(3); yield return Shot("5-back"); Debug.Log("TOUR done"); Application.Quit(); yield break; }
-        yield return Until("everybody",()=>Link.Current.People==all,30);
+        yield return Until("everybody",()=>Link.Current.People==all,30); StartCoroutine(Hear());
         yield return new WaitForSeconds(1); view.pitch=18; view.distance=7; yield return Shot("1-arrived");
         view.hud.Toggle(GameHud.Panel.Together); yield return new WaitForSeconds(.4f); yield return Shot("2-window"); view.hud.Toggle(GameHud.Panel.Together);
+        if(n==3)
+        {
+            yield return Go(new Vector3(-10.97f,0,-10.2f),.3f,25); yield return new WaitForSeconds(1); var here=host.player.transform.position;
+            System.IO.File.WriteAllText(Push,Arg("-player")+" "+here.x.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture)+" "+(here.z+2.2f).ToString("0.00",System.Globalization.CultureInfo.InvariantCulture)); yield return new WaitForSeconds(.5f); Debug.Log("TOUR half a second later "+host.player.transform.position); yield return new WaitForSeconds(2.5f);
+            Debug.Log("TOUR pushed from "+here+" now "+host.player.transform.position); yield return Go(host.trader.access.position,1.5f,25); Debug.Log("TOUR walks away "+Vector3.Distance(host.player.transform.position,host.trader.access.position).ToString("0.0"));
+        }
         // Everybody goes to a tree of his own and works.
         var trees=host.sites.Where(s=>s.kind==SiteKind.Timber && s.units>2).OrderBy(s=>s.access.position.sqrMagnitude).ToArray(); var tree=trees[n%trees.Length];
         var began=host.player.transform.position; State("before");
@@ -111,9 +136,26 @@ public class ServerTemp : MonoBehaviour
             var bench=host.Buildings.First(b=>b.Lot==host.MyLot && b.Rule.id=="Bench"); yield return Until("the bench is ready",()=>bench.Ready,60); yield return Go(bench.Site.access.position,.4f,20); yield return new WaitForSeconds(.5f);
             int planks=host.Store[Item.Board]; view.hud.Toggle(GameHud.Panel.Craft); yield return new WaitForSeconds(.5f); Debug.Log("TOUR craft "+host.Craft(HamletServer.Owner,System.Array.FindIndex(host.farm.recipes,r=>r.product==Item.Board))); yield return new WaitForSeconds(1.5f); yield return Shot("8-craft"); view.hud.Toggle(GameHud.Panel.Craft);
             yield return Until("boards",()=>host.Store[Item.Board]>planks,60);
+            yield return Go(chest.Site.access.position,.4f,20); foreach(var k in host.Household) Debug.Log("TOUR guard "+k.Name+" "+host.Command(HamletServer.Owner,k,"Guard"));
+            yield return Until("the family is here",()=>host.Household.All(k=>k.Does==Act.Guard && Vector3.Distance(k.transform.position,host.player.transform.position)<9),40); Home("before the raid"); Kin("before the raid"); System.IO.File.WriteAllText(Bell,host.MyLot.ToString());
+            yield return Until("the bell",()=>host.RaidOn(host.MyLot),10); yield return new WaitForSeconds(.6f); yield return Shot("r1-bell");
+            view.hud.Toggle(GameHud.Panel.Map); yield return new WaitForSeconds(.5f); yield return Shot("r2-map"); view.hud.Toggle(GameHud.Panel.Map);
+            System.Func<Bandit> thief=()=>host.wild.OfType<Bandit>().Where(b=>b.gameObject.activeSelf && b.Alive).OrderBy(b=>Vector3.Distance(b.transform.position,host.player.transform.position)).FirstOrDefault();
+            yield return Until("robbers in sight",()=>thief() && Vector3.Distance(thief().transform.position,host.player.transform.position)<16,60); if(host.InHand!=Item.Axe) yield return Tap(Key.Digit1);
+            if(thief()) { var way=thief().transform.position-host.player.transform.position; view.yaw=Mathf.Atan2(way.x,way.z)*Mathf.Rad2Deg; view.pitch=14; view.distance=7; } yield return new WaitForSeconds(.3f); yield return Shot("r3-come"); Kin("raid");
+            int blows=0; bool shot=false;
+            for(float e=Time.time+80;host.RaidOn(host.MyLot) && Time.time<e;)
+            {
+                var b=thief(); if(!b || host.Helpless) { Press(); yield return null; continue; }
+                var way=b.transform.position-host.player.transform.position; way.y=0; view.yaw=Mathf.Atan2(way.x,way.z)*Mathf.Rad2Deg;
+                if(way.magnitude>1.8f) { Press(Key.W); yield return null; continue; }
+                Press(); yield return null; host.Aim(HamletServer.Owner,way); if(host.Swing(HamletServer.Owner)) blows++; if(blows==2 && !shot) { shot=true; yield return Shot("r4-fight"); } yield return new WaitForSeconds(.4f);
+            }
+            Press(); yield return Until("the raid is over",()=>!host.Raiding,40); Debug.Log("TOUR blows "+blows+" health "+host.Health.ToString("0")); yield return new WaitForSeconds(.5f); yield return Shot("r5-over"); Home("after the raid"); Kin("after the raid");
             yield return Go(field.Site.access.position,.4f,20); yield return Until("ripe",()=>field.Site.Plot.Stage==Phase.Ready,280); view.yaw+=25; view.pitch=20; yield return new WaitForSeconds(1); yield return Shot("8-ripe");
             yield return Tap(Key.E); yield return Until("reaps",()=>host.Work==field.Site,5); yield return new WaitForSeconds(2); yield return Shot("8-reaps"); yield return Until("grain in the chest",()=>host.Store[Item.Grain]>0,90); Home("harvest"); Kin("harvest"); var busy=host.Household.FirstOrDefault(r=>r.gameObject.activeSelf); if(busy) { yield return Go(busy.transform.position,3,60); var t=busy.transform.position-host.player.transform.position; view.yaw=Mathf.Atan2(t.x,t.z)*Mathf.Rad2Deg; yield return new WaitForSeconds(.5f); yield return Shot("9-kin"); Kin("work"); }
         }
+        if(n==2) { yield return Until("hears of the raid",()=>host.Raiding && !host.RaidOn(host.MyLot),200); yield return new WaitForSeconds(.6f); yield return Shot("r1-neighbour"); view.hud.Toggle(GameHud.Panel.Map); yield return new WaitForSeconds(.5f); yield return Shot("r2-neighbour"); view.hud.Toggle(GameHud.Panel.Map); }
         float dt=0, worst=0; int frames=0; for(float e=Time.time+5;Time.time<e;) { frames++; dt+=Time.unscaledDeltaTime; worst=Mathf.Max(worst,Time.unscaledDeltaTime); yield return null; }
         Debug.Log("TOUR fps "+(frames/dt).ToString("0")+" worst ms "+(worst*1000).ToString("0")+" wood "+host.Bag[Item.Wood]+" sees "+string.Join(",",host.Company.Select(c=>c.name))+" at "+host.player.transform.position+" clock "+host.Seconds.ToString("0"));
         Debug.Log("TOUR done"); Application.Quit();

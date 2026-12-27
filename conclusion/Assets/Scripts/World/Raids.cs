@@ -18,7 +18,12 @@ namespace Conclusion.World
         public int size=2;
         [Tooltip("One more robber after this many raids")] public int growsAfter=2;
         [Tooltip("Where they come from and run to")] public Vector2[] roads={new(-24,2),new(24,1),new(-3,23),new(3,-24)};
+        [Tooltip("Game hours between the choice of the day and the raid on a homestead")] public float warning=1;
         public float notice=9, bowRange=15, pace=2.3f, stealSeconds=1.6f, staySeconds=16, leaveSeconds=40, bodyHours=1.5f;
+        [Header("Homesteads of the players")]
+        [Tooltip("How far from the chest a band appears, metres")] public float afar=45;
+        [Tooltip("The family waits at the chest until they are this near to it, metres")] public float meet=17;
+        [Tooltip("Nobody sees them step out of the air, metres")] public float unseen=28;
         [Tooltip("The alarm is heard this many times farther than a fight with an animal")] public float alarm=1.8f;
         public int sack=12, grab=2;
         public int skill=1;
@@ -30,12 +35,17 @@ namespace Conclusion.World
     [Serializable] public sealed class RaidData { public int day=-1, last=-100, quiet, seen; public double at=-1; }
 
     // Robbers come for the pantry, not for blood. A fallen hero is left alone.
+    // Every household has its own quiet days and its own raids. There is one band in the country, so the others wait for it.
     public sealed partial class HamletServer
     {
         RaidRules Raids=>hunt.raid;
         Bandit[] robbers=Array.Empty<Bandit>();
         RaidData raid=new();
         public bool Raiding { get; private set; }
+        // Whose store they are after, -1 is the old yard.
+        public int RaidLot { get; private set; }=-1;
+        public bool RaidOn(int lot)=>Raiding && RaidLot==lot;
+        string Larder=>RaidLot<0?"комора":"скриня";
         public int RaidsSeen=>raid.seen;
         public int Alarms { get; private set; }
         int fallen, lost;
@@ -51,81 +61,129 @@ namespace Conclusion.World
                 if(!Array.Exists(robbers,b=>b.gameObject.activeSelf && b.Alive)) EndRaid();
                 return;
             }
-            if(Days!=raid.day)
+            Foresee(-1,raid);
+            foreach(var e in estates) if(!Raiding) Foresee(e.Lot,e.Raid);
+        }
+        void Foresee(int lot,RaidData d)
+        {
+            var master=lot<0?null:Visitors.Find(v=>v.Key==HouseholdOf(lot));
+            // While the master of a homestead is away, nobody robs it.
+            if(lot>=0 && !master) { d.at=-1; return; }
+            if(Days!=d.day)
             {
-                raid.day=Days;
-                if(Days>=Raids.firstDay && Days-raid.last>Raids.rest && raid.at<0)
+                d.day=Days;
+                if(Days>=Raids.firstDay && Days-d.last>Raids.rest && d.at<0)
                 {
                     // The same world and day always give the same answer.
-                    var dice=new System.Random(unchecked(worldSeed*17+Days*7907));
-                    if(dice.NextDouble()<Raids.chance+Raids.growth*raid.quiet)
-                        raid.at=Days*86400d-8*3600+(Raids.hourFrom+dice.NextDouble()*(Raids.hourTo-Raids.hourFrom))*3600;
-                    else raid.quiet++;
+                    var dice=new System.Random(unchecked(worldSeed*17+Days*7907+(lot+1)*104729));
+                    if(dice.NextDouble()<Raids.chance+Raids.growth*d.quiet)
+                        d.at=Days*86400d-8*3600+(Raids.hourFrom+dice.NextDouble()*(Raids.hourTo-Raids.hourFrom))*3600;
+                    else d.quiet++;
+                    // Whoever has just come into the game is not met by a band at the gate.
+                    if(lot>=0 && d.at>=0 && d.at<Seconds+Raids.warning*3600) { d.at=-1; d.quiet++; }
                 }
             }
-            if(raid.at>=0 && Seconds>=raid.at && !Helpless) StartRaid(Raids.size+raid.seen/Mathf.Max(1,Raids.growsAfter));
+            if(d.at>=0 && Seconds>=d.at && !(master?master.Fighter.Helpless:Helpless)) StartRaid(Raids.size+d.seen/Mathf.Max(1,Raids.growsAfter),-1,lot);
         }
 
         // For looking at a raid in the editor without waiting for the fourth day.
         [ContextMenu("Raid now (Play Mode)")] void RaidNow() { if(Application.isPlaying) StartRaid(Raids.size); }
+        [ContextMenu("Raid the first homestead now (Play Mode)")] void RaidThere() { if(Application.isPlaying && estates.Count>0) StartRaid(Raids.size,-1,estates[0].Lot); }
 
-        internal bool StartRaid(int size,int road=-1)
+        internal bool StartRaid(int size,int road=-1,int lot=-1)
         {
-            if(Raiding || robbers.Length==0) return false;
-            raid.at=-1;
-            raid.last=Days;
-            raid.quiet=0;
-            if(road<0) road=new System.Random(unchecked(worldSeed+Days*31)).Next(Raids.roads.Length);
-            var from=Raids.roads[road%Raids.roads.Length];
+            var d=lot<0?raid:EstateAt(lot)?.Raid;
+            if(Raiding || robbers.Length==0 || d==null) return false;
+            d.at=-1;
+            d.last=Days;
+            d.quiet=0;
+            var dice=new System.Random(unchecked(worldSeed+Days*31+(lot+1)*7919));
+            var goal=Hearth(lot);
+            Vector2 from;
+            if(lot>=0) { if(Outskirts(goal,road<0?dice.Next(12):road) is {} edge) from=new Vector2(edge.x,edge.z); else return false; }
+            else from=Raids.roads[(road<0?dice.Next(Raids.roads.Length):road)%Raids.roads.Length];
             size=Mathf.Clamp(size,1,robbers.Length);
             int come=0;
             for(int i=0;i<size;i++)
             {
                 var at=new Vector3(from.x,0,from.y)+Quaternion.Euler(0,i*120,0)*Vector3.forward*(i==0?0:1.4f);
                 if(!NavMesh.SamplePosition(at,out var ground,3,NavMesh.AllAreas)) continue;
-                robbers[i].Raid(ground.position,ground.position);
+                robbers[i].Raid(ground.position,ground.position,goal);
                 come++;
             }
             if(come==0) return false;
             Raiding=true;
-            raid.seen++;
+            RaidLot=lot;
+            d.seen++;
             fallen=lost=0;
-            Alarms++;
+            if(lot<0) Alarms++;
             ApplyPace();
-            Tell("Розбійники йдуть до двору  •  бережіть комору");
+            Cry(lot<0?"Розбійники йдуть до двору  •  бережіть комору":"Розбійники йдуть до вашої садиби  •  бережіть скриню",$"Розбійники йдуть до садиби гравця {EstateAt(lot)?.Name}  •  можна допомогти");
             return true;
+        }
+
+        // The raided household hears its own words, the neighbours hear theirs or nothing. The old yard belongs to everybody.
+        internal void Cry(string own,string others=null)
+        {
+            if(RaidLot<0) { Tell(own); return; }
+            Herald(RaidLot,own);
+            if(others==null) return;
+            var key=HouseholdOf(RaidLot);
+            foreach(var f in Fighters) if(f.Key!=key) Say(f,others);
+            if(!Hosted) Report(others);
+        }
+
+        // An open place around a homestead: not on anybody's land, out of sight and with a way to the chest.
+        Vector3? Outskirts(WorldSite goal,int first)
+        {
+            var path=new NavMeshPath();
+            foreach(float far in new[]{Raids.afar,Raids.afar*.75f})
+                for(int i=0;i<12;i++)
+                {
+                    var at=goal.access.position+Quaternion.Euler(0,(first+i*5)%12*30,0)*Vector3.forward*far;
+                    if(land.LotAt(at)>=0 || Fighters.Exists(f=>!f.Gone && Vector3.Distance(f.Place,at)<Raids.unseen) || Array.Exists(family,r=>Vector3.Distance(r.transform.position,at)<Raids.unseen*.7f)) continue;
+                    if(!NavMesh.SamplePosition(at,out var ground,4,NavMesh.AllAreas) || !NavMesh.CalculatePath(ground.position,goal.access.position,NavMesh.AllAreas,path) || path.status!=NavMeshPathStatus.PathComplete) continue;
+                    float way=0;
+                    for(int k=1;k<path.corners.Length;k++) way+=Vector3.Distance(path.corners[k-1],path.corners[k]);
+                    if(way<far*1.7f) return ground.position;
+                }
+            return null;
         }
 
         void EndRaid()
         {
             Raiding=false;
             ApplyPace();
-            if(lost==0) foreach(var r in family) if(r.Lot<0) r.Spirit.Lift(hunt.morale.victory);
-            Tell(lost>0?$"Розбійники втекли  •  украдено {lost}":fallen>0?"Напад відбито  •  обшукайте переможених":"Напад відбито  •  комора ціла");
+            if(lost==0) foreach(var r in family) if(r.Lot==RaidLot) r.Spirit.Lift(hunt.morale.victory);
+            Cry(lost>0?$"Розбійники втекли  •  украдено {lost}":fallen>0?"Напад відбито  •  обшукайте переможених":$"Напад відбито  •  {Larder} ціла");
+            RaidLot=-1;
             SaveSoon();
         }
 
         // ------------------------------------------------------------ what a robber asks the host
         internal void Steal(Bandit b)
         {
+            var store=StoreOf(RaidLot);
             foreach(var item in Raids.wanted)
             {
-                int n=Mathf.Min(Raids.grab,Mathf.Min(Store[item],Raids.sack-b.Carried));
-                if(n<=0 || !Store.Take(item,n)) continue;
+                int n=Mathf.Min(Raids.grab,Mathf.Min(store[item],Raids.sack-b.Carried));
+                if(n<=0 || !store.Take(item,n)) continue;
                 b.Sack[item]=(b.Sack.TryGetValue(item,out int had)?had:0)+n;
-                Tell($"Розбійник тягне з комори:  {Labels.Name(item)} ×{n}");
+                Cry($"Розбійник тягне {(RaidLot<0?"з комори":"зі скрині")}:  {Labels.Name(item)} ×{n}");
                 return;
             }
         }
         internal int TakeBack(Bandit b)
         {
             int back=0;
-            foreach(var s in b.Sack) { int n=s.Value; while(n>0 && !Store.Add(s.Key,n)) n--; back+=n; }
+            var store=StoreOf(RaidLot);
+            foreach(var s in b.Sack) { int n=s.Value; while(n>0 && !store.Add(s.Key,n)) n--; back+=n; }
             b.Sack.Clear();
             return back;
         }
         internal void Escaped(Bandit b) { lost+=b.Carried; b.Sack.Clear(); }
-        internal int Stolen(Item i) { int n=0; foreach(var b in robbers) if(b.Sack.TryGetValue(i,out int k)) n+=k; return n; }
+        // What they hold right now still belongs to this household when the world is saved.
+        internal int Stolen(Item i,int lot=-1) { int n=0; if(!RaidOn(lot)) return 0; foreach(var b in robbers) if(b.Sack.TryGetValue(i,out int k)) n+=k; return n; }
 
         internal void Fell(Bandit b)
         {
@@ -134,7 +192,7 @@ namespace Conclusion.World
             foreach(var x in robbers) if(x!=b && x.Alive && x.gameObject.activeSelf) x.Spirit.Shake(hunt.morale.friendFell,hunt.morale);
             foreach(var r in family) if(r.Defending) r.Spirit.Lift(hunt.morale.victory);
             Felled(b);
-            Tell("Розбійника здолано"+(back>0?"  •  награбоване повернуто":""));
+            Cry("Розбійника здолано"+(back>0?"  •  награбоване повернуто":""));
         }
 
         // The nearest person who is a threat to him.
@@ -157,11 +215,14 @@ namespace Conclusion.World
         internal bool Outnumbers(Bandit b)
         {
             int ours=0, theirs=0;
-            foreach(var f in Fighters) if(!f.Helpless && (f==Hero || Vector3.Distance(f.Place,b.transform.position)<30)) ours++;
+            foreach(var f in Fighters) if(!f.Helpless && (f==Hero && RaidLot<0 || Vector3.Distance(f.Place,b.transform.position)<30)) ours++;
             foreach(var r in family) if(r.Defending && !r.Spirit.Flees) ours++;
             foreach(var x in robbers) if(x.Alive && x.gameObject.activeSelf && x.Doing!=Bandit.Plan.Leave) theirs++;
             return ours>theirs;
         }
+        // A robbed family gathers at its chest first and does not run alone into the field. Whoever carries the goods away is chased.
+        internal bool Awaits(Relative r,Bandit b)=>r.Lot>=0 && RaidOn(r.Lot) && b.Doing!=Bandit.Plan.Leave &&
+            Vector3.Distance(b.transform.position,r.transform.position)>Raids.meet*.6f && Vector3.Distance(b.transform.position,Hearth(r.Lot).access.position)>Raids.meet;
         internal bool Weak(Relative r)=>r.State.Health<hunt.morale.weakHealth;
 
         // LOGIC 8.3 for blades: 6 x (attack - defence).

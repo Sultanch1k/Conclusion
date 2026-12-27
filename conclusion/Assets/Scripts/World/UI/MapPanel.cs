@@ -48,6 +48,7 @@ namespace Conclusion.World
             if(host.Household.Length>0) info.Text("Ваша родина","note legend kin");
             if(host.Company.Count>0) info.Text("Інші гравці","note legend others");
             if(host.Packs.Exists(host.Mine)) info.Text("Ваші речі","note legend goods");
+            var alarm=info.Text("Напад розбійників","note legend raid");
             info.Text("Найближчі місця","subtitle spaced");
             var near=new Label[6];
             for(int i=0;i<near.Length;i++) near[i]=info.Text("","note near");
@@ -58,6 +59,7 @@ namespace Conclusion.World
             var kin=Array.ConvertAll(folk,_=>Mark("kin"));
             var friends=new List<(VisualElement dot,Label name)>();
             var goods=Mark("goods");
+            var fire=Mark("raid");
             var me=paper.Add(new MapArrow(),"me");
             var sorted=new List<Lands.Place>(land.places);
             void Now()
@@ -80,6 +82,9 @@ namespace Conclusion.World
                 var mine=host.Packs.Find(host.Mine);
                 goods.Show(mine);
                 if(mine) Set(goods,mine.transform.position);
+                alarm.Show(host.Raiding);
+                fire.Show(host.Raiding);
+                if(host.Raiding) Set(fire,host.Hearth(host.RaidLot).transform.position);
                 var place=land.At(man);
                 here.Set(place?.name ?? "Відкритий край");
                 bool settled=host.Visiting && host.Settled;

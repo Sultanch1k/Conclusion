@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=8, Most=4;
+        public const int Protocol=9, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -534,6 +534,7 @@ namespace Conclusion.World
             if(path.Count>90) path.RemoveAt(0);
             Send("step",NetworkManager.ServerClientId,w=>{ w.Write(said); w.Write(way.x); w.Write(way.z); w.Write(run); w.Write((byte)jumps); w.Write(aim!=Vector3.zero); if(aim!=Vector3.zero) Look.Put(w,aim); },NetworkDelivery.UnreliableSequenced);
         }
+        readonly Drift drift=new();
         void Correct(uint heard,Vector3 there)
         {
             int i=path.FindIndex(p=>p.number==heard);
@@ -545,6 +546,7 @@ namespace Conclusion.World
             miss.y=0;
             // While walking the two are a few steps apart in time, standing still they must agree.
             float spare=Time.unscaledTime-still>.4f?.04f:.45f;
+            if(drift.Stuck(miss.magnitude,spare,Time.unscaledTime)) { host.Place(there); path.Clear(); return; }
             if(miss.magnitude<=spare) return;
             var fix=miss*((miss.magnitude-spare)/miss.magnitude*.3f);
             host.player.Move(fix);

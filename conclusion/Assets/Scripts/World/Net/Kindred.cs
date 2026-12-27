@@ -279,7 +279,7 @@ namespace Conclusion.World
             if(r.Tending) return "Допомагає пораненому";
             if(r.Rescuing) return "Біжить на допомогу";
             if(r.Listening) return "Слухає вас";
-            if(r.Defending && r.Quarry is Bandit) return r.Spirit.Flees || Weak(r)?"Рятується":"Б’ється";
+            if(r.Defending && r.Quarry is Bandit b) return r.Spirit.Flees || Weak(r)?"Рятується":Awaits(r,b)?"Стає на захист скрині":"Б’ється";
             if(r.Defending) return "Захищає вас";
             if(r.Quarry) return r.Aiming?"Цілиться в кабана":"Вистежує кабана";
             if(r.ActiveSite) return Doing(r.ActiveSite,r);

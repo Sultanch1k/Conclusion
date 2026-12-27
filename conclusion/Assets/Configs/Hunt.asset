@@ -117,6 +117,10 @@ MonoBehaviour:
     hourFrom: 9
     hourTo: 18
     size: 2
+    warning: 1
+    afar: 45
+    meet: 17
+    unseen: 28
     growsAfter: 2
     roads:
     - {x: -52, y: -1}

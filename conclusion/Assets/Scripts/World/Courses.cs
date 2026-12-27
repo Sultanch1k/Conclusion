@@ -35,7 +35,7 @@ namespace Conclusion.World
             if(!IsServer || sender!=Owner || !Enum.IsDefined(typeof(Course),c)) return "Наука недоступна";
             if(Studying!=null) return "Ви вже вчитеся";
             if(Passed(c)) return "Цю науку вже пройдено";
-            if(Raiding) return "Спершу відбийте напад";
+            if(RaidOn(-1)) return "Спершу відбийте напад";
             if(!AtOffice) return "Підійдіть до писаря";
             if(!Paid(c))
             {
@@ -76,7 +76,7 @@ namespace Conclusion.World
                 Report("Науку завершено  •  "+Labels.Name(c));
                 SaveSoon();
             }
-            else if(Helpless || Raiding || !office || Vector3.Distance(player.transform.position,office.access.position)>Lessons.room)
+            else if(Helpless || RaidOn(-1) || !office || Vector3.Distance(player.transform.position,office.access.position)>Lessons.room)
                 Interrupt("Науку перервано  •  платити вдруге не треба");
         }
 

@@ -54,11 +54,11 @@ namespace Conclusion.World
                 Array.TrueForAll(sites,s=>s.units>=0 && s.full>=0 && Good(s.restoreAt)) &&
                 Array.TrueForAll(family,f=>Near(f.at) && Good(f.turn) && Share(f.satiety) && Share(f.energy) && Share(f.health) && Share(f.social) && Good(f.lastTalk) && Near(f.post) && Fine(f.skills) && Fine(f) && f.estate>=0 && f.look>=0) &&
                 Array.TrueForAll(buildings,b=>!string.IsNullOrEmpty(b.id) && Near(b.at) && Good(b.turn) && Good(b.started) && Good(b.done) && Good(b.strength) && b.estate>=0) &&
-                Array.TrueForAll(estates,e=>e!=null && e.lot>=0 && e.owner!=null && e.name!=null && Fine(e.store)) &&
+                Array.TrueForAll(estates,e=>e!=null && e.lot>=0 && e.owner!=null && e.name!=null && Fine(e.store) && Fine(e.raid)) &&
                 Array.TrueForAll(guests,g=>g!=null && !string.IsNullOrEmpty(g.id) && Near(g.at) && Fine(g.bag) && Fine(g.skills) && g.trade>=0 && Good(g.health) && g.health<=100 && g.armour>0 && g.armour<=1 && g.load>=0 && g.load<=1) &&
                 Array.TrueForAll(packs,p=>p!=null && !string.IsNullOrEmpty(p.id) && p.owner!=null && Near(p.at) && Fine(p.goods)) &&
                 Array.TrueForAll(crafts,c=>c!=null && Good(c.started) && Good(c.finish)) && built>=0 &&
-                Array.TrueForAll(quests,q=>q!=null && q.Good()) && study!=null && study.passed!=null && study.paid!=null && Good(study.until) && raid!=null && Good(raid.at) && raid.quiet>=0 && raid.seen>=0 && Good(reputation) && reputation<=100 && Good(nextEvent) &&
+                Array.TrueForAll(quests,q=>q!=null && q.Good()) && study!=null && study.passed!=null && study.paid!=null && Good(study.until) && Fine(raid) && Good(reputation) && reputation<=100 && Good(nextEvent) &&
                 Array.TrueForAll(animals,a=>Near(a.at) && Good(a.turn) && Good(a.health) && a.health>=0 && a.loot>=0 && a.more>=0 && a.arrows>=0 && Good(a.goneAt));
             return ok?null:"Файл пошкоджено";
         }
@@ -67,6 +67,7 @@ namespace Conclusion.World
         static bool Share(float v)=>v>=0 && v<=100;
         static bool Near(Vector3 p)=>Good(p.x) && Good(p.y) && Good(p.z) && p.sqrMagnitude<1e6f;
         static bool Fine(Amount[] list)=>list!=null && Array.TrueForAll(list,a=>Good(a.n) && a.n>=0 && a.n<1e6);
+        static bool Fine(RaidData r)=>r!=null && Good(r.at) && r.quiet>=0 && r.seen>=0;
         static bool Fine(PersonData p)=>p.traits!=null && p.talents!=null && Array.TrueForAll(p.talents,t=>t>=.5f && t<=1.5f) && Good(p.mood) && p.mood<=100 &&
             Math.Abs(p.everyday)<=100 && Math.Abs(p.deep)<=100 && p.memories!=null && Array.TrueForAll(p.memories,m=>m.what!=null && Good(m.change) && Good(m.at));
         static bool Fine(SkillData s)=>s!=null && s.crafting>=0 && Good(s.crafting) && s.melee>=0 && Good(s.melee) && s.drill>=0 && Good(s.drill) && s.farming>=0 && Good(s.farming) && s.mining>=0 && Good(s.mining) &&

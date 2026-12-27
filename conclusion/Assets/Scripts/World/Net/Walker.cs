@@ -2,6 +2,22 @@ using UnityEngine;
 
 namespace Conclusion.World
 {
+    // A guest walks ahead of the answer, so the two places always differ a little. If they keep differing, something stands between them,
+    // a fence for example: small steps will never bring him back and he has to be put where the host sees him.
+    sealed class Drift
+    {
+        const float Patience=.9f;
+        float since=-1;
+        public bool Stuck(float miss,float spare,float now)
+        {
+            if(miss<=spare+.15f) { since=-1; return false; }
+            if(since<0) since=now;
+            if(now-since<Patience) return false;
+            since=-1;
+            return true;
+        }
+    }
+
     // Walking and jumping of a person who is led by a player. The host uses it for everybody, a guest for himself ahead of the answer.
     sealed class Walker
     {

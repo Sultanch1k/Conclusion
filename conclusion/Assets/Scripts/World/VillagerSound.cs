@@ -26,6 +26,8 @@ namespace Conclusion.World
             player=GetComponent<PlayerView>();
             relative=GetComponent<Relative>();
             bandit=GetComponent<Bandit>();
+            // Nobody listens on a dedicated server, and every missing channel is a line in its log.
+            if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null) enabled=false;
         }
 
         // Share of the loop at which contact happens, and contacts per loop.

@@ -36,6 +36,8 @@ namespace Conclusion.World
         // His homestead: the number of the lot, the size of the store and what lies in it.
         public int lot=-1, room=1;
         public Amount[] store={};
+        // Where robbers are now: the number of the lot, -1 is the old yard, -2 nowhere.
+        public int raid=-2;
     }
 
     // Work and trade of the guests. The guest only asks, everything is counted here.
@@ -147,6 +149,7 @@ namespace Conclusion.World
             p.hurts=v.Fighter.Harmed;
             p.bed=v.Fighter.bed?v.Fighter.bed.name:"";
             if(v.Nursing!=null) { p.lifts=CallName(v.Nursing); p.liftShare=v.Nursing.Help/hunt.reviveSeconds; }
+            p.raid=Raiding?RaidLot:Nowhere;
             if(EstateOf(v) is {} home) { p.lot=home.Lot; p.room=home.Store.Capacity; p.store=List(i=>home.Store[i]); }
             p.own.id="";
             // The place comes with every picture anyway.

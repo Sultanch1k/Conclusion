@@ -254,10 +254,15 @@ namespace Conclusion.World
 
         string Goal()
         {
+            if(host.Visiting && host.Raiding && host.Ours(host.RaidLot))
+            {
+                float way=Vector3.Distance(host.Hearth(host.MyLot).access.position,host.player.transform.position);
+                return way<25?"Захистіть свою скриню від розбійників":$"На вашу садибу напали. До неї {Mathf.RoundToInt(way/5)*5} м";
+            }
             if(host.Packs.Exists(host.Mine)) return "Поверніться по речі на місце поразки";
             if(host.Visiting && !host.Settled) return host.Estates.Count<(host.land?host.land.lots.Length:0)?"Знайдіть вільну ділянку на карті й оселіться":"Збирайте, торгуйте, допомагайте друзям";
             if(host.Visiting) return host.CountOf("Field")==0?"Розорайте поле на своїй землі":host.HasSold?"Ваша садиба росте. Будуйте, сійте, майструйте":"Зберіть щось у лісі й продайте Микиті";
-            if(host.Raiding) return "Захистіть комору від розбійників";
+            if(host.RaidOn(-1)) return "Захистіть комору від розбійників";
             if(host.Studying!=null) return "Лишайтеся біля писаря до кінця науки";
             foreach(var q in host.Quests) if(q.taken) return QuestGoal(q);
             if(!host.HasSold) return "Продайте деревину купцеві Микиті";
@@ -445,8 +450,10 @@ namespace Conclusion.World
                     for(int i=0;i<host.land.lots.Length;i++)
                     {
                         var gate=host.land.Rest(new Vector3(host.land.lots[i].gate.x,0,host.land.lots[i].gate.y));
-                        if((gate-host.player.transform.position).sqrMagnitude>45*45) continue;
                         var e=host.EstateAt(i);
+                        float to=Vector3.Distance(gate,host.player.transform.position);
+                        if(e!=null && host.RaidOn(i) && to<160) { Put(gate+Vector3.up*2.5f,$"Напад  •  {(host.Visiting && host.Ours(i)?"ваша садиба":e.Name)}  {Mathf.RoundToInt(to)} м","goal"); continue; }
+                        if(to>45) continue;
                         if(e!=null) Put(gate+Vector3.up*2.5f,host.Visiting && host.Ours(i)?"Ваша садиба":"Садиба  •  "+e.Name,"place");
                         else if(host.Visiting && !host.Settled) Put(gate+Vector3.up*2.5f,"Вільна ділянка  •  "+host.land.lots[i].name,"goal");
                     }

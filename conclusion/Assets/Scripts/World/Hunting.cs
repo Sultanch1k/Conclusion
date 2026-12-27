@@ -122,6 +122,8 @@ namespace Conclusion.World
             if(Raiding)
             {
                 near*=Raids.alarm;
+                // Those who work far from their homestead run back when it is robbed.
+                if(r.Lot>=0 && r.Lot==RaidLot && near>0) near=Homes.workRange+Raids.afar;
                 // The wounded and the frightened only keep away from the nearest robber.
                 if(r.Spirit.Flees || Weak(r)) near=9;
                 foreach(var b in robbers)
@@ -594,6 +596,7 @@ namespace Conclusion.World
                 actor.Quarry=foe;
             }
             if(foe is Bandit && (actor.Spirit.Flees || host.Weak(actor))) { KeepAway(); return Progress.Running; }
+            if(foe is Bandit thief && host.Awaits(actor,thief)) { Gather(); return Progress.Running; }
             bool bow=Distance>4.5f && Distance<host.hunt.relativeRange && host.StoreOf(actor.Lot)[Item.Bow]>0 && host.StoreOf(actor.Lot)[Item.Arrow]>0 &&
                 HamletServer.Sees(actor.transform.position+Vector3.up*1.4f,foe);
             actor.Melee=!bow;
@@ -622,6 +625,26 @@ namespace Conclusion.World
             if(NavMesh.SamplePosition(foe.transform.position,out var at,2,NavMesh.AllAreas)) agent.SetDestination(at.position);
             return Progress.Running;
         }
+        // Beside the chest, with the face to the danger.
+        void Gather()
+        {
+            actor.Aiming=actor.Melee=false;
+            var post=host.Hearth(actor.Lot).access.position;
+            var way=foe.transform.position-post;
+            way.y=0;
+            post+=way.normalized*2+Vector3.Cross(Vector3.up,way.normalized)*(actor.feminine?1.2f:-1.2f);
+            var agent=actor.Agent;
+            if(Vector3.Distance(actor.transform.position,post)<1.5f)
+            {
+                if(agent.hasPath) agent.ResetPath();
+                actor.transform.rotation=Quaternion.RotateTowards(actor.transform.rotation,Quaternion.LookRotation(way),360*Time.deltaTime);
+                return;
+            }
+            if(Time.time<repath) return;
+            repath=Time.time+.4f;
+            agent.isStopped=false;
+            if(NavMesh.SamplePosition(post,out var at,3,NavMesh.AllAreas)) agent.SetDestination(at.position);
+        }
         void KeepAway()
         {
             actor.Aiming=actor.Melee=false;
@@ -632,7 +655,7 @@ namespace Conclusion.World
             for(int turn=0;turn<180;turn+=30) for(int side=-1;side<2;side+=2)
             {
                 var goal=actor.transform.position+Quaternion.Euler(0,turn*side,0)*away.normalized*5;
-                if(!NavMesh.SamplePosition(goal,out var at,1,NavMesh.AllAreas) || !host.hunt.land.Contains(new Vector2(goal.x,goal.z))) continue;
+                if(!NavMesh.SamplePosition(goal,out var at,1,NavMesh.AllAreas) || actor.Lot<0 && !host.hunt.land.Contains(new Vector2(goal.x,goal.z))) continue;
                 actor.Agent.isStopped=false;
                 actor.Agent.SetDestination(at.position);
                 return;
