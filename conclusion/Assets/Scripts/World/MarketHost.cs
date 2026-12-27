@@ -17,6 +17,7 @@ namespace Conclusion.World
 
         public string Trade(string sender,int index,bool buy,int quantity,bool warehouse,int revision)
         {
+            if(Helpless) return "Ви поранені";
             if(Visiting && AtMarket && Link.Current) { Link.Current.AskTrade(index,buy,quantity,revision); return null; }
             if(!IsServer || sender!=Owner || !AtMarket) return "Підійдіть до прилавка";
             string error=Market.Exchange(Bag,warehouse?Store:Bag,index,buy,quantity,revision);

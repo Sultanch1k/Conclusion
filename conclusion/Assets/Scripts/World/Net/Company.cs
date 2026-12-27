@@ -17,6 +17,14 @@ namespace Conclusion.World
         internal readonly Worker Skills=new();
         internal readonly int[] Trade={0};
         internal Item Grip=Item.Count;
+        Plight plight;
+        public Plight Plight=>plight??=new Plight(transform,null,this);
+        public float Health { get; internal set; }=100;
+        public int Hurts { get; internal set; }
+        internal float lastHarm=-100;
+        // Whom this guest is lifting.
+        internal Plight Nursing;
+        internal bool Walks=>way!=Vector3.zero;
         public WorldSite Work { get; internal set; }
         public Item InHand=>Bag!=null && (uint)Grip<(uint)Item.Count && Bag[Grip]>0?Grip:Item.Count;
         public int Has(Item i)=>Bag[i];
@@ -34,12 +42,12 @@ namespace Conclusion.World
             heard=Time.time;
             way=Vector3.ClampMagnitude(new Vector3(s.x,0,s.z),1);
             run=s.run;
-            if(jumps>=0 && jumps!=s.jumps && Legs.Jump(Host.jumpHeight,Host.gravity)) Host.Halt(this);
+            if(jumps>=0 && jumps!=s.jumps && !Plight.Down && Legs.Jump(Host.jumpHeight,Host.gravity)) Host.Halt(this);
             jumps=s.jumps;
         }
         void Update()
         {
-            if(Time.time-heard>.5f) way=Vector3.zero;
+            if(Time.time-heard>.5f || Plight.Down) way=Vector3.zero;
             HamletServer.Lead(Body,Legs,way,(run?Host.sprint:Host.walk)*Host.Burden(Bag),Host.gravity,Time.deltaTime);
         }
     }
@@ -139,6 +147,7 @@ namespace Conclusion.World
         double greened;
         void Stroll(float dt)
         {
+            if(Helpless) input=Vector3.zero;
             Lead(player,legs,input,(running?sprint:walk)*Burden(Bag),gravity,dt);
             if(Link.Current) Link.Current.Say(input,running,legs.Jumps);
             input=Vector3.zero;
@@ -155,7 +164,7 @@ namespace Conclusion.World
             var d=new SaveData();
             CaptureBuildings(d);
             return new Land{buildings=d.buildings,plots=Array.ConvertAll(Fields,f=>f.Plot.Capture(f.name)),
-                sites=Array.ConvertAll(Array.FindAll(sites,s=>s.Product!=Item.Count),s=>s.Capture())};
+                sites=Array.ConvertAll(Array.FindAll(sites,s=>s.Product!=Item.Count),s=>s.Capture()),packs=CapturePacks(false)};
         }
         internal void Redraw(Land l)
         {
@@ -169,6 +178,7 @@ namespace Conclusion.World
                 if(!b && rule!=null && rule.look) b=Put(rule,x.id,x.at,x.turn,x.started,x.done);
                 if(b && x.ready && !b.Ready) Open(b);
             }
+            RestorePacks(l.packs);
             greened=double.NegativeInfinity;
         }
         internal void Loose(Vector3 from,Vector3 to) => Instantiate(arrowModel,transform).Launch(from,to,hunt.arrowSpeed*Stride,null,null,false);
@@ -182,5 +192,5 @@ namespace Conclusion.World
         }
     }
 
-    [Serializable] public sealed class Land { public PlotData[] plots={}; public SiteData[] sites={}; public BuildData[] buildings={}; }
+    [Serializable] public sealed class Land { public PlotData[] plots={}; public SiteData[] sites={}; public BuildData[] buildings={}; public PackData[] packs={}; }
 }

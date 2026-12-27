@@ -114,7 +114,7 @@ namespace Conclusion.World
             barText??=bar.Text("","build-text");
             bar.Show(Placing);
             if(!Placing) return;
-            if(host.Downed || Busy) { EndPlan(); return; }
+            if(host.Helpless || Busy) { EndPlan(); return; }
             var mouse=Mouse.current;
             if(mouse==null || !Ground(out var at,out bool free)) return;
             bool click=mouse.leftButton.wasPressedThisFrame && free;

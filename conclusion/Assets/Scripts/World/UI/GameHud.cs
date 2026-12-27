@@ -26,7 +26,8 @@ namespace Conclusion.World
             (Panel.Market,"a_Market","Ринок","M"),(Panel.Quests,"a_Quest","Доручення","J"),(Panel.Build,"a_Build","Будова","B"),(Panel.Settings,"a_Gear","Меню","Esc")};
 
         VisualElement root, world, chrome, prompt, work, workFill, workIcon, toast, craft, craftFill, craftIcon, clockIcon;
-        VisualElement healthFill, aim, aimFill, pain;
+        VisualElement healthFill, aim, aimFill, pain, veil;
+        Label veilText;
         Label aimText;
         Label promptText, promptKey, workText, toastText, clock, date, coins, load, goal, craftText, waiting;
         readonly Dictionary<Panel,VisualElement> tabButtons=new();
@@ -89,6 +90,8 @@ namespace Conclusion.World
 
             pain=root.Box("pain",true);
             pain.SendToBack();
+            veil=root.Box("veil",true);
+            veilText=veil.Text("Минає кілька годин…","veil-text");
             aim=chrome.Box("aim",true);
             aimFill=aim.Box("aim-ring",true);
             aim.Box("aim-dot",true);
@@ -179,6 +182,7 @@ namespace Conclusion.World
             BuildPanel();
             toast=root.Box("toast",true);
             toastText=toast.Text("","toast-text");
+            veil.BringToFront();
         }
 
         // ------------------------------------------------------------ status text
@@ -187,6 +191,9 @@ namespace Conclusion.World
 
         internal string StateOf(Relative r)
         {
+            if(r.Plight.Down) return r.Plight.Help>0?"Стає на ноги":r.feminine?"Поранена, потребує допомоги":"Поранений, потребує допомоги";
+            if(r.Tending) return "Допомагає пораненому";
+            if(r.Rescuing) return "Біжить на допомогу";
             if(r.Listening) return "Слухає вас";
             if(r.Defending && r.Quarry is Bandit) return r.Spirit.Flees || host.Weak(r)?"Рятується":"Б’ється";
             if(r.Defending) return "Захищає вас";
@@ -206,6 +213,13 @@ namespace Conclusion.World
 
         string Hint(Transform t)
         {
+            if(host.IsFallen(t))
+            {
+                if(host.Nursed==t) return "Припинити допомогу";
+                foreach(var c in host.Company) if(c.who==t) return "Допомогти підвестися:  "+c.name;
+                return "Допомогти підвестися:  "+(t.TryGetComponent<Relative>(out var hurt)?hurt.id:"");
+            }
+            if(t.GetComponent<Belongings>()) return "Забрати свої речі";
             if(t.TryGetComponent<Prey>(out var game)) return game is Bandit?"Обшукати":"Забрати здобич:  "+game.Kind.name;
             foreach(var c in host.Company) if(c.who==t) return "Обмінятися:  "+c.name;
             if(!t.TryGetComponent<WorldSite>(out var s)) return t.TryGetComponent<Relative>(out var r) ? "Говорити:  "+r.id : "";
@@ -224,6 +238,7 @@ namespace Conclusion.World
 
         string Goal()
         {
+            if(host.Packs.Exists(host.Mine)) return "Поверніться по речі на місце поразки";
             if(host.Visiting) return host.HasSold?"Збирайте, торгуйте, допомагайте друзям":"Зберіть щось у лісі й продайте Микиті";
             if(host.Raiding) return "Захистіть комору від розбійників";
             if(host.Studying!=null) return "Лишайтеся біля писаря до кінця науки";
@@ -297,12 +312,18 @@ namespace Conclusion.World
             foreach(var t in tabButtons) t.Value.EnableInClassList("on",Shown==t.Key);
             if(alarms!=host.Alarms) { alarms=host.Alarms; Sound(kit.sounds.alarm); }
             Life();
-            work.Show((host.Work || host.Downed || host.Studying!=null) && !Busy);
+            work.Show((host.Work || host.Downed || host.Studying!=null || host.Lifting!=null) && !Busy);
             if(host.Work)
             {
                 workIcon.style.backgroundImage=host.Work.kind==SiteKind.Berries?kit.Of("a_Berries"):host.Work.Plot==null?kit.Of(host.Work.Product):kit.Of("a_Field");
                 workText.Set(Doing(host.Work));
                 workFill.Fill(host.ProgressOf(host.Work));
+            }
+            else if(host.Lifting is {} lift)
+            {
+                workIcon.style.backgroundImage=kit.Of("a_Heart");
+                workText.Set("Допомагаєте:  "+lift.name);
+                workFill.Fill(lift.share);
             }
             else if(host.Studying is {} lesson)
             {
@@ -311,7 +332,7 @@ namespace Conclusion.World
                 workFill.Fill(host.StudyShare);
             }
             var near=player.Near;
-            prompt.Show(near && !Busy && !MenuOpen && !Placing && !host.Drawing && !host.Downed);
+            prompt.Show(near && !Busy && !MenuOpen && !Placing && !host.Drawing && !host.Helpless);
             if(near) promptText.Set(Hint(near));
 
             if(host.Notice!=lastNotice || host.NoticeUntil>noticeSeen+.5f)
@@ -332,10 +353,14 @@ namespace Conclusion.World
         {
             healthFill.Fill(host.HealthShare);
             pain.style.opacity=host.Downed?1:Mathf.Clamp01((.45f-host.HealthShare)*1.8f);
+            veil.style.opacity=host.Veil;
+            veil.Show(host.Veil>0);
+            veilText.style.opacity=host.Veil>=1?1:0;
+            if(host.Helpless) { if(Busy) Show(Panel.None); CloseMenu(false); }
             if(host.Downed)
             {
                 workIcon.style.backgroundImage=kit.Of("a_Heart");
-                workText.Set(host.Rescue>0?"Вас піднімають":"Чекайте на допомогу");
+                workText.Set(host.Rescue>0?"Вас піднімають":host.Fainting?"Сили полишають вас":"Чекайте на допомогу");
                 workFill.Fill(host.Rescue>0?host.Rescue/host.hunt.reviveSeconds:host.DownFor/host.hunt.aloneSeconds);
             }
             aim.Show(host.Drawing);
@@ -374,11 +399,13 @@ namespace Conclusion.World
             }
             if(!Busy)
             {
-                foreach(var (who,name,_) in host.Company) if(who) Put(who.position+Vector3.up*2.15f,name,"place");
+                foreach(var (who,name,_) in host.Company) if(who) { bool lies=host.IsFallen(who); Put(who.position+Vector3.up*(lies?1:2.15f),lies?name+"  •  потребує допомоги":name,lies?"goal":"place"); }
+                foreach(var b in host.Packs) if(host.Mine(b)) Put(b.transform.position+Vector3.up*.95f,"Ваші речі  "+Mathf.RoundToInt(Vector3.Distance(b.transform.position,host.player.transform.position))+" м","goal");
                 var eye=player.view.transform.position;
                 foreach(var r in host.family)
                 {
                     var head=r.transform.position+Vector3.up*2.05f;
+                    if(host.IsFallen(r.transform)) { Put(r.transform.position+Vector3.up,r.id+"  •  потребує допомоги","goal"); continue; }
                     if(talking==r || Vector3.Distance(head,eye)>17 || Physics.Linecast(eye,r.transform.position+Vector3.up*1.6f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) continue;
                     Put(head,r.id,"");
                 }

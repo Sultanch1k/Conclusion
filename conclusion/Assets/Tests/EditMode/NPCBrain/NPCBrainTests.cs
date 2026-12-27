@@ -165,6 +165,25 @@ public class NPCBrainTests : INPCWorld
         Assert.AreEqual(Act.Defend, brain.Current);
     }
 
+    [Test] public void TheWoundedComeBeforeWorkAndHungerButAfterDanger()
+    {
+        Reset(5);
+        Add(Act.Defend);
+        Add(Act.Eat);
+        Add(Act.Protect);
+        Give();
+        ctx.Help = true;
+        brain.Decide(0);
+        Assert.AreEqual(Act.Protect, brain.Current);
+        ctx.LifeThreat = true;
+        brain.Decide(1);
+        Assert.AreEqual(Act.Defend, brain.Current);
+        ctx.LifeThreat = false;
+        ctx.Help = false;
+        brain.Decide(2);
+        Assert.AreEqual(Act.Eat, brain.Current);
+    }
+
     [Test] public void CombatIgnoresNeedsAndJobs()
     {
         Reset(5, 5);

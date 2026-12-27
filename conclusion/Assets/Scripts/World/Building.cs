@@ -216,7 +216,7 @@ namespace Conclusion.World
 
         public string Build(string sender,string id,Vector3 at,float turn)
         {
-            if(!IsServer || sender!=Owner || Downed) return "Зараз не вийде";
+            if(!IsServer || sender!=Owner || Helpless) return "Зараз не вийде";
             var rule=Array.Find(farm.build.list,x=>x.id==id);
             if(rule==null || !rule.look) return "Зараз не вийде";
             at.y=0;

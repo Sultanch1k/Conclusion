@@ -31,6 +31,7 @@ namespace Conclusion.World
         public Species bandit=new(){name="Розбійник",health=80,damage=18,interval=1.2f,reach=2,walk=2.4f,run=4.9f,notice=9,leash=60,predator=true,loot=Item.Coin,amount=10};
         public MoraleRules morale=new();
         public RaidRules raid=new();
+        public DefeatRules defeat=new();
         public float sabreDamage=22, sabreInterval=1.1f, fistDamage=5, fistInterval=1, musketDamage=45, musketLoad=12;
         public float bowDamage=16, bowInterval=2, axeDamage=18, axeInterval=1.2f;
         public float skillDamage=.05f, skillAim=5, head=1.5f, limb=.7f, headChance=.15f, limbChance=.25f;
@@ -44,7 +45,7 @@ namespace Conclusion.World
         public float musketDraw=.9f, musketRange=60, musketPerMetre=.9f, noise=35;
         [Range(0,1)] public float scare=.5f;
         [Header("The hero")]
-        public float health=100, reviveHealth=20, reviveSeconds=5, reviveRange=2.6f, aloneSeconds=20, graceSeconds=12;
+        public float health=100, reviveHealth=20, reviveSeconds=5, reviveRange=2.6f, aloneSeconds=60, graceSeconds=12;
         public float mendDelay=10, mendPerSecond=.6f, mealHealth=20;
         [Header("Return of the animals, game hours")]
         public float returnHours=6, carcassHours=6;

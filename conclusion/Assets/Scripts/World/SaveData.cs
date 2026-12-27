@@ -35,6 +35,7 @@ namespace Conclusion.World
         public StudyData study=new();
         // Other players who have been here.
         public GuestData[] guests={};
+        public PackData[] packs={};
 
         // Null when the file can be used. Checked in full before anything in the world changes.
         public string Problem()
@@ -42,7 +43,7 @@ namespace Conclusion.World
             if(saveVersion<1 || string.IsNullOrEmpty(worldId)) return "Файл пошкоджено";
             if(saveVersion>Current) return "Збереження зроблено новішою версією гри";
             bool ok=Good(seconds) && seconds>=0 && Good(pace) && hero!=null && market!=null && craft!=null &&
-                bag!=null && store!=null && plots!=null && sites!=null && family!=null && animals!=null && quests!=null && asked!=null && buildings!=null && crafts!=null && guests!=null;
+                bag!=null && store!=null && plots!=null && sites!=null && family!=null && animals!=null && quests!=null && asked!=null && buildings!=null && crafts!=null && guests!=null && packs!=null;
             if(!ok) return "Файл пошкоджено";
             ok=Near(hero.at) && Good(hero.turn) && Good(hero.yaw) && Good(hero.pitch) && Share(hero.health) && Good(hero.downFor) && Good(hero.load) && Fine(hero.skills) &&
                 Fine(bag) && Fine(store) && Fine(market.goods) && Fine(market.bought) && Fine(market.sold) && market.cash>=0 && market.experience>=0 &&
@@ -51,7 +52,8 @@ namespace Conclusion.World
                 Array.TrueForAll(sites,s=>s.units>=0 && s.full>=0 && Good(s.restoreAt)) &&
                 Array.TrueForAll(family,f=>Near(f.at) && Good(f.turn) && Share(f.satiety) && Share(f.energy) && Share(f.health) && Share(f.social) && Good(f.lastTalk) && Near(f.post) && Fine(f.skills) && Fine(f)) &&
                 Array.TrueForAll(buildings,b=>!string.IsNullOrEmpty(b.id) && Near(b.at) && Good(b.turn) && Good(b.started) && Good(b.done) && Good(b.strength)) &&
-                Array.TrueForAll(guests,g=>g!=null && !string.IsNullOrEmpty(g.id) && Near(g.at) && Fine(g.bag) && Fine(g.skills) && g.trade>=0) &&
+                Array.TrueForAll(guests,g=>g!=null && !string.IsNullOrEmpty(g.id) && Near(g.at) && Fine(g.bag) && Fine(g.skills) && g.trade>=0 && Good(g.health) && g.health<=100) &&
+                Array.TrueForAll(packs,p=>p!=null && !string.IsNullOrEmpty(p.id) && p.owner!=null && Near(p.at) && Fine(p.goods)) &&
                 Array.TrueForAll(crafts,c=>c!=null && Good(c.started) && Good(c.finish)) && built>=0 &&
                 Array.TrueForAll(quests,q=>q!=null && q.Good()) && study!=null && study.passed!=null && study.paid!=null && Good(study.until) && raid!=null && Good(raid.at) && raid.quiet>=0 && raid.seen>=0 && Good(reputation) && reputation<=100 && Good(nextEvent) &&
                 Array.TrueForAll(animals,a=>Near(a.at) && Good(a.turn) && Good(a.health) && a.health>=0 && a.loot>=0 && a.more>=0 && a.arrows>=0 && Good(a.goneAt));

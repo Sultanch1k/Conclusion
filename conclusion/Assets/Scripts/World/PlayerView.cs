@@ -87,7 +87,7 @@ namespace Conclusion.World
         public void Use()
         {
             var t=host.Nearby();
-            if(hud && hud.Open(t)) return;
+            if(!host.IsFallen(t) && hud && hud.Open(t)) return;
             if(host.Visiting) { if(t && Link.Current) Link.Current.AskUse(t.name); return; }
             host.Report(host.Interact(HamletServer.Owner,t));
         }

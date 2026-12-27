@@ -39,6 +39,8 @@ namespace Conclusion.World
         public void OpenMenu(Relative r)
         {
             if(subject==r.transform) { CloseMenu(); return; }
+            if(host.IsFallen(r.transform)) { host.Report(r.id+(r.feminine?" поранена":" поранений")+"  •  підійдіть і натисніть E"); return; }
+            if(host.Helpless) return;
             if(Busy) Show(Panel.None);
             CloseMenu(false);
             subject=r.transform;

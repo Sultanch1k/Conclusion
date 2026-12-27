@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=3, Most=4;
+        public const int Protocol=4, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -377,6 +377,7 @@ namespace Conclusion.World
             foreach(var r in host.family) r.GetComponent<Puppet>().Bed=beds.OrderBy(b=>(b.access.position-r.transform.position).sqrMagnitude).FirstOrDefault()?.transform;
             Gather();
         }
+        Transform BedAt(Vector3 at) => Array.FindAll(host.sites,s=>s.kind==SiteKind.Bed).OrderBy(b=>(b.access.position-at).sqrMagnitude).FirstOrDefault()?.transform;
         void Gather() => puppets=host.family.Select(r=>r.GetComponent<Puppet>()).Concat(host.wild.Select(p=>p.GetComponent<Puppet>())).Concat(others.Values).ToArray();
 
         void Meet(ulong _,FastBufferReader data)
@@ -415,7 +416,7 @@ namespace Conclusion.World
                 {
                     var l=Look.Read(r);
                     var puppet=p.GetComponent<Puppet>();
-                    if(l.Has(Look.Rest)) puppet.Bed=Array.FindAll(host.sites,s=>s.kind==SiteKind.Bed).OrderBy(b=>(b.access.position-l.at).sqrMagnitude).FirstOrDefault()?.transform;
+                    if(l.Has(Look.Rest)) puppet.Bed=BedAt(l.at);
                     puppet.Push(t,l);
                 }
                 if(r.ReadByte()!=host.wild.Length) throw new InvalidDataException();
@@ -432,6 +433,7 @@ namespace Conclusion.World
                     var l=Look.Read(r);
                     if(who==slot || !names.ContainsKey(who)) continue;
                     if(!others.TryGetValue(who,out var o)) { others[who]=o=host.Welcome(who,l.at,false).GetComponent<Puppet>(); Greet(); }
+                    if(l.Has(Look.Rest)) o.Bed=BedAt(l.at);
                     o.Push(t,l);
                 }
                 Correct(heard,mine);

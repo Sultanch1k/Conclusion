@@ -76,7 +76,7 @@ namespace Conclusion.World
                 Report("Науку завершено  •  "+Labels.Name(c));
                 SaveSoon();
             }
-            else if(Downed || Raiding || !office || Vector3.Distance(player.transform.position,office.access.position)>Lessons.room)
+            else if(Helpless || Raiding || !office || Vector3.Distance(player.transform.position,office.access.position)>Lessons.room)
                 Interrupt("Науку перервано  •  платити вдруге не треба");
         }
 

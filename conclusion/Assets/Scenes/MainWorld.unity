@@ -17403,6 +17403,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2983a4c5d6216064a9a7ff5c28eb3a9f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Conclusion.World::Conclusion.World.HamletServer
+  bundle: {fileID: 6479759739265287971, guid: b05cfe258928f3d48b1f55bfc11816ce, type: 3}
   office: {fileID: 801466974}
   needsConfig: {fileID: 11400000, guid: f6267c839e18f3c4ca96eafa45e05da5, type: 2}
   brainConfig: {fileID: 11400000, guid: 85e990821717d9046a981d0cf7f6b179, type: 2}

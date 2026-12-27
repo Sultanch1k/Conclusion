@@ -22,7 +22,7 @@ namespace Conclusion.World
         Relative relative;
         Bandit bandit;
         PlayerView player;
-        float speed, hold, carry;
+        float speed, hold, carry, laid;
         HandView hand;
         Visitor visitor;
         Puppet puppet;
@@ -61,14 +61,17 @@ namespace Conclusion.World
             v.y=0;
             speed=Mathf.MoveTowards(speed,v.magnitude,Time.deltaTime*22);
             var site=relative?relative.ActiveSite:player?player.host.Work:visitor?visitor.Work:null;
-            bool rest=relative && relative.State?.ActivityMode==NPCActivityMode.Sleeping && relative.Bed;
+            var bed=relative?relative.State?.ActivityMode==NPCActivityMode.Sleeping?relative.Bed:null:player && player.host.Veil>.02f?player.host.SickBed:null;
+            bool rest=bed;
             var (motion,tool)=rest?(Motion.Sleep,null):WorkFor(site);
             if(!agent && !controller) motion=Motion.Trade;
             if(speed>.6f && motion!=Motion.Sleep) { motion=Motion.Move; tool=null; }
             if(player && player.host.Airborne || visitor && visitor.Legs.Airborne) { motion=Motion.Jump; tool=null; }
             bool over=(relative || bandit) && agent.enabled && agent.isOnOffMeshLink;
             if(over) { motion=Motion.Jump; tool=null; }
-            bool down=player && player.host.Downed || bandit && !bandit.Alive;
+            bool down=player && player.host.Downed || relative && relative.Plight.Down || visitor && visitor.Plight.Down || bandit && !bandit.Alive;
+            var tends=relative?relative.Tending:player?player.host.Nursed:visitor && visitor.Nursing!=null?visitor.Nursing.who:null;
+            if(tends && speed<.6f) { motion=Motion.Gather; tool=null; }
             if(player && player.host.Striking || relative && relative.Striking || bandit && bandit.Striking) { motion=Motion.Chop; tool=relative || (bandit?bandit.weapon:player.host.Swung)==Item.Axe?"Tool_Axe":null; }
             if(bandit && bandit.Robbing) { motion=Motion.Gather; tool=null; }
             if(down) { motion=Motion.Sleep; tool=null; }
@@ -94,14 +97,13 @@ namespace Conclusion.World
             Carry(item,swings);
             if(rest)
             {
-                figure.SetPositionAndRotation(relative.Bed.TransformPoint(bedOffset),Quaternion.LookRotation(Vector3.up,-relative.Bed.right));
+                figure.SetPositionAndRotation(bed.TransformPoint(bedOffset),Quaternion.LookRotation(Vector3.up,-bed.right));
                 Record(tool,item,Look.Rest,0,transform.eulerAngles.y);
                 return;
             }
-            if(down)
+            if(Lay(down))
             {
-                figure.SetPositionAndRotation(transform.position+Vector3.up*.17f,Quaternion.LookRotation(Vector3.up,-transform.forward));
-                Record(tool,item,Look.Down,0,transform.eulerAngles.y);
+                Record(tool,item,down?Look.Down:(byte)0,0,transform.eulerAngles.y);
                 return;
             }
             float hop=0;
@@ -126,6 +128,7 @@ namespace Conclusion.World
                 d.y=0;
                 if(d.sqrMagnitude>.01f) facing=Quaternion.LookRotation(d);
             }
+            if(tends) gaze=tends;
             if(gaze)
             {
                 var d=gaze.position-transform.position;
@@ -154,6 +157,16 @@ namespace Conclusion.World
             animator.SetLayerWeight(2,carry);
         }
 
+        // A body falls back and gets up again instead of changing its place in one moment. True while it is not upright.
+        bool Lay(bool down)
+        {
+            laid=Mathf.MoveTowards(laid,down?1:0,Time.deltaTime/(down?.55f:.9f));
+            if(laid<=0) return false;
+            float k=down?laid*laid:Mathf.SmoothStep(0,1,laid);
+            figure.SetPositionAndRotation(transform.position+Vector3.up*(.17f*k),Quaternion.Slerp(transform.rotation,Quaternion.LookRotation(Vector3.up,-transform.forward),k));
+            return true;
+        }
+
         void Record(string tool,Item item,byte flags,float hop,float turn)
         {
             var l=new Look{at=transform.position,turn=turn,speed=speed,hop=hop,motion=(byte)Current,tool=(byte)Mathf.Max(0,System.Array.IndexOf(Look.Tools,tool)),item=(byte)item,flags=flags};
@@ -173,6 +186,7 @@ namespace Conclusion.World
                 if(aims) { l.Way=relative.Quarry.Heart-chest; l.pull=1; }
                 l.shots=(byte)relative.Shots; l.hurts=(byte)relative.Wounds;
             }
+            else if(visitor) l.hurts=(byte)visitor.Hurts;
             else if(bandit)
             {
                 aims=bandit.Aiming;
@@ -201,8 +215,7 @@ namespace Conclusion.World
             }
             Carry(item,l.Has(Look.Swings));
             if(l.Has(Look.Rest) && puppet.Bed) figure.SetPositionAndRotation(puppet.Bed.TransformPoint(bedOffset),Quaternion.LookRotation(Vector3.up,-puppet.Bed.right));
-            else if(l.Has(Look.Down)) figure.SetPositionAndRotation(transform.position+Vector3.up*.17f,Quaternion.LookRotation(Vector3.up,-transform.forward));
-            else { figure.localPosition=Vector3.up*l.hop; figure.rotation=Quaternion.Slerp(figure.rotation,transform.rotation,1-Mathf.Exp(-18*Time.deltaTime)); }
+            else if(!Lay(l.Has(Look.Down))) { figure.localPosition=Vector3.up*l.hop; figure.rotation=Quaternion.Slerp(figure.rotation,transform.rotation,1-Mathf.Exp(-18*Time.deltaTime)); }
         }
     }
 }

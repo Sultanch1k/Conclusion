@@ -15,9 +15,6 @@ namespace Conclusion.World
         [Tooltip("Animals never follow anyone in here")] public Rect yard=Rect.MinMaxRect(-19,-9.5f,20,14);
         public float Health { get; private set; }=100;
         public float HealthShare => hunt?Health/hunt.health:1;
-        public bool Downed { get; private set; }
-        public float DownFor { get; private set; }
-        public float Rescue { get; private set; }
         public int Harmed { get; private set; }
         public bool Drawing { get; private set; }
         public float DrawShare => Drawing?Mathf.Clamp01((Time.time-drawStart)/(Gun?hunt.musketDraw:hunt.draw)):0;
@@ -26,7 +23,7 @@ namespace Conclusion.World
         public float AimRange => Gun?hunt.musketRange:hunt.range;
         // The musket is loaded only while it is in the hands.
         public float Load { get; private set; }=1;
-        public bool Loading => Gun && Load<1 && !Downed && Armed;
+        public bool Loading => Gun && Load<1 && !Helpless && Armed;
         bool Armed => Bag[Item.Bullet]>0 && Bag[Item.Powder]>0;
         public int Blasts { get; private set; }
         public Item Swung { get; private set; }=Item.Count;
@@ -46,7 +43,6 @@ namespace Conclusion.World
         public bool HasHunted { get; private set; }
         internal Func<double> luck=new System.Random(1648).NextDouble;
         float drawStart, nextShot, nextStrike, strikeEnd, strikeAt=float.PositiveInfinity, lastHarm=-100, graceUntil=-1;
-        Relative rescuer;
 
         int packAt=-1;
         float packMove, packQuiet;
@@ -95,7 +91,9 @@ namespace Conclusion.World
         // The animal a relative should help with. Anyone awake nearby answers an attack, a companion also joins the hunt.
         internal Prey Foe(Relative r)
         {
-            if(!hunt || Downed && (!Raiding || r==rescuer) || r.State.ActivityMode==NPCActivityMode.Sleeping) return null;
+            if(!hunt || Fainting || r.Plight.Down || Downed && !Raiding || r.State.ActivityMode==NPCActivityMode.Sleeping) return null;
+            // Whoever goes to the wounded fights only when a robber stands over them.
+            if(Charge(r) is {} wounded && !Peril(wounded)) return null;
             var act=r.Brain.Orders.Get(Conclusion.AI.Kind.Situational)?.Target.Action;
             if(act==Act.Retreat) return null;
             Prey best=null;
@@ -126,7 +124,7 @@ namespace Conclusion.World
         }
 
         // Animals leave a fallen hero alone and give them time to walk away.
-        internal bool Spared => Downed || Time.time<graceUntil;
+        internal bool Spared => Helpless || Time.time<graceUntil;
         internal bool Night { get { double h=(Seconds/3600+8)%24; return h<5 || h>=21; } }
         internal bool Rushing => player.velocity.sqrMagnitude>25;
         internal bool Sneaking => player.velocity.sqrMagnitude<.3f || Drawing;
@@ -149,11 +147,12 @@ namespace Conclusion.World
             if(!IsServer || sender!=Owner || !hunt) return false;
             if(!on) { Drawing=false; return true; }
             if(Drawing) return true;
-            if(Downed || Airborne || !(Gun || InHand==Item.Bow) || Time.time<nextShot) return false;
+            if(Helpless || Airborne || !(Gun || InHand==Item.Bow) || Time.time<nextShot) return false;
             if(Gun && !Armed) { Report("Для пострілу потрібні куля й порох у наплічнику"); return false; }
             if(Gun && Load<1) { Report("Мушкет ще заряджається"); return false; }
             if(!Gun && Bag[Item.Arrow]==0) { Report("Немає стріл. Їх роблять на верстаті"); return false; }
             StopWork();
+            nursing=null;
             Drawing=true;
             drawStart=Time.time;
             return true;
@@ -279,9 +278,10 @@ namespace Conclusion.World
 
         public bool Swing(string sender)
         {
-            if(!IsServer || sender!=Owner || !hunt || Downed || Airborne || Work || Time.time<nextStrike) return false;
+            if(!IsServer || sender!=Owner || !hunt || Helpless || Airborne || Work || Time.time<nextStrike) return false;
             if(InHand==Item.Count) { if(!Array.Exists(wild,p=>p.Alive && p.gameObject.activeSelf && Vector3.Distance(p.transform.position,player.transform.position)<4)) return false; }
             else if(InHand is not (Item.Axe or Item.Sabre)) return false;
+            nursing=null;
             Swung=InHand;
             nextStrike=Time.time+(Swung==Item.Axe?hunt.axeInterval:Swung==Item.Sabre?hunt.sabreInterval:hunt.fistInterval);
             strikeAt=Time.time+.75f;
@@ -308,7 +308,7 @@ namespace Conclusion.World
 
         public bool Eat(string sender)
         {
-            if(!IsServer || sender!=Owner || !hunt || Downed || InHand!=Item.Food) return false;
+            if(!IsServer || sender!=Owner || !hunt || Helpless || InHand!=Item.Food) return false;
             if(Health>=hunt.health) { Report("Ви здорові й ситі"); return false; }
             if(!Bag.Take(Item.Food,1)) return false;
             Health=Mathf.Min(hunt.health,Health+hunt.mealHealth);
@@ -318,39 +318,15 @@ namespace Conclusion.World
 
         public void Harm(float amount,Prey by)
         {
-            if(!IsServer || Downed || !(amount>0)) return;
+            if(!IsServer || Helpless || !(amount>0)) return;
             if(Armoured) amount*=1-hunt.leatherArmour;
             Health=Mathf.Max(0,Health-amount);
             Harmed++;
             lastHarm=Time.time;
             StopWork();
+            nursing=null;
             Drawing=false;
-            if(Health>0) return;
-            Downed=true;
-            DownFor=Rescue=0;
-            Report("Вас поранено. Родина вже біжить на допомогу");
-            rescuer=null;
-            float best=float.PositiveInfinity;
-            foreach(var r in family)
-            {
-                float d=(r.transform.position-player.transform.position).sqrMagnitude;
-                if(d>=best || r.State.ActivityMode==NPCActivityMode.Sleeping || r.Brain.Orders.Get(Conclusion.AI.Kind.Situational)!=null) continue;
-                best=d;
-                rescuer=r;
-            }
-            if(rescuer && !Command(Owner,rescuer,"Follow")) rescuer=null;
-        }
-
-        void Rise(float health,string text)
-        {
-            Downed=false;
-            Health=health;
-            lastHarm=Time.time;
-            graceUntil=Time.time+hunt.graceSeconds;
-            if(rescuer) Command(Owner,rescuer,"Resume");
-            rescuer=null;
-            SaveSoon();
-            Report(text);
+            if(Health<=0) Fall(Self);
         }
 
         void HuntTick(float dt)
@@ -367,23 +343,8 @@ namespace Conclusion.World
                 Load=Mathf.Min(1,Load+dt/hunt.musketLoad);
                 if(Load>=1) Report("Мушкет заряджено");
             }
-            if(!Downed)
-            {
-                if(Time.time-lastHarm>hunt.mendDelay) Health=Mathf.Min(hunt.health,Health+hunt.mendPerSecond*dt);
-                return;
-            }
-            DownFor+=dt;
-            bool help=Array.Exists(family,r=>r.State.ActivityMode!=NPCActivityMode.Sleeping && Vector3.Distance(r.transform.position,player.transform.position)<hunt.reviveRange);
-            Rescue=help?Rescue+dt:0;
-            if(Rescue>=hunt.reviveSeconds) Rise(hunt.reviveHealth,"Вас підняли. Поїжте або перепочиньте");
-            else if(DownFor>=hunt.aloneSeconds && !help)
-            {
-                // Losing the hero for good needs a separate decision of the owner, see LOGIC 8.6.
-                player.enabled=false;
-                player.transform.position=Pantry.access.position+Vector3.up*.05f;
-                player.enabled=true;
-                Rise(hunt.reviveHealth,"Вас принесли додому");
-            }
+            if(!Helpless && Time.time-lastHarm>hunt.mendDelay) Health=Mathf.Min(hunt.health,Health+hunt.mendPerSecond*dt);
+            LifeTick(dt);
         }
 
         string TakeCarcass(Prey p)
@@ -403,7 +364,7 @@ namespace Conclusion.World
 
         internal bool CollectArrow()
         {
-            if(Downed || !Bag.Add(Item.Arrow,1)) return false;
+            if(Helpless || !Bag.Add(Item.Arrow,1)) return false;
             Report("+1  "+Labels.Name(Item.Arrow)+"  •  підібрано");
             return true;
         }

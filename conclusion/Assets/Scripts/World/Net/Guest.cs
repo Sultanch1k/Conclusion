@@ -13,6 +13,8 @@ namespace Conclusion.World
         public Amount[] bag={};
         public SkillData skills=new();
         public int trade;
+        // Added later. Below zero means the file has none of this.
+        public float health=-1;
     }
 
     // The guest's own things as they are sent to him.
@@ -23,6 +25,9 @@ namespace Conclusion.World
         public MarketData market=new();
         public int revision;
         public DealView deal=new();
+        public int life;
+        public float waits, help, liftShare;
+        public string lifts="";
     }
 
     // Work and trade of the guests. The guest only asks, everything is counted here.
@@ -54,6 +59,9 @@ namespace Conclusion.World
                 Fill(v.Bag,past.bag);
                 Unpack(past.skills,v.Skills);
                 v.Trade[0]=past.trade;
+                if(past.health>=0) v.Health=past.health;
+                // Whoever left the game lying is found where he lay.
+                if(v.Health<=0) Fall(v.Plight);
                 v.Grip=Known(past.hand,out var held)?held:Item.Count;
             }
             Visitors.Add(v);
@@ -66,13 +74,16 @@ namespace Conclusion.World
             if(!v || !Visitors.Remove(v)) return;
             Quit(v);
             Halt(v);
+            lying.Remove(v.Plight);
+            if(nursing==v.Plight) nursing=null;
+            foreach(var o in Visitors) if(o.Nursing==v.Plight) o.Nursing=null;
             absent.Add(Pack(v));
             Destroy(v.gameObject);
             SaveSoon();
         }
 
         static GuestData Pack(Visitor v)=>new(){id=v.Id,name=v.Name,at=v.transform.position,hand=v.InHand==Item.Count?"":v.InHand.ToString(),
-            bag=List(i=>v.Bag[i]),skills=Pack(v.Skills),trade=v.Trade[0]};
+            bag=List(i=>v.Bag[i]),skills=Pack(v.Skills),trade=v.Trade[0],health=v.Health};
         GuestData[] CaptureGuests()
         {
             var all=new List<GuestData>(absent);
@@ -91,12 +102,15 @@ namespace Conclusion.World
             d.quests=Array.Empty<Quest>();
             d.asked=Array.Empty<Asked>();
             d.study=new StudyData();
+            d.packs=CapturePacks(false);
             return d;
         }
 
         internal Purse Describe(Visitor v)
         {
-            var p=new Purse{own=Pack(v),work=v.Work?v.Work.name:"",market=Market.Capture(),revision=Market.Revision,deal=ViewOf(v)};
+            var p=new Purse{own=Pack(v),work=v.Work?v.Work.name:"",market=Market.Capture(),revision=Market.Revision,deal=ViewOf(v),life=(int)v.Plight.State,waits=Mathf.Round(v.Plight.For),help=v.Plight.Help};
+            p.own.health=Mathf.Round(v.Health);
+            if(v.Nursing!=null) { p.lifts=CallName(v.Nursing); p.liftShare=v.Nursing.Help/hunt.reviveSeconds; }
             p.own.id="";
             // The place comes with every picture anyway.
             p.own.at=default;
@@ -115,10 +129,23 @@ namespace Conclusion.World
         internal string Serve(Visitor v,string place)
         {
             var s=Array.Find(sites,x=>x.name==place);
+            if(v.Plight.Down) return "Ви поранені";
+            var wounded=lying.Find(p=>FigureOf(p)==place);
+            if(wounded!=null)
+            {
+                if(!Beside(v.transform,wounded)) return "Підійдіть ближче";
+                if(v.Nursing==wounded) { v.Nursing=null; return "Допомогу перервано"; }
+                Halt(v);
+                v.Nursing=wounded;
+                return "Допомагаєте:  "+CallName(wounded);
+            }
+            var pack=Packs.Find(b=>b.name==place);
+            if(pack) return Vector3.Distance(v.transform.position,pack.transform.position)<interactionRange+Late?Collect(pack,v.Bag,v.Key):"Підійдіть ближче";
             if(!Beside(v,s,Late)) return "Підійдіть ближче";
             if(s.Product==Item.Count) return "Це належить господарю";
             if(v.Work==s) { Halt(v); return "Роботу призупинено"; }
             Halt(v);
+            v.Nursing=null;
             if(!v.Bag.Fits(s.Product,1)) return "Немає місця";
             if(!s.TryReserve(v.Key,Act.Work,out var reason)) return reason;
             v.Work=s;
@@ -126,12 +153,14 @@ namespace Conclusion.World
         }
         internal string Serve(Visitor v,Item hold)
         {
+            if(v.Plight.Down) return "Ви поранені";
             if(hold!=Item.Count && v.Bag[hold]==0) return "Немає в наплічнику";
             v.Grip=hold;
             return null;
         }
         internal string Serve(Visitor v,int index,bool buy,int quantity,int revision)
         {
+            if(v.Plight.Down) return "Ви поранені";
             if(!Beside(v,trader,Late)) return "Підійдіть до прилавка";
             if((uint)index>=marketConfig.goods.Length) return "Такого товару немає";
             int sum=Market.Quote(index,buy,quantity,v.Trade);
@@ -167,6 +196,12 @@ namespace Conclusion.World
         internal void Own(Purse p)
         {
             told=p.deal;
+            Health=Mathf.Clamp(p.own.health,0,hunt.health);
+            Self.State=p.life==(int)Life.Downed?Life.Downed:Life.Active;
+            Self.For=p.waits;
+            Self.Help=p.help;
+            lifts=p.lifts;
+            liftShare=p.liftShare;
             Fill(Bag,p.own.bag);
             Unpack(p.own.skills,hero);
             // Fractions that are gone are not in the list.

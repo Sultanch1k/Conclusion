@@ -31,8 +31,13 @@ namespace Conclusion.World
         // What the relative looks at in free time.
         internal Transform Gaze;
         internal float GazeUntil;
-        public bool AtLeisure => Brain!=null && !Quarry && State.ActivityMode==NPCActivityMode.Resting && Brain.Current is Act.None or Act.Wander or Act.Idle or Act.Inspect or Act.Socialize;
+        public bool AtLeisure => Brain!=null && !Quarry && !Plight.Down && State.ActivityMode==NPCActivityMode.Resting && Brain.Current is Act.None or Act.Wander or Act.Idle or Act.Inspect or Act.Socialize;
         public Prey Quarry { get; internal set; }
+        Plight plight;
+        public Plight Plight=>plight??=new Plight(transform,this);
+        // On the way to somebody wounded, and beside him.
+        public bool Rescuing { get; internal set; }
+        public Transform Tending { get; internal set; }
         public bool Aiming { get; internal set; }
         public int Shots { get; internal set; }
         public bool Defending { get; internal set; }

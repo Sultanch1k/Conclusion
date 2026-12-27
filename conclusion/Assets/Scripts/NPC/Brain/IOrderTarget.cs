@@ -38,6 +38,8 @@ namespace Conclusion.AI
         public readonly System.Collections.Generic.ISet<string> Traits;
         public int Age { get; set; }
         public bool LifeThreat, Threat;
+        // Somebody close lies wounded and this person has gone to help.
+        public bool Help;
         public NPCDecisionContext(NPCNeedsState state, string owner, int age,
             System.Collections.Generic.ISet<string> traits = null)
         {

@@ -177,7 +177,7 @@ MonoBehaviour:
   reviveHealth: 20
   reviveSeconds: 5
   reviveRange: 2.6
-  aloneSeconds: 20
+  aloneSeconds: 60
   graceSeconds: 12
   mendDelay: 10
   mendPerSecond: 0.6

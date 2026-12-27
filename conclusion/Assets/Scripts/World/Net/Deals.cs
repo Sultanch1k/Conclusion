@@ -38,6 +38,7 @@ namespace Conclusion.World
         Deal DealOf(Visitor v)=>deals.Find(d=>d.Of(v)!=null);
         Stock BagOf(Visitor v)=>v?v.Bag:Bag;
         Vector3 PlaceOf(Visitor v)=>v?v.transform.position:player.transform.position;
+        bool Lies(Visitor v)=>v?v.Plight.Down:Helpless;
         string NameOf(Visitor v)=>v?v.Name:Link.PlayerName;
         void Say(Visitor v,string text) { if(!v) Report(text); else if(Link.Current) Link.Current.Note(v,text); }
 
@@ -45,7 +46,7 @@ namespace Conclusion.World
         {
             var to=slot==0?null:Visitors.Find(v=>v.Slot==slot);
             if(slot!=0 && !to || to==from) return "Гравця немає поруч";
-            if(Downed && (!from || !to)) return "Зараз не вийде";
+            if(Lies(from) || Lies(to)) return "Зараз не вийде";
             if(Vector3.Distance(PlaceOf(from),PlaceOf(to))>DealReach) return "Підійдіть ближче";
             var old=DealOf(from);
             if(old!=null && old.Of(to)!=null) { old.Of(from).here=true; return null; }
@@ -116,7 +117,7 @@ namespace Conclusion.World
             for(int i=deals.Count-1;i>=0;i--)
             {
                 var d=deals[i];
-                bool down=Downed && (!d.a.who || !d.b.who);
+                bool down=Lies(d.a.who) || Lies(d.b.who);
                 if(!down && Vector3.Distance(PlaceOf(d.a.who),PlaceOf(d.b.who))<=DealReach+.8f) continue;
                 deals.RemoveAt(i);
                 Say(d.a.who,"Обмін припинено");

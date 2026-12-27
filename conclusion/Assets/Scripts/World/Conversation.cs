@@ -13,7 +13,7 @@ namespace Conclusion.World
         public void Attend(string sender,Relative r,bool on)
         {
             if(!IsServer || sender!=Owner || !r || r.Listening==on) return;
-            if(on && (r.State.ActivityMode==NPCActivityMode.Sleeping ||
+            if(on && (Helpless || r.State.ActivityMode is NPCActivityMode.Sleeping or NPCActivityMode.Downed ||
                 Vector3.Distance(r.transform.position,player.transform.position)>TalkRange)) return;
             r.Listening=on;
             if(on) r.Agent.velocity=Vector3.zero;
@@ -23,7 +23,7 @@ namespace Conclusion.World
         public bool Talk(string sender,Relative r,Topic topic=Topic.Greet)
         {
             if(!IsServer || sender!=Owner || !r || System.Array.IndexOf(family,r)<0) return false;
-            if(r.State.ActivityMode==NPCActivityMode.Sleeping || Seconds-r.LastTalk<talkPause ||
+            if(Helpless || r.State.ActivityMode is NPCActivityMode.Sleeping or NPCActivityMode.Downed || Seconds-r.LastTalk<talkPause ||
                 Vector3.Distance(r.transform.position,player.transform.position)>TalkRange) return false;
             Needs.ApplyConversation(r.State);
             r.LastTalk=Seconds;

@@ -75,8 +75,9 @@ namespace Conclusion.World
 
         public bool JumpIntent(string sender)
         {
-            if(!Active || sender!=Owner || Downed || !legs.Jump(jumpHeight,gravity)) return false;
+            if(!Active || sender!=Owner || Helpless || !legs.Jump(jumpHeight,gravity)) return false;
             StopWork();
+            nursing=null;
             return true;
         }
 
@@ -85,7 +86,8 @@ namespace Conclusion.World
             if(Visiting) { Stroll(Time.deltaTime); return; }
             if(!IsServer || scheduler==null) return;
             float dt=Time.deltaTime;
-            if(Downed) input=Vector3.zero;
+            if(Helpless) input=Vector3.zero;
+            if(input!=Vector3.zero) nursing=null;
             if(Drawing) player.transform.forward=Vector3.RotateTowards(player.transform.forward,Flatten(AimWay),14*dt,0);
             else if(input.sqrMagnitude>.001f)
                 player.transform.forward=Vector3.RotateTowards(player.transform.forward,input.normalized,12*dt,0);
@@ -149,10 +151,11 @@ namespace Conclusion.World
 
         public IOrderTarget Find(NPCDecisionContext c,Act a)
         {
-            if(!IsServer || a is not (Act.Eat or Act.Sleep or Act.Defend or Act.Wander or Act.Idle or Act.Inspect or Act.Socialize)) return null;
+            if(!IsServer || a is not (Act.Eat or Act.Sleep or Act.Defend or Act.Wander or Act.Idle or Act.Inspect or Act.Socialize or Act.Protect)) return null;
             var r=System.Array.Find(family,f=>f.Context==c);
             if(!r) return null;
             if(a==Act.Defend) return new DefendTarget(this,r);
+            if(a==Act.Protect) return new RescueTarget(this,r);
             if(a is Act.Wander or Act.Idle or Act.Inspect or Act.Socialize) return new LeisureTarget(this,r,a);
             var site=Closest(r,a==Act.Eat?SiteKind.Pantry:SiteKind.Bed,a);
             if(a==Act.Sleep && site) r.Bed=site.transform;
@@ -185,13 +188,15 @@ namespace Conclusion.World
                 result=t;
                 best=distance;
             }
-            if(!Work) foreach(var c in Company) if(c.who) Consider(c.who,c.who.position);
+            if(!Work) foreach(var c in Company) if(c.who) Consider(c.who,c.who.position,IsFallen(c.who)?.9f:0);
+            foreach(var b in Packs) if(Mine(b)) Consider(b.transform,b.transform.position,.4f);
             if(Visiting)
             {
+                foreach(var r in family) if(IsFallen(r.transform)) Consider(r.transform,r.transform.position,.9f);
                 foreach(var s in sites) if(s==trader || s.Product!=Item.Count && s.units>0) Consider(s.transform,s.access.position);
                 return result;
             }
-            foreach(var r in family) Consider(r.transform,r.transform.position);
+            foreach(var r in family) Consider(r.transform,r.transform.position,r.Plight.Down?.9f:0);
             foreach(var s in sites) Consider(s.transform,s.access.position);
             foreach(var p in wild) if(!p.Alive && p.gameObject.activeSelf && p.Loot+p.Arrows>0) Consider(p.transform,p.transform.position,.9f); // helpers often stand over the game
             return result;
@@ -199,8 +204,10 @@ namespace Conclusion.World
 
         public string Interact(string sender,Transform requested)
         {
-            if(Downed) return "Ви поранені";
+            if(Helpless) return "Ви поранені";
             if(!IsServer || sender!=Owner || !requested || requested!=Nearby()) return "Підійдіть ближче";
+            if(lying.Find(p=>p.who==requested) is {} wounded) return Nurse(wounded);
+            if(requested.TryGetComponent<Belongings>(out var mine)) return Collect(mine,Bag,Owner);
             if(requested.TryGetComponent<Prey>(out var prey)) return TakeCarcass(prey);
             if(requested.TryGetComponent<Relative>(out var r))
             {

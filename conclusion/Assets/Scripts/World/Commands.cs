@@ -37,6 +37,7 @@ namespace Conclusion.World
         public bool Command(string sender,Relative r,string key)
         {
             if(!IsServer || sender!=Owner || !r || System.Array.IndexOf(family,r)<0 || string.IsNullOrEmpty(key)) return false;
+            if(r.Plight.Down) return false;
             var q=r.Brain.Orders;
             void Cancel(Kind k)
             {

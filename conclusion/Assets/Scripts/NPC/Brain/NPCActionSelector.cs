@@ -76,6 +76,8 @@ namespace Conclusion.AI
             criticalMeal = eating && (criticalMeal || needs.IsCritical(s, NPCNeedType.Satiety));
             criticalSleep = sleeping && (criticalSleep || needs.IsCritical(s, NPCNeedType.Energy));
             if (ctx.LifeThreat || ctx.Threat && cfg.DefenseBeforeCritical) return (Find(defense), null);
+            // The danger comes first: nobody kneels down under blows.
+            if (ctx.Help && !ctx.Threat && Find(Act.Protect) is IOrderTarget rescue) return (rescue, null);
             if (needs.HasCriticalNeeds(s))
             {
                 var food = needs.IsCritical(s, NPCNeedType.Satiety) ? Find(Act.Eat) : null;

@@ -191,6 +191,7 @@ namespace Conclusion.World
         public string Gift(string sender,Relative r,Item item)
         {
             if(!IsServer || sender!=Owner || !r || Array.IndexOf(family,r)<0) return "Зараз не вийде";
+            if(Helpless || r.Plight.Down) return "Зараз не до подарунків";
             if(r.State.ActivityMode==NPCActivityMode.Sleeping) return r.id+" спить";
             if(Vector3.Distance(r.transform.position,player.transform.position)>TalkRange) return "Підійдіть ближче";
             float value=GiftValue(item);

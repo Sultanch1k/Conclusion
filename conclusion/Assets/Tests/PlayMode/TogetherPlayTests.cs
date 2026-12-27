@@ -113,6 +113,63 @@ public class TogetherPlayTests
         Assert.AreEqual(1,host.Company.Count);
     }
 
+    [UnityTest] public IEnumerator FriendsLiftEachOther()
+    {
+        var g=Guest("anna");
+        yield return Until(()=>host.Company.Count==1 && g.IsConnectedClient,10);
+        var anna=host.Visitors[0];
+        host.hunt=Object.Instantiate(host.hunt);
+        foreach(var r in host.family) r.Agent.enabled=false;
+        var at=new Vector3(3,0,-5);
+        host.Place(at);
+        Put(anna,at+Vector3.right*1.4f);
+        yield return null;
+        // The guest lifts the host. Nobody loses while somebody still stands.
+        host.Harm(1000,null);
+        yield return new WaitForSeconds(host.hunt.defeat.hopeless+.5f);
+        Assert.True(host.Downed);
+        Assert.False(host.Fainting);
+        Use(g,"Player 0");
+        yield return Until(()=>!host.Downed,host.hunt.reviveSeconds+3);
+        Assert.False(host.Helpless);
+        Assert.AreEqual(0,host.Defeats);
+        // The host lifts the guest.
+        host.Harm(anna,1000);
+        Assert.True(anna.Plight.Down);
+        yield return new WaitForSeconds(.3f);
+        var lay=anna.transform.position;
+        for(uint n=1;n<20;n++) { Walk(g,n,1,0,true); yield return null; }
+        Assert.Less(Vector3.Distance(lay,anna.transform.position),.1f,"The wounded do not walk");
+        Assert.AreSame(anna.transform,host.Nearby());
+        host.Interact(HamletServer.Owner,anna.transform);
+        yield return Until(()=>!anna.Plight.Down,host.hunt.reviveSeconds+3);
+        Assert.False(anna.Plight.Down);
+        Assert.AreEqual(host.hunt.reviveHealth,anna.Health,1);
+        // Both fall: both wake up, each with a bundle of their own.
+        int mine=host.Bag[Item.Coin], hers=anna.Has(Item.Coin);
+        host.Harm(anna,1000);
+        host.hunt.graceSeconds=0;
+        host.Harm(1000,null);
+        yield return Until(()=>host.Defeats==1 && !host.Helpless,20);
+        Assert.AreEqual(1,host.Defeats);
+        Assert.False(anna.Plight.Down);
+        Assert.AreEqual(2,host.Packs.Count);
+        Assert.AreEqual(0,anna.Has(Item.Coin));
+        var pack=host.Packs.Find(b=>b.Owner==anna.Key);
+        Assert.AreEqual(hers,pack.Goods[Item.Coin]);
+        Assert.AreEqual(mine,host.Packs.Find(b=>b.Owner==HamletServer.Owner).Goods[Item.Coin]);
+        Assert.That(JsonUtility.ToJson(host.Survey()),Does.Not.Contain(anna.Key),"Nobody learns the keys of others");
+        Put(anna,pack.transform.position+Vector3.right*.8f);
+        yield return null;
+        Use(g,host.Packs.Find(b=>b.Owner==HamletServer.Owner).name);
+        yield return new WaitForSeconds(.3f);
+        Assert.AreEqual(0,anna.Has(Item.Coin),"The host's things are the host's");
+        Use(g,pack.name);
+        yield return Until(()=>anna.Has(Item.Coin)==hers,3);
+        Assert.AreEqual(hers,anna.Has(Item.Coin));
+        Assert.AreEqual(1,host.Packs.Count);
+    }
+
     static void Use(NetworkManager who,string place) => Tell(who,w=>{ w.Write((byte)0); w.Write(place); },"ask");
     static void Sell(NetworkManager who,int index,int quantity,int revision,bool buy=false) => Tell(who,w=>{ w.Write((byte)1); w.Write((byte)index); w.Write(buy); w.Write(quantity); w.Write(revision); },"ask");
     static void Put(Visitor v,Vector3 at)

@@ -137,13 +137,14 @@ namespace Conclusion.World
             CaptureQuests(d);
             CaptureBuildings(d);
             d.guests=CaptureGuests();
+            d.packs=CapturePacks();
             if(Shop.Busy) d.craft=new CraftData{product=Shop.Current.product.ToString(),started=Shop.Started,finish=Shop.Finish};
             d.family=Array.ConvertAll(family,r=>
             {
                 var q=r.Brain.Orders;
                 var order=q.Get(Kind.Forced) ?? q.Get(Kind.Situational);
                 var s=r.State;
-                var data=new PersonData{id=r.id,job=r.job.ToString(),order=order==null || r==rescuer?"":order.TargetId,at=r.transform.position,turn=r.transform.eulerAngles.y,
+                var data=new PersonData{id=r.id,job=r.job.ToString(),order=order==null?"":order.TargetId,at=r.transform.position,turn=r.transform.eulerAngles.y,
                     post=order?.Target is MoveTarget m?m.Post:default,satiety=s.Satiety,energy=s.Energy,health=s.Health,social=s.SocialNeed,
                     asleep=s.ActivityMode==NPCActivityMode.Sleeping,lastTalk=r.LastTalk,collected=r.Collected,skills=Pack(r.Skills)};
                 Describe(r,data);
@@ -170,6 +171,7 @@ namespace Conclusion.World
 
             RestoreQuests(d);
             RestoreGuests(d);
+            RestorePacks(d.packs);
             raid=d.raid;
             study=d.study;
 
@@ -180,8 +182,7 @@ namespace Conclusion.World
             Physics.SyncTransforms();
             if(player.TryGetComponent<PlayerView>(out var view)) { view.yaw=h.yaw; view.pitch=h.pitch; }
             Health=h.health;
-            Downed=h.downed;
-            DownFor=h.downFor;
+            if(h.downed) { Self.State=Life.Downed; Self.For=h.downFor; lying.Add(Self); }
             HasGathered=h.gathered; HasTraded=h.traded; HasSold=h.sold; HasHunted=h.hunted;
             Unpack(h.skills,hero);
             grip=Known(h.hand,out var held)?held:Item.Count;

@@ -63,7 +63,7 @@ namespace Conclusion.World
                     else raid.quiet++;
                 }
             }
-            if(raid.at>=0 && Seconds>=raid.at && !Downed) StartRaid(Raids.size+raid.seen/Mathf.Max(1,Raids.growsAfter));
+            if(raid.at>=0 && Seconds>=raid.at && !Helpless) StartRaid(Raids.size+raid.seen/Mathf.Max(1,Raids.growsAfter));
         }
 
         // For looking at a raid in the editor without waiting for the fourth day.
@@ -143,7 +143,8 @@ namespace Conclusion.World
             Transform best=null;
             float near=notice;
             if(!Spared) Near(player.transform,near);
-            foreach(var r in family) if(r.Defending && r.Quarry==b && !Weak(r) && !r.Spirit.Flees) Near(r.transform,5);
+            // Whoever runs away is struck only at arm's length. The fallen are left alone.
+            foreach(var r in family) if(r.Defending && r.Quarry==b && !r.Plight.Down) Near(r.transform,Weak(r) || r.Spirit.Flees?Defeat.finish:5);
             return best;
             void Near(Transform t,float range)
             {
@@ -155,7 +156,7 @@ namespace Conclusion.World
         }
         internal bool Outnumbers(Bandit b)
         {
-            int ours=Downed?0:1, theirs=0;
+            int ours=Helpless?0:1, theirs=0;
             foreach(var r in family) if(r.Defending && !r.Spirit.Flees) ours++;
             foreach(var x in robbers) if(x.Alive && x.gameObject.activeSelf && x.Doing!=Bandit.Plan.Leave) theirs++;
             return ours>theirs;
@@ -186,19 +187,16 @@ namespace Conclusion.World
         {
             if(!r)
             {
-                bool stood=!Downed;
                 Harm(damage,b);
-                if(!stood || !Downed) return;
-                foreach(var x in family) x.Spirit.Shake(hunt.morale.friendFell,hunt.morale);
-                foreach(var x in robbers) if(x.Alive) x.Spirit.Lift(hunt.morale.victory);
                 return;
             }
+            if(r.Plight.Down) return;
             bool strong=!Weak(r);
-            // Nobody of the family dies here: that needs a separate decision, see LOGIC 8.6.
-            Needs.ApplyDamage(r.State,Mathf.Min(damage,Mathf.Max(0,r.State.Health-5)));
+            Needs.ApplyDamage(r.State,damage);
             r.Wounds++;
             r.Spirit.Hurt(damage/100,behind,hunt.morale);
-            if(strong && Weak(r)) Report(r.id+(r.feminine?" поранена й відступає":" поранений і відступає"));
+            if(r.State.Health<=0) Fall(r.Plight);
+            else if(strong && Weak(r)) Report(r.id+(r.feminine?" поранена й відступає":" поранений і відступає"));
         }
 
         // Hidden legs, a hidden body, or nothing in sight. A side open to the shooter gives no cover by itself.

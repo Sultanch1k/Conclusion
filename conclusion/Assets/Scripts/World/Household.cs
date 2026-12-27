@@ -24,7 +24,7 @@ namespace Conclusion.World
         public string Notice {get; private set;}
         public float NoticeUntil {get; private set;}
         public bool Waiting {get; private set;}
-        public float Speed => Raiding?farm.normal:Waiting?farm.wait:multiplier;
+        public float Speed => Slipping?Defeat.hours*3600/(Defeat.pass*gameSecondsPerSecond):Raiding?farm.normal:Waiting?farm.wait:multiplier;
         readonly Worker hero=new Worker();
 
 
@@ -69,8 +69,9 @@ namespace Conclusion.World
             float pace=Mathf.Max(1,Mathf.Sqrt(Speed/farm.normal));
             foreach(var r in family)
             {
-                r.Agent.speed=r.Listening && !r.Defending?0:(r.Defending?Mathf.Max(r.walkSpeed,hunt.helpRun):r.walkSpeed)*pace;
-                r.Agent.acceleration=r.acceleration*pace*pace*(r.Defending?2:1);
+                bool hurries=r.Defending || r.Rescuing;
+                r.Agent.speed=r.Listening && !hurries?0:(hurries?Mathf.Max(r.walkSpeed,hunt.helpRun):r.walkSpeed)*pace;
+                r.Agent.acceleration=r.acceleration*pace*pace*(hurries?2:1);
             }
         }
 
@@ -84,7 +85,7 @@ namespace Conclusion.World
         public bool IsPantry(Transform t)=>t && t.TryGetComponent<WorldSite>(out var s) && s.kind==SiteKind.Pantry && s.FoodStore!=null;
         public bool Transfer(string sender,Item item,bool deposit,int n)
         {
-            if(!IsServer || sender!=Owner || !IsPantry(Nearby()) || n<=0) return false;
+            if(!IsServer || sender!=Owner || Helpless || !IsPantry(Nearby()) || n<=0) return false;
             return deposit?Bag.MoveTo(Store,item,n):Store.MoveTo(Bag,item,n);
         }
 
@@ -93,7 +94,7 @@ namespace Conclusion.World
         public Item InHand => (uint)grip<(uint)Item.Count && Bag[grip]>0 ? grip : Item.Count;
         public bool Equip(string sender,Item item)
         {
-            if(!Active || sender!=Owner || item!=Item.Count && Bag[item]==0) return false;
+            if(!Active || sender!=Owner || Helpless || item!=Item.Count && Bag[item]==0) return false;
             if(Visiting && Link.Current) Link.Current.AskHold(item);
             Drawing=false;
             grip=item;
@@ -102,7 +103,7 @@ namespace Conclusion.World
 
         public bool Craft(string sender,int index)
         {
-            if(!IsServer || sender!=Owner || (uint)index>=farm.recipes.Length) return false;
+            if(!IsServer || sender!=Owner || Helpless || (uint)index>=farm.recipes.Length) return false;
             var near=Nearby();
             var recipe=farm.recipes[index];
             var station=recipe.product==Item.Food?SiteKind.Oven:SiteKind.Bench;
@@ -128,6 +129,7 @@ namespace Conclusion.World
         {
             if(Work==s) { StopWork(); return "Роботу призупинено"; }
             if(Work) StopWork();
+            nursing=null;
             bool sow=s.Plot!=null && s.Plot.Stage is Phase.Empty or Phase.Sowing;
             if(s.Plot?.Stage==Phase.Growing) return "Дозрівання • "+Eta(s.Plot.RipeAt-Seconds);
             if(!s.TryReserve(Owner,Act.Work,out var reason)) return reason;

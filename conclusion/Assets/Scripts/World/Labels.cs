@@ -34,7 +34,7 @@ namespace Conclusion.World
             "Frail"=>"Б’є слабше", "Sociable"=>"Ставлення до вас змінюється швидше", _=>"Ставлення до вас змінюється повільніше"
         };
         public static string Memory(Memory m)=>m.what.StartsWith("gift:")?"ваш подарунок, "+(System.Enum.TryParse<Item>(m.what.Substring(5),out var i)?Name(i).ToLower():"річ"):
-            m.what switch { "wolf"=>"як разом здолали вовка", "boar"=>"як разом здолали кабана", "bear"=>"як разом здолали ведмедя", "bandit"=>"як разом відбилися від розбійників", "woken"=>"як ви підняли з ліжка без сил", _=>"спільну пригоду" };
+            m.what switch { "wolf"=>"як разом здолали вовка", "boar"=>"як разом здолали кабана", "bear"=>"як разом здолали ведмедя", "bandit"=>"як разом відбилися від розбійників", "lifted"=>"як ви підняли з землі після поранення", "woken"=>"як ви підняли з ліжка без сил", _=>"спільну пригоду" };
         public static string Resource(WorldSite s)=>s.kind switch { SiteKind.Berries=>"Ягоди", SiteKind.Snare=>"Сильця", _=>Name(s.Product) };
         public static string PhaseName(Phase p)=>p switch
         {
