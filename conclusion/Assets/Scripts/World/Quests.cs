@@ -181,6 +181,7 @@ namespace Conclusion.World
         internal void Felled(Prey p)
         {
             SharedVictory(p);
+            Mourn(p);
             var q=quests.Find(x=>x.taken && x.kind==QuestKind.Hunt && x.target==p.Breed && x.have<x.need);
             if(q==null) return;
             q.have++;

@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=11, Most=4;
+        public const int Protocol=12, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -360,20 +360,40 @@ namespace Conclusion.World
         // Animals and people farther than this are lost in the haze, so a guest is not told about them. Keeps the letter in one packet.
         public const float Horizon=115;
         const int Packet=1180, Person=1+26;
+        // What stands in the letter before the animals and after the people.
+        const int Head=48;
         const byte Enough=255;
+        readonly byte[] shown=new byte[32];
         internal byte[] Picture(Visitor who)
         {
             var eye=who.transform.position;
             using var s=new MemoryStream();
             using var w=new BinaryWriter(s);
-            w.Write((byte)host.wild.Length);
-            foreach(var p in host.wild)
+            // The nearest animals first, as many as leave room for the players and his own family.
+            int n=host.wild.Length, room=Packet-Head-(n+7)/8-(members.Count+1+host.family.Count(r=>r.Lot>=0 && r.Household==who.Key))*Person;
+            around.Clear();
+            for(int i=0;i<n;i++)
             {
-                bool here=p.gameObject.activeSelf && (p.transform.position-eye).sqrMagnitude<Horizon*Horizon;
-                w.Write(here);
-                if(!here) continue;
+                float d=(host.wild[i].transform.position-eye).sqrMagnitude;
+                if(host.wild[i].gameObject.activeSelf && d<Horizon*Horizon) around.Add((d,i));
+            }
+            around.Sort();
+            Array.Clear(shown,0,shown.Length);
+            foreach(var (_,i) in around)
+            {
+                room-=Beast.Size+(host.wild[i] is Bandit?Person-1:Look.Small);
+                if(room<0) break;
+                shown[i>>3]|=(byte)(1<<(i&7));
+            }
+            w.Write((byte)n);
+            w.Write(shown,0,(n+7)/8);
+            for(int i=0;i<n;i++)
+            {
+                if((shown[i>>3]>>(i&7)&1)==0) continue;
+                var p=host.wild[i];
                 p.Describe().Write(w);
-                (p.TryGetComponent<VillagerPose>(out var pose)?pose.Seen:new Look{at=p.transform.position,turn=p.transform.eulerAngles.y}).Write(w);
+                if(p is Bandit) p.GetComponent<VillagerPose>().Seen.Write(w);
+                else new Look{at=p.transform.position,turn=p.transform.eulerAngles.y}.WritePlace(w);
             }
             w.Write((byte)Seen);
             if(server==null) { w.Write((byte)0); host.player.GetComponent<VillagerPose>().Seen.Write(w); }
@@ -490,12 +510,13 @@ namespace Conclusion.World
                 uint heard=r.ReadUInt32();
                 var mine=Look.Point(r);
                 if(r.ReadByte()!=host.wild.Length) throw new InvalidDataException();
-                foreach(var p in host.wild)
+                var here=r.ReadBytes((host.wild.Length+7)/8);
+                for(int i=0;i<host.wild.Length;i++)
                 {
-                    bool here=r.ReadBoolean();
-                    var b=here?Beast.Read(r):default;
-                    var l=here?Look.Read(r):default;
-                    p.GetComponent<Puppet>().Push(t,l,b,!here);
+                    var p=host.wild[i];
+                    if((here[i>>3]>>(i&7)&1)==0) { p.GetComponent<Puppet>().Push(t,default,default,true); continue; }
+                    var b=Beast.Read(r);
+                    p.GetComponent<Puppet>().Push(t,p is Bandit?Look.Read(r):Look.ReadPlace(r),b);
                 }
                 for(int n=r.ReadByte();n>0;n--)
                 {

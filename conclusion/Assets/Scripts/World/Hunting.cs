@@ -450,6 +450,7 @@ namespace Conclusion.World
             if(!hunt) return;
             foreach(var p in wild) p.Tick(dt*Stride);
             PackTick();
+            HerdTick();
             RaidTick();
             foreach(var r in family) r.Context.Threat=Foe(r);
             foreach(var f in Fighters)
@@ -494,19 +495,23 @@ namespace Conclusion.World
 
         internal Prey Game(Relative r)
         {
-            Prey best=null;
-            float near=float.PositiveInfinity;
-            var path=new NavMeshPath();
+            if(!r.Agent.isOnNavMesh) return null;
+            game.Clear();
             foreach(var p in wild)
-            {
-                if(!p.Alive || p.Kind.predator || !p.gameObject.activeSelf || p.Hunter && p.Hunter!=r) continue;
-                float d=(p.transform.position-r.transform.position).sqrMagnitude;
-                if(d>=near || !r.Agent.isOnNavMesh || !NavMesh.SamplePosition(p.transform.position,out var at,2,NavMesh.AllAreas) ||
-                    !r.Agent.CalculatePath(at.position,path) || path.status!=NavMeshPathStatus.PathComplete) continue;
-                best=p;
-                near=d;
-            }
-            return best;
+                if(p.Alive && !p.Kind.predator && p.gameObject.activeSelf && (!p.Hunter || p.Hunter==r) && FromHome(r,p)<hunt.herds.reach)
+                    game.Add((Vector3.Distance(p.transform.position,r.transform.position)+FromHome(r,p)*.4f,p));
+            game.Sort((a,b)=>a.far.CompareTo(b.far));
+            // Long ways are dear to look for, so the first one that leads there is enough.
+            var path=new NavMeshPath();
+            for(int i=0;i<game.Count && i<8;i++)
+                if(NavMesh.SamplePosition(game[i].prey.transform.position,out var at,2,NavMesh.AllAreas) && r.Agent.CalculatePath(at.position,path) && path.status==NavMeshPathStatus.PathComplete) return game[i].prey;
+            return null;
+        }
+        readonly List<(float far,Prey prey)> game=new();
+        internal float FromHome(Relative r,Prey p)
+        {
+            var home=Hearth(r.Lot);
+            return home?Vector3.Distance(p.transform.position,home.access.position):0;
         }
 
         internal void Helped(Relative r,Prey p,float damage)
@@ -538,7 +543,7 @@ namespace Conclusion.World
                 int n=p.TakeLoot(store);
                 while(p.Arrows>0 && store.Add(Item.Arrow,1)) p.Arrows--;
                 r.Collected+=n;
-                Herald(r.Lot,r.Name+" • уполював"+(r.feminine?"ла":"")+" кабана, до "+(r.Lot<0?"комори":"скрині")+" +"+n);
+                Herald(r.Lot,r.Name+" • уполював"+(r.feminine?"ла":"")+" "+p.Victim+", до "+(r.Lot<0?"комори":"скрині")+" +"+n);
             });
         }
     }
@@ -719,6 +724,8 @@ namespace Conclusion.World
             var agent=actor.Agent;
             if(!prey || !agent.isOnNavMesh) return Progress.Failed;
             if(!prey.Alive) return Progress.Done;
+            // Nobody runs after an animal to the end of the world.
+            if(host.FromHome(actor,prey)>host.hunt.herds.reach*1.4f) { reason="Звір утік"; return Progress.Failed; }
             if(host.StoreOf(actor.Lot)[Item.Arrow]==0) { reason="Закінчилися стріли"; return Progress.Failed; }
             double second=host.gameSecondsPerSecond*host.Speed;
             bool close=Distance<host.hunt.relativeRange && HamletServer.Sees(actor.transform.position+Vector3.up*1.4f,prey);

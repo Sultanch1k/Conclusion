@@ -66,10 +66,37 @@ claw=lambda y:un(*[cone((x,y-.185,.045),(x*1.08,y-.245,.012),.013,.003) for x in
 prop('Bear_ForeShin',(0,-.43,.38),(both(un(tube([(0,-.43,.40),(0,-.43,.22),(0,-.435,.08)],[.098,.082,.080]),pad(-.43),k=.04),lambda p:-p[:,2]+.002),'BearDark',*B(.14,-.68,-.30,-.01,.50),.012,620),(claw(-.43),'Tusk',*B(.10,-.70,-.60,-.01,.08),.005,240))
 prop('Bear_Hind',(0,.50,.74),(shag(un(ell((0,.50,.72),(.145,.215,.26)),cone((0,.50,.58),(0,.56,.36),.128,.092),k=.09),.008),'Bear',*B(.21,.22,.78,.24,1.02),.016,640))
 prop('Bear_HindShin',(0,.56,.36),(both(un(tube([(0,.56,.38),(0,.54,.20),(0,.52,.08)],[.094,.080,.078]),pad(.50),k=.04),lambda p:-p[:,2]+.002),'BearDark',*B(.14,.24,.68,-.01,.48),.012,620),(claw(.50),'Tusk',*B(.10,.23,.33,-.01,.08),.005,240))
+# ---------------------------------------------------------------- roe deer, the buck wears the antlers
+dr=un(ell((0,-.22,.735),(.128,.25,.168)),ell((0,.10,.745),(.122,.33,.148)),ell((0,.34,.765),(.128,.195,.160)),k=.11)
+prop('Deer_Body',(0,0,.74),(coat_(dr,.003,1.3),'Deer',*B(.22,-.60,.66,.50,1.0),.015,2300),
+ (both(grow(dr,.007),lambda p:p[:,2]-.655-.012*np.sin(p[:,1]*34),k=.01),'DeerPale',*B(.22,-.58,.62,.50,.72),.013,520),
+ (both(grow(dr,.009),lambda p:np.maximum(.455+.018*np.sin(p[:,2]*46)-p[:,1],np.hypot(p[:,0],(p[:,2]-.765)*.9)-.105),k=.01),'DeerPale',*B(.2,.40,.64,.62,.92),.011,420))
+dn=un(cone((0,-.37,.80),(0,-.60,1.085),.098,.060),ell((0,-.40,.79),(.105,.12,.13)),k=.08)
+dh=un(dn,ell((0,-.665,1.155),(.060,.092,.064)),mir(ell((.030,-.68,1.125),(.036,.07,.045))),cone((0,-.73,1.140),(0,-.880,1.090),.045,.029),k=.04)
+dx=skin(dh,-.735,1.168,-.002)
+leaf=lambda p:(np.sqrt((p[:,0]/.040)**2+(p[:,1]/.017)**2+(p[:,2]/.098)**2)-1)*.017
+def turned(f,at,tilt,sweep):
+    a,b=math.cos(tilt),math.sin(tilt); c,d=math.cos(sweep),math.sin(sweep)
+    def g(p):
+        q=p-V(*at); x,y,z=q[:,0]*a-q[:,2]*b,q[:,1],q[:,0]*b+q[:,2]*a; return f(np.column_stack([x,y*c-z*d,y*d+z*c]))
+    return g
+ear=turned(leaf,(.098,-.625,1.275),.72,.18); inner=turned(lambda p:(np.sqrt((p[:,0]/.027)**2+((p[:,1]+.014)/.008)**2+(p[:,2]/.072)**2)-1)*.008,(.098,-.625,1.275),.72,.18)
+prop('Deer_Head',(0,-.40,.82),(coat_(dh,.0025,1.4),'Deer',*B(.18,-.93,-.24,.60,1.27),.0105,2100),
+ (both(grow(dh,.006),lambda p:np.maximum(p[:,2]-1.110,p[:,1]+.70),k=.008),'DeerPale',*B(.1,-.93,-.68,1.02,1.13),.008,240),
+ (both(grow(dn,.006),lambda p:np.maximum(p[:,1]+.807*p[:,2]-.216+.010*np.sin(p[:,2]*60),np.abs(p[:,0])-.055),k=.01),'DeerPale',*B(.1,-.70,-.30,.72,1.10),.011,220),
+ (mir(ear),'Deer',*B(.20,-.68,-.56,1.16,1.38),.008,460),(mir(inner),'DeerPale',*B(.20,-.68,-.56,1.16,1.38),.006,260),
+ (ell((0,-.893,1.098),(.026,.022,.020)),'EyeDark',*B(.05,-.93,-.86,1.06,1.13),.006,110),(mir(ell((dx,-.735,1.168),(.011,.019,.017))),'EyeDark',*B(.1,-.77,-.70,1.13,1.20),.005,130))
+prop('Deer_Antlers',(0,-.40,.82),(mir(un(tube([(.026,-.655,1.205),(.044,-.640,1.300),(.066,-.650,1.385),(.060,-.670,1.455)],[.015,.012,.009,.004]),tube([(.050,-.642,1.325),(.062,-.700,1.375),(.060,-.715,1.410)],[.010,.007,.003]),tube([(.064,-.650,1.380),(.074,-.605,1.425),(.070,-.595,1.455)],[.009,.006,.003]),k=.010)),'Antler',*B(.11,-.75,-.56,1.17,1.48),.007,900))
+prop('Deer_Tail',(0,.51,.80),(ell((0,.535,.775),(.030,.028,.052)),'DeerPale',*B(.06,.48,.60,.70,.85),.009,140))
+prop('Deer_Fore',(0,-.26,.64),(un(ell((0,-.25,.645),(.050,.090,.145)),cone((0,-.26,.57),(0,-.265,.375),.043,.023),k=.05),'Deer',*B(.09,-.40,-.12,.32,.82),.009,440))
+toe=lambda y:mir(both(cone((.011,y-.016,.0),(.009,y,.070),.018,.014),lambda p:-p[:,2]+.003,k=.005))
+prop('Deer_ForeShin',(0,-.265,.38),(tube([(0,-.265,.385),(0,-.268,.36),(0,-.265,.20),(0,-.265,.085),(0,-.272,.055)],[.022,.023,.0145,.0165,.014]),'DeerLeg',*B(.05,-.33,-.20,.03,.43),.0065,460),(toe(-.272),'Hoof',*B(.05,-.33,-.22,-.01,.09),.005,180))
+prop('Deer_Hind',(0,.34,.68),(un(ell((0,.335,.675),(.060,.130,.155)),cone((0,.35,.57),(0,.455,.405),.056,.024),k=.06),'Deer',*B(.10,.18,.56,.35,.86),.009,460))
+prop('Deer_HindShin',(0,.455,.41),(tube([(0,.440,.425),(0,.458,.400),(0,.430,.22),(0,.405,.085),(0,.398,.055)],[.020,.024,.0155,.0170,.0145]),'DeerLeg',*B(.05,.34,.52,.03,.46),.0065,460),(toe(.398),'Hoof',*B(.05,.33,.46,-.01,.09),.005,180))
 # ---------------------------------------------------------------- arrow
 fl=[lambda p,a=a:np.maximum(np.maximum(np.abs(p[:,0]*math.cos(a)+p[:,2]*math.sin(a))-.0022,-( -p[:,0]*math.sin(a)+p[:,2]*math.cos(a))),np.maximum((-p[:,0]*math.sin(a)+p[:,2]*math.cos(a))-.032+.3*np.clip(.30-p[:,1],0,1),np.abs(p[:,1]-.31)-.065)) for a in(0,2.094,4.189)]
 prop('Arrow',(0,0,0),(tube([(0,-.34,0),(0,.395,0)],[.0062,.0062]),'Shaft',*B(.02,-.36,.42,-.02,.02),.004,220),(cone((0,-.33,0),(0,-.43,0),.0155,.001),'Tip',*B(.03,-.45,-.31,-.03,.03),.004,120),(un(*fl,k=0),'Fletch',*B(.045,.22,.40,-.045,.045),.0024,420))
-COLORS=dict(Bear='6E4A33',BearDark='46301F',BearPale='A17C57',Boar='5F463A',BoarPale='8A6A4C',Bristle='3A2A22',Snout='B07A68',Tusk='EADFC2',EyeDark='17120F',Hoof='2B2320',Wolf='8D8A86',WolfDark='4E4D50',WolfPale='CFC6B6',WolfLeg='A8A196',Amber='D8942B',Shaft='B98A55',Tip='7E878C',Fletch='EFE6D2')
+COLORS=dict(Deer='A9683A',DeerPale='E3CFA8',DeerLeg='8C5A36',Antler='8A6B4B',Bear='6E4A33',BearDark='46301F',BearPale='A17C57',Boar='5F463A',BoarPale='8A6A4C',Bristle='3A2A22',Snout='B07A68',Tusk='EADFC2',EyeDark='17120F',Hoof='2B2320',Wolf='8D8A86',WolfDark='4E4D50',WolfPale='CFC6B6',WolfLeg='A8A196',Amber='D8942B',Shaft='B98A55',Tip='7E878C',Fletch='EFE6D2')
 for m,c in COLORS.items(): material(m,hexc(c),RAMP)
 def clear():
     for l in [x for x in bpy.data.objects]: bpy.data.objects.remove(l)
@@ -81,7 +108,7 @@ if WANT:
     for n,b in obs.items():
         j=JOINT[n]; sx=.0
         if 'Fore' in n or 'Hind' in n:
-            w=(.14 if 'Fore' in n else .125) if 'Boar' in n else (.19 if 'Fore' in n else .18) if 'Bear' in n else (.085 if 'Fore' in n else .08)
+            w=(.14 if 'Fore' in n else .125) if 'Boar' in n else (.19 if 'Fore' in n else .18) if 'Bear' in n else .068 if 'Deer' in n else (.085 if 'Fore' in n else .08)
             c=b.copy(); bpy.context.scene.collection.objects.link(c); c.location=(-w,j[1],j[2]); sx=w
         b.location=(sx,j[1],j[2]); shown.append(b)
     if WANT[0]=='Arrow': stage(shown,{'':((.7,-.6,.35),(0,0,0),50)},'v-Arrow')

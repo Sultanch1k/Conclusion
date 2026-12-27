@@ -43,6 +43,14 @@ namespace Conclusion.World
             if(l.motion>(byte)VillagerPose.Motion.Talk || l.tool>=Tools.Length || l.item>(byte)Item.Count) throw new InvalidDataException();
             return l;
         }
+        // An animal has only a place and a turn. A centimetre is fine enough for it.
+        public const int Small=8;
+        public void WritePlace(BinaryWriter w)
+        {
+            foreach(float v in new[]{at.x,at.y,at.z}) w.Write((short)Mathf.Clamp(Mathf.RoundToInt(v*100),short.MinValue,short.MaxValue));
+            w.Write(Angle(turn));
+        }
+        public static Look ReadPlace(BinaryReader r)=>new(){at=new Vector3(r.ReadInt16()/100f,r.ReadInt16()/100f,r.ReadInt16()/100f),turn=r.ReadUInt16()*360f/65536};
         // Places glide, everything else belongs to the nearer moment. A long step is a jump to a new place.
         public static Look Between(in Look a,in Look b,float k)
         {
@@ -64,6 +72,7 @@ namespace Conclusion.World
         public Mood mood;
         public float health, pace;
         public byte hits, blows, howls, loot, arrows;
+        public const int Size=9;
         public void Write(BinaryWriter w) { w.Write((byte)mood); w.Write((ushort)Mathf.Clamp(Mathf.CeilToInt(health*10),0,65535)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(pace*20),0,255)); w.Write(hits); w.Write(blows); w.Write(howls); w.Write(loot); w.Write(arrows); }
         public static Beast Read(BinaryReader r)
         {

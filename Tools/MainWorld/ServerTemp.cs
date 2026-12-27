@@ -72,6 +72,19 @@ public class ServerTemp : MonoBehaviour
         yield return new WaitForSeconds(1.05f); yield return Shot(shot+"-falls"); yield return new WaitForSeconds(4); yield return Shot(shot+"-stump");
         Debug.Log("TOUR "+(woods.Gone(id)?"ok ":"TIMEOUT ")+"cut "+kind+" "+id+": "+item+" "+had+" now "+host.Bag[item]+" felled "+woods.Felled);
     }
+    void Herds(string when)
+    {
+        var me=host.player.transform.position; var seen=host.wild.Where(p=>p.gameObject.activeSelf && p.Alive && !(p is Bandit)).OrderBy(p=>Vector3.Distance(p.transform.position,me)).ToArray();
+        Debug.Log("TOUR herds "+when+": sees "+seen.Length+" of "+host.wild.Length+" deer "+seen.Count(p=>p.deer)+" boar "+seen.Count(p=>p.Breed=="Boar")+" predators "+seen.Count(p=>p.wolf || p.bear)+(seen.Any(p=>p.deer)?" nearest deer "+Vector3.Distance(seen.First(p=>p.deer).transform.position,me).ToString("0")+" m":""));
+    }
+    // Walks at a herd until it runs away together.
+    IEnumerator Stalk()
+    {
+        Herds("near home"); var me=host.player.transform; var deer=host.wild.Where(p=>p.deer && p.Alive && p.gameObject.activeSelf).OrderBy(p=>Vector3.Distance(p.transform.position,me.position)).FirstOrDefault(); if(!deer) { Debug.Log("TOUR TIMEOUT no deer in sight"); yield break; }
+        yield return Go(deer.transform.position+(me.position-deer.transform.position).normalized*20,2,45); view.pitch=12; view.distance=7; yield return Shot("8-deer-calm");
+        bool ran=false; for(float e=Time.time+25;!ran && Time.time<e;) { yield return Go(deer.transform.position,3,.6f); ran=host.wild.Any(p=>p.deer && p.Mood==Mood.Flee && Vector3.Distance(p.transform.position,me.position)<40); }
+        yield return new WaitForSeconds(.5f); yield return Shot("8-deer-runs"); int together=host.wild.Count(p=>p.deer && p.herd==deer.herd && p.Alive && p.Mood==Mood.Flee); Debug.Log("TOUR "+(ran?"ok ":"TIMEOUT ")+"the herd runs, together "+together+" pace "+deer.Pace.ToString("0.0")+" harmed "+host.Harmed);
+    }
     void Woods(string when)
     {
         var ids=new System.Collections.Generic.List<int>(); foreach(var k in new[]{SiteKind.Timber,SiteKind.Berries,SiteKind.Stone}) host.Woods.Collect(k,Vector3.zero,400,ids);
@@ -88,7 +101,7 @@ public class ServerTemp : MonoBehaviour
         yield return new WaitForSeconds(1);
         int all=int.Parse(Arg("-all") ?? "4");
         Debug.Log("TOUR where "+Link.Current.Whereabouts+" food "+host.Bag[Item.Food]+" wood "+host.Bag[Item.Wood]+" coins "+host.Bag[Item.Coin]+" at "+host.player.transform.position+" clock "+host.Seconds.ToString("0"));
-        if(Arg("-back")!=null) { yield return new WaitForSeconds(3); Woods("back"); Home("back"); yield return Until("family at home",()=>host.Household.Length==2 && host.Household.All(r=>host.StateOf(r)!=""),6); Kin("back"); view.hud.Toggle(GameHud.Panel.Orders); yield return new WaitForSeconds(.5f); yield return Shot("5-orders"); view.hud.Toggle(GameHud.Panel.Orders); view.hud.Toggle(GameHud.Panel.Bag); yield return new WaitForSeconds(.5f); yield return Shot("5-bag"); view.hud.Toggle(GameHud.Panel.Bag); yield return new WaitForSeconds(3); yield return Shot("5-back"); Debug.Log("TOUR done"); Application.Quit(); yield break; }
+        if(Arg("-back")!=null) { yield return new WaitForSeconds(3); Woods("back"); Herds("back"); Home("back"); yield return Until("family at home",()=>host.Household.Length==2 && host.Household.All(r=>host.StateOf(r)!=""),6); Kin("back"); view.hud.Toggle(GameHud.Panel.Orders); yield return new WaitForSeconds(.5f); yield return Shot("5-orders"); view.hud.Toggle(GameHud.Panel.Orders); view.hud.Toggle(GameHud.Panel.Bag); yield return new WaitForSeconds(.5f); yield return Shot("5-bag"); view.hud.Toggle(GameHud.Panel.Bag); yield return new WaitForSeconds(3); yield return Shot("5-back"); Debug.Log("TOUR done"); Application.Quit(); yield break; }
         yield return Until("everybody",()=>Link.Current.People==all,30); StartCoroutine(Hear());
         yield return new WaitForSeconds(1); view.pitch=18; view.distance=7; yield return Shot("1-arrived");
         view.hud.Toggle(GameHud.Panel.Together); yield return new WaitForSeconds(.4f); yield return Shot("2-window"); view.hud.Toggle(GameHud.Panel.Together);
@@ -147,7 +160,8 @@ public class ServerTemp : MonoBehaviour
                 yield return Tap(Key.E); yield return Until("sows",()=>host.Work==field.Site,5); yield return new WaitForSeconds(3); yield return Shot("6-sows"); Debug.Log("TOUR seeds "+seeds+" now "+host.Store[Item.Seeds]);
             }
         }
-        if(n!=1) yield return Fell(SiteKind.Timber,"8-tree"); if(n%2==0) yield return Fell(SiteKind.Berries,"8-bush"); else if(n>1) yield return Fell(SiteKind.Stone,"8-rock");
+        if(n>2) yield return Fell(SiteKind.Timber,"8-tree"); if(n>2 && n%2==0) yield return Fell(SiteKind.Berries,"8-bush"); else if(n>2) yield return Fell(SiteKind.Stone,"8-rock");
+        if(n>=5) yield return Stalk();
         view.hud.Toggle(GameHud.Panel.Map); yield return new WaitForSeconds(.5f); yield return Shot("7-map"); view.hud.Toggle(GameHud.Panel.Map); Kin("later");
         view.hud.Toggle(GameHud.Panel.Orders); yield return new WaitForSeconds(.5f); yield return Shot("7-orders"); view.hud.Toggle(GameHud.Panel.Orders);
         if(n==1 && field)
@@ -176,7 +190,7 @@ public class ServerTemp : MonoBehaviour
             yield return Go(field.Site.access.position,.4f,20); yield return Until("ripe",()=>field.Site.Plot.Stage==Phase.Ready,280); view.yaw+=25; view.pitch=20; yield return new WaitForSeconds(1); yield return Shot("8-ripe");
             yield return Tap(Key.E); yield return Until("reaps",()=>host.Work==field.Site,5); yield return new WaitForSeconds(2); yield return Shot("8-reaps"); yield return Until("grain in the chest",()=>host.Store[Item.Grain]>0,90); Home("harvest"); Kin("harvest"); var busy=host.Household.FirstOrDefault(r=>r.gameObject.activeSelf); if(busy) { yield return Go(busy.transform.position,3,60); var t=busy.transform.position-host.player.transform.position; view.yaw=Mathf.Atan2(t.x,t.z)*Mathf.Rad2Deg; yield return new WaitForSeconds(.5f); yield return Shot("9-kin"); Kin("work"); }
         }
-        if(n==2) { yield return Until("hears of the raid",()=>host.Raiding && !host.RaidOn(host.MyLot),200); yield return new WaitForSeconds(.6f); yield return Shot("r1-neighbour"); view.hud.Toggle(GameHud.Panel.Map); yield return new WaitForSeconds(.5f); yield return Shot("r2-neighbour"); view.hud.Toggle(GameHud.Panel.Map); }
+        if(n==2) { yield return Until("hears of the raid",()=>host.Raiding && !host.RaidOn(host.MyLot),200); yield return new WaitForSeconds(.6f); yield return Shot("r1-neighbour"); view.hud.Toggle(GameHud.Panel.Map); yield return new WaitForSeconds(.5f); yield return Shot("r2-neighbour"); view.hud.Toggle(GameHud.Panel.Map); yield return Fell(SiteKind.Timber,"8-tree"); yield return Fell(SiteKind.Berries,"8-bush"); }
         if(n==1)
         {
             void Shop(string when)=>Debug.Log("TOUR market "+when+": cash "+host.Market.Cash+" food "+host.Market.Goods[Item.Food]+" coal "+host.Market.Goods[Item.Coal]+" away "+host.Market.Away+" cart "+FindAnyObjectByType<Cart>().Here+" coins "+host.Bag[Item.Coin]);

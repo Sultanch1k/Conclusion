@@ -9,11 +9,11 @@ namespace Conclusion.World
     [RequireComponent(typeof(NavMeshAgent))]
     public class Prey : MonoBehaviour
     {
-        public bool wolf, bear;
-        public virtual string Breed=>bear?"Bear":wolf?"Wolf":"Boar";
-        public virtual string Victim=>bear?"ведмедя":wolf?"вовка":"кабана";
+        public bool wolf, bear, deer;
+        public virtual string Breed=>bear?"Bear":wolf?"Wolf":deer?"Deer":"Boar";
+        public virtual string Victim=>bear?"ведмедя":wolf?"вовка":deer?"козулю":"кабана";
         // Half of the body width for aiming.
-        public virtual float Girth=>(bear?.72f:.48f)*size;
+        public virtual float Girth=>(bear?.72f:deer?.42f:.48f)*size;
         public bool Faces(Vector3 at) { at-=transform.position; at.y=0; return Vector3.Dot(transform.forward,at.normalized)>.2f; }
         public float size=1;
         [Tooltip("0 belongs to the hamlet. Others live far away and keep to their own part of the forest")] public int herd;
@@ -27,7 +27,7 @@ namespace Conclusion.World
         public Species Kind { get; private set; }
         public Relative Hunter { get; internal set; }
         public bool Alive => Mood!=Mood.Dead;
-        public virtual Vector3 Heart => transform.position+Vector3.up*(bear?.95f:wolf?.68f:.62f)*size;
+        public virtual Vector3 Heart => transform.position+Vector3.up*(bear?.95f:deer?.80f:wolf?.68f:.62f)*size;
         internal int Arrows;
         float shown=-1;
         public float Pace => shown>=0?shown:Agent && Agent.enabled?Agent.velocity.magnitude:0;
@@ -56,7 +56,7 @@ namespace Conclusion.World
         // The player it is afraid of or angry with.
         Fighter mark;
         protected double goneAt;
-        protected virtual Species Nature()=>bear?config.bear:wolf?config.wolf:config.boar;
+        protected virtual Species Nature()=>bear?config.bear:wolf?config.wolf:deer?config.deer:config.boar;
 
         internal virtual void Spawn(HamletServer server,int seed)
         {
@@ -125,6 +125,13 @@ namespace Conclusion.World
             return Agent.SetDestination(hit.position);
         }
 
+        // Off at once. A long way that waits for its turn would leave the frightened standing for a second.
+        bool Bolt(Vector3 at)
+        {
+            way??=new NavMeshPath();
+            return Agent.isOnNavMesh && NavMesh.SamplePosition(at,out var hit,3,Agent.areaMask) && Agent.CalculatePath(hit.position,way) && way.status==NavMeshPathStatus.PathComplete ? Agent.SetPath(way) : Go(at);
+        }
+
         bool Arrived=>!Agent.pathPending && (!Agent.hasPath || Agent.remainingDistance<.6f);
 
         protected static float Flat(Vector3 a,Vector3 b) { a.y=b.y; return Vector3.Distance(a,b); }
@@ -146,7 +153,7 @@ namespace Conclusion.World
                 case Mood.Calm:
                     if(aware) { Enter(Mood.Alert); break; }
                     if(!Arrived) break;
-                    if(wolf && Flat(transform.position,home)<7) Agent.speed=Kind.walk*host.Stride;
+                    if((wolf || herd>0) && Flat(transform.position,home)<7) Agent.speed=Kind.walk*host.Stride;
                     busy-=dt;
                     if(busy>0) break;
                     busy=Roll(3,9);
@@ -155,10 +162,10 @@ namespace Conclusion.World
                 case Mood.Alert:
                     Face(man,dt);
                     if(!aware && d>senses*1.25f) Enter(Mood.Calm);
-                    else if(timer>1.1f) Provoke(false);
+                    else if(timer>(Kind.shy?.5f:1.1f)) Provoke(false);
                     break;
                 case Mood.Flee:
-                    if(angry && d<2.6f && !safe) { Enter(Mood.Chase); break; }
+                    if(angry && !Kind.shy && d<2.6f && !safe) { Enter(Mood.Chase); break; }
                     if(timer>1 && Arrived) { if(d>senses*1.2f || safe) Enter(Mood.Calm); else Run(man); }
                     else if(repath<=0) Run(man);
                     break;
@@ -241,6 +248,8 @@ namespace Conclusion.World
         void Run(Vector3 from)
         {
             repath=1;
+            // The timid do not dodge about, they leave for another glade.
+            if(Kind.shy) { host.Scare(this,from,mark); if(Flat(home,transform.position)>12 && Bolt(home)) return; }
             var away=transform.position-from;
             away.y=0;
             away=away.sqrMagnitude<.01f?Vector3.forward:away.normalized;
@@ -252,12 +261,19 @@ namespace Conclusion.World
             Go(home);
         }
 
+        internal void Flee(Vector3 from,Fighter by)
+        {
+            if(by is {Gone:false}) mark=by;
+            Enter(Mood.Flee);
+            Run(from);
+        }
+
         internal virtual void Provoke(bool hurt,Fighter by=null)
         {
             if(!Alive) return;
             mark=by is {Gone:false}?by:host.Mark(transform.position,mark is {Gone:false}?mark:null);
             bool weak=Health<Kind.health*.25f;
-            bool turn=Kind.predator?!weak:hurt && !weak && luck.NextDouble()<.45;
+            bool turn=!Kind.shy && (Kind.predator?!weak:hurt && !weak && luck.NextDouble()<.45);
             if(turn && !mark.Spared && !host.InYard(mark.Place) &&
                 Flat(mark.Place,home)<Kind.leash) { if(Mood is not (Mood.Chase or Mood.Attack)) Enter(Mood.Chase); }
             else { Enter(Mood.Flee); Run(mark.Place); }
@@ -310,9 +326,9 @@ namespace Conclusion.World
             {
                 gameObject.SetActive(false);
                 Hunter=null;
-                goneAt=host.Seconds+config.returnHours*3600;
+                goneAt=host.Seconds+(herd==0?config.returnHours:config.herds.returnHours)*3600;
             }
-            else if(host.Fighters.TrueForAll(f=>Flat(f.Place,home)>12)) Restore();
+            else if(host.Unseen(this,home)) Restore();
         }
     }
 }

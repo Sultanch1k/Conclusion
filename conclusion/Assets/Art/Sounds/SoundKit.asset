@@ -50,6 +50,8 @@ MonoBehaviour:
   roar: {fileID: 8300000, guid: bed9288c4091a614faec8e5cd904b643, type: 3}
   bear: {fileID: 8300000, guid: 3283f4cf18f8b244cb9f12b60d855111, type: 3}
   alarm: {fileID: 8300000, guid: 3b3dbb380f391524782fb2ded006c5d9, type: 3}
+  bark: {fileID: 8300000, guid: 723de976cb7e53f489e79f5870d52478, type: 3}
+  bleat: {fileID: 8300000, guid: ea4bc2a3cd3e9634dbc0804f2f202a95, type: 3}
   jump: {fileID: 8300000, guid: 6c9f03de8244ae34b92ea083dba00132, type: 3}
   land: {fileID: 8300000, guid: 2d3906a54ad02354ba5e0cbfed635906, type: 3}
   craft: {fileID: 8300000, guid: 5a984d9f142b536499f159fbb5b6757c, type: 3}

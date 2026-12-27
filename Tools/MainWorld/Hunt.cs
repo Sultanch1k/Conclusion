@@ -73,13 +73,21 @@ public static class Hunt
         for(int i=0;i<4;i++)
         {
             string leg=n+(i<2?"_Fore":"_Hind");
-            float x=(n=="Bear"?i<2?.19f:.18f:wolf?i<2?.085f:.08f:i<2?.14f:.125f)*(i%2==0?-1:1);
+            float x=(n=="Bear"?i<2?.19f:.18f:n=="Deer"?.068f:wolf?i<2?.085f:.08f:i<2?.14f:.125f)*(i%2==0?-1:1);
             var hip=Joint(leg); var knee=Joint(leg+"Shin");
             pose.thighs[i]=Part(leg,pose.model,hip+Vector3.right*x,(i<2?"Fore ":"Hind ")+(i%2==0?"left":"right"));
             pose.shins[i]=Part(leg+"Shin",pose.thighs[i],knee-hip,"Shin");
         }
         if(n=="Bear") { prey.bear=true; agent.radius=.45f; }
-        pose.stride=n=="Bear"?1.7f:wolf?1.5f:1.25f;
+        pose.stride=n=="Bear"?1.7f:n=="Deer"?1.8f:wolf?1.5f:1.25f;
+        pose.bow=wolf?48:n=="Deer"?84:34;
+        if(n=="Deer")
+        {
+            prey.deer=true; agent.radius=.5f; agent.acceleration=26; agent.angularSpeed=520;
+            pose.dip=.13f; pose.leap=.17f; pose.fold=58; pose.swing=34;
+            // Only bucks keep them, see HerdArt.
+            Part("Deer_Antlers",pose.head,Vector3.zero,"Antlers");
+        }
         var saved=PrefabUtility.SaveAsPrefabAsset(root,Fauna+n+".prefab");
         Object.DestroyImmediate(root);
         return saved.GetComponent<Prey>();

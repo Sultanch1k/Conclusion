@@ -1304,7 +1304,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Conclusion.World::Conclusion.World.Prey
   wolf: 1
+  bear: 0
+  deer: 0
   size: 1
+  herd: 0
 --- !u!82 &781387199216075813
 AudioSource:
   m_ObjectHideFlags: 0
@@ -1432,6 +1435,9 @@ MonoBehaviour:
   stride: 1.5
   swing: 30
   fold: 42
+  bow: 48
+  dip: 0
+  leap: 0.05
   source: {fileID: 781387199216075813}
   kit: {fileID: 11400000, guid: 7051d65da0ea0a34692a4d450930435a, type: 2}
 --- !u!1 &6412227742132328599

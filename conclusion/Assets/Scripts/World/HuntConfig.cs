@@ -9,6 +9,7 @@ namespace Conclusion.World
         public string name;
         public float health, damage, interval, reach, walk, run, notice, leash;
         [Tooltip("Attacks on sight. Others run and turn only when hurt")] public bool predator;
+        [Tooltip("Never turns, and the whole herd runs together")] public bool shy;
         public Item loot;
         public int amount;
         public Item second;
@@ -28,6 +29,7 @@ namespace Conclusion.World
         public Species boar=new(){name="Кабан",health=100,damage=18,interval=2,reach=1.9f,walk=1.1f,run=5.4f,notice=8,leash=20,loot=Item.Food,amount=8};
         public Species wolf=new(){name="Вовк",health=60,damage=10,interval=1.5f,reach=1.8f,walk=1.4f,run=5.9f,notice=9,leash=17,predator=true,loot=Item.Hide,amount=1};
         public Species bear=new(){name="Ведмідь",health=200,damage=25,interval=2,reach=2.3f,walk=1,run=5.2f,notice=7,leash=15,predator=true,loot=Item.Hide,amount=3,second=Item.Food,more=12};
+        [Tooltip("Not in LOGIC, the numbers are ours")] public Species deer=new(){name="Козуля",health=30,interval=2,reach=1.5f,walk=1.2f,run=7.6f,notice=17,leash=30,shy=true,loot=Item.Food,amount=5,second=Item.Hide,more=1};
         public Species bandit=new(){name="Розбійник",health=80,damage=18,interval=1.2f,reach=2,walk=2.4f,run=4.9f,notice=9,leash=60,predator=true,loot=Item.Coin,amount=10};
         public MoraleRules morale=new();
         public RaidRules raid=new();
@@ -51,6 +53,7 @@ namespace Conclusion.World
         [Header("Return of the animals, game hours")]
         public float returnHours=6, carcassHours=6;
         [Tooltip("Animals stay on the flat part of the map")] public Rect land=Rect.MinMaxRect(-24.5f,-25,24.5f,24);
+        public HerdRules herds=new();
         public float relativeRange=11;
         [Tooltip("A spare bow for the family")] public int pantryBows=1, pantryArrows=10;
 

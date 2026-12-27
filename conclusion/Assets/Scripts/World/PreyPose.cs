@@ -9,6 +9,9 @@ namespace Conclusion.World
         public Transform model, body, head, tail;
         [Tooltip("Front left, front right, hind left, hind right")] public Transform[] thighs, shins;
         public float stride=1.5f, swing=30, fold=42;
+        [Tooltip("How far the head goes down to the grass, degrees")] public float bow=34;
+        [Tooltip("The root of a long neck sinks and slides forward with it, metres")] public float dip;
+        [Tooltip("How high the body flies in a gallop")] public float leap=.05f;
         public AudioSource source;
         public SoundKit kit;
         float phase, pace, fall, graze, look, lunge;
@@ -29,9 +32,9 @@ namespace Conclusion.World
         {
             float dt=Time.deltaTime;
             if(!prey.Agent) return;
-            if(prey.Hits!=hits) { hits=prey.Hits; Play(kit.hits[Random.Range(0,kit.hits.Length)]); Play(prey.bear?kit.bear:prey.wolf?kit.yelp:kit.squeal,.8f); }
+            if(prey.Hits!=hits) { hits=prey.Hits; Play(kit.hits[Random.Range(0,kit.hits.Length)]); Play(prey.bear?kit.bear:prey.wolf?kit.yelp:prey.deer?kit.bleat:kit.squeal,.8f); }
             if(prey.Blows!=blows) { blows=prey.Blows; lunge=1; Play(prey.bear?kit.roar:prey.wolf?kit.growl:kit.grunt); }
-            if(prey.Mood!=last) { last=prey.Mood; if(last==Mood.Alert) Play(prey.bear?kit.bear:prey.wolf?kit.growl:kit.grunt,.7f); }
+            if(prey.Mood!=last) { last=prey.Mood; if(last==Mood.Alert) Play(prey.bear?kit.bear:prey.wolf?kit.growl:prey.deer?kit.bark:kit.grunt,.7f); }
             if(prey.Howls!=howls) { howls=prey.Howls; if(kit.howl) Play(kit.howl); }
             bool dead=!prey.Alive;
             float speed=dead?0:prey.Pace;
@@ -55,13 +58,14 @@ namespace Conclusion.World
                 shins[i].localRotation=Quaternion.Euler(Mathf.Lerp(lift,24,down),0,0);
             }
             float bob=Mathf.Sin(phase*Mathf.PI*2*(run>.5f?1:2));
-            body.localPosition=bodyRest+Vector3.up*(bob*Mathf.Lerp(.012f,.05f,run)*go);
+            body.localPosition=bodyRest+Vector3.up*(bob*Mathf.Lerp(.012f,leap,run)*go);
             body.localRotation=Quaternion.Euler(bob*5*run-strike*7,0,0);
             bool eats=prey.Mood==Mood.Calm && pace<.2f && Mathf.PerlinNoise(Time.time*.16f,transform.position.x)>.42f;
             graze=Mathf.MoveTowards(graze,eats?1:0,dt*1.3f);
             look=Mathf.Lerp(look,prey.Mood==Mood.Calm && !eats?Mathf.Sin(Time.time*.7f+transform.position.z)*24:0,dt*3);
-            float tilt=Mathf.SmoothStep(0,1,graze)*(prey.wolf?48:34)+run*8-(prey.Mood==Mood.Alert?14:0)+strike*(prey.wolf?-22:26);
-            head.localPosition=headRest+Vector3.forward*(strike*.16f)+Vector3.up*(bob*.02f*go);
+            float tilt=Mathf.SmoothStep(0,1,graze)*bow+run*8-(prey.Mood==Mood.Alert?14:0)+strike*(prey.wolf?-22:26);
+            float sink=Mathf.SmoothStep(0,1,graze)*dip;
+            head.localPosition=headRest+Vector3.forward*(strike*.16f+sink*.5f)+Vector3.up*(bob*.02f*go-sink);
             head.localRotation=Quaternion.Euler(Mathf.Lerp(tilt,12,down),look*(1-down),0);
             if(tail) tail.localRotation=Quaternion.Euler(-run*38-(prey.Mood is Mood.Alert or Mood.Attack?20:0),Mathf.Sin(Time.time*(3+4*run))*9*(1-down),0);
             model.localPosition=Vector3.up*(down*.16f+Mathf.Sin(down*Mathf.PI)*.06f);

@@ -57,7 +57,7 @@ namespace Conclusion.World
             {
                 SiteKind.Berries=>"Ягід цього року рясно.", SiteKind.Timber=>"Ліс добрий, рубається легко.",
                 SiteKind.Stone=>"Камінь твердий, та помалу йде.", SiteKind.Ore=>"Є руда. Буде нам залізо.",
-                SiteKind.Hunt=>r.Hunting?"Тихо! Кабан десь поруч.":"Був би лук і стріли, буде й м’ясо.",
+                SiteKind.Hunt=>r.Quarry && r.Quarry.deer?"Тихо! Козулі полохливі.":r.Hunting?"Тихо! Звір десь поруч.":"Був би лук і стріли, буде й м’ясо.",
                 SiteKind.Snare=>"Перевіряю сильця. Може, щось трапиться.", _=>"Усе гаразд удома."
             };
         }

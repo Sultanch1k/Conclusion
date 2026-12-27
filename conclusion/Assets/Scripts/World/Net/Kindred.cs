@@ -285,7 +285,7 @@ namespace Conclusion.World
             if(r.Listening) return "Слухає вас";
             if(r.Defending && r.Quarry is Bandit b) return r.Spirit.Flees || Weak(r)?"Рятується":Awaits(r,b)?"Стає на захист скрині":"Б’ється";
             if(r.Defending) return "Захищає вас";
-            if(r.Quarry) return r.Aiming?"Цілиться в кабана":"Вистежує кабана";
+            if(r.Quarry) return (r.Aiming?"Цілиться в ":"Вистежує ")+r.Quarry.Victim;
             if(r.ActiveSite) return Doing(r.ActiveSite,r);
             if(r.State.ActivityMode==NPCActivityMode.Sleeping)
                 return "Спить  "+Eta((needsConfig.Thresholds.EnergyTarget-r.State.Energy)*3600/needsConfig.EnergySleepRecovery);

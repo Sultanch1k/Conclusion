@@ -84,6 +84,10 @@ save('growl',voice(1.0,lambda u:74+16*np.sin(np.pi*u),[(280,1),(640,.7),(1350,.3
 save('howl',voice(2.6,lambda u:330+300*np.clip(u/.28,0,1)**.7-190*np.clip((u-.62)/.38,0,1)**1.5+9*np.sin(2*np.pi*5*u*2.6)*np.clip(u*2-.5,0,1),[(520,1),(1050,.35),(1900,.08)],.01,.03,bell(.16,.4)),.5)
 save('yelp',voice(.30,lambda u:640+420*np.exp(-((u-.25)/.2)**2)-260*u,[(950,1),(1900,.6),(3100,.2)],.02,.06,bell(.05,.6)),.42)
 
+# --- roe deer: a hoarse bark of alarm and a cry of pain
+save('bark',voice(.36,lambda u:395-215*u,[(780,1),(1580,.7),(2700,.3)],.20,.55,bell(.05,.6)),.5)
+save('bleat',voice(.46,lambda u:700+170*np.sin(np.pi*u)-170*u,[(1250,1),(2500,.6),(3900,.25)],.05,.14,bell(.07,.5)),.38)
+
 # --- firearms, steel and the bear
 x=np.zeros(int(1.9*R)); put(x,noise(.05,300,11000)*env(.05,.0004,.012),.0,1.); put(x,modes(.5,[46,71,118],[.11,.07,.04],[1,.8,.4],bend=.9),.001,1.3); put(x,noise(.5,60,1500)*env(.5,.001,.075),.002,1.1); put(x,noise(1.8,80,900)*env(1.8,.05,.42),.05,.30); [put(x,noise(.6,90,700)*env(.6,.02,.13),at,k) for at,k in((.34,.20),(.62,.12),(.95,.07))]; save('musket',x,.85)
 x=np.zeros(int(1.25*R)); [put(x,noise(.30,1500,6500)*np.sin(np.pi*T(.30)/.30)**2,at,.32) for at in(.0,.36,.68)]; [put(x,modes(.12,[620,1480,2650],[.02,.014,.008],[1,.6,.3]),at,.6) for at in(.31,.66,1.02)]; put(x,modes(.1,[1900,3300],[.012,.008],[1,.5]),1.08,.7); save('reload',x,.36)

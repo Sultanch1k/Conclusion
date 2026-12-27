@@ -71,6 +71,9 @@ public class KindredPlayTests : WirePlay
                 Assert.True(r.Agent.isOnNavMesh,r.Name);
                 Assert.True(host.land.lots[lot].Holds(r.transform.position,-3),r.Name+" "+r.transform.position);
                 Assert.IsNotNull(r.Brain);
+                var game=host.Game(r);
+                Assert.IsNotNull(game,"Something to hunt near the new home");
+                Assert.Less(host.FromHome(r,game),host.hunt.herds.reach);
             }
             var beds=host.sites.Where(s=>s.kind==SiteKind.Bed && s.Lot==lot).ToArray();
             Assert.AreEqual(2,beds.Length,"A bed for each");

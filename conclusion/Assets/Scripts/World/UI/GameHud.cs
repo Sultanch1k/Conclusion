@@ -269,7 +269,7 @@ namespace Conclusion.World
             if(!host.HasGathered) return "Зберіть будь-який ресурс самі";
             if(Array.TrueForAll(host.Fields,f=>f.Plot.Stage==Phase.Empty)) return "Засійте поле за дорогою";
             if(Array.Exists(host.Fields,f=>f.Plot.Stage is Phase.Ready or Phase.Harvesting)) return "Пшениця достигла, час жати";
-            if(host.hunt && !host.HasHunted) return "Візьміть лук у руки й уполюйте кабана в лісі";
+            if(host.hunt && !host.HasHunted) return "Візьміть лук у руки й уполюйте козулю чи кабана";
             return "Садиба живе. Розвивайте господарство";
         }
 

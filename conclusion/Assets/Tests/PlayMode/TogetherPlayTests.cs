@@ -57,7 +57,8 @@ public class TogetherPlayTests : WirePlay
             r.ReadDouble(); r.ReadDouble(); r.ReadUInt32(); r.ReadBytes(12);
             all=r.ReadByte();
             int seen=0;
-            for(int i=0;i<all;i++) if(r.ReadBoolean()) { Beast.Read(r); Look.Read(r); seen++; }
+            var mask=r.ReadBytes((all+7)/8);
+            for(int i=0;i<all;i++) if((mask[i>>3]>>(i&7)&1)!=0) { Beast.Read(r); if(host.wild[i] is Bandit) Look.Read(r); else Look.ReadPlace(r); seen++; }
             near=seen;
             for(int n=r.ReadByte();n>0;n--) { r.ReadByte(); Look.Read(r); }
             people=0;

@@ -1,5 +1,9 @@
 {
  "colors": {
+  "Deer": "A9683A",
+  "DeerPale": "E3CFA8",
+  "DeerLeg": "8C5A36",
+  "Antler": "8A6B4B",
   "Bear": "6E4A33",
   "BearDark": "46301F",
   "BearPale": "A17C57",
@@ -124,6 +128,46 @@
    0.0,
    0.56,
    0.36
+  ],
+  "Deer_Body": [
+   0.0,
+   0.0,
+   0.74
+  ],
+  "Deer_Head": [
+   0.0,
+   -0.4,
+   0.82
+  ],
+  "Deer_Antlers": [
+   0.0,
+   -0.4,
+   0.82
+  ],
+  "Deer_Tail": [
+   0.0,
+   0.51,
+   0.8
+  ],
+  "Deer_Fore": [
+   0.0,
+   -0.26,
+   0.64
+  ],
+  "Deer_ForeShin": [
+   0.0,
+   -0.265,
+   0.38
+  ],
+  "Deer_Hind": [
+   0.0,
+   0.34,
+   0.68
+  ],
+  "Deer_HindShin": [
+   0.0,
+   0.455,
+   0.41
   ],
   "Arrow": [
    0.0,
