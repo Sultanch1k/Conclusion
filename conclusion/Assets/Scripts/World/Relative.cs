@@ -7,14 +7,26 @@ namespace Conclusion.World
     [RequireComponent(typeof(NavMeshAgent))]
     public sealed class Relative : MonoBehaviour
     {
-        public string id;
+        [Tooltip("Never changes, saves and orders use it")] public string id;
+        [Tooltip("What people call this person. Empty means the same as the id")] public string called;
+        public string Name=>string.IsNullOrEmpty(called)?id:called;
+        // The lot where this person lives, -1 is the old yard, and the key of the player he listens to.
+        public int Lot { get; internal set; }=-1;
+        public string Household { get; internal set; }=HamletServer.Owner;
+        internal int Look;
         public SiteKind job;
         public bool feminine;
         public float initialFood, initialEnergy;
         public NavMeshAgent Agent { get; private set; }
-        public NPCNeedsState State { get; private set; }
+        public NPCNeedsState State { get; internal set; }
         public NPCBrain Brain { get; private set; }
         public NPCDecisionContext Context { get; private set; }
+        // What the relative is busy with. On a guest's computer the host tells it.
+        public Act Does=>Brain!=null?Brain.Current:seen;
+        internal Act seen;
+        internal bool hunts;
+        public bool Hunting=>Quarry || hunts;
+        internal string Told;
         public int Collected { get; internal set; }
         public string Problem { get; internal set; }
         public Transform Bed { get; internal set; }
@@ -65,18 +77,18 @@ namespace Conclusion.World
             }
             State = past==null ? new NPCNeedsState(id,initialFood,initialEnergy,100,80) :
                 new NPCNeedsState(id,past.satiety,past.energy,past.health,past.social,NPCActivityMode.Resting,host.Seconds/3600);
-            Context = new NPCDecisionContext(State,HamletServer.Owner,20,new System.Collections.Generic.HashSet<string>(Nature.Traits));
+            Context = new NPCDecisionContext(State,Household,20,new System.Collections.Generic.HashSet<string>(Nature.Traits));
             // Somebody else decides for the relatives of another household.
             if(host.Visiting) return;
             Brain = new NPCBrain(host,Context,host.Needs,host.brainConfig,seed);
-            Brain.Failed += (_,reason) => Problem = reason;
+            Brain.Failed += (act,reason) => Problem = act==Act.Eat?"Немає їжі":act==Act.Sleep?"Немає вільного ліжка":reason;
             Brain.NotifyOwner += (_,_,reason) =>
             {
                 reason=reason.Split('.')[0];
                 // Nothing to gather for a while is no trouble, there is free time until it grows back.
                 if(reason==GatherTarget.Nothing) { Problem=null; return; }
                 Problem=reason;
-                host.Report(id+" • "+reason);
+                host.Herald(Lot,Name+" • "+reason);
             };
             var queue = Brain.Orders;
             string refusal=null;

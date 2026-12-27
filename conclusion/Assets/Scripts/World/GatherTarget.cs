@@ -46,7 +46,7 @@ namespace Conclusion.World
             {
                 site=plot;
                 reason="Перевірте стан поля, насіння та зайнятість";
-                return plot.Plot.CanWork(sow,host.Store) && plot.CanReserve(actor.id,Act.Work,out _);
+                return plot.Plot.CanWork(sow,host.StoreOf(actor.Lot)) && plot.CanReserve(actor.id,Act.Work,out _);
             }
             site = host.Closest(actor,job,Act.Work);
             if(!site)
@@ -55,7 +55,7 @@ namespace Conclusion.World
                 if(instead) plot=site;
                 instead=site;
             }
-            else if(!host.Store.Fits(site.Product,1)) { reason="У коморі немає місця"; site=null; }
+            else if(!host.StoreOf(actor.Lot).Fits(site.Product,1)) { reason=actor.Lot<0?"У коморі немає місця":"У скрині немає місця"; site=null; }
             return site;
         }
         public bool Reserve(out string reason) => site.TryReserve(actor.id,Act.Work,out reason);
@@ -89,7 +89,7 @@ namespace Conclusion.World
         {
             reason = "Немає доступу";
             if(!site.Holds(actor.id,Act.Work) || Distance > host.reach) return false;
-            if(plot && !plot.Plot.Begin(sow,host.Store)) return false;
+            if(plot && !plot.Plot.Begin(sow,host.StoreOf(actor.Lot))) return false;
             previous=host.Seconds;
             collected=actor.Collected;
             actor.ActiveSite=site;

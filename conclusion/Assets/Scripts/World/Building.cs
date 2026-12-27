@@ -219,8 +219,9 @@ namespace Conclusion.World
             foreach(var x in buildings) if((field || x.Field) && Building.Over(at,rotation,b.size,x)) return x.Field?"Тут поле":"Місце зайняте";
             if(!field) foreach(var r in family)
             {
+                if(!r.gameObject.activeSelf) continue;
                 var l=Quaternion.Inverse(rotation)*(r.transform.position-at);
-                if(Mathf.Abs(l.x)<half.x+.4f && Mathf.Abs(l.z)<half.z+.4f) return "Тут стоїть "+r.id;
+                if(Mathf.Abs(l.x)<half.x+.4f && Mathf.Abs(l.z)<half.z+.4f) return "Тут стоїть "+r.Name;
             }
             if(!field) foreach(var (other,name,_) in Company)
             {
@@ -303,7 +304,7 @@ namespace Conclusion.World
                 if(b.Ready || Seconds<b.DoneAt) continue;
                 Open(b);
                 if(!b.Fence) Herald(b.Lot,"Збудовано  •  "+b.Rule.name);
-                foreach(var r in family) r.Brain.Orders.ConditionsChanged();
+                foreach(var r in family) if(r.Lot==b.Lot) r.Brain.Orders.ConditionsChanged();
                 SaveSoon();
             }
         }

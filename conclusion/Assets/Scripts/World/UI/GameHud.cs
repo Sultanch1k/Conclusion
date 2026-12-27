@@ -97,18 +97,8 @@ namespace Conclusion.World
             aimFill=aim.Box("aim-ring",true);
             aim.Box("aim-dot",true);
             aimText=aim.Text("","aim-text");
-            var family=chrome.Box("family",true);
-            foreach(var r in host.family)
-            {
-                var card=Push(family,"card member",()=>OpenMenu(r));
-                card.Icon(kit.Of("p_"+r.GetComponent<VillagerPose>().visual.outfit.name),"portrait");
-                var body=card.Box("grow",true);
-                body.Text(r.id,"name");
-                var state=body.Text("","note");
-                var a=body.Box("row need",true); a.Icon(kit.Of(Item.Food),"icon-xs"); var food=a.Bar("gold");
-                var b=body.Box("row need",true); b.Icon(kit.Of("a_Sleep"),"icon-xs"); var rest=b.Bar("teal");
-                cards.Add((r,state,food,rest,card));
-            }
+            people=chrome.Box("family",true);
+            Cards();
 
             var nav=chrome.Box("nav",true);
             foreach(var t in tabs)
@@ -186,13 +176,36 @@ namespace Conclusion.World
             veil.BringToFront();
         }
 
+        VisualElement people;
+        Relative[] shownKin;
+        // One card for each relative of this player. A guest gets them when his family moves in.
+        void Cards()
+        {
+            shownKin=host.Household;
+            people.Clear();
+            cards.Clear();
+            foreach(var r in shownKin)
+            {
+                var card=Push(people,"card member",()=>OpenMenu(r));
+                card.Icon(Face(r),"portrait");
+                var body=card.Box("grow",true);
+                body.Text(r.Name,"name");
+                var state=body.Text("","note");
+                var a=body.Box("row need",true); a.Icon(kit.Of(Item.Food),"icon-xs"); var food=a.Bar("gold");
+                var b=body.Box("row need",true); b.Icon(kit.Of("a_Sleep"),"icon-xs"); var rest=b.Bar("teal");
+                cards.Add((r,state,food,rest,card));
+            }
+        }
+        Texture2D Face(Relative r)=>kit.Of("p_"+r.GetComponent<VillagerPose>().visual.outfit.name);
+
         // Visitors have fewer windows. A homestead of their own brings its work and its building.
-        bool Has(Panel p)=>!host.Visiting || p is Panel.Bag or Panel.Market or Panel.Map || host.Settled && (p is Panel.Craft or Panel.Build);
+        bool Has(Panel p)=>!host.Visiting || p is Panel.Bag or Panel.Market or Panel.Map || host.Settled && (p is Panel.Craft or Panel.Build) || p==Panel.Orders && host.Household.Length>0;
         int estatesSeen=-1;
         void WatchEstate()
         {
-            if(estatesSeen==host.EstateRevision) return;
+            if(shownKin==host.Household && estatesSeen==host.EstateRevision) return;
             estatesSeen=host.EstateRevision;
+            if(shownKin!=host.Household) { CloseMenu(false); Cards(); }
             chrome.EnableInClassList("settled",host.Visiting && host.Settled);
             foreach(var t in tabButtons) t.Value.Show(Has(t.Key));
         }
@@ -214,43 +227,18 @@ namespace Conclusion.World
         }
 
         // ------------------------------------------------------------ status text
-        internal string Doing(WorldSite s,Relative r=null)
-            => (s.Plot==null?Labels.Resource(s):Labels.PhaseName(s.Plot.Stage))+"  "+host.TimeLeft(s,r);
-
-        internal string StateOf(Relative r)
-        {
-            if(r.Plight.Down) return r.Plight.Help>0?"Стає на ноги":r.feminine?"Поранена, потребує допомоги":"Поранений, потребує допомоги";
-            if(r.Tending) return "Допомагає пораненому";
-            if(r.Rescuing) return "Біжить на допомогу";
-            if(r.Listening) return "Слухає вас";
-            if(r.Defending && r.Quarry is Bandit) return r.Spirit.Flees || host.Weak(r)?"Рятується":"Б’ється";
-            if(r.Defending) return "Захищає вас";
-            if(r.Quarry) return r.Aiming?"Цілиться в кабана":"Вистежує кабана";
-            if(r.ActiveSite) return Doing(r.ActiveSite,r);
-            if(r.State.ActivityMode==NPCActivityMode.Sleeping)
-                return "Спить  "+host.Eta((host.needsConfig.Thresholds.EnergyTarget-r.State.Energy)*3600/host.needsConfig.EnergySleepRecovery);
-            if(r.Brain==null) return "";
-            return r.Brain.Current switch
-            {
-                Act.Eat=>"Іде їсти", Act.Sleep=>"Іде спати", Act.Work=>"Іде до роботи",
-                Act.Guard=>"Охороняє", Act.Escort=>"Іде за вами", Act.Retreat=>"Повертається",
-                Act.Wander=>"Прогулюється", Act.Idle=>"Відпочиває", Act.Inspect=>"Оглядає двір", Act.Socialize=>"Розмовляє",
-                _=>r.Problem??"Вільний час"
-            };
-        }
-
         string Hint(Transform t)
         {
             if(host.IsFallen(t))
             {
                 if(host.Nursed==t) return "Припинити допомогу";
                 foreach(var c in host.Company) if(c.who==t) return "Допомогти підвестися:  "+c.name;
-                return "Допомогти підвестися:  "+(t.TryGetComponent<Relative>(out var hurt)?hurt.id:"");
+                return "Допомогти підвестися:  "+(t.TryGetComponent<Relative>(out var hurt)?hurt.Name:"");
             }
             if(t.GetComponent<Belongings>()) return "Забрати свої речі";
             if(t.TryGetComponent<Prey>(out var game)) return game is Bandit?"Обшукати":"Забрати здобич:  "+game.Kind.name;
             foreach(var c in host.Company) if(c.who==t) return "Обмінятися:  "+c.name;
-            if(!t.TryGetComponent<WorldSite>(out var s)) return t.TryGetComponent<Relative>(out var r) ? "Говорити:  "+r.id : "";
+            if(!t.TryGetComponent<WorldSite>(out var s)) return t.TryGetComponent<Relative>(out var r) ? "Говорити:  "+r.Name : "";
             if(s==host.Work) return "Зупинити";
             if(s.Product!=Item.Count) return Labels.Resource(s)+"  ("+s.units+")";
             return s.kind switch
@@ -293,7 +281,7 @@ namespace Conclusion.World
             waiting.Set(host.Waiting?"×"+host.farm.wait:"H  чекати");
             foreach(var c in cards)
             {
-                c.state.Set(StateOf(c.who));
+                c.state.Set(host.StateOf(c.who));
                 c.food.Fill(c.who.State.Satiety/100); c.rest.Fill(c.who.State.Energy/100);
                 c.food.EnableInClassList("low",c.who.State.Satiety<host.needsConfig.Thresholds.SatietyUrgent);
                 c.rest.EnableInClassList("low",c.who.State.Energy<host.needsConfig.Thresholds.EnergyUrgent);
@@ -347,7 +335,7 @@ namespace Conclusion.World
             if(host.Work)
             {
                 workIcon.style.backgroundImage=host.Work.kind==SiteKind.Berries?kit.Of("a_Berries"):host.Work.Plot==null?kit.Of(host.Work.Product):kit.Of("a_Field");
-                workText.Set(Doing(host.Work));
+                workText.Set(host.Doing(host.Work));
                 workFill.Fill(host.ProgressOf(host.Work));
             }
             else if(host.Lifting is {} lift)
@@ -437,10 +425,11 @@ namespace Conclusion.World
                 var eye=player.view.transform.position;
                 foreach(var r in host.family)
                 {
+                    if(!r.gameObject.activeSelf) continue;
                     var head=r.transform.position+Vector3.up*2.05f;
-                    if(host.IsFallen(r.transform)) { Put(r.transform.position+Vector3.up,r.id+"  •  потребує допомоги","goal"); continue; }
+                    if(host.IsFallen(r.transform)) { Put(r.transform.position+Vector3.up,r.Name+"  •  потребує допомоги","goal"); continue; }
                     if(talking==r || Vector3.Distance(head,eye)>17 || Physics.Linecast(eye,r.transform.position+Vector3.up*1.6f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) continue;
-                    Put(head,r.id,"");
+                    Put(head,r.Name,"");
                 }
                 foreach(var p in host.wild)
                     if(p is Bandit thief)
@@ -491,13 +480,11 @@ namespace Conclusion.World
                 if(k.bKey.wasPressedThisFrame) Toggle(Panel.Build);
                 if(k.cKey.wasPressedThisFrame) Toggle(Panel.Craft);
             }
-            if(!host.Visiting)
-            {
-                if(k.oKey.wasPressedThisFrame) Toggle(Panel.Orders);
-                if(k.jKey.wasPressedThisFrame) Toggle(Panel.Quests);
-                if(k.f1Key.wasPressedThisFrame) OpenMenu(host.family[0]);
-                if(k.f2Key.wasPressedThisFrame) OpenMenu(host.family[1]);
-            }
+            if(!host.Visiting && k.jKey.wasPressedThisFrame) Toggle(Panel.Quests);
+            var kin=host.Household;
+            if(kin.Length>0 && k.oKey.wasPressedThisFrame) Toggle(Panel.Orders);
+            if(kin.Length>0 && k.f1Key.wasPressedThisFrame) OpenMenu(kin[0]);
+            if(kin.Length>1 && k.f2Key.wasPressedThisFrame) OpenMenu(kin[1]);
             if(k.qKey.wasPressedThisFrame) SwapHand();
             if(k.digit1Key.wasPressedThisFrame) Quick(0);
             if(k.digit2Key.wasPressedThisFrame) Quick(1);

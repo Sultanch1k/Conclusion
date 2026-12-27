@@ -84,6 +84,7 @@ namespace Conclusion.World
             c.talks=past.talks;
             c.praised=past.praised;
             c.victoryDay=past.victoryDay;
+            c.memories.Clear();
             c.memories.AddRange(past.memories);
         }
 
@@ -112,7 +113,7 @@ namespace Conclusion.World
         internal void Practice(Relative r,Skill s,double xp)
         {
             int now=Learn(r?r.Skills:hero,r?r.Context.Age:16,r && r.Nature.Has("Smart")?Kin.smart:1,s,xp);
-            if(now>=0) Report((r?r.id:"Ви")+"  •  "+Labels.Name(s)+": рівень "+now);
+            if(now>=0) Herald(r?r.Lot:-1,(r?r.Name:"Ви")+"  •  "+Labels.Name(s)+": рівень "+now);
         }
         internal void Train(Fighter f,Skill s,double xp)
         {
@@ -201,20 +202,22 @@ namespace Conclusion.World
         // The gift is kept or eaten, so it cannot be taken back from the pantry and given again.
         public string Gift(string sender,Relative r,Item item)
         {
-            if(!IsServer || sender!=Owner || !r || Array.IndexOf(family,r)<0) return "Зараз не вийде";
-            if(Helpless || r.Plight.Down) return "Зараз не до подарунків";
-            if(r.State.ActivityMode==NPCActivityMode.Sleeping) return r.id+" спить";
-            if(Vector3.Distance(r.transform.position,player.transform.position)>TalkRange) return "Підійдіть ближче";
+            if(!Active || !r || Array.IndexOf(family,r)<0 || (Visiting?sender!=Owner || !Ours(r.Lot) || !Link.Current:sender!=r.Household) || LeaderOf(r) is not {} giver) return "Зараз не вийде";
+            if(giver.Helpless || (Visiting?IsFallen(r.transform):r.Plight.Down)) return "Зараз не до подарунків";
+            if(r.State.ActivityMode==NPCActivityMode.Sleeping) return r.Name+" спить";
+            if(!Present(r,TalkRange)) return "Підійдіть ближче";
             float value=GiftValue(item);
             int n=item==Item.Coin?Kin.coinGift:1;
-            if(value<=0 || !Bag.Take(item,n)) return "Цього немає в наплічнику";
+            if(value<=0 || giver.Bag[item]<n) return "Цього немає в наплічнику";
+            if(Visiting) { Link.Current.AskGift(r.id,item); return null; }
+            giver.Bag.Take(item,n);
             bool needed=item==Item.Food && r.State.Satiety<needsConfig.Thresholds.SatietyUrgent;
             if(item==Item.Food) Needs.ConsumeFood(r.State);
             float change=value*Kin.giftShare*(needed?Kin.giftInNeed:1);
             // Dear gifts are remembered, small ones are simply pleasant.
             change=Feel(r,change,change>=Kin.praise?"gift:"+item:null);
             r.SpeakUntil=Time.time+2;
-            Report($"{r.id} приймає подарунок  •  ставлення +{change:0.#}");
+            Herald(r.Lot,$"{r.Name} приймає подарунок  •  ставлення +{change:0.#}");
             SaveSoon();
             return null;
         }

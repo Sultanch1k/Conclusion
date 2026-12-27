@@ -59,7 +59,7 @@ namespace Conclusion.World
         public Transform SickBed=>Hero.SickBed;
         Fighter FighterOf(Plight p)=>p.kin?null:p.guest is null?Hero:p.guest.Fighter;
 
-        string CallName(Plight p)=>p.kin?p.kin.id:p.guest?p.guest.Name:Link.PlayerName;
+        string CallName(Plight p)=>p.kin?p.kin.Name:p.guest?p.guest.Name:Link.PlayerName;
         // The name of the figure in the scene. A guest's computer uses the same ones.
         static string FigureOf(Plight p)=>p.kin?p.kin.transform.name:"Player "+(p.guest?p.guest.Slot:0);
         public bool IsFallen(Transform t)
@@ -86,8 +86,8 @@ namespace Conclusion.World
                 if(!Visiting) return nursing?.who;
                 if(string.IsNullOrEmpty(lifts)) return null;
                 foreach(var c in Company) if(c.name==lifts && IsFallen(c.who)) return c.who;
-                var r=Array.Find(family,x=>x.id==lifts);
-                return r && IsFallen(r.transform)?r.transform:null;
+                var r=Array.Find(family,x=>x.Name==lifts && x.gameObject.activeSelf && IsFallen(x.transform));
+                return r?r.transform:null;
             }
         }
 
@@ -106,7 +106,7 @@ namespace Conclusion.World
                 Needs.SetActivity(r.State,NPCActivityMode.Downed);
                 if(r.Agent.isOnNavMesh) r.Agent.ResetPath();
                 r.Listening=false;
-                Report(r.id+(r.feminine?" поранена й упала":" поранений і впав")+"  •  підійдіть і допоможіть");
+                Herald(r.Lot,r.Name+(r.feminine?" поранена й упала":" поранений і впав")+"  •  підійдіть і допоможіть");
             }
             else if(p.guest)
             {
@@ -123,7 +123,7 @@ namespace Conclusion.World
                 Report(family.Length>0 && Array.Exists(family,r=>Able(r,p))?"Вас поранено. Родина вже біжить на допомогу":"Вас поранено");
             }
             if(!Raiding) return;
-            foreach(var r in family) if(r.Plight!=p) r.Spirit.Shake(hunt.morale.friendFell,hunt.morale);
+            foreach(var r in family) if(r.Plight!=p && (r.Lot<0 || r.Defending)) r.Spirit.Shake(hunt.morale.friendFell,hunt.morale);
             foreach(var x in robbers) if(x.Alive) x.Spirit.Lift(hunt.morale.victory);
         }
 
@@ -154,7 +154,10 @@ namespace Conclusion.World
         }
 
         // ------------------------------------------------------------ who helps
+        // Whose family it is. A guest without land is looked after by the people of the old yard.
+        int HouseOf(Plight p)=>p.kin?p.kin.Lot:p.guest && EstateOf(p.guest) is {} e?e.Lot:-1;
         bool Able(Relative r,Plight p)=>r.Plight!=p && !r.Plight.Down && r.State.Health>0 && r.Agent.isOnNavMesh &&
+            (r.Lot==HouseOf(p) || Vector3.Distance(r.transform.position,p.who.position)<Homes.neighbours) &&
             (r.State.ActivityMode!=NPCActivityMode.Sleeping || Vector3.Distance(r.transform.position,p.who.position)<Defeat.wakeRange);
         internal Plight Charge(Relative r)=>lying.Find(p=>p.helper==r);
         bool Peril(Plight p)=>Raiding && Array.Exists(robbers,b=>b.Alive && b.gameObject.activeSelf && b.Doing!=Bandit.Plan.Leave && Vector3.Distance(b.transform.position,p.who.position)<Defeat.peril);
@@ -226,13 +229,14 @@ namespace Conclusion.World
 
         void Lifted(Plight p)
         {
-            bool mine=nursing==p;
-            string by=p.helper && p.helper.Tending==p.who?p.helper.id:null;
+            // Thanks go to the head of the family, if it was he who came.
+            bool mine=p.kin && (p.kin.Lot<0?nursing==p:Visitors.Exists(v=>v.Nursing==p && v.Key==p.kin.Household));
+            string by=p.helper && p.helper.Tending==p.who?p.helper.Name:null;
             Rise(p,hunt.reviveHealth);
             if(!p.kin && !p.guest) { Report("Вас підняли. Поїжте або перепочиньте"); return; }
             if(p.guest) Say(p.guest,"Вас підняли. Перепочиньте");
-            if(p.kin && mine) Feel(p.kin,Defeat.gratitude,"lifted");
-            Report(CallName(p)+(p.kin && p.kin.feminine?" знову на ногах, але ще слабка":" знову на ногах, але ще "+(p.kin?"слабкий":"не в силі"))+(by!=null?"  •  допомога: "+by:""));
+            if(mine) Feel(p.kin,Defeat.gratitude,"lifted");
+            Herald(p.kin?p.kin.Lot:-1,CallName(p)+(p.kin && p.kin.feminine?" знову на ногах, але ще слабка":" знову на ногах, але ще "+(p.kin?"слабкий":"не в силі"))+(by!=null?"  •  допомога: "+by:""));
         }
 
         // ------------------------------------------------------------ defeat
@@ -255,10 +259,10 @@ namespace Conclusion.World
             if(p.kin)
             {
                 var r=p.kin;
-                var bed=Bed(r.id);
-                r.Agent.Warp((bed?bed:Pantry).access.position);
+                var bed=Bed(r.id,r.Lot);
+                r.Agent.Warp((bed?bed:Hearth(r.Lot)).access.position);
                 Rise(p,Defeat.bedHealth);
-                Report(r.id+(r.feminine?" отямилася вдома":" отямився вдома"));
+                Herald(r.Lot,r.Name+(r.feminine?" отямилася вдома":" отямився вдома"));
                 return;
             }
             var f=FighterOf(p);

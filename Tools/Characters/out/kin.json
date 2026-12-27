@@ -1,0 +1,338 @@
+{
+ "Kin_F1": {
+  "parts": "Head_F Hair_Plait Ribbon Kersetka Beads Hands_F Shirt_F Skirt Sash_F Boots_F",
+  "colors": {
+   "Sole": "2E211B",
+   "Brass": "D0A047",
+   "Leaf": "5F8440",
+   "ClothC": "7E3340",
+   "Fur": "4A3528",
+   "Bead": "A8392C",
+   "Skin": "F3BE9A",
+   "Linen": "F2EAD6",
+   "ClothB": "35505E",
+   "Leather": "7A3B2A",
+   "Lips": "D0685F",
+   "Hair": "B98448",
+   "ClothA": "34495A",
+   "Trim": "D8C7A0",
+   "Accent": "34495A"
+  },
+  "scale": 0.94
+ },
+ "Kin_F2": {
+  "parts": "Head_F Hair_Plait Beads Hands_F Shirt_F Skirt Sash_F Boots_F",
+  "colors": {
+   "Sole": "2E211B",
+   "Brass": "D0A047",
+   "Leaf": "5F8440",
+   "ClothC": "2F5D50",
+   "Fur": "4A3528",
+   "Bead": "C2402F",
+   "Skin": "E8AC86",
+   "Linen": "F2EAD6",
+   "ClothB": "35505E",
+   "Leather": "7A3B2A",
+   "Lips": "D0685F",
+   "Hair": "4A3528",
+   "ClothA": "6F4560",
+   "Trim": "D9B25F",
+   "Accent": "C08A3C"
+  },
+  "scale": 0.92
+ },
+ "Kin_F3": {
+  "parts": "Head_F Hair_Plait Wreath Kersetka Hands_F Shirt_F Skirt Sash_F Boots_F",
+  "colors": {
+   "Sole": "2E211B",
+   "Brass": "D0A047",
+   "Leaf": "5F8440",
+   "ClothC": "34495A",
+   "Fur": "4A3528",
+   "Bead": "A8392C",
+   "Skin": "F3BE9A",
+   "Linen": "F2EAD6",
+   "ClothB": "35505E",
+   "Leather": "7A3B2A",
+   "Lips": "D0685F",
+   "Hair": "C99A4E",
+   "ClothA": "4F7350",
+   "Trim": "C98B4B",
+   "Accent": "B4553A"
+  },
+  "scale": 0.93
+ },
+ "Kin_F4": {
+  "parts": "Head_F Hair_Plait Ribbon Hands_F Shirt_F Skirt Sash_F Boots_F",
+  "colors": {
+   "Sole": "2E211B",
+   "Brass": "D0A047",
+   "Leaf": "5F8440",
+   "ClothC": "2F5D50",
+   "Fur": "4A3528",
+   "Bead": "A8392C",
+   "Skin": "EDB48E",
+   "Linen": "F2EAD6",
+   "ClothB": "35505E",
+   "Leather": "7A3B2A",
+   "Lips": "D0685F",
+   "Hair": "7A4526",
+   "ClothA": "B0643F",
+   "Trim": "6A3B22",
+   "Accent": "2F6470"
+  },
+  "scale": 0.95
+ },
+ "Kin_F5": {
+  "parts": "Head_F Hair_Plait Kersetka Beads Hands_F Shirt_F Skirt Sash_F Boots_F",
+  "colors": {
+   "Sole": "2E211B",
+   "Brass": "D0A047",
+   "Leaf": "5F8440",
+   "ClothC": "4B4C54",
+   "Fur": "4A3528",
+   "Bead": "A8392C",
+   "Skin": "E8AC86",
+   "Linen": "F2EAD6",
+   "ClothB": "35505E",
+   "Leather": "7A3B2A",
+   "Lips": "D0685F",
+   "Hair": "A9A39A",
+   "ClothA": "4B3A34",
+   "Trim": "B9A06A",
+   "Accent": "6F4560"
+  },
+  "scale": 0.93
+ },
+ "Kin_F6": {
+  "parts": "Head_F Hair_Plait Wreath Beads Hands_F Shirt_F Skirt Sash_F Boots_F",
+  "colors": {
+   "Sole": "2E211B",
+   "Brass": "D0A047",
+   "Leaf": "5F8440",
+   "ClothC": "2F5D50",
+   "Fur": "4A3528",
+   "Bead": "C2402F",
+   "Skin": "F3BE9A",
+   "Linen": "F2EAD6",
+   "ClothB": "35505E",
+   "Leather": "7A3B2A",
+   "Lips": "D0685F",
+   "Hair": "6A3B22",
+   "ClothA": "2F6470",
+   "Trim": "D2A24E",
+   "Accent": "A8392C"
+  },
+  "scale": 0.91
+ },
+ "Kin_F7": {
+  "parts": "Head_F Hair_Plait Ribbon Kersetka Hands_F Shirt_F Skirt Sash_F Boots_F",
+  "colors": {
+   "Sole": "2E211B",
+   "Brass": "D0A047",
+   "Leaf": "5F8440",
+   "ClothC": "C08A3C",
+   "Fur": "4A3528",
+   "Bead": "A8392C",
+   "Skin": "F3BE9A",
+   "Linen": "F2EAD6",
+   "ClothB": "35505E",
+   "Leather": "7A3B2A",
+   "Lips": "D0685F",
+   "Hair": "4A3528",
+   "ClothA": "7C3B2B",
+   "Trim": "6A3B22",
+   "Accent": "3F6B5C"
+  },
+  "scale": 0.95
+ },
+ "Kin_F8": {
+  "parts": "Head_F Hair_Plait Kersetka Hands_F Shirt_F Skirt Sash_F Boots_F",
+  "colors": {
+   "Sole": "2E211B",
+   "Brass": "D0A047",
+   "Leaf": "5F8440",
+   "ClothC": "6A4A36",
+   "Fur": "4A3528",
+   "Bead": "A8392C",
+   "Skin": "EDB48E",
+   "Linen": "F2EAD6",
+   "ClothB": "35505E",
+   "Leather": "7A3B2A",
+   "Lips": "D0685F",
+   "Hair": "B98448",
+   "ClothA": "5E6B3C",
+   "Trim": "D9B25F",
+   "Accent": "B23A34"
+  },
+  "scale": 0.94
+ },
+ "Kin_M1": {
+  "parts": "Head_M Hair_Short Beard_Full Sash_M Pouch Hands_M Shirt_M Sharovary Boots",
+  "colors": {
+   "Sole": "2E211B",
+   "Brass": "D0A047",
+   "Leaf": "5F8440",
+   "ClothC": "2F5D50",
+   "Fur": "4A3528",
+   "Bead": "A8392C",
+   "Skin": "DB9A70",
+   "Linen": "E6DCC2",
+   "Trim": "C49A55",
+   "Leather": "5C3A25",
+   "Lips": "B9705A",
+   "Hair": "7A4526",
+   "ClothA": "34495A",
+   "ClothB": "4B3A34",
+   "Accent": "B23A34"
+  },
+  "scale": 0.98
+ },
+ "Kin_M2": {
+  "parts": "Head_M Hair_Bowl Moustache Coat_Sleeveless Belt_Leather Hands_M Shirt_M Sharovary Boots",
+  "colors": {
+   "Sole": "2E211B",
+   "Brass": "D0A047",
+   "Leaf": "5F8440",
+   "ClothC": "2F5D50",
+   "Fur": "4A3528",
+   "Bead": "A8392C",
+   "Skin": "E0A783",
+   "Linen": "E6DCC2",
+   "Trim": "C49A55",
+   "Leather": "5C3A25",
+   "Lips": "B9705A",
+   "Hair": "4A3528",
+   "ClothA": "6A4A36",
+   "ClothB": "34495A",
+   "Accent": "4C7A4A"
+  },
+  "scale": 1.0
+ },
+ "Kin_M3": {
+  "parts": "Head_M Hair_Swept Moustache_Long Sash_Wide Bracers Hands_M Shirt_M Sharovary Boots",
+  "colors": {
+   "Sole": "2E211B",
+   "Brass": "D0A047",
+   "Leaf": "5F8440",
+   "ClothC": "2F5D50",
+   "Fur": "4A3528",
+   "Bead": "A8392C",
+   "Skin": "DB9A70",
+   "Linen": "E6DCC2",
+   "Trim": "C49A55",
+   "Leather": "5C3A25",
+   "Lips": "B9705A",
+   "Hair": "B98448",
+   "ClothA": "4F7350",
+   "ClothB": "7C3B2B",
+   "Accent": "C08A3C"
+  },
+  "scale": 0.97
+ },
+ "Kin_M4": {
+  "parts": "Head_M Hair_Bowl Beard_Full Coat_Sleeveless Sash_M Pouch Hands_M Shirt_M Sharovary Boots",
+  "colors": {
+   "Sole": "2E211B",
+   "Brass": "D0A047",
+   "Leaf": "5F8440",
+   "ClothC": "2F5D50",
+   "Fur": "4A3528",
+   "Bead": "A8392C",
+   "Skin": "E0A783",
+   "Linen": "E6DCC2",
+   "Trim": "C49A55",
+   "Leather": "5C3A25",
+   "Lips": "B9705A",
+   "Hair": "A9A39A",
+   "ClothA": "565962",
+   "ClothB": "4B3A34",
+   "Accent": "6F4560"
+  },
+  "scale": 0.99
+ },
+ "Kin_M5": {
+  "parts": "Head_M Hair_Short Moustache Belt_Leather Strap Pouch Hands_M Shirt_M Sharovary Boots",
+  "colors": {
+   "Sole": "2E211B",
+   "Brass": "D0A047",
+   "Leaf": "5F8440",
+   "ClothC": "2F5D50",
+   "Fur": "4A3528",
+   "Bead": "A8392C",
+   "Skin": "E3A57C",
+   "Linen": "E6DCC2",
+   "Trim": "C49A55",
+   "Leather": "5C3A25",
+   "Lips": "B9705A",
+   "Hair": "6A3B22",
+   "ClothA": "C08A3C",
+   "ClothB": "3F6B5C",
+   "Accent": "A8392C"
+  },
+  "scale": 0.96
+ },
+ "Kin_M6": {
+  "parts": "Head_M Hair_Swept Beard_Full Hat_Fur Sash_Wide Hands_M Shirt_M Sharovary Boots",
+  "colors": {
+   "Sole": "2E211B",
+   "Brass": "D0A047",
+   "Leaf": "5F8440",
+   "ClothC": "2F5D50",
+   "Fur": "4B382B",
+   "Bead": "A8392C",
+   "Skin": "DB9A70",
+   "Linen": "E6DCC2",
+   "Trim": "C49A55",
+   "Leather": "5C3A25",
+   "Lips": "B9705A",
+   "Hair": "4A3528",
+   "ClothA": "7E3340",
+   "ClothB": "3C3A44",
+   "Accent": "B9A06A"
+  },
+  "scale": 1.0
+ },
+ "Kin_M7": {
+  "parts": "Head_M Hair_Bowl Moustache_Long Coat_Sleeveless Strap Sash_Wide Hands_M Shirt_M Sharovary Boots",
+  "colors": {
+   "Sole": "2E211B",
+   "Brass": "D0A047",
+   "Leaf": "5F8440",
+   "ClothC": "2F5D50",
+   "Fur": "4A3528",
+   "Bead": "A8392C",
+   "Skin": "DB9A70",
+   "Linen": "E6DCC2",
+   "Trim": "C49A55",
+   "Leather": "5C3A25",
+   "Lips": "B9705A",
+   "Hair": "7A4526",
+   "ClothA": "5E6B3C",
+   "ClothB": "6A4A36",
+   "Accent": "B4553A"
+  },
+  "scale": 0.98
+ },
+ "Kin_M8": {
+  "parts": "Head_M Hair_Short Moustache_Long Belt_Leather Bracers Pouch Hands_M Shirt_M Sharovary Boots",
+  "colors": {
+   "Sole": "2E211B",
+   "Brass": "D0A047",
+   "Leaf": "5F8440",
+   "ClothC": "2F5D50",
+   "Fur": "4A3528",
+   "Bead": "A8392C",
+   "Skin": "E3A57C",
+   "Linen": "E6DCC2",
+   "Trim": "C49A55",
+   "Leather": "5C3A25",
+   "Lips": "B9705A",
+   "Hair": "B98448",
+   "ClothA": "2F6470",
+   "ClothB": "5A4636",
+   "Accent": "D2A24E"
+  },
+  "scale": 0.95
+ }
+}

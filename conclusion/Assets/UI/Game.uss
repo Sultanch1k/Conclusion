@@ -163,7 +163,7 @@ Label { padding: 0; margin: 0; }
 /* ---------------------------------------------------------------- playing together */
 .entry { flex-grow: 1; height: 38px; font-size: 17px; } .entry > .unity-base-text-field__input { background-color: rgb(255,253,244); border-radius: 12px; border-width: 2px; border-color: rgb(214,178,120); color: rgb(43,58,58); padding: 4px 12px; }
 .guest-note { position: absolute; left: 22px; top: 22px; background-color: rgba(31,66,68,.94); color: rgb(252,244,224); border-radius: 22px; padding: 10px 22px; font-size: 17px; }
-.guest .family { display: none; } .guest .side { display: none; } .guest.settled .side { display: flex; } .guest .pace { display: none; } .guest .wait { display: none; }
+.guest .family { top: 82px; } .guest .side { display: none; } .guest.settled .side { display: flex; } .guest .pace { display: none; } .guest .wait { display: none; }
 .deal-side { flex-grow: 1; flex-shrink: 1; } .deal-half { flex-grow: 1; flex-basis: 0; } .deal-half { margin-bottom: 8px; } .slot.still:hover { scale: 1; border-color: rgba(150,118,70,.32); } .deal-foot { justify-content: flex-end; } .deal-foot .action { min-width: 220px; margin-left: 12px; }
 /* ---------------------------------------------------------------- the map */
 .paper { width: 620px; height: 620px; flex-shrink: 0; border-radius: 14px; border-width: 4px; border-color: rgb(150,112,66); background-size: cover; overflow: hidden; }

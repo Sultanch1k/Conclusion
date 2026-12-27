@@ -52,7 +52,7 @@ namespace Conclusion.World
                 Good(craft.started) && Good(craft.finish) &&
                 Array.TrueForAll(plots,p=>(uint)p.stage<=(uint)Phase.Harvesting && Good(p.ripeAt) && Good(p.labour) && p.labour>=0 && Good(p.remainder) && p.remainder>=0 && p.seedYield>=0) &&
                 Array.TrueForAll(sites,s=>s.units>=0 && s.full>=0 && Good(s.restoreAt)) &&
-                Array.TrueForAll(family,f=>Near(f.at) && Good(f.turn) && Share(f.satiety) && Share(f.energy) && Share(f.health) && Share(f.social) && Good(f.lastTalk) && Near(f.post) && Fine(f.skills) && Fine(f)) &&
+                Array.TrueForAll(family,f=>Near(f.at) && Good(f.turn) && Share(f.satiety) && Share(f.energy) && Share(f.health) && Share(f.social) && Good(f.lastTalk) && Near(f.post) && Fine(f.skills) && Fine(f) && f.estate>=0 && f.look>=0) &&
                 Array.TrueForAll(buildings,b=>!string.IsNullOrEmpty(b.id) && Near(b.at) && Good(b.turn) && Good(b.started) && Good(b.done) && Good(b.strength) && b.estate>=0) &&
                 Array.TrueForAll(estates,e=>e!=null && e.lot>=0 && e.owner!=null && e.name!=null && Fine(e.store)) &&
                 Array.TrueForAll(guests,g=>g!=null && !string.IsNullOrEmpty(g.id) && Near(g.at) && Fine(g.bag) && Fine(g.skills) && g.trade>=0 && Good(g.health) && g.health<=100 && g.armour>0 && g.armour<=1 && g.load>=0 && g.load<=1) &&
@@ -115,6 +115,10 @@ namespace Conclusion.World
         public float mood=-1, everyday, deep;
         public int day=-1, talks, praised, victoryDay=-1;
         public Memory[] memories={};
+        // The families of the players, added later. The number of the lot plus one, zero is the old yard.
+        public int estate, look;
+        public string called="";
+        public bool woman;
     }
     [Serializable] public struct AnimalData { public string id; public Vector3 at; public float turn, health; public int loot, more, arrows; public bool dead, gone; public double goneAt; }
 }

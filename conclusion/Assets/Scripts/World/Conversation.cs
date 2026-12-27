@@ -12,9 +12,9 @@ namespace Conclusion.World
         // The owner holds a relative's attention while choosing what to say.
         public void Attend(string sender,Relative r,bool on)
         {
-            if(!IsServer || sender!=Owner || !r || r.Listening==on) return;
-            if(on && (Helpless || r.State.ActivityMode is NPCActivityMode.Sleeping or NPCActivityMode.Downed ||
-                Vector3.Distance(r.transform.position,player.transform.position)>TalkRange)) return;
+            if(!Active || !r || r.Listening==on || (Visiting?sender!=Owner || !Ours(r.Lot) || !Link.Current:sender!=r.Household)) return;
+            if(on && (LeaderOf(r) is not {Helpless:false} || r.State.ActivityMode is NPCActivityMode.Sleeping or NPCActivityMode.Downed || !Present(r,TalkRange))) return;
+            if(Visiting) { r.Listening=on; Link.Current.AskAttend(r.id,on); return; }
             r.Listening=on;
             if(on) r.Agent.velocity=Vector3.zero;
             ApplyPace();
@@ -22,9 +22,14 @@ namespace Conclusion.World
 
         public bool Talk(string sender,Relative r,Topic topic=Topic.Greet)
         {
-            if(!IsServer || sender!=Owner || !r || System.Array.IndexOf(family,r)<0) return false;
-            if(Helpless || r.State.ActivityMode is NPCActivityMode.Sleeping or NPCActivityMode.Downed || Seconds-r.LastTalk<talkPause ||
-                Vector3.Distance(r.transform.position,player.transform.position)>TalkRange) return false;
+            if(Visiting)
+            {
+                if(sender!=Owner || !r || !Ours(r.Lot) || !Link.Current) return false;
+                Link.Current.AskTalk(r.id,topic);
+                return true;
+            }
+            if(!IsServer || !r || sender!=r.Household || System.Array.IndexOf(family,r)<0 || LeaderOf(r) is not {Helpless:false}) return false;
+            if(r.State.ActivityMode is NPCActivityMode.Sleeping or NPCActivityMode.Downed || Seconds-r.LastTalk<talkPause || !Present(r,TalkRange)) return false;
             Needs.ApplyConversation(r.State);
             r.LastTalk=Seconds;
             Chatted(r,topic);
@@ -52,9 +57,15 @@ namespace Conclusion.World
             {
                 SiteKind.Berries=>"Ягід цього року рясно.", SiteKind.Timber=>"Ліс добрий, рубається легко.",
                 SiteKind.Stone=>"Камінь твердий, та помалу йде.", SiteKind.Ore=>"Є руда. Буде нам залізо.",
-                SiteKind.Hunt=>r.Quarry?"Тихо! Кабан десь поруч.":"Був би лук і стріли, буде й м’ясо.",
+                SiteKind.Hunt=>r.Hunting?"Тихо! Кабан десь поруч.":"Був би лук і стріли, буде й м’ясо.",
                 SiteKind.Snare=>"Перевіряю сильця. Може, щось трапиться.", _=>"Усе гаразд удома."
             };
+        }
+
+        // Whoever walks away in the middle of a word is not waited for.
+        void ListenTick()
+        {
+            foreach(var r in family) if(r.Listening && !Present(r,TalkRange+2)) { r.Listening=false; ApplyPace(); }
         }
 
         public string MerchantTip()

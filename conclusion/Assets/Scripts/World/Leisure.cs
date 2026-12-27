@@ -27,7 +27,7 @@ namespace Conclusion.World
             this.actor=actor;
             Action=action;
             goal=actor.transform.position;
-            var yard=host.Pantry.access.position;
+            var yard=host.Hearth(actor.Lot).access.position;
             var place=goal;
             switch(action)
             {
@@ -37,14 +37,14 @@ namespace Conclusion.World
                     place=yard+turn*Vector3.forward*UnityEngine.Random.Range(3f,host.farm.strollRadius);
                     break;
                 case Act.Inspect:
-                    var things=Array.FindAll(host.sites,s=>s && s.Lot<0 && s.isActiveAndEnabled && s.kind is SiteKind.Field or SiteKind.Oven or SiteKind.Bench or SiteKind.Pantry && s.Occupant==null);
+                    var things=Array.FindAll(host.sites,s=>s && s.Lot==actor.Lot && s.isActiveAndEnabled && s.kind is SiteKind.Field or SiteKind.Oven or SiteKind.Bench or SiteKind.Pantry && s.Occupant==null);
                     if(things.Length==0) return;
                     var thing=things[UnityEngine.Random.Range(0,things.Length)];
                     look=thing.transform;
                     place=thing.access.position;
                     break;
                 case Act.Socialize:
-                    mate=Array.Find(host.family,r=>r!=actor && r.AtLeisure && !r.Listening);
+                    mate=Array.Find(host.family,r=>r!=actor && r.Lot==actor.Lot && r.AtLeisure && !r.Listening);
                     if(!mate) return;
                     look=mate.transform;
                     var side=actor.transform.position-mate.transform.position;
@@ -118,14 +118,15 @@ namespace Conclusion.World
         internal (WorldSite site,bool field,bool sow) Alternative(Relative r,SiteKind ordered)
         {
             if(!farm.helpersAdapt) return default;
+            var store=StoreOf(r.Lot);
             bool grown=r.Context==null || r.Context.Age>=16;
             if(grown)
                 foreach(bool sow in new[]{false,true})
-                    foreach(var f in Fields)
+                    foreach(var f in FieldsOf(r.Lot))
                     {
-                        if(f.Plot==null || !f.Plot.CanWork(sow,Store) || !f.CanReserve(r.id,Act.Work,out _)) continue;
+                        if(f.Plot==null || !f.Plot.CanWork(sow,store) || !f.CanReserve(r.id,Act.Work,out _)) continue;
                         // Seeds for one more sowing stay in the pantry.
-                        if(sow && f.Plot.Stage==Phase.Empty && Store[Item.Seeds]<farm.seedCost*2) continue;
+                        if(sow && f.Plot.Stage==Phase.Empty && store[Item.Seeds]<farm.seedCost*2) continue;
                         if(Reachable(r,f)) return (f,true,sow);
                     }
             WorldSite best=null;
@@ -134,9 +135,9 @@ namespace Conclusion.World
             {
                 if(kind==ordered || kind!=SiteKind.Berries && !grown) continue;
                 var s=Closest(r,kind,Act.Work);
-                if(!s || !Store.Fits(s.Product,1) || Store[s.Product]>=least) continue;
+                if(!s || !store.Fits(s.Product,1) || store[s.Product]>=least) continue;
                 best=s;
-                least=Store[s.Product];
+                least=store[s.Product];
             }
             return (best,false,false);
         }

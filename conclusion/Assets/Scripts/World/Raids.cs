@@ -100,7 +100,7 @@ namespace Conclusion.World
         {
             Raiding=false;
             ApplyPace();
-            if(lost==0) foreach(var r in family) r.Spirit.Lift(hunt.morale.victory);
+            if(lost==0) foreach(var r in family) if(r.Lot<0) r.Spirit.Lift(hunt.morale.victory);
             Tell(lost>0?$"Розбійники втекли  •  украдено {lost}":fallen>0?"Напад відбито  •  обшукайте переможених":"Напад відбито  •  комора ціла");
             SaveSoon();
         }
@@ -197,7 +197,7 @@ namespace Conclusion.World
             r.Wounds++;
             r.Spirit.Hurt(damage/100,behind,hunt.morale);
             if(r.State.Health<=0) Fall(r.Plight);
-            else if(strong && Weak(r)) Report(r.id+(r.feminine?" поранена й відступає":" поранений і відступає"));
+            else if(strong && Weak(r)) Herald(r.Lot,r.Name+(r.feminine?" поранена й відступає":" поранений і відступає"));
         }
 
         // Hidden legs, a hidden body, or nothing in sight. A side open to the shooter gives no cover by itself.

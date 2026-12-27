@@ -139,18 +139,19 @@ namespace Conclusion.World
             d.guests=CaptureGuests();
             d.packs=CapturePacks();
             if(Shop.Busy) d.craft=new CraftData{product=Shop.Current.product.ToString(),started=Shop.Started,finish=Shop.Finish};
-            d.family=Array.ConvertAll(family,r=>
-            {
-                var q=r.Brain.Orders;
-                var order=q.Get(Kind.Forced) ?? q.Get(Kind.Situational);
-                var s=r.State;
-                var data=new PersonData{id=r.id,job=r.job.ToString(),order=order==null?"":order.TargetId,at=r.transform.position,turn=r.transform.eulerAngles.y,
-                    post=order?.Target is MoveTarget m?m.Post:default,satiety=s.Satiety,energy=s.Energy,health=s.Health,social=s.SocialNeed,
-                    asleep=s.ActivityMode==NPCActivityMode.Sleeping,lastTalk=r.LastTalk,collected=r.Collected,skills=Pack(r.Skills)};
-                Describe(r,data);
-                return data;
-            });
+            d.family=Array.ConvertAll(family,Portray);
             return d;
+        }
+        PersonData Portray(Relative r)
+        {
+            var q=r.Brain.Orders;
+            var order=q.Get(Kind.Forced) ?? q.Get(Kind.Situational);
+            var s=r.State;
+            var data=new PersonData{id=r.id,called=r.called ?? "",estate=r.Lot+1,look=r.Look,woman=r.feminine,job=r.job.ToString(),order=order==null?"":order.TargetId,at=r.transform.position,turn=r.transform.eulerAngles.y,
+                post=order?.Target is MoveTarget m?m.Post:default,satiety=s.Satiety,energy=s.Energy,health=s.Health,social=s.SocialNeed,
+                asleep=s.ActivityMode==NPCActivityMode.Sleeping,lastTalk=r.LastTalk,collected=r.Collected,skills=Pack(r.Skills)};
+            Describe(r,data);
+            return data;
         }
 
         // ------------------------------------------------------------ data to world
@@ -212,7 +213,7 @@ namespace Conclusion.World
             r.Collected=p.collected;
             r.Post=p.post;
             var order=p.asleep?"Sleep":p.order;
-            if(!string.IsNullOrEmpty(order)) Command(Owner,r,order);
+            if(!string.IsNullOrEmpty(order)) Order(r.Household,r,order);
             r.Post=null;
         }
     }

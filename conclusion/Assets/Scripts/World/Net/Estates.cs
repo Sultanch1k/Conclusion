@@ -41,8 +41,8 @@ namespace Conclusion.World
         bool Holds(Visitor v,WorldSite s)=>s && s.Lot>=0 && EstateAt(s.Lot) is {} e && e.Owner==v.Id;
         public bool Ours(int lot)=>Visiting?MyLot>=0 && lot==MyLot:lot<0;
         // On a guest's computer the only store is his own.
-        Stock StoreOf(int lot)=>Visiting?Ours(lot)?Store:null:lot<0?Store:EstateAt(lot)?.Store;
-        void Herald(int lot,string text)
+        internal Stock StoreOf(int lot)=>Visiting?Ours(lot)?Store:null:lot<0?Store:EstateAt(lot)?.Store;
+        internal void Herald(int lot,string text)
         {
             if(lot<0) { Report(text); return; }
             var e=EstateAt(lot);
@@ -87,9 +87,11 @@ namespace Conclusion.World
             var e=Found(lot,v.Id,v.Name);
             foreach(var g in farm.build.estate.gifts) e.Store.Add(g.item,g.n);
             PlaceChest(lot);
+            MoveIn(lot);
             SaveSoon();
             Tell(v.Name+" оселяється:  "+land.lots[lot].name);
-            return "Це ваша земля. Скриня з припасами поруч";
+            var kin=Array.FindAll(family,r=>r.Lot==lot);
+            return kin.Length<2?"Це ваша земля. Скриня з припасами поруч":$"Це ваша земля. З вами житимуть {kin[0].Name} і {kin[1].Name}";
         }
         Estate Found(int lot,string owner,string name)
         {

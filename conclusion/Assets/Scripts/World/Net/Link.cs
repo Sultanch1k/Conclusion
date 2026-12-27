@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=7, Most=4;
+        public const int Protocol=8, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -31,7 +31,7 @@ namespace Conclusion.World
         public static int Revision { get; private set; }
 
         [Serializable] sealed class Card { public int protocol; public string id, name; }
-        sealed class Member { public ulong client; public int slot; public string id, name; public float asked, calm, told; public string purse; public Visitor who; }
+        sealed class Member { public ulong client; public int slot; public string id, name; public float asked, calm, told; public string purse, kin; public float heard; public Visitor who; }
 
         Stage stage;
         NetworkManager net;
@@ -134,6 +134,7 @@ namespace Conclusion.World
             post.RegisterNamedMessageHandler("arrow",l.Shoot);
             post.RegisterNamedMessageHandler("picked",l.Pick);
             post.RegisterNamedMessageHandler("own",l.Receive);
+            post.RegisterNamedMessageHandler("kin",l.Hearken);
             post.RegisterNamedMessageHandler("note",l.Read);
             l.stage=Stage.Joining;
             Revision++;
@@ -218,6 +219,8 @@ namespace Conclusion.World
                 Look.Put(w,at);
                 Pack(w,JsonUtility.ToJson(host.Postcard()));
             });
+            // Straight after the world, so that nobody appears in it later than the others.
+            Send("land",client,w=>Pack(w,JsonUtility.ToJson(host.Survey())));
             Introduce();
             host.Tell(m.name+" приєднується до гри");
         }
@@ -259,7 +262,7 @@ namespace Conclusion.World
             });
         }
 
-        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish }
+        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend }
         void Answer(ulong client,FastBufferReader data)
         {
             var m=members.Find(x=>x.client==client);
@@ -288,9 +291,13 @@ namespace Conclusion.World
                     Ask.Craft=>host.ServeCraft(m.who,r.ReadByte()),
                     Ask.Build=>host.ServeBuild(m.who,r.ReadString(),Look.Point(r),r.ReadSingle()),
                     Ask.Demolish=>host.ServeDemolish(m.who,r.ReadString()),
+                    Ask.Order=>host.ServeOrder(m.who,r.ReadString(),r.ReadString()),
+                    Ask.Talk=>host.ServeTalk(m.who,r.ReadString(),r.ReadByte()),
+                    Ask.Gift=>host.ServeGift(m.who,r.ReadString(),(Item)r.ReadByte()),
+                    Ask.Attend=>host.ServeAttend(m.who,r.ReadString(),r.ReadBoolean()),
                     _=>throw new InvalidDataException()
                 };
-                m.told=0;
+                m.told=m.heard=0;
                 if(reply!=null) Note(m.who,reply);
             });
         }
@@ -308,6 +315,18 @@ namespace Conclusion.World
             m.purse=now;
             Send("own",m.client,w=>Pack(w,now));
         }
+        // How the family of this player is doing. Twice a second is enough for bars and words.
+        void TellKin(Member m)
+        {
+            if(Time.unscaledTime<m.heard) return;
+            m.heard=Time.unscaledTime+.5f;
+            var news=host.News(m.who);
+            if(news.list.Length==0) return;
+            var now=JsonUtility.ToJson(news);
+            if(now==m.kin) return;
+            m.kin=now;
+            Send("kin",m.client,w=>Pack(w,now));
+        }
 
         float nextLook, nextLand;
         int seenWorks;
@@ -321,13 +340,14 @@ namespace Conclusion.World
             {
                 if(!m.who) continue;
                 Tell(m);
+                TellKin(m);
                 Send("look",m.client,w=>
                 {
-                    w.Write(Time.unscaledTimeAsDouble); w.Write(host.Seconds); w.Write(m.who.Heard); Look.Put(w,m.who.transform.position); w.Write(Picture(m.who.transform.position));
+                    w.Write(Time.unscaledTimeAsDouble); w.Write(host.Seconds); w.Write(m.who.Heard); Look.Put(w,m.who.transform.position); w.Write(Picture(m.who));
                 },NetworkDelivery.UnreliableSequenced);
             }
             // What somebody has just built is seen at once.
-            int works=host.BuildRevision+host.EstateRevision;
+            int works=host.BuildRevision+host.EstateRevision+host.KinRevision;
             if(works!=seenWorks) { seenWorks=works; nextLand=0; }
             if(Time.unscaledTime<nextLand) return;
             nextLand=Time.unscaledTime+2;
@@ -337,14 +357,15 @@ namespace Conclusion.World
             SendAll("land",w=>Pack(w,now));
         }
 
-        // Animals farther than this are lost in the haze, so a guest is not told about them. Keeps the letter in one packet.
+        // Animals and people farther than this are lost in the haze, so a guest is not told about them. Keeps the letter in one packet.
         public const float Horizon=115;
-        byte[] Picture(Vector3 eye)
+        const int Packet=1180, Person=1+26;
+        const byte Enough=255;
+        internal byte[] Picture(Visitor who)
         {
+            var eye=who.transform.position;
             using var s=new MemoryStream();
             using var w=new BinaryWriter(s);
-            w.Write((byte)host.family.Length);
-            foreach(var r in host.family) r.GetComponent<VillagerPose>().Seen.Write(w);
             w.Write((byte)host.wild.Length);
             foreach(var p in host.wild)
             {
@@ -357,9 +378,29 @@ namespace Conclusion.World
             w.Write((byte)Seen);
             if(server==null) { w.Write((byte)0); host.player.GetComponent<VillagerPose>().Seen.Write(w); }
             foreach(var m in members) if(m.who) { w.Write((byte)m.slot); m.who.GetComponent<VillagerPose>().Seen.Write(w); }
+            // His own family always, wherever it is. The neighbours from the nearest on, as long as there is room.
+            around.Clear();
+            for(int i=0;i<host.family.Length && i<Enough;i++)
+            {
+                var r=host.family[i];
+                float d=r.Lot>=0 && r.Household==who.Key?-1:(r.transform.position-eye).sqrMagnitude;
+                if(d<Horizon*Horizon) around.Add((d,i));
+            }
+            around.Sort();
+            w.Flush();
+            foreach(var (_,i) in around)
+            {
+                if(s.Length+Person>Packet) break;
+                w.Write((byte)i);
+                host.family[i].GetComponent<VillagerPose>().Seen.Write(w);
+                w.Flush();
+            }
+            w.Write(Enough);
             w.Flush();
             return s.ToArray();
         }
+
+        readonly List<(float far,int number)> around=new();
 
         internal void Shot(int number,Vector3 from,Vector3 to,int prey,bool whole)
         {
@@ -409,7 +450,7 @@ namespace Conclusion.World
             Gather();
         }
         Transform BedAt(Vector3 at) => Array.FindAll(host.sites,s=>s.kind==SiteKind.Bed).OrderBy(b=>(b.access.position-at).sqrMagnitude).FirstOrDefault()?.transform;
-        void Gather() => puppets=host.family.Select(r=>r.GetComponent<Puppet>()).Concat(host.wild.Select(p=>p.GetComponent<Puppet>())).Concat(others.Values).ToArray();
+        internal void Gather() => puppets=host.family.Select(r=>r.GetComponent<Puppet>()).Where(p=>p).Concat(host.wild.Select(p=>p.GetComponent<Puppet>())).Concat(others.Values).ToArray();
 
         void Meet(ulong _,FastBufferReader data)
         {
@@ -448,14 +489,6 @@ namespace Conclusion.World
                 host.SetClock(r.ReadDouble());
                 uint heard=r.ReadUInt32();
                 var mine=Look.Point(r);
-                if(r.ReadByte()!=host.family.Length) throw new InvalidDataException();
-                foreach(var p in host.family)
-                {
-                    var l=Look.Read(r);
-                    var puppet=p.GetComponent<Puppet>();
-                    if(l.Has(Look.Rest)) puppet.Bed=BedAt(l.at);
-                    puppet.Push(t,l);
-                }
                 if(r.ReadByte()!=host.wild.Length) throw new InvalidDataException();
                 foreach(var p in host.wild)
                 {
@@ -473,6 +506,18 @@ namespace Conclusion.World
                     if(l.Has(Look.Rest)) o.Bed=BedAt(l.at);
                     o.Push(t,l);
                 }
+                foreach(var p in host.family) unseen.Add(p);
+                for(int n;(n=r.ReadByte())!=Enough;)
+                {
+                    var l=Look.Read(r);
+                    // The letter about a newcomer may still be on its way.
+                    if(n>=host.family.Length || !host.family[n].TryGetComponent<Puppet>(out var puppet)) continue;
+                    if(l.Has(Look.Rest)) puppet.Bed=BedAt(l.at);
+                    puppet.Push(t,l);
+                    unseen.Remove(host.family[n]);
+                }
+                foreach(var p in unseen) if(p.TryGetComponent<Puppet>(out var away)) away.Push(t,default,default,true);
+                unseen.Clear();
                 Correct(heard,mine);
                 synced=true;
             });
@@ -515,6 +560,17 @@ namespace Conclusion.World
                 if(host && host.Visiting) host.Redraw(l); else late=l;
             });
         }
+        readonly HashSet<Relative> unseen=new();
+        KinLetter kin;
+        void Hearken(ulong _,FastBufferReader data)
+        {
+            if(stage!=Stage.Visiting) return;
+            Open(data,r=>
+            {
+                var l=JsonUtility.FromJson<KinLetter>(Unpack(r));
+                if(host && host.Visiting) host.Own(l); else kin=l;
+            });
+        }
         Purse purse;
         void Receive(ulong _,FastBufferReader data)
         {
@@ -547,10 +603,14 @@ namespace Conclusion.World
         internal void AskCraft(int index) => Beg(w=>{ w.Write((byte)Ask.Craft); w.Write((byte)index); });
         internal void AskBuild(string id,Vector3 at,float turn) => Beg(w=>{ w.Write((byte)Ask.Build); w.Write(id); Look.Put(w,at); w.Write(turn); });
         internal void AskDemolish(string name) => Beg(w=>{ w.Write((byte)Ask.Demolish); w.Write(name); });
+        internal void AskOrder(string who,string key) => Beg(w=>{ w.Write((byte)Ask.Order); w.Write(who); w.Write(key); });
+        internal void AskTalk(string who,Topic topic) => Beg(w=>{ w.Write((byte)Ask.Talk); w.Write(who); w.Write((byte)topic); });
+        internal void AskGift(string who,Item item) => Beg(w=>{ w.Write((byte)Ask.Gift); w.Write(who); w.Write((byte)item); });
+        internal void AskAttend(string who,bool on) => Beg(w=>{ w.Write((byte)Ask.Attend); w.Write(who); w.Write(on); });
         internal void AskWear(bool on) => Beg(w=>{ w.Write((byte)Ask.Wear); w.Write(on); });
 
         Land late;
-        internal void CatchUp() { if(late!=null) host.Redraw(late); late=null; if(purse!=null) host.Own(purse); purse=null; if(names.Count>0) Greet(); }
+        internal void CatchUp() { if(late!=null) host.Redraw(late); late=null; if(purse!=null) host.Own(purse); purse=null; if(kin!=null) host.Own(kin); kin=null; if(names.Count>0) Greet(); }
         void Shoot(ulong _,FastBufferReader data)
         {
             if(host && host.Visiting) Open(data,r=>host.Loose(r.ReadInt32(),Look.Point(r),Look.Point(r),r.ReadSByte(),r.ReadBoolean()));

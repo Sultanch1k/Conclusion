@@ -457,6 +457,7 @@ namespace Conclusion.World
                 if(!f.Helpless && Time.time-f.lastHarm>hunt.mendDelay) f.Health=Mathf.Min(hunt.health,f.Health+hunt.mendPerSecond*dt);
             }
             LifeTick(dt);
+            ListenTick();
         }
 
         string TakeCarcass(Fighter f,Prey p)
@@ -510,13 +511,14 @@ namespace Conclusion.World
         {
             if(!p.Alive) return;
             p.Wound(damage,null,r);
-            if(!p.Alive && p is not Bandit) Report(r.id+(r.feminine?" здолала ":" здолав ")+p.Victim+"  •  заберіть здобич");
+            if(!p.Alive && p is not Bandit) Herald(r.Lot,r.Name+(r.feminine?" здолала ":" здолав ")+p.Victim+"  •  заберіть здобич");
         }
 
         // A relative spends arrows from the pantry. The game goes straight home, like every other yield.
         internal void Loose(Relative r,Prey p,bool helps=false)
         {
-            Store.Take(Item.Arrow,1);
+            var store=StoreOf(r.Lot);
+            store.Take(Item.Arrow,1);
             r.Shots++;
             var from=r.transform.position+Vector3.up*1.4f+r.transform.forward*.6f;
             int skill=LevelOf(r,Skill.Shooting);
@@ -531,10 +533,10 @@ namespace Conclusion.World
                 if(helps) { Helped(r,p,damage); return; }
                 p.Wound(damage,null);
                 if(p.Alive) return;
-                int n=p.TakeLoot(Store);
-                while(p.Arrows>0 && Store.Add(Item.Arrow,1)) p.Arrows--;
+                int n=p.TakeLoot(store);
+                while(p.Arrows>0 && store.Add(Item.Arrow,1)) p.Arrows--;
                 r.Collected+=n;
-                Report(r.id+" • уполював"+(r.feminine?"ла":"")+" кабана, до комори +"+n);
+                Herald(r.Lot,r.Name+" • уполював"+(r.feminine?"ла":"")+" кабана, до "+(r.Lot<0?"комори":"скрині")+" +"+n);
             });
         }
     }
@@ -592,7 +594,7 @@ namespace Conclusion.World
                 actor.Quarry=foe;
             }
             if(foe is Bandit && (actor.Spirit.Flees || host.Weak(actor))) { KeepAway(); return Progress.Running; }
-            bool bow=Distance>4.5f && Distance<host.hunt.relativeRange && host.Store[Item.Bow]>0 && host.Store[Item.Arrow]>0 &&
+            bool bow=Distance>4.5f && Distance<host.hunt.relativeRange && host.StoreOf(actor.Lot)[Item.Bow]>0 && host.StoreOf(actor.Lot)[Item.Arrow]>0 &&
                 HamletServer.Sees(actor.transform.position+Vector3.up*1.4f,foe);
             actor.Melee=!bow;
             if(bow)
@@ -664,8 +666,9 @@ namespace Conclusion.World
         {
             reason="Немає настрою працювати";
             if(host.Refuses(actor)) return false;
-            reason="Покладіть до комори лук і стріли";
-            if(!host.hunt || host.Store[Item.Bow]==0 || host.Store[Item.Arrow]==0) return false;
+            var store=host.StoreOf(actor.Lot);
+            reason=actor.Lot<0?"Покладіть до комори лук і стріли":"Покладіть до скрині лук і стріли";
+            if(!host.hunt || store[Item.Bow]==0 || store[Item.Arrow]==0) return false;
             reason="Поблизу немає звірини";
             prey=host.Game(actor);
             return prey;
@@ -693,7 +696,7 @@ namespace Conclusion.World
             var agent=actor.Agent;
             if(!prey || !agent.isOnNavMesh) return Progress.Failed;
             if(!prey.Alive) return Progress.Done;
-            if(host.Store[Item.Arrow]==0) { reason="Закінчилися стріли"; return Progress.Failed; }
+            if(host.StoreOf(actor.Lot)[Item.Arrow]==0) { reason="Закінчилися стріли"; return Progress.Failed; }
             double second=host.gameSecondsPerSecond*host.Speed;
             bool close=Distance<host.hunt.relativeRange && HamletServer.Sees(actor.transform.position+Vector3.up*1.4f,prey);
             if(!close)

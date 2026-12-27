@@ -164,7 +164,8 @@ namespace Conclusion.World
 
         public double Rate(WorldSite s,Relative r=null)
         {
-            return RateOf(s,r?r.Skills:hero,r?r.Context.Age:16,r?r.State:null,Bag[Item.Axe]+Store[Item.Axe]>0)*MoodPace(r);
+            // The families of the players come with their own axes.
+            return RateOf(s,r?r.Skills:hero,r?r.Context.Age:16,r?r.State:null,r && r.Lot>=0 || Bag[Item.Axe]+Store[Item.Axe]>0)*MoodPace(r);
         }
         double RateOf(WorldSite s,Worker skills,int age,NPCNeedsState state,bool axe)
         {
@@ -192,7 +193,8 @@ namespace Conclusion.World
         internal Progress Produce(WorldSite s,Relative r,double elapsed,out string reason)
         {
             var worker=r?r.Skills:hero;
-            var output=r?Store:Bag;
+            var store=r?StoreOf(r.Lot):Store;
+            var output=r?store:Bag;
             reason="Немає місця";
             if(Refuses(r)) { reason="Немає настрою працювати"; return Progress.Failed; }
             double rate=Rate(s,r);
@@ -200,10 +202,10 @@ namespace Conclusion.World
             if(s.Plot!=null)
             {
                 if(s.Plot.Labour<s.Plot.Duration) Practice(r,SkillOf(s.kind),elapsed/3600*farm.xpPerHour);
-                if(s.Plot.Work(Seconds,elapsed,Store,rate))
+                if(s.Plot.Work(Seconds,elapsed,store,rate))
                 {
                     SaveSoon();
-                    Report(s.Plot.Stage==Phase.Growing?"Поле засіяно":"Жнива завершено • зерно на складі");
+                    Herald(s.Lot,s.Plot.Stage==Phase.Growing?"Поле засіяно":"Жнива завершено • зерно "+(s.Lot<0?"на складі":"у скрині"));
                     return Progress.Done;
                 }
                 return s.Plot.Labour>=s.Plot.Duration?Progress.Failed:Progress.Running;

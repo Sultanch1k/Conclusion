@@ -147,7 +147,7 @@ namespace Conclusion.World
             for(int i=0;i<family.Length;i++)
             {
                 var r=family[i];
-                r.Spawn(this,1648+i,Array.Find(d.family,p=>p.id==r.id));
+                r.Spawn(this,1648+i);
                 r.Agent.enabled=false;
                 r.gameObject.AddComponent<Puppet>();
             }
@@ -186,7 +186,7 @@ namespace Conclusion.World
         {
             var d=new SaveData();
             CaptureBuildings(d);
-            return new Land{buildings=d.buildings,crafts=d.crafts,estates=CaptureEstates(false),plots=CapturePlots(),
+            return new Land{buildings=d.buildings,crafts=d.crafts,estates=CaptureEstates(false),kin=Cards(),plots=CapturePlots(),
                 sites=Array.ConvertAll(Array.FindAll(sites,s=>s.Product!=Item.Count),s=>s.Capture()),packs=CapturePacks(false)};
         }
         internal void Redraw(Land l)
@@ -201,6 +201,7 @@ namespace Conclusion.World
                 if(!b && rule!=null && rule.look) b=Put(rule,x.id,x.at,x.turn,x.started,x.done,x.estate-1);
                 if(b && x.ready && !b.Ready) Open(b);
             }
+            SeeKin(l.kin);
             RestorePlots(l.plots);
             SeeCrafts(l.crafts);
             RestorePacks(l.packs);
@@ -222,5 +223,5 @@ namespace Conclusion.World
         }
     }
 
-    [Serializable] public sealed class Land { public PlotData[] plots={}; public SiteData[] sites={}; public BuildData[] buildings={}; public PackData[] packs={}; public EstateData[] estates={}; public CraftData[] crafts={}; }
+    [Serializable] public sealed class Land { public PlotData[] plots={}; public SiteData[] sites={}; public BuildData[] buildings={}; public PackData[] packs={}; public EstateData[] estates={}; public CraftData[] crafts={}; public KinCard[] kin={}; }
 }

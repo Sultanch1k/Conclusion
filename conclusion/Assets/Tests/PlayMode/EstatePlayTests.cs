@@ -155,7 +155,8 @@ public class EstatePlayTests : WirePlay
         yield return Put(a,"Bench",new Vector3(float.NaN,0,mid.z));
         yield return Put(a,"Bench",mid+Vector3.back*4,float.NaN);
         yield return Put(a,"Bench",mid+Vector3.back*15);
-        Assert.AreEqual(1,host.Buildings.Count,"Only the chest stands");
+        // The chest and the two beds of the family.
+        Assert.AreEqual(3,host.Buildings.Count,"Nothing more stands");
         Assert.AreEqual(boards,home.Store[Item.Board]);
         yield return Put(a,"Bench",mid+Vector3.back*4);
         Assert.IsNull(note,note);
@@ -187,9 +188,9 @@ public class EstatePlayTests : WirePlay
         Assert.Greater(home.Store[Item.Board],boards,"The boards lie in the chest of the one who made them");
         yield return Raze(b,bench.name);
         yield return Raze(a,Of(3,"Chest").name);
-        Assert.AreEqual(2,host.Buildings.Count);
+        Assert.AreEqual(4,host.Buildings.Count);
         yield return Raze(a,bench.name);
-        Assert.AreEqual(1,host.Buildings.Count);
+        Assert.AreEqual(3,host.Buildings.Count);
 
         // A field of his own.
         var where=mid+new Vector3(9,0,-5);
@@ -277,13 +278,13 @@ public class EstatePlayTests : WirePlay
         Assert.AreEqual(host.farm.build.estate.chest+200,room);
         int old=host.Store.Capacity;
         // The relatives of the host leave the bed of a stranger alone, its master wakes in it.
-        foreach(var r in host.family) Assert.AreNotSame(bed.Site,r.ActiveSite);
+        foreach(var r in host.family) Assert.True(r.Lot==4 || r.ActiveSite!=bed.Site);
         float alone=host.hunt.aloneSeconds;
         host.hunt.aloneSeconds=0;
         host.Harm(anna,5000);
         yield return Until(()=>anna.Fighter.SickBed,20);
         host.hunt.aloneSeconds=alone;
-        Assert.AreSame(bed.transform,anna.Fighter.SickBed);
+        Assert.True(host.Buildings.Any(b=>b.Lot==4 && b.Rule.id=="Bed" && b.transform==anna.Fighter.SickBed),"A bed of his own house");
         Assert.True(host.land.lots[4].Holds(anna.transform.position));
         yield return Until(()=>!anna.Fighter.Helpless,10);
 
@@ -295,7 +296,7 @@ public class EstatePlayTests : WirePlay
         yield return Reopen();
         Assert.True(host.Restored);
         Assert.AreEqual(1,host.Estates.Count);
-        Assert.AreEqual(3,host.Buildings.Count(b=>b.Lot==4));
+        Assert.AreEqual(5,host.Buildings.Count(b=>b.Lot==4));
         Assert.AreEqual(old,host.Store.Capacity,"The stores of others add no room at home");
         var again=Guest("anna");
         yield return Until(()=>host.Company.Count==1 && again.IsConnectedClient,10);

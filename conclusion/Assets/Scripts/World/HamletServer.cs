@@ -56,11 +56,9 @@ namespace Conclusion.World
             for(int i=0;i<family.Length;i++)
             {
                 var r=family[i];
-                var past=saved==null?null:System.Array.Find(saved.family,p=>p.id==r.id);
-                r.Spawn(this,1648+i,past);
-                scheduler.Register(r.Brain);
-                if(past!=null) Resume(r,past);
+                Enlist(r,i,saved==null?null:System.Array.Find(saved.family,p=>p.id==r.id));
             }
+            RestoreKin(saved);
             ApplyPace();
             AfterLoad(saved);
             if(Link.News!=null) Report(Link.News);
@@ -117,7 +115,8 @@ namespace Conclusion.World
                 scheduler.Pump(Seconds);
                 foreach(var r in family)
                 {
-                    var (before,old)=schedulerStep[r.id];
+                    if(!schedulerStep.TryGetValue(r.id,out var was)) continue;
+                    var (before,old)=was;
                     var mode=r.State.ActivityMode;
                     if(old==mode && Seconds-before*3600 < 60) continue;
                     Needs.SetActivity(r.State,old);
@@ -130,22 +129,25 @@ namespace Conclusion.World
         }
         readonly System.Collections.Generic.Dictionary<string,(double,NPCActivityMode)> schedulerStep=new();
 
+        readonly System.Collections.Generic.List<(float far,WorldSite site)> nearby=new();
         public WorldSite Closest(Relative r,SiteKind kind,Act action)
         {
-            float best=float.PositiveInfinity;
-            WorldSite result=null;
             if(!r.Agent.isOnNavMesh) return null;
-            var path=new NavMeshPath();
+            var home=Hearth(r.Lot);
+            float range=r.Lot<0?homeRange:Homes.workRange;
+            nearby.Clear();
             foreach(var s in sites)
             {
-                if(!s || s.Lot>=0 || s.kind!=kind || !s.CanReserve(r.id,action,out _) || Pantry && (s.access.position-Pantry.access.position).sqrMagnitude>homeRange*homeRange) continue;
-                float dist=(s.access.position-r.transform.position).sqrMagnitude;
-                if(dist>=best || !r.Agent.CalculatePath(s.access.position,path) ||
-                    path.status!=NavMeshPathStatus.PathComplete) continue;
-                result=s;
-                best=dist;
+                // Beds, stores and fields belong to a household. The forest and the rocks belong to nobody.
+                if(!s || s.kind!=kind || s.Lot!=r.Lot && s.Product==Item.Count || !s.CanReserve(r.id,action,out _) || home && (s.access.position-home.access.position).sqrMagnitude>range*range) continue;
+                nearby.Add(((s.access.position-r.transform.position).sqrMagnitude,s));
             }
-            return result;
+            nearby.Sort((a,b)=>a.far.CompareTo(b.far));
+            // Long ways are dear to look for, so the first one that leads there is enough.
+            var path=new NavMeshPath();
+            foreach(var (_,s) in nearby)
+                if(r.Agent.CalculatePath(s.access.position,path) && path.status==NavMeshPathStatus.PathComplete) return s;
+            return null;
         }
 
         public IOrderTarget Find(NPCDecisionContext c,Act a)
@@ -170,9 +172,7 @@ namespace Conclusion.World
         public bool CanOrder(string sender,string character,Kind kind,IOrderTarget target,out string reason)
         {
             reason="Наказ недоступний";
-            return IsServer && sender==Owner && target!=null &&
-                System.Array.Exists(family,r=>r.id==character && r.Context?.Owner==sender &&
-                (r.transform.position-player.transform.position).sqrMagnitude<=farm.commandRange*farm.commandRange);
+            return IsServer && target!=null && System.Array.Exists(family,r=>r.id==character && r.Context?.Owner==sender);
         }
 
         public Transform Nearby()
@@ -192,7 +192,7 @@ namespace Conclusion.World
             foreach(var b in Packs) if(Mine(b)) Consider(b.transform,b.transform.position,.4f);
             if(Visiting)
             {
-                foreach(var r in family) if(IsFallen(r.transform)) Consider(r.transform,r.transform.position,.9f);
+                foreach(var r in family) if(r.gameObject.activeSelf && (IsFallen(r.transform) || Ours(r.Lot))) Consider(r.transform,r.transform.position,IsFallen(r.transform)?.9f:0);
                 foreach(var s in sites) if(s==trader || s.Product!=Item.Count && s.units>0 || s.Lot>=0 && Ours(s.Lot)) Consider(s.transform,s.access.position);
                 Game();
                 return result;
@@ -213,7 +213,7 @@ namespace Conclusion.World
             if(requested.TryGetComponent<Prey>(out var prey)) return TakeCarcass(Hero,prey);
             if(requested.TryGetComponent<Relative>(out var r))
             {
-                return Talk(sender,r) ? r.id+" • Розмова" : "Зараз не час для розмови";
+                return Talk(sender,r) ? r.Name+" • Розмова" : "Зараз не час для розмови";
             }
             var s=requested.GetComponent<WorldSite>();
             if(s.Product!=Item.Count || s.kind==SiteKind.Field) return BeginWork(s);

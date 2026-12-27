@@ -46,7 +46,7 @@ public class TogetherPlayTests : WirePlay
 
     [UnityTest] public IEnumerator OnlyNearAnimalsTravelOverTheWire()
     {
-        int size=0, near=0, all=0;
+        int size=0, near=0, all=0, people=0;
         var g=Guest("maksym");
         g.CustomMessagingManager.RegisterNamedMessageHandler("look",(_,data)=>
         {
@@ -55,11 +55,13 @@ public class TogetherPlayTests : WirePlay
             data.ReadBytesSafe(ref raw,size);
             using var r=new BinaryReader(new MemoryStream(raw));
             r.ReadDouble(); r.ReadDouble(); r.ReadUInt32(); r.ReadBytes(12);
-            for(int n=r.ReadByte();n>0;n--) Look.Read(r);
             all=r.ReadByte();
             int seen=0;
             for(int i=0;i<all;i++) if(r.ReadBoolean()) { Beast.Read(r); Look.Read(r); seen++; }
             near=seen;
+            for(int n=r.ReadByte();n>0;n--) { r.ReadByte(); Look.Read(r); }
+            people=0;
+            while(r.ReadByte()!=255) { Look.Read(r); people++; }
         });
         yield return Until(()=>host.Company.Count==1 && all>0,10);
         int Near(Vector3 eye)=>host.wild.Count(p=>p.gameObject.activeSelf && Vector3.Distance(p.transform.position,eye)<Link.Horizon);
@@ -67,6 +69,7 @@ public class TogetherPlayTests : WirePlay
         Assert.AreEqual(Near(host.Company[0].who.position),near,2);
         Assert.Less(near,host.wild.Length-8,"Far animals must stay out of the letter");
         Assert.Less(size,1200,"The letter must fit into one packet");
+        Assert.AreEqual(host.family.Length,people,"The people of the yard are near");
         // Whoever walks to a far forest sees who lives there.
         var far=host.wild.Where(p=>p.herd>0).OrderByDescending(p=>p.transform.position.magnitude).First();
         var body=host.Company[0].who.GetComponent<CharacterController>();

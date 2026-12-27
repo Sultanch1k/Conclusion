@@ -94,5 +94,10 @@ public class SaveTests
         Assert.IsNotNull(d.Problem());
         d=World(1); d.family=new[]{new PersonData{id="x",satiety=140}};
         Assert.IsNotNull(d.Problem());
+        // A relative of a homestead, and one that says nonsense about where he lives.
+        d.family=new[]{new PersonData{id="kin-1-1",called="Олена",estate=1,woman=true,satiety=60,energy=60,health=100,social=50}};
+        Assert.IsNull(d.Problem());
+        d.family[0].estate=-2;
+        Assert.IsNotNull(d.Problem());
     }
 }

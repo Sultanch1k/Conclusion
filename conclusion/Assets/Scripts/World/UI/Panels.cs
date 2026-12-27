@@ -337,28 +337,32 @@ namespace Conclusion.World
 
         // ------------------------------------------------------------ family
         int member;
+        // A guest hears from the host when something cannot be done, so nothing is promised here.
+        void Heard(Relative r,bool ok) { if(!ok) host.Report("Зараз це неможливо"); else host.Report(r.Name+(host.Visiting?": наказ передано":": наказ прийнято")); }
         void DrawFamily()
         {
             var tabsRow=page.Box("row member-tabs",true);
-            for(int i=0;i<host.family.Length;i++)
+            var kin=host.Household;
+            member=Mathf.Clamp(member,0,kin.Length);
+            for(int i=0;i<kin.Length;i++)
             {
                 int n=i;
-                var who=host.family[i];
+                var who=kin[i];
                 var b=Push(tabsRow,"member-tab"+(member==i?" on":""),()=>member=n);
-                b.Icon(kit.Of("p_"+who.GetComponent<VillagerPose>().visual.outfit.name),"portrait");
+                b.Icon(Face(who),"portrait");
                 var t=b.Box("grow",true);
-                t.Text(who.id,"name");
+                t.Text(who.Name,"name");
                 var state=t.Text("","note");
-                live.Add(()=>state.Set(StateOf(who)));
+                live.Add(()=>state.Set(host.StateOf(who)));
             }
-            var you=Push(tabsRow,"member-tab small"+(member==host.family.Length?" on":""),()=>member=host.family.Length);
+            var you=Push(tabsRow,"member-tab small"+(member==kin.Length?" on":""),()=>member=kin.Length);
             you.Icon(kit.Of("p_Hero"),"portrait");
             you.Text("Ви","name");
             tabsRow.Box("gap",true);
-            if(member==host.family.Length) { DrawNature(null); return; }
+            if(member==kin.Length) { DrawNature(null); return; }
             Push(tabsRow,nature?"chip":"chip on",()=>nature=false,"Накази");
             Push(tabsRow,nature?"chip on":"chip",()=>nature=true,"Характер");
-            var r=host.family[member];
+            var r=kin[member];
             var needs=page.Box("section row needs-row",true);
             void Need(string name,string icon,string tone,Func<float> value)
             {
@@ -382,7 +386,7 @@ namespace Conclusion.World
                 var b=Push(row,"job",()=>
                 {
                     bool ok=host.Command(Me,r,key);
-                    host.Report(ok?r.id+": наказ прийнято":"Зараз це неможливо");
+                    Heard(r,ok);
                     if(!ok) Sound(kit.sounds.error);
                 });
                 b.Icon(icon,"icon-l");
@@ -399,17 +403,19 @@ namespace Conclusion.World
 
             page.Text("Зараз","subtitle spaced");
             var now=page.Box("row jobs",true);
-            Job(now,kit.Of("a_Follow"),"За мною","Follow",()=>r.Brain.Current==Act.Escort);
-            Job(now,kit.Of("a_Guard"),"Охорона","Guard",()=>r.Brain.Current==Act.Guard);
+            Job(now,kit.Of("a_Follow"),"За мною","Follow",()=>r.Does==Act.Escort);
+            Job(now,kit.Of("a_Guard"),"Охорона","Guard",()=>r.Does==Act.Guard);
             Job(now,kit.Of("a_Sleep"),"Відпочинок","Sleep",()=>r.State.ActivityMode==NPCActivityMode.Sleeping);
-            Job(now,kit.Of("a_Retreat"),"Додому","Retreat",()=>r.Brain.Current==Act.Retreat);
+            Job(now,kit.Of("a_Retreat"),"Додому","Retreat",()=>r.Does==Act.Retreat);
             Job(now,kit.Of("a_Orders"),"До роботи","Resume",null);
 
             var fields=page.Box("row fields",true);
-            for(int i=0;i<2;i++)
+            var crops=host.FieldsOf(r.Lot);
+            if(crops.Length==0) fields.Text("Поля ще немає. Розорайте його в будівництві, тоді родина сіятиме й жатиме","note");
+            for(int i=0;i<crops.Length;i++)
             {
                 int n=i;
-                var plot=host.Fields[i].Plot;
+                var plot=crops[i].Plot;
                 var f=fields.Box("section field",true);
                 f.Icon(plot.Stage is Phase.Ready or Phase.Harvesting?kit.Of(Item.Grain):kit.Of("a_Field"),"icon-l");
                 var t=f.Box("grow",true);
@@ -425,8 +431,7 @@ namespace Conclusion.World
                 bool reap=plot.Stage is Phase.Ready or Phase.Harvesting;
                 var go=Push(f,"action",()=>
                 {
-                    bool ok=host.Command(Me,r,(reap?"Reap":"Sow")+n);
-                    host.Report(ok?r.id+": наказ прийнято":"Зараз це неможливо");
+                    Heard(r,host.Command(Me,r,(reap?"Reap":"Sow")+n));
                 },reap?"Жати":"Сіяти");
                 go.SetEnabled(plot.CanWork(!reap,host.Store));
             }

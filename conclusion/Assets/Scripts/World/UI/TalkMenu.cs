@@ -39,7 +39,13 @@ namespace Conclusion.World
         public void OpenMenu(Relative r)
         {
             if(subject==r.transform) { CloseMenu(); return; }
-            if(host.IsFallen(r.transform)) { host.Report(r.id+(r.feminine?" поранена":" поранений")+"  •  підійдіть і натисніть E"); return; }
+            if(!host.Ours(r.Lot))
+            {
+                Say(r.transform,"Дай Боже здоров’я!");
+                host.Report(r.Lot<0?r.Name+"  •  живе на хуторі":r.Name+"  •  родина гравця "+host.FamilyOf(r));
+                return;
+            }
+            if(host.IsFallen(r.transform)) { host.Report(r.Name+(r.feminine?" поранена":" поранений")+"  •  підійдіть і натисніть E"); return; }
             if(host.Helpless) return;
             if(Busy) Show(Panel.None);
             CloseMenu(false);
@@ -47,7 +53,7 @@ namespace Conclusion.World
             talking=r;
             host.Attend(Me,r,true);
             Sound(kit.sounds.open);
-            Ring(r.id,People(r),null);
+            Ring(r.Name,People(r),null);
         }
 
         void OpenMerchant()
@@ -98,7 +104,19 @@ namespace Conclusion.World
                 host.Talk(Me,r,topic);
                 Say(r.transform,host.Answer(r,topic));
             }};
-            bool Field(int i,bool sow)=>host.Fields[i].Plot.CanWork(sow,host.Store);
+            // The fields of this household, as many as there are.
+            List<Choice> Crops()
+            {
+                var list=new List<Choice>();
+                var fields=host.FieldsOf(r.Lot);
+                for(int i=0;i<fields.Length;i++)
+                {
+                    var plot=fields[i].Plot;
+                    list.Add(Order("Seeds","Сіяти поле "+(i+1),"Sow"+i,()=>plot.CanWork(true,host.Store)));
+                    list.Add(Order("Grain","Жати поле "+(i+1),"Reap"+i,()=>plot.CanWork(false,host.Store)));
+                }
+                return list;
+            }
             return new List<Choice>{
                 new(){icon="a_Talk",name="Розмова",next=()=>new(){Talk("a_Heart","Привітати",Topic.Greet),Talk("a_Talk","Як справи?",Topic.News),Talk("a_Sun","Похвалити",Topic.Praise),
                     new(){icon="a_Quest",name="Подарувати",next=()=>Presents(r)}}},
@@ -106,8 +124,7 @@ namespace Conclusion.World
                 new(){icon="a_Work",name="Робота",next=()=>new(){Order("Wood","Рубати дерево","Timber"),Order("a_Berries","Збирати ягоди","Berries"),Order("Stone","Добувати камінь","Stone"),
                     Order("Ore","Добувати руду","Ore"),Order("a_Snare","Перевіряти сильця","Snare"),Order("Bow","Полювати","Hunt",()=>host.Store[Item.Bow]>0 && host.Store[Item.Arrow]>0)}},
                 Order("a_Guard","Охороняй тут","Guard"),
-                new(){icon="a_Field",name="Поле",next=()=>new(){Order("Seeds","Сіяти поле 1","Sow0",()=>Field(0,true)),Order("Grain","Жати поле 1","Reap0",()=>Field(0,false)),
-                    Order("Seeds","Сіяти поле 2","Sow1",()=>Field(1,true)),Order("Grain","Жати поле 2","Reap1",()=>Field(1,false))}},
+                new(){icon="a_Field",name="Поле",can=()=>host.FieldsOf(r.Lot).Length>0,next=Crops},
                 Order("a_Sleep","Відпочинь","Sleep",()=>r.State.Energy<host.needsConfig.Thresholds.EnergyTarget),
                 Order("a_Orders","До звичної справи","Resume"),
                 Order("a_Retreat","Іди додому","Retreat")};
@@ -222,7 +239,7 @@ namespace Conclusion.World
                 best=d;
                 hit=t;
             }
-            foreach(var r in host.family) Try(r.transform);
+            foreach(var r in host.family) if(r.gameObject.activeSelf) Try(r.transform);
             if(host.trader) Try(host.trader.transform);
             person=hit;
             return true;

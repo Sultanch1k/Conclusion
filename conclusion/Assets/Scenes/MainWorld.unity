@@ -35663,6 +35663,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Conclusion.World::Conclusion.World.Relative
   id: "\u041E\u043A\u0441\u0430\u043D\u0430"
+  called: 
   job: 2
   feminine: 1
   initialFood: 28
@@ -39494,6 +39495,25 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4783935ef1934a74cbf4abf6b0f35a17, type: 2}
   - {fileID: 11400000, guid: 40cecc0ba62f83943a09ad27a81a2921, type: 2}
   - {fileID: 11400000, guid: 5753980467bcec1439b0535e28e5a07f, type: 2}
+  kinsman: {fileID: 5970298495765592035, guid: f9a52ad489e36f24ebb4f095aaa24fc2, type: 3}
+  women:
+  - {fileID: 11400000, guid: 63117877eb07e1342ad2aa428370bd08, type: 2}
+  - {fileID: 11400000, guid: d2db4ef9d42ca5d4da6ddc62b020d677, type: 2}
+  - {fileID: 11400000, guid: 8bfc5b942b70746489e545fc8cc0a021, type: 2}
+  - {fileID: 11400000, guid: 80371df343493b240b5e74552b5f5a79, type: 2}
+  - {fileID: 11400000, guid: 0e5433addd4616b4fb3bde9df399706f, type: 2}
+  - {fileID: 11400000, guid: 0b3a4e387a0c86a4c925ec456c03f2e2, type: 2}
+  - {fileID: 11400000, guid: efd291271860eb74492d0bfc5f9e5ca2, type: 2}
+  - {fileID: 11400000, guid: 0ed3309d32d74de419d478c7cba94445, type: 2}
+  men:
+  - {fileID: 11400000, guid: 5555db8ca0037fa4fafb17856ce34516, type: 2}
+  - {fileID: 11400000, guid: bacf1001a841cda4baa5878907a7ee2e, type: 2}
+  - {fileID: 11400000, guid: c964434218d045646905e28582ec65a8, type: 2}
+  - {fileID: 11400000, guid: 3465cdf975224a74f9ab6f10a67a79b9, type: 2}
+  - {fileID: 11400000, guid: 5d48bd03e6ff36c4dac055a134ecbe01, type: 2}
+  - {fileID: 11400000, guid: 4c3965899f31ed34c9ef43546afd9d39, type: 2}
+  - {fileID: 11400000, guid: 64c154e175badb64c89db9a814b6f551, type: 2}
+  - {fileID: 11400000, guid: b485b657366e9d24cb66e658cca4c518, type: 2}
 --- !u!4 &637370454
 Transform:
   m_ObjectHideFlags: 0
@@ -67734,6 +67754,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Conclusion.World::Conclusion.World.Relative
   id: "\u041E\u0441\u0442\u0430\u043F"
+  called: 
   job: 3
   feminine: 0
   initialFood: 94

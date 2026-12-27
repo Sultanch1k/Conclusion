@@ -45,7 +45,7 @@ namespace Conclusion.World
             var here=info.Text("","subtitle");
             var way=info.Text("","note");
             info.Text("Ваше місце","note legend mine");
-            if(host.family.Length>0) info.Text(host.Visiting?"Родина господаря":"Ваша родина","note legend kin");
+            if(host.Household.Length>0) info.Text("Ваша родина","note legend kin");
             if(host.Company.Count>0) info.Text("Інші гравці","note legend others");
             if(host.Packs.Exists(host.Mine)) info.Text("Ваші речі","note legend goods");
             info.Text("Найближчі місця","subtitle spaced");
@@ -54,7 +54,8 @@ namespace Conclusion.World
             info.Box("grow",true);
             info.Text(!host.Visiting?"Червоним обведено ділянки. На вільних оселяються гравці, які приходять у ваш світ.":!host.Settled?"Червоним обведено ділянки. Станьте на вільну й натисніть E, щоб оселитися.":"На вашій ділянці можна будувати, майструвати й сіяти.","note");
 
-            var kin=Array.ConvertAll(host.family,_=>Mark("kin"));
+            var folk=host.Household;
+            var kin=Array.ConvertAll(folk,_=>Mark("kin"));
             var friends=new List<(VisualElement dot,Label name)>();
             var goods=Mark("goods");
             var me=paper.Add(new MapArrow(),"me");
@@ -64,7 +65,7 @@ namespace Conclusion.World
                 var man=host.player.transform.position;
                 Set(me,man);
                 me.style.rotate=new Rotate(host.player.transform.eulerAngles.y);
-                for(int i=0;i<kin.Length;i++) Set(kin[i],host.family[i].transform.position);
+                for(int i=0;i<kin.Length;i++) Set(kin[i],folk[i].transform.position);
                 while(friends.Count<host.Company.Count) friends.Add((Mark("others"),paper.Text("","friend-name")));
                 for(int i=0;i<friends.Count;i++)
                 {

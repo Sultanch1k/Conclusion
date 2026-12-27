@@ -55,7 +55,7 @@ namespace Conclusion.World
             v.Id=id;
             v.Name=name;
             v.Slot=slot;
-            v.Key="guest-"+id;
+            v.Key=KeyOf(id);
             v.Bag=new Stock(farm.bag,farm.stack);
             if(past==null)
             {
@@ -104,6 +104,7 @@ namespace Conclusion.World
             if(nursing==v.Plight) nursing=null;
             foreach(var o in Visitors) if(o.Nursing==v.Plight) o.Nursing=null;
             absent.Add(Pack(v));
+            Dismiss(v.Key);
             Destroy(v.gameObject);
             SaveSoon();
         }
@@ -131,6 +132,8 @@ namespace Conclusion.World
             d.study=new StudyData();
             d.packs=CapturePacks(false);
             d.estates=CaptureEstates(false);
+            // Who lives here comes with the letter about the land, and how they feel is for their own family.
+            d.family=Array.Empty<PersonData>();
             return d;
         }
 
