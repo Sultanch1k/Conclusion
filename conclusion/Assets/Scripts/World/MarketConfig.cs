@@ -21,9 +21,11 @@ namespace Conclusion.World
     [CreateAssetMenu(menuName="Conclusion/Market")]
     public sealed class MarketConfig : ScriptableObject
     {
-        public int cash=300, slots=90, maxBatch=10;
+        // LOGIC P6
+        public int cash=1000, slots=200, maxBatch=10;
         public float renewalHours=8;
         public int purchaseXp=1;
+        public TradeRules trade=new();
         public Good[] goods={
             new Good(Food,3,14,10,20),new Good(Wood,2,20,12,30),
             new Good(Stone,3,10,5,20),new Good(Ore,8,7,5,12),

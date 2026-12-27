@@ -34,6 +34,8 @@ namespace Conclusion.World
         void MarketTick()
         {
             Market.NewDay(Days);
+            Market.Settle(estates.Count);
+            if(Market.Pass(Seconds,Days,(Seconds/3600+8)%24,()=>new System.Random(unchecked(worldSeed*13+Days*6151)).NextDouble()) is {} news) { Tell(news); SaveSoon(); }
             QuestTick();
             if(Seconds<nextSupplyCheck) return;
             nextSupplyCheck=Seconds+60;

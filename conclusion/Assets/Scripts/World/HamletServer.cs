@@ -179,6 +179,7 @@ namespace Conclusion.World
         {
             Transform result=null;
             float best=float.MaxValue;
+            void AtWork(WorldSite s) { float d=s.Away(player.transform.position,out var spot); if(d<interactionRange) Consider(s.transform,spot,Vector3.Distance(spot,player.transform.position)-d); }
             void Consider(Transform t,Vector3 p,float favour=0)
             {
                 float distance=Vector3.Distance(p,player.transform.position)-favour;
@@ -193,12 +194,12 @@ namespace Conclusion.World
             if(Visiting)
             {
                 foreach(var r in family) if(r.gameObject.activeSelf && (IsFallen(r.transform) || Ours(r.Lot))) Consider(r.transform,r.transform.position,IsFallen(r.transform)?.9f:0);
-                foreach(var s in sites) if(s==trader || s.Product!=Item.Count && s.units>0 || s.Lot>=0 && Ours(s.Lot)) Consider(s.transform,s.access.position);
+                foreach(var s in sites) if(s==trader || s.Product!=Item.Count && s.units>0 || s.Lot>=0 && Ours(s.Lot)) AtWork(s);
                 Game();
                 return result;
             }
             foreach(var r in family) Consider(r.transform,r.transform.position,r.Plight.Down?.9f:0);
-            foreach(var s in sites) if(s.Lot<0) Consider(s.transform,s.access.position);
+            foreach(var s in sites) if(s.Lot<0) AtWork(s);
             Game();
             return result;
             void Game() { foreach(var p in wild) if(!p.Alive && p.gameObject.activeSelf && p.Loot+p.Arrows>0) Consider(p.transform,p.transform.position,.9f); } // helpers often stand over the game

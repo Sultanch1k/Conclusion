@@ -16,6 +16,20 @@ namespace Conclusion.World
         public int Lot { get; internal set; }=-1;
         Workshop shop;
         public Workshop Shop => kind is SiteKind.Bench or SiteKind.Oven?shop??=new Workshop():null;
+        // The soil of a field somebody has laid out. It is worked from any place on it, not only from the one where relatives stand.
+        internal Collider Ground;
+        // The nearest place to work here and how far it is. One step more on the soil, so that a chest at its edge stays within reach.
+        public float Away(Vector3 from,out Vector3 spot)
+        {
+            spot=access.position;
+            float far=Vector3.Distance(from,spot);
+            if(!Ground) return far;
+            var near=Ground.ClosestPoint(from);
+            float soil=1+Vector3.Distance(from,near);
+            if(soil>=far) return far;
+            spot=near;
+            return soil;
+        }
         public Transform crop;
         public Material green, ripe;
         Phase shown;

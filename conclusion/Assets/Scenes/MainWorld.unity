@@ -14172,6 +14172,96 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1001 &232180911
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 876258639}
+    m_Modifications:
+    - target: {fileID: 4179609757573011195, guid: f27b8146d1c98934e93e46c088876821, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 4179609757573011195, guid: f27b8146d1c98934e93e46c088876821, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4179609757573011195, guid: f27b8146d1c98934e93e46c088876821, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.07999992
+      objectReference: {fileID: 0}
+    - target: {fileID: 4179609757573011195, guid: f27b8146d1c98934e93e46c088876821, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.8660254
+      objectReference: {fileID: 0}
+    - target: {fileID: 4179609757573011195, guid: f27b8146d1c98934e93e46c088876821, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4179609757573011195, guid: f27b8146d1c98934e93e46c088876821, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4179609757573011195, guid: f27b8146d1c98934e93e46c088876821, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4179609757573011195, guid: f27b8146d1c98934e93e46c088876821, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4179609757573011195, guid: f27b8146d1c98934e93e46c088876821, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4179609757573011195, guid: f27b8146d1c98934e93e46c088876821, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5376028607314295453, guid: f27b8146d1c98934e93e46c088876821, type: 3}
+      propertyPath: m_Name
+      value: Merchant cart
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 5376028607314295453, guid: f27b8146d1c98934e93e46c088876821, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 232180915}
+  m_SourcePrefab: {fileID: 100100000, guid: f27b8146d1c98934e93e46c088876821, type: 3}
+--- !u!4 &232180912 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4179609757573011195, guid: f27b8146d1c98934e93e46c088876821, type: 3}
+  m_PrefabInstance: {fileID: 232180911}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &232180913 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 181021612279797357, guid: f27b8146d1c98934e93e46c088876821, type: 3}
+  m_PrefabInstance: {fileID: 232180911}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &232180914 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5376028607314295453, guid: f27b8146d1c98934e93e46c088876821, type: 3}
+  m_PrefabInstance: {fileID: 232180911}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &232180915
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 232180914}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7dbf9ebf536e1654bbaf80b24e4ed6eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Conclusion.World::Conclusion.World.Cart
+  host: {fileID: 637370453}
+  body: {fileID: 232180913}
+  room: 3.4
 --- !u!1 &232438230
 GameObject:
   m_ObjectHideFlags: 0
@@ -51853,6 +51943,7 @@ Transform:
   - {fileID: 304755759}
   - {fileID: 1178079987}
   - {fileID: 344215541}
+  - {fileID: 232180912}
   m_Father: {fileID: 226014321}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &876766129

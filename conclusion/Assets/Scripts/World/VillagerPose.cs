@@ -120,7 +120,7 @@ namespace Conclusion.World
             if(site && motion!=Motion.Move)
             {
                 var d=site.transform.position-transform.position;
-                if(site.kind==SiteKind.Field) d=site.transform.position-site.access.position;
+                if(site.kind==SiteKind.Field && Vector3.Distance(transform.position,site.access.position)<1.2f) d=site.transform.position-site.access.position;
                 d.y=0;
                 if(d.sqrMagnitude>.01f) facing=Quaternion.LookRotation(d);
             }

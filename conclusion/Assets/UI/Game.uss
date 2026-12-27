@@ -115,7 +115,7 @@ Label { padding: 0; margin: 0; }
 .jobs { flex-shrink: 0; } .job { flex-grow: 1; flex-basis: 0; height: 94px; margin-right: 8px; border-radius: 18px; background-color: rgb(255,252,243); border-width: 3px; border-bottom-width: 5px; border-color: rgba(150,118,70,.32); align-items: center; justify-content: center; } .job:hover { scale: 1.03; border-color: rgb(240,170,62); } .job.on { border-color: rgb(63,158,156); background-color: rgb(226,243,236); }
 .fields { margin-top: 14px; flex-shrink: 0; } .field { flex-grow: 1; flex-basis: 0; margin-right: 10px; flex-direction: row; align-items: center; padding: 9px 14px; } .field .icon-l { margin-right: 10px; } .field .bar { flex-grow: 0; }
 
-.market-top { flex-shrink: 0; margin-bottom: 8px; } .trade-head { padding: 4px 26px 4px 12px; flex-shrink: 0; }
+.market-top { flex-shrink: 0; margin-bottom: 8px; } .scarce { color: rgb(38,122,72); } .trade-head { padding: 4px 26px 4px 12px; flex-shrink: 0; }
 .good { background-color: rgb(255,252,243); border-radius: 15px; margin-bottom: 5px; padding: 4px 12px; min-height: 50px; } .good .name { margin-left: 10px; }
 .col-name { flex-grow: 1; flex-basis: 0; } .col-n { width: 96px; margin-left: 0; -unity-text-align: middle-center; } .col-b { width: 164px; } .trade-head .col-b { -unity-text-align: middle-center; }
 .trade-button { height: 38px; margin-left: 12px; } .trade-button.sell { background-color: rgb(250,222,160); border-color: rgba(196,138,44,.6); } .coin { position: absolute; right: 16px; top: 8px; } .foot { margin-top: 8px; -unity-text-align: middle-center; flex-shrink: 0; }

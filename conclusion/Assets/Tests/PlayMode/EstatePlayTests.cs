@@ -224,6 +224,17 @@ public class EstatePlayTests : WirePlay
         for(int i=0;i<1000 && field.Site.Plot.Stage!=Phase.Ready;i++) host.Advance(600);
         Assert.True(field.Site.crop.gameObject.activeSelf);
         int grain=home.Store[Item.Grain], ours=host.Store[Item.Grain];
+        // Any edge of the field will do, a place away from it will not.
+        Put(anna,field.transform.position+field.transform.forward*8);
+        yield return null;
+        Use(a,field.name);
+        yield return new WaitForSeconds(.3f);
+        Assert.IsNull(anna.Work);
+        Assert.AreEqual("Підійдіть ближче",note);
+        var corner=field.transform.position+field.transform.forward*3+field.transform.right*2;
+        Assert.Greater(Vector3.Distance(corner,field.Site.access.position),host.interactionRange+1);
+        Put(anna,corner);
+        yield return null;
         Use(a,field.name);
         yield return Until(()=>anna.Work,3);
         for(int i=0;i<200 && field.Site.Plot.Stage!=Phase.Empty;i++) host.Advance(60);

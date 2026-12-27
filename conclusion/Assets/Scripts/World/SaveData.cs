@@ -48,7 +48,7 @@ namespace Conclusion.World
                 bag!=null && store!=null && plots!=null && sites!=null && family!=null && animals!=null && quests!=null && asked!=null && buildings!=null && crafts!=null && guests!=null && packs!=null && estates!=null;
             if(!ok) return "Файл пошкоджено";
             ok=Near(hero.at) && Good(hero.turn) && Good(hero.yaw) && Good(hero.pitch) && Share(hero.health) && Good(hero.downFor) && Good(hero.load) && hero.armour>0 && hero.armour<=1 && Fine(hero.skills) &&
-                Fine(bag) && Fine(store) && Fine(market.goods) && Fine(market.bought) && Fine(market.sold) && market.cash>=0 && market.experience>=0 &&
+                Fine(bag) && Fine(store) && Fine(market.goods) && Fine(market.bought) && Fine(market.sold) && Fine(market.aim) && Fine(market.taken) && Good(market.looked) && market.homes>=0 && market.trip!=null && Good(market.trip.back) && market.trip.cash>=0 && Fine(market.trip.goods) && market.cash>=0 && market.experience>=0 &&
                 Good(craft.started) && Good(craft.finish) &&
                 Array.TrueForAll(plots,p=>(uint)p.stage<=(uint)Phase.Harvesting && Good(p.ripeAt) && Good(p.labour) && p.labour>=0 && Good(p.remainder) && p.remainder>=0 && p.seedYield>=0) &&
                 Array.TrueForAll(sites,s=>s.units>=0 && s.full>=0 && Good(s.restoreAt)) &&
@@ -87,7 +87,13 @@ namespace Conclusion.World
         public float load=1, armour=1;
         public SkillData skills=new();
     }
-    [Serializable] public sealed class MarketData { public int cash, experience, day; public Amount[] goods={}, bought={}, sold={}; }
+    [Serializable] public sealed class MarketData { public int cash, experience, day; public Amount[] goods={}, bought={}, sold={};
+        // Demand and the cart, added later in version 1. Era 0 is a merchant from before that.
+        public int era, planned=-1, homes;
+        public double looked=-1;
+        public Amount[] aim={}, taken={};
+        public TripData trip=new();
+    }
     [Serializable] public sealed class CraftData { public string place, product; public double started, finish; }
     [Serializable] public struct PlotData { public string id; public int stage, seedYield; public double ripeAt, labour, remainder; }
     [Serializable] public struct BuildData

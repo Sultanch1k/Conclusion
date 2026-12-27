@@ -2,7 +2,7 @@ using System;
 
 namespace Conclusion.World
 {
-    public sealed class LocalMarket
+    public sealed partial class LocalMarket
     {
         readonly MarketConfig rules;
         readonly FarmConfig farm;
@@ -22,6 +22,8 @@ namespace Conclusion.World
             Goods=new Stock(rules.slots,farm.stack);
             bought=new int[rules.goods.Length];
             sold=new int[rules.goods.Length];
+            taken=new int[rules.goods.Length];
+            aim=Array.ConvertAll(rules.goods,g=>(float)g.target);
             foreach(var g in rules.goods)
                 if(!Goods.Add(g.item,g.initial)) throw new ArgumentException("Market capacity");
         }
@@ -33,10 +35,21 @@ namespace Conclusion.World
             return list;
         }
         internal MarketData Capture()=>new(){cash=Cash,experience=Experience,day=day,bought=Named(bought),sold=Named(sold),
-            goods=Named(Array.ConvertAll(rules.goods,g=>Goods[g.item]))};
+            goods=Named(Array.ConvertAll(rules.goods,g=>Goods[g.item])),
+            era=1,aim=Aims(),taken=Named(Array.ConvertAll(taken,n=>Math.Max(0,n))),looked=looked,planned=planned,homes=Homes,trip=new TripData{back=Trip.back,cash=Trip.cash,goods=Trip.goods}};
+        Amount[] Aims()
+        {
+            var list=new Amount[aim.Length];
+            for(int i=0;i<list.Length;i++) list[i]=new Amount{item=rules.goods[i].item.ToString(),n=Math.Round(aim[i],2)};
+            return list;
+        }
         internal void Restore(MarketData d)
         {
-            Cash=d.cash;
+            Cash=d.cash+(d.era<1?Math.Max(0,rules.cash-OldCash):0);
+            looked=d.looked;
+            planned=d.planned;
+            Homes=d.homes;
+            Trip=d.trip??new TripData();
             Experience=d.experience;
             day=d.day;
             for(int i=0;i<rules.goods.Length;i++)
@@ -52,6 +65,8 @@ namespace Conclusion.World
                 while(n>0 && !Goods.Add(item,n)) n--;
                 bought[i]=(int)Of(d.bought,0);
                 sold[i]=(int)Of(d.sold,0);
+                taken[i]=(int)Of(d.taken,0);
+                aim[i]=(float)Of(d.aim,rules.goods[i].target);
             }
             Revision++;
         }
@@ -63,7 +78,7 @@ namespace Conclusion.World
             Revision++;
         }
 
-        public int Remaining(int index,bool buy) => rules.goods[index].daily-(buy?bought:sold)[index];
+        public int Remaining(int index,bool buy) => Daily(index)-(buy?bought:sold)[index];
 
         internal void NewDay(int currentDay)
         {
@@ -100,6 +115,7 @@ namespace Conclusion.World
             if((uint)index>=rules.goods.Length || quantity<1 || quantity>rules.maxBatch ||
                 quantity>Remaining(index,buy)) return 0;
             var good=rules.goods[index];
+            good.target=Target(index);
             return Price(good,Goods[good.item],SkillOf(own),buy,quantity);
         }
 
@@ -130,6 +146,7 @@ namespace Conclusion.World
             Goods.Commit(stall);
             Cash+=buy?amount:-amount;
             (buy?bought:sold)[index]+=qty;
+            taken[index]+=buy?qty:-qty;
             if(own==null) Experience+=rules.purchaseXp*qty; else own[0]+=rules.purchaseXp*qty;
             Revision++;
             return null;

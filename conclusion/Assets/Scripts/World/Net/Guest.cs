@@ -158,7 +158,7 @@ namespace Conclusion.World
             return p;
         }
 
-        static bool Beside(Visitor v,WorldSite s,float spare)=>s && s.isActiveAndEnabled && Vector3.Distance(v.transform.position,s.access.position)<v.Host.interactionRange+spare;
+        static bool Beside(Visitor v,WorldSite s,float spare)=>s && s.isActiveAndEnabled && s.Away(v.transform.position,out _)<v.Host.interactionRange+spare;
         internal void Halt(Visitor v)
         {
             if(v.Work) v.Work.Release(v.Key,Act.Work);

@@ -12,11 +12,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f6c798dad4235f14b92f0536acc6300c, type: 3}
   m_Name: Market
   m_EditorClassIdentifier: Conclusion.World::Conclusion.World.MarketConfig
-  cash: 300
-  slots: 90
+  cash: 1000
+  slots: 200
   maxBatch: 10
   renewalHours: 4
   purchaseXp: 1
+  trade:
+    analysisHours: 6
+    daysAhead: 2
+    least: 0.7
+    most: 1.8
+    rise: 0.15
+    fall: 0.05
+    planHour: 5
+    townBuy: 1
+    townSell: 0.8
+    restock: 0.6
+    keep: 0.8
+    cart: 60
+    roadHours: 10
+    travelCost: 12
+    risk: 0.06
+    minProfit: 8
+    reserve: 250
+    livelihood: 6
+    homeShare: 0.5
   goods:
   - item: 0
     price: 3

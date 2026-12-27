@@ -9,7 +9,7 @@ using UnityEngine.InputSystem.LowLevel;
 public class ServerTemp : MonoBehaviour
 {
     static string Arg(string k) { var a=System.Environment.GetCommandLineArgs(); int i=System.Array.IndexOf(a,k); return i<0?null:i+1<a.Length?a[i+1]:""; }
-    const string Bell="D:/CONCLUSION/Checks/SaveRun-server/raid", Push="D:/CONCLUSION/Checks/SaveRun-server/push";
+    const string Bell="D:/CONCLUSION/Checks/SaveRun-server/raid", Push="D:/CONCLUSION/Checks/SaveRun-server/push", Clock="D:/CONCLUSION/Checks/SaveRun-server/clock";
     // On the server: a raid on the homestead whose number a player has written down. Days of waiting are not for a check.
     [RuntimeInitializeOnLoadMethod] static void Watch() { if(Arg("-server")==null) return; var g=new GameObject("srvraid"); DontDestroyOnLoad(g); g.AddComponent<Ringer>(); }
     sealed class Ringer : MonoBehaviour
@@ -19,6 +19,8 @@ public class ServerTemp : MonoBehaviour
             if(Time.frameCount%30!=0) return;
             // Puts one guest on the other side of a fence, as if the two computers did not agree about a step.
             if(System.IO.File.Exists(Push)) { var t=System.IO.File.ReadAllText(Push).Split(' '); System.IO.File.Delete(Push); var id=typeof(Visitor).GetField("Id",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic); var v=FindObjectsByType<Visitor>().First(x=>(string)id.GetValue(x)==t[0]); var b=v.GetComponent<CharacterController>(); b.enabled=false; v.transform.position=new Vector3(float.Parse(t[1],System.Globalization.CultureInfo.InvariantCulture),v.transform.position.y,float.Parse(t[2],System.Globalization.CultureInfo.InvariantCulture)); b.enabled=true; Debug.Log("TOUR server push "+v.transform.position); }
+            // Moves the clock of the world to an hour of the next day or of this one.
+            if(System.IO.File.Exists(Clock)) { double hour=double.Parse(System.IO.File.ReadAllText(Clock),System.Globalization.CultureInfo.InvariantCulture); System.IO.File.Delete(Clock); var h=FindAnyObjectByType<HamletServer>(); double wait=(hour-(h.Seconds/3600+8)%24+24)%24*3600; typeof(HamletServer).GetMethod("Advance",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public).Invoke(h,new object[]{wait}); Debug.Log("TOUR server clock "+hour+" cash "+h.Market.Cash+" away "+h.Market.Away); }
             if(!System.IO.File.Exists(Bell)) return; int lot=int.Parse(System.IO.File.ReadAllText(Bell)); System.IO.File.Delete(Bell);
             Debug.Log("TOUR server raid "+lot+" "+typeof(HamletServer).GetMethod("StartRaid",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(FindAnyObjectByType<HamletServer>(),new object[]{2,-1,lot}));
         }
@@ -123,7 +125,7 @@ public class ServerTemp : MonoBehaviour
             yield return Until("the field is ready",()=>field.Ready,60);
             if(field.Ready)
             {
-                yield return Go(field.Site.access.position,.4f,20); yield return Until("near the field",()=>host.Nearby()==field.transform,3); int seeds=host.Store[Item.Seeds];
+                yield return Go(field.Site.access.position,.4f,20); if(host.Nearby()!=field.transform) { Debug.Log("TOUR steps into the field, before it was "+host.Nearby()); yield return Go(field.transform.position,.8f,10); } yield return Until("near the field",()=>host.Nearby()==field.transform,3); int seeds=host.Store[Item.Seeds];
                 yield return Tap(Key.E); yield return Until("sows",()=>host.Work==field.Site,5); yield return new WaitForSeconds(3); yield return Shot("6-sows"); Debug.Log("TOUR seeds "+seeds+" now "+host.Store[Item.Seeds]);
             }
         }
@@ -156,6 +158,15 @@ public class ServerTemp : MonoBehaviour
             yield return Tap(Key.E); yield return Until("reaps",()=>host.Work==field.Site,5); yield return new WaitForSeconds(2); yield return Shot("8-reaps"); yield return Until("grain in the chest",()=>host.Store[Item.Grain]>0,90); Home("harvest"); Kin("harvest"); var busy=host.Household.FirstOrDefault(r=>r.gameObject.activeSelf); if(busy) { yield return Go(busy.transform.position,3,60); var t=busy.transform.position-host.player.transform.position; view.yaw=Mathf.Atan2(t.x,t.z)*Mathf.Rad2Deg; yield return new WaitForSeconds(.5f); yield return Shot("9-kin"); Kin("work"); }
         }
         if(n==2) { yield return Until("hears of the raid",()=>host.Raiding && !host.RaidOn(host.MyLot),200); yield return new WaitForSeconds(.6f); yield return Shot("r1-neighbour"); view.hud.Toggle(GameHud.Panel.Map); yield return new WaitForSeconds(.5f); yield return Shot("r2-neighbour"); view.hud.Toggle(GameHud.Panel.Map); }
+        if(n==1)
+        {
+            void Shop(string when)=>Debug.Log("TOUR market "+when+": cash "+host.Market.Cash+" food "+host.Market.Goods[Item.Food]+" coal "+host.Market.Goods[Item.Coal]+" away "+host.Market.Away+" cart "+FindAnyObjectByType<Cart>().Here+" coins "+host.Bag[Item.Coin]);
+            void Buy(Item item,int q)=>Debug.Log("TOUR buys "+item+" "+(host.Trade(HamletServer.Owner,System.Array.FindIndex(host.marketConfig.goods,g=>g.item==item),true,q,false,host.Market.Revision)??"asked"));
+            yield return Go(host.trader.access.position,.4f,60); yield return Until("at the market",()=>host.AtMarket,5); Shop("before"); yield return Shot("m0-cart");
+            Buy(Item.Food,5); yield return new WaitForSeconds(1); Buy(Item.Coal,3); yield return new WaitForSeconds(1); Shop("after buying"); view.hud.Toggle(GameHud.Panel.Market); yield return new WaitForSeconds(.6f); yield return Shot("m1-market"); view.hud.Toggle(GameHud.Panel.Market);
+            System.IO.File.WriteAllText(Clock,"5.1"); yield return Until("the cart leaves",()=>host.Market.Away,10); yield return new WaitForSeconds(1.5f); Shop("morning"); yield return Shot("m2-gone"); view.hud.Toggle(GameHud.Panel.Market); yield return new WaitForSeconds(.6f); yield return Shot("m3-away"); view.hud.Toggle(GameHud.Panel.Market);
+            System.IO.File.WriteAllText(Clock,"15.2"); yield return Until("the cart is back",()=>!host.Market.Away,10); yield return new WaitForSeconds(1.5f); Shop("afternoon"); yield return Shot("m4-back");
+        }
         float dt=0, worst=0; int frames=0; for(float e=Time.time+5;Time.time<e;) { frames++; dt+=Time.unscaledDeltaTime; worst=Mathf.Max(worst,Time.unscaledDeltaTime); yield return null; }
         Debug.Log("TOUR fps "+(frames/dt).ToString("0")+" worst ms "+(worst*1000).ToString("0")+" wood "+host.Bag[Item.Wood]+" sees "+string.Join(",",host.Company.Select(c=>c.name))+" at "+host.player.transform.position+" clock "+host.Seconds.ToString("0"));
         Debug.Log("TOUR done"); Application.Quit();

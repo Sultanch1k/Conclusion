@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -449,7 +450,8 @@ namespace Conclusion.World
             top.Icon(kit.Of("p_Mykyta"),"portrait");
             var purse=top.Box("grow",true);
             purse.Text($"Ваші монети  {host.Bag[Item.Coin]}","name");
-            purse.Text($"У купця {market.Cash}, ваша навичка торгівлі {market.Skill} із 5","note");
+            purse.Text($"У купця {market.Cash} монет, ваша навичка торгівлі {market.Skill} із 5","note");
+            purse.Text(Business(market),"note");
             if(!host.Visiting)
             {
                 Push(top,"chip"+(warehouse?"":" on"),()=>warehouse=false,"Наплічник");
@@ -473,7 +475,8 @@ namespace Conclusion.World
                 name.Icon(kit.Of(item),"icon-m");
                 name.Text(Labels.Name(item),"name");
                 row.Text(stock[item].ToString(),stock[item]>0?"number col-n":"number faint col-n");
-                row.Text(market.Goods[item].ToString(),"number col-n");
+                var shelf=row.Text(market.Goods[item].ToString(),"number col-n"+(market.Plenty(i)<Scarce?" scarce":""));
+                shelf.tooltip=market.Plenty(i)<Scarce?"Микиті цього бракує, за це він платить більше":market.Plenty(i)>1?"У Микити цього вдосталь":"";
                 for(int d=0;d<2;d++)
                 {
                     bool buy=d==0;
@@ -485,6 +488,17 @@ namespace Conclusion.World
                 }
             }
             page.Text(host.AtMarket?"Ціна вказана за обрану кількість. Монети беруться з наплічника.":"Ціни видно звідусіль. Щоб торгувати, підійдіть до прилавка.","note foot");
+        }
+
+        const float Scarce=.4f;
+        // What he lacks and where his cart is, in his own words.
+        string Business(LocalMarket market)
+        {
+            var goods=host.marketConfig.goods;
+            var lacks=Enumerable.Range(0,goods.Length).Where(i=>market.Plenty(i)<Scarce).OrderBy(market.Plenty).ThenByDescending(i=>goods[i].price).Take(3).Select(i=>Labels.Name(goods[i].item).ToLower()).ToArray();
+            string cart="Воза до міста шле зранку, якщо поїздка окупиться.";
+            if(market.Away) { int m=(int)(market.Trip.back/60+8*60)%(24*60); cart=$"Віз у місті, повернеться о {m/60:00}:{m%60:00}."; }
+            return (lacks.Length>0?"Найбільше бракує: "+string.Join(", ",lacks)+".  ":"")+cart;
         }
 
         void Exchange(int index,bool buy,int total)

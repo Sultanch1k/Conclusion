@@ -255,7 +255,7 @@ namespace Conclusion.World
             StudyTick();
             foreach(var v in Visitors.ToArray()) GuestTick(v,elapsed);
             if(!Work) return;
-            if(!Work.Holds(Owner,Act.Work) || Vector3.Distance(Work.access.position,player.transform.position)>interactionRange)
+            if(!Work.Holds(Owner,Act.Work) || Work.Away(player.transform.position,out _)>interactionRange)
             {
                 StopWork();
                 return;

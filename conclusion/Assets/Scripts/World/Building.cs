@@ -95,6 +95,7 @@ namespace Conclusion.World
                 Site.access=new GameObject("Approach").transform;
                 Site.access.SetParent(transform,false);
                 Site.access.localPosition=Vector3.back*rule.access;
+                if(Field) Site.Ground=box;
             }
             // Nobody puts a scaffold over a field.
             if(until>server.Seconds && !Field)

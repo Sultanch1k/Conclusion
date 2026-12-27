@@ -89,8 +89,9 @@ namespace Conclusion.World
                 if(at<0) continue;
                 var good=marketConfig.goods[at];
                 int stock=Market.Goods[item];
-                if(stock>=good.target*Village.shortage) continue;
-                int need=good.target-stock, tier=TierOf(good.price*need);
+                int wanted=Market.Target(at);
+                if(stock>=wanted*Village.shortage) continue;
+                int need=wanted-stock, tier=TierOf(good.price*need);
                 while(tier>most && need>1) tier=TierOf(good.price*--need);
                 if(tier<=most) options.Add(new Quest{kind=QuestKind.Goods,target=item.ToString(),need=need,tier=tier});
             }
