@@ -8,7 +8,7 @@ if [ -d SliceCheck/Assets/Scripts/World/Net ] && ! grep -q com.unity.netcode.gam
 [ -e "$B" ] && { echo "backup $B exists"; exit 1; }
 h() { find conclusion/ProjectSettings conclusion/Packages -type f -exec sha1sum {} + | sort; }
 h > Checks/hash-before.txt; mkdir -p $B; cp -p Docs/CHANGELOG.md Docs/MainWorld.md Docs/ART_DIRECTION.md Docs/historyai.txt $B/
-cd SliceCheck/Assets; find . -type f ! -path './Settings/*' ! -path './Editor/*' ! -path './TourTemp/*' ! -path './NetcodeConfig*' ! -path './DefaultNetworkPrefabs*' ! -name 'SOURCES.txt*' ! -name 'Editor.meta' ! -name 'TourTemp.meta' | while read -r f; do
+cd SliceCheck/Assets; find . -type f ! -path './Settings/*' ! -path './Editor/*' ! -path './TourTemp/*' ! -path './NetcodeConfig*' ! -path './DefaultNetworkPrefabs*' ! -name 'InitTestScene*' ! -name 'SOURCES.txt*' ! -name 'Editor.meta' ! -name 'TourTemp.meta' | while read -r f; do
   t=/d/CONCLUSION/conclusion/Assets/$f; cmp -s "$f" "$t" && continue
   if [ -e "$t" ]; then mkdir -p "/d/CONCLUSION/$B/$(dirname "$f")"; cp -p "$t" "/d/CONCLUSION/$B/$f"; echo "changed $f"; else echo "new $f"; fi
   mkdir -p "$(dirname "$t")"; cp "$f" "$t"

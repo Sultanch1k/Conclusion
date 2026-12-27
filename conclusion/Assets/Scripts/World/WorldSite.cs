@@ -18,11 +18,40 @@ namespace Conclusion.World
         public Workshop Shop => kind is SiteKind.Bench or SiteKind.Oven?shop??=new Workshop():null;
         // The soil of a field somebody has laid out. It is worked from any place on it, not only from the one where relatives stand.
         internal Collider Ground;
+        // A tree, a boulder or a bush of the forest: its number there and half of its width. People work from any side of it.
+        public int Wild { get; private set; }=-1;
+        float girth;
+        System.Action<WorldSite> spent;
+        internal float Asked;
+        internal bool Whole => remaining>=original;
+        internal void Belong(int number,SiteKind what,int full,float half,System.Action<WorldSite> onSpent)
+        {
+            Wild=number; kind=what; remaining=original=full; girth=half; spent=onSpent;
+            access=new GameObject("Approach").transform;
+            access.SetParent(transform,false);
+        }
+        // Nobody touched it for so long that it is whole again.
+        internal bool Mend(double now,double delay)
+        {
+            if(Whole || Occupant!=null) return false;
+            if(restoreAt==0) restoreAt=now+delay;
+            if(now<restoreAt) return false;
+            remaining=original;
+            restoreAt=0;
+            return true;
+        }
+        internal double Rest(double until)=>restoreAt=until;
         // The nearest place to work here and how far it is. One step more on the soil, so that a chest at its edge stays within reach.
         public float Away(Vector3 from,out Vector3 spot)
         {
             spot=access.position;
             float far=Vector3.Distance(from,spot);
+            if(Wild>=0)
+            {
+                var side=Vector3.Scale(from-transform.position,new Vector3(1,0,1)).normalized;
+                spot=transform.position+side*(girth+.1f);
+                return Vector3.Distance(from,spot);
+            }
             if(!Ground) return far;
             var near=Ground.ClosestPoint(from);
             float soil=1+Vector3.Distance(from,near);
@@ -70,6 +99,7 @@ namespace Conclusion.World
             if(remaining==0 && kind==SiteKind.Timber)
                 foreach(Transform child in transform)
                     if(child.name=="Fir") child.gameObject.SetActive(false);
+            if(remaining==0) spent?.Invoke(this);
             return true;
         }
         int original;

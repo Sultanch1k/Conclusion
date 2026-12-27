@@ -177,6 +177,7 @@ namespace Conclusion.World
             greened=Seconds;
             foreach(var f in Fields) f.Refresh(Seconds,farm);
             foreach(var f in Croplands()) f.Refresh(Seconds,farm);
+            Tidy();
         }
 
         internal void SetClock(double seconds) => Seconds=seconds;
@@ -187,12 +188,12 @@ namespace Conclusion.World
             var d=new SaveData();
             CaptureBuildings(d);
             return new Land{buildings=d.buildings,crafts=d.crafts,estates=CaptureEstates(false),kin=Cards(),plots=CapturePlots(),
-                sites=Array.ConvertAll(Array.FindAll(sites,s=>s.Product!=Item.Count),s=>s.Capture()),packs=CapturePacks(false)};
+                sites=CaptureSites(false),cut=Woods?Woods.Cuts():Array.Empty<int>(),packs=CapturePacks(false)};
         }
         internal void Redraw(Land l)
         {
             SeeEstates(l.estates);
-            foreach(var s in l.sites) Array.Find(sites,x=>x.name==s.id && x.Product!=Item.Count)?.Restore(s);
+            SeeWoods(l);
             foreach(var b in buildings.ToArray()) if(!Array.Exists(l.buildings,x=>x.id==b.name)) Remove(b);
             foreach(var x in l.buildings)
             {
@@ -223,5 +224,5 @@ namespace Conclusion.World
         }
     }
 
-    [Serializable] public sealed class Land { public PlotData[] plots={}; public SiteData[] sites={}; public BuildData[] buildings={}; public PackData[] packs={}; public EstateData[] estates={}; public CraftData[] crafts={}; public KinCard[] kin={}; }
+    [Serializable] public sealed class Land { public PlotData[] plots={}; public SiteData[] sites={}; public int[] cut={}; public BuildData[] buildings={}; public PackData[] packs={}; public EstateData[] estates={}; public CraftData[] crafts={}; public KinCard[] kin={}; }
 }

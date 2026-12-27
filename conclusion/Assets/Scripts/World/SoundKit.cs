@@ -8,7 +8,7 @@ namespace Conclusion.World
         public AudioClip[] steps, chops, picks, rustles, reaps;
         public AudioClip[] hits;
         public AudioClip draw, shot, swing, hurt, grunt, squeal, growl, yelp, howl, musket, reload, blade, roar, bear, alarm;
-        public AudioClip jump, land, craft, day, night;
+        public AudioClip jump, land, craft, day, night, fall;
         public AudioClip open, close, click, hover, done, error, talk, coins, item;
     }
 

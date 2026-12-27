@@ -19,6 +19,12 @@ namespace Conclusion.World
             [Tooltip("Half width of the solid part, 0 for none")] public float trunk;
             public float tall=3;
             [Tooltip("Half width of the crown. It stops hiding the hero")] public float crown;
+            [Tooltip("What people take here, how much there is, and the game hours until it is whole again. 0 units: only a picture")] public SiteKind gives;
+            public int units;
+            public float hours=96;
+            [Tooltip("The kind drawn when nothing is left")] public string spent="";
+            [Tooltip("One of so many belongs to the richer kind")] public string rich="";
+            public int every;
         }
         public HamletServer host;
         public Camera view;
@@ -27,10 +33,12 @@ namespace Conclusion.World
         [Tooltip("Shadows fall this far from the camera")] public float shade=42;
         const float Cell=20;
 
-        internal struct Tree { public byte kind; public Vector3 at; public float size, turn; }
+        internal struct Tree { public byte kind; public Vector3 at; public float size, turn; public int id; }
         Tree[] trees=Array.Empty<Tree>();
         Matrix4x4[] near, far;
-        int[] first;
+        byte[] drawn;
+        Collider[] solid;
+        int[] first, spot;
         int wide;
         float side;
         Crowd[,] crowds;
@@ -54,25 +62,36 @@ namespace Conclusion.World
 
         int CellOf(Vector3 p)=>Mathf.Clamp((int)((p.x+side/2)/Cell),0,wide-1)+wide*Mathf.Clamp((int)((p.z+side/2)/Cell),0,wide-1);
 
-        void Awake()
+        // The number of a tree is its place in the file, so it is the same on every computer.
+        void Load()
         {
+            if(trees.Length>0) return;
             trees=Read(plan.bytes,out side,out _,out _);
+            for(int i=0;i<trees.Length;i++)
+            {
+                trees[i].id=i;
+                var k=kinds[trees[i].kind];
+                if(k.every>0 && i%k.every==0 && Array.FindIndex(kinds,x=>x.name==k.rich) is >=0 and var better) trees[i].kind=(byte)better;
+            }
             wide=Mathf.CeilToInt(side/Cell);
-            Array.Sort(trees,(a,b)=>CellOf(a.at).CompareTo(CellOf(b.at)));
+            Array.Sort(trees,(a,b)=>CellOf(a.at)!=CellOf(b.at)?CellOf(a.at).CompareTo(CellOf(b.at)):a.id.CompareTo(b.id));
             first=new int[wide*wide+1];
             foreach(var t in trees) first[CellOf(t.at)+1]++;
             for(int i=0;i<wide*wide;i++) first[i+1]+=first[i];
+            spot=new int[trees.Length];
+            for(int i=0;i<trees.Length;i++) spot[trees[i].id]=i;
+        }
+
+        void Awake()
+        {
+            Load();
+            solid=new Collider[trees.Length];
             Plant(transform);
             if(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null) { enabled=false; return; }
             near=new Matrix4x4[trees.Length];
             far=new Matrix4x4[trees.Length];
-            for(int i=0;i<trees.Length;i++)
-            {
-                var k=kinds[trees[i].kind];
-                var place=Matrix4x4.TRS(trees[i].at,Quaternion.Euler(0,trees[i].turn,0),Vector3.one*trees[i].size);
-                near[i]=place*k.near.lie;
-                far[i]=place*k.far.lie;
-            }
+            drawn=new byte[trees.Length];
+            for(int i=0;i<trees.Length;i++) Paint(i);
             crowds=new Crowd[kinds.Length,4];
             for(int i=0;i<kinds.Length;i++) for(int j=0;j<4;j++) crowds[i,j]=new Crowd();
         }
@@ -80,11 +99,11 @@ namespace Conclusion.World
         // One object for every part of the land carries all trunks that stand there.
         public void Plant(Transform parent)
         {
-            if(trees.Length==0) trees=Read(plan.bytes,out side,out _,out _);
-            wide=Mathf.CeilToInt(side/Cell);
+            Load();
             var parts=new Dictionary<int,GameObject>();
-            foreach(var t in trees)
+            for(int i=0;i<trees.Length;i++)
             {
+                var t=trees[i];
                 var k=kinds[t.kind];
                 if(k.trunk<=0) continue;
                 int c=CellOf(t.at);
@@ -99,13 +118,122 @@ namespace Conclusion.World
                     var ball=g.AddComponent<SphereCollider>();
                     ball.radius=r;
                     ball.center=t.at+Vector3.up*(k.tall*t.size-r);
+                    if(solid!=null) solid[i]=ball;
                     continue;
                 }
                 var trunk=g.AddComponent<CapsuleCollider>();
                 trunk.radius=r;
                 trunk.height=h+r;
                 trunk.center=t.at+Vector3.up*(h-r)/2;
+                if(solid!=null) solid[i]=trunk;
             }
+        }
+
+        // ------------------------------------------------------------ what people take
+        // Numbers of the trees that are cut, the boulders that are broken up and the bushes that are bare, with the time when they are whole again.
+        readonly Dictionary<int,double> cut=new();
+        const float Sprout=.4f;
+        double aged=double.NegativeInfinity;
+        public int Felled=>cut.Count;
+        public bool Gone(int id)=>cut.ContainsKey(id);
+        public Kind Of(int id) { Load(); return (uint)id<(uint)trees.Length?kinds[trees[spot[id]].kind]:null; }
+        public Vector3 Place(int id)=>trees[spot[id]].at;
+        public float Girth(int id) { var t=trees[spot[id]]; return (kinds[t.kind].trunk>0?kinds[t.kind].trunk:.45f)*t.size; }
+
+        // The nearest thing somebody can reach with the hand, or -1.
+        public int Near(Vector3 at,float reach)
+        {
+            Load();
+            int best=-1;
+            foreach(int i in Around(at,reach+2))
+            {
+                var t=trees[i];
+                if(kinds[t.kind].units<=0 || cut.ContainsKey(t.id)) continue;
+                float d=Vector2.Distance(new(t.at.x,t.at.z),new(at.x,at.z))-Girth(t.id);
+                if(d>=reach) continue;
+                reach=d;
+                best=t.id;
+            }
+            return best;
+        }
+        public void Collect(SiteKind what,Vector3 home,float range,List<int> into)
+        {
+            Load();
+            foreach(int i in Around(home,range))
+            {
+                var t=trees[i];
+                if(kinds[t.kind].units>0 && kinds[t.kind].gives==what && !cut.ContainsKey(t.id) && (t.at-home).sqrMagnitude<=range*range) into.Add(t.id);
+            }
+        }
+        IEnumerable<int> Around(Vector3 at,float range)
+        {
+            int Step(float v)=>Mathf.Clamp((int)((v+side/2)/Cell),0,wide-1);
+            for(int z=Step(at.z-range);z<=Step(at.z+range);z++) for(int x=Step(at.x-range);x<=Step(at.x+range);x++)
+                for(int i=first[x+z*wide];i<first[x+z*wide+1];i++) yield return i;
+        }
+
+        // Somebody has taken the last piece. With a worker beside it a tree falls away from him.
+        internal void Cut(int id,double back,double now,Vector3? worker=null)
+        {
+            Load();
+            bool fresh=!cut.ContainsKey(id);
+            cut[id]=back;
+            int i=spot[id];
+            Paint(i,now);
+            if(!fresh) return;
+            if(solid!=null && solid[i] is CapsuleCollider c) { c.height=.5f; c.center=trees[i].at+Vector3.up*.2f; }
+            else if(solid!=null && solid[i]) solid[i].enabled=false;
+            var k=kinds[trees[i].kind];
+            if(near==null || worker is not {} from || k.gives!=SiteKind.Timber || !view || (view.transform.position-trees[i].at).sqrMagnitude>120*120) return;
+            var t=trees[i];
+            var kit=host && host.player && host.player.TryGetComponent<VillagerSound>(out var sound)?sound.kit:null;
+            Falling.Begin(k.near,t.at,Quaternion.Euler(0,t.turn,0),t.size,t.at-from,kit?kit.fall:null);
+        }
+        internal void Heal(int id)
+        {
+            if(!cut.Remove(id)) return;
+            int i=spot[id];
+            Paint(i);
+            if(solid==null || !solid[i]) return;
+            solid[i].enabled=true;
+            var k=kinds[trees[i].kind];
+            float r=k.trunk*trees[i].size, h=Mathf.Max(k.tall*trees[i].size,r*2);
+            if(solid[i] is CapsuleCollider c) { c.height=h+r; c.center=trees[i].at+Vector3.up*(h-r)/2; }
+        }
+        // Young trees grow a little.
+        internal void Age(double now)
+        {
+            if(near==null || Math.Abs(now-aged)<1200) return;
+            aged=now;
+            foreach(int id in cut.Keys) Paint(spot[id],now);
+        }
+        // For the guests: number and hour, one after another.
+        internal int[] Cuts()
+        {
+            var list=new List<int>(cut.Count*2);
+            foreach(var (id,back) in cut) { list.Add(id); list.Add((int)Math.Ceiling(back/3600)); }
+            return list.ToArray();
+        }
+
+        // How one tree looks now: whole, a stump, or a young one in its place.
+        void Paint(int i,double now=0)
+        {
+            if(near==null) return;
+            var t=trees[i];
+            int kind=t.kind;
+            float size=t.size;
+            if(cut.TryGetValue(t.id,out double back))
+            {
+                var k=kinds[kind];
+                float grown=1-(float)((back-now)/(3600*Math.Max(1,k.hours)));
+                if(k.gives==SiteKind.Timber && grown>Sprout) size*=Mathf.Lerp(.2f,.85f,Mathf.InverseLerp(Sprout,1,grown));
+                else if(Array.FindIndex(kinds,x=>x.name==k.spent) is >=0 and var rest) kind=rest;
+                else size*=.35f;
+            }
+            var place=Matrix4x4.TRS(t.at,Quaternion.Euler(0,t.turn,0),Vector3.one*size);
+            drawn[i]=(byte)kind;
+            near[i]=place*kinds[kind].near.lie;
+            far[i]=place*kinds[kind].far.lie;
         }
 
         void LateUpdate()
@@ -130,7 +258,7 @@ namespace Conclusion.World
                 if(gap>shade*.75f && !GeometryUtility.TestPlanesAABB(sight,new Bounds(middle,new Vector3(Cell+6,40,Cell+6)))) continue;
                 for(int i=first[c];i<first[c+1];i++)
                 {
-                    int kind=trees[i].kind;
+                    int kind=drawn[i];
                     var k=kinds[kind];
                     float d=(trees[i].at-eye).sqrMagnitude;
                     if(d>k.gone*k.gone) continue;
@@ -167,7 +295,7 @@ namespace Conclusion.World
                 for(int i=first[x+z*wide];i<first[x+z*wide+1];i++) if(Blocks(i,0)) hidden.Add(i);
             bool Blocks(int i,float more)
             {
-                float r=kinds[trees[i].kind].crown*trees[i].size;
+                float r=cut.ContainsKey(trees[i].id)?0:kinds[trees[i].kind].crown*trees[i].size;
                 if(r<=0) return false;
                 var to=trees[i].at-a;
                 to.y=0;

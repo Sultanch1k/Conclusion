@@ -94,3 +94,10 @@ save('bear',voice(.9,lambda u:58+12*np.sin(np.pi*u),[(230,1),(520,.7),(1000,.3)]
 x=np.zeros(int(3.2*R)) # an iron rail struck in alarm
 for k in range(6): at=.36*k; put(x,modes(1.5,[523,1187,1746,2610,3480],[.42,.30,.20,.12,.07],[1,.7,.45,.3,.15]),at,.8+.1*(k%2)); put(x,noise(.02,1500,9000)*env(.02,.0005,.005),at,.4)
 save('alarm',x,.5)
+# a tree goes down: the trunk creaks and cracks, the crown rushes through the air, the ground answers at 1.5 s
+s=3.0; x=np.zeros(int(s*R)); h=np.random.default_rng(23)
+for at in np.sort(h.uniform(0,1.05,26)): put(x,modes(.09,[h.uniform(210,420),h.uniform(700,1300)],[.016,.008],[1,.5],bend=.3),at,.10+.30*at)
+for at in (.02,.55,.98): put(x,modes(.3,[96,187,340],[.05,.03,.02],[1,.7,.4],bend=.6),at,.5); put(x,noise(.12,900,7000)*env(.12,.001,.022),at,.55)
+t=T(1.7); put(x,noise(1.7,500,5200)*np.clip(t/1.5,0,1)**2.4*np.exp(-np.maximum(t-1.5,0)/.06),0,.55)
+put(x,modes(.7,[44,67,103],[.16,.10,.05],[1,.8,.5],bend=.7),1.5,1.25); put(x,noise(1.2,300,4200)*env(1.2,.004,.20),1.5,.75); put(x,noise(1.1,1800,8000)*env(1.1,.03,.30),1.52,.28)
+save('fall',filt(x,38,9000),.72)

@@ -59,6 +59,24 @@ public class ServerTemp : MonoBehaviour
         Debug.Log("TOUR build "+id+" "+(no??"asked")); if(no!=null) yield break;
         yield return Until("stands "+id,()=>host.Buildings.Any(b=>b.Lot==host.MyLot && b.Rule.id==id),5);
     }
+    // The nearest tree, bush or boulder of the forest, from the first stroke to the stump.
+    IEnumerator Fell(SiteKind what,string shot)
+    {
+        var woods=host.Woods; var at=host.player.transform.position; var ids=new System.Collections.Generic.List<int>(); woods.Collect(what,at,130,ids); if(ids.Count==0) { Debug.Log("TOUR TIMEOUT no "+what); yield break; }
+        ids=ids.OrderBy(i=>Vector3.Distance(woods.Place(i),at)).ToList(); int id=ids[what==SiteKind.Timber?System.Math.Min(6,ids.Count-1):0]; var away=(at-woods.Place(id)).normalized; Debug.Log("TOUR "+what+" "+ids.Count+" around, the nearest "+Vector3.Distance(woods.Place(id),at).ToString("0")+" m, felled "+woods.Felled);
+        yield return Go(woods.Place(id)+away*(woods.Girth(id)+.8f),.4f,45); WorldSite site=null;
+        yield return Until("near a wild "+what,()=>{ var t=host.Nearby(); return t && t.TryGetComponent(out site) && site.Wild>=0; },3); if(!site || site.Wild<0) { State("no wild place"); yield break; }
+        id=site.Wild; var kind=site.kind; var item=site.Product; int had=host.Bag[item]; var to=woods.Place(id)-host.player.transform.position; view.yaw=Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg+38; view.pitch=14; view.distance=9; yield return null;
+        yield return Tap(Key.E); yield return Until("works at a wild "+kind,()=>host.Work && host.Work.Wild==id,5); yield return new WaitForSeconds(1.5f); yield return Shot(shot+"-work");
+        for(float e=Time.time+60;!woods.Gone(id) && Time.time<e;) yield return null;
+        yield return new WaitForSeconds(1.05f); yield return Shot(shot+"-falls"); yield return new WaitForSeconds(4); yield return Shot(shot+"-stump");
+        Debug.Log("TOUR "+(woods.Gone(id)?"ok ":"TIMEOUT ")+"cut "+kind+" "+id+": "+item+" "+had+" now "+host.Bag[item]+" felled "+woods.Felled);
+    }
+    void Woods(string when)
+    {
+        var ids=new System.Collections.Generic.List<int>(); foreach(var k in new[]{SiteKind.Timber,SiteKind.Berries,SiteKind.Stone}) host.Woods.Collect(k,Vector3.zero,400,ids);
+        long sum=0; foreach(int i in ids) sum+=(long)i*i; Debug.Log("TOUR woods "+when+": standing "+ids.Count+" felled "+host.Woods.Felled+" sum "+sum);
+    }
     IEnumerator Start()
     {
         int n=int.Parse(Arg("-srvguest")); me="p"+n;
@@ -70,7 +88,7 @@ public class ServerTemp : MonoBehaviour
         yield return new WaitForSeconds(1);
         int all=int.Parse(Arg("-all") ?? "4");
         Debug.Log("TOUR where "+Link.Current.Whereabouts+" food "+host.Bag[Item.Food]+" wood "+host.Bag[Item.Wood]+" coins "+host.Bag[Item.Coin]+" at "+host.player.transform.position+" clock "+host.Seconds.ToString("0"));
-        if(Arg("-back")!=null) { Home("back"); yield return Until("family at home",()=>host.Household.Length==2 && host.Household.All(r=>host.StateOf(r)!=""),6); Kin("back"); view.hud.Toggle(GameHud.Panel.Orders); yield return new WaitForSeconds(.5f); yield return Shot("5-orders"); view.hud.Toggle(GameHud.Panel.Orders); view.hud.Toggle(GameHud.Panel.Bag); yield return new WaitForSeconds(.5f); yield return Shot("5-bag"); view.hud.Toggle(GameHud.Panel.Bag); yield return new WaitForSeconds(3); yield return Shot("5-back"); Debug.Log("TOUR done"); Application.Quit(); yield break; }
+        if(Arg("-back")!=null) { yield return new WaitForSeconds(3); Woods("back"); Home("back"); yield return Until("family at home",()=>host.Household.Length==2 && host.Household.All(r=>host.StateOf(r)!=""),6); Kin("back"); view.hud.Toggle(GameHud.Panel.Orders); yield return new WaitForSeconds(.5f); yield return Shot("5-orders"); view.hud.Toggle(GameHud.Panel.Orders); view.hud.Toggle(GameHud.Panel.Bag); yield return new WaitForSeconds(.5f); yield return Shot("5-bag"); view.hud.Toggle(GameHud.Panel.Bag); yield return new WaitForSeconds(3); yield return Shot("5-back"); Debug.Log("TOUR done"); Application.Quit(); yield break; }
         yield return Until("everybody",()=>Link.Current.People==all,30); StartCoroutine(Hear());
         yield return new WaitForSeconds(1); view.pitch=18; view.distance=7; yield return Shot("1-arrived");
         view.hud.Toggle(GameHud.Panel.Together); yield return new WaitForSeconds(.4f); yield return Shot("2-window"); view.hud.Toggle(GameHud.Panel.Together);
@@ -129,6 +147,7 @@ public class ServerTemp : MonoBehaviour
                 yield return Tap(Key.E); yield return Until("sows",()=>host.Work==field.Site,5); yield return new WaitForSeconds(3); yield return Shot("6-sows"); Debug.Log("TOUR seeds "+seeds+" now "+host.Store[Item.Seeds]);
             }
         }
+        if(n!=1) yield return Fell(SiteKind.Timber,"8-tree"); if(n%2==0) yield return Fell(SiteKind.Berries,"8-bush"); else if(n>1) yield return Fell(SiteKind.Stone,"8-rock");
         view.hud.Toggle(GameHud.Panel.Map); yield return new WaitForSeconds(.5f); yield return Shot("7-map"); view.hud.Toggle(GameHud.Panel.Map); Kin("later");
         view.hud.Toggle(GameHud.Panel.Orders); yield return new WaitForSeconds(.5f); yield return Shot("7-orders"); view.hud.Toggle(GameHud.Panel.Orders);
         if(n==1 && field)
@@ -167,6 +186,7 @@ public class ServerTemp : MonoBehaviour
             System.IO.File.WriteAllText(Clock,"5.1"); yield return Until("the cart leaves",()=>host.Market.Away,10); yield return new WaitForSeconds(1.5f); Shop("morning"); yield return Shot("m2-gone"); view.hud.Toggle(GameHud.Panel.Market); yield return new WaitForSeconds(.6f); yield return Shot("m3-away"); view.hud.Toggle(GameHud.Panel.Market);
             System.IO.File.WriteAllText(Clock,"15.2"); yield return Until("the cart is back",()=>!host.Market.Away,10); yield return new WaitForSeconds(1.5f); Shop("afternoon"); yield return Shot("m4-back");
         }
+        if(n==1) yield return Fell(SiteKind.Timber,"8-tree");
         float dt=0, worst=0; int frames=0; for(float e=Time.time+5;Time.time<e;) { frames++; dt+=Time.unscaledDeltaTime; worst=Mathf.Max(worst,Time.unscaledDeltaTime); yield return null; }
         Debug.Log("TOUR fps "+(frames/dt).ToString("0")+" worst ms "+(worst*1000).ToString("0")+" wood "+host.Bag[Item.Wood]+" sees "+string.Join(",",host.Company.Select(c=>c.name))+" at "+host.player.transform.position+" clock "+host.Seconds.ToString("0"));
         Debug.Log("TOUR done"); Application.Quit();

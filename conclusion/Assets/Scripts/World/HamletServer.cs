@@ -129,7 +129,8 @@ namespace Conclusion.World
         }
         readonly System.Collections.Generic.Dictionary<string,(double,NPCActivityMode)> schedulerStep=new();
 
-        readonly System.Collections.Generic.List<(float far,WorldSite site)> nearby=new();
+        readonly System.Collections.Generic.List<(float far,WorldSite site,int wild)> nearby=new();
+        readonly System.Collections.Generic.List<int> grown=new();
         public WorldSite Closest(Relative r,SiteKind kind,Act action)
         {
             if(!r.Agent.isOnNavMesh) return null;
@@ -140,13 +141,24 @@ namespace Conclusion.World
             {
                 // Beds, stores and fields belong to a household. The forest and the rocks belong to nobody.
                 if(!s || s.kind!=kind || s.Lot!=r.Lot && s.Product==Item.Count || !s.CanReserve(r.id,action,out _) || home && (s.access.position-home.access.position).sqrMagnitude>range*range) continue;
-                nearby.Add(((s.access.position-r.transform.position).sqrMagnitude,s));
+                nearby.Add((Way(s.access.position),s,-1));
             }
+            // Of two trees equally near, the one closer to home, so that nobody wanders off from one to the next.
+            var hearth=home?home.access.position:r.transform.position;
+            float Way(Vector3 to)=>Vector3.Distance(to,r.transform.position)+Vector3.Distance(to,home?home.access.position:to)*.4f;
+            grown.Clear();
+            if(action==Act.Work && Woods) Woods.Collect(kind,hearth,range,grown);
+            foreach(int id in grown)
+                if(!wilds.TryGetValue(id,out var w) || !w || w.CanReserve(r.id,action,out _)) nearby.Add((Way(Woods.Place(id)),null,id));
             nearby.Sort((a,b)=>a.far.CompareTo(b.far));
             // Long ways are dear to look for, so the first one that leads there is enough.
             var path=new NavMeshPath();
-            foreach(var (_,s) in nearby)
-                if(r.Agent.CalculatePath(s.access.position,path) && path.status==NavMeshPathStatus.PathComplete) return s;
+            int tries=0;
+            foreach(var (_,s,id) in nearby)
+            {
+                if(s ? Leads(s.access.position) : tries++<12 && StandBy(id,r.transform.position,out var stand) && Leads(stand) && Claim(id,stand)) return s?s:Wild(id);
+            }
+            bool Leads(Vector3 to)=>r.Agent.CalculatePath(to,path) && path.status==NavMeshPathStatus.PathComplete;
             return null;
         }
 
@@ -196,12 +208,27 @@ namespace Conclusion.World
                 foreach(var r in family) if(r.gameObject.activeSelf && (IsFallen(r.transform) || Ours(r.Lot))) Consider(r.transform,r.transform.position,IsFallen(r.transform)?.9f:0);
                 foreach(var s in sites) if(s==trader || s.Product!=Item.Count && s.units>0 || s.Lot>=0 && Ours(s.Lot)) AtWork(s);
                 Game();
+                Thicket();
                 return result;
             }
             foreach(var r in family) Consider(r.transform,r.transform.position,r.Plight.Down?.9f:0);
             foreach(var s in sites) if(s.Lot<0) AtWork(s);
             Game();
+            Thicket();
             return result;
+            // Trees stand everywhere, so they offer themselves only where nothing else does.
+            void Thicket()
+            {
+                if(Work && Work.Wild>=0 && !Woods.Gone(Work.Wild)) AtWork(Work);
+                if(!Woods) return;
+                // Somebody who only works near by does not stand between a man and his tree.
+                bool aside=result && best>1.3f && !IsFallen(result) && (result.GetComponent<Relative>() || result.GetComponent<Visitor>());
+                if(result && !aside) return;
+                int id=Woods.Near(player.transform.position,Arm);
+                if(id<0 || aside && Wild(id).Occupant is {} who && who!=Owner) return;
+                best=float.MaxValue;
+                AtWork(Wild(id));
+            }
             void Game() { foreach(var p in wild) if(!p.Alive && p.gameObject.activeSelf && p.Loot+p.Arrows>0) Consider(p.transform,p.transform.position,.9f); } // helpers often stand over the game
         }
 

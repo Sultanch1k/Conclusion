@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=10, Most=4;
+        public const int Protocol=11, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -661,6 +661,7 @@ namespace Conclusion.World
             w.Write((int)s.Length);
             w.Write(s.ToArray());
         }
+        internal static int Weight(string text) { using var s=new MemoryStream(); using var w=new BinaryWriter(s); Pack(w,text); return (int)s.Length; }
         internal static string Unpack(BinaryReader r)
         {
             int n=r.ReadInt32();

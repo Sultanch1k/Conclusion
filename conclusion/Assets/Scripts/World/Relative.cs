@@ -98,5 +98,23 @@ namespace Conclusion.World
                 Problem = refusal ?? "Робота недоступна";
             queue.Reply-=Hear;
         }
+
+        // Two people who meet in a narrow passage would stand before each other for ever. Whoever cannot move slips past.
+        const float Patience=.9f, Slip=1.8f;
+        float jam, slipUntil;
+        ObstacleAvoidanceType usual;
+        bool slips;
+        void Update()
+        {
+            if(!Host || Host.Visiting || !Agent || !Agent.enabled || !Agent.isOnNavMesh) return;
+            bool held=Agent.hasPath && !Agent.isStopped && !Agent.isOnOffMeshLink && Agent.velocity.sqrMagnitude<.04f &&
+                (Agent.destination-transform.position).sqrMagnitude>.3f;
+            jam=held?jam+Time.deltaTime:0;
+            if(jam>Patience) { jam=0; slipUntil=Time.time+Slip; }
+            if(slips==Time.time<slipUntil) return;
+            slips=!slips;
+            if(slips) usual=Agent.obstacleAvoidanceType;
+            Agent.obstacleAvoidanceType=slips?ObstacleAvoidanceType.NoObstacleAvoidance:usual;
+        }
     }
 }

@@ -70,7 +70,7 @@ public class HomeRaidPlayTests : WirePlay
         yield return Until(()=>robbers.Sum(r=>r.Carried)>3,40);
         Assert.Greater(robbers.Sum(r=>r.Carried),3,string.Join(" ",robbers.Select(r=>r.Doing+" "+r.transform.position)));
         Assert.Less(host.StoreOf(2)[Item.Food],food);
-        Assert.AreEqual(neighbours,Goods(4));
+        Assert.GreaterOrEqual(Goods(4),neighbours,"The neighbours lose nothing, and their own people may bring something meanwhile");
         // A world saved in this very moment loses nothing.
         var d=JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(host.Capture()));
         Assert.IsNull(d.Problem());

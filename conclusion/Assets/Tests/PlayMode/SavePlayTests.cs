@@ -49,6 +49,33 @@ public class SavePlayTests
     Relative Man(string id)=>host.family.First(r=>r.id==id);
     WorldSite Site(string n)=>host.sites.First(s=>s.name==n);
 
+    [UnityTest] public IEnumerator TheForestRemembersWhatWasCut()
+    {
+        var ids=new System.Collections.Generic.List<int>();
+        host.Woods.Collect(SiteKind.Timber,Vector3.zero,60,ids);
+        WorldSite felled=host.Wild(ids[0]), begun=host.Wild(ids[1]);
+        var pile=new Stock(200,20);
+        Assert.True(felled.TryReserve("t",Act.Work,out _));
+        while(felled.units>0) Assert.True(felled.Extract("t",pile));
+        felled.Release("t",Act.Work);
+        Assert.True(begun.TryReserve("t",Act.Work,out _));
+        Assert.True(begun.Extract("t",pile));
+        begun.Release("t",Act.Work);
+        int units=begun.units;
+        yield return null;
+        Assert.IsNull(host.Capture().Problem());
+        Assert.True(host.Save(Owner));
+        yield return Open();
+        Assert.True(host.Restored);
+        Assert.AreEqual(1,host.Woods.Felled);
+        Assert.True(host.Woods.Gone(ids[0]));
+        Assert.AreEqual(units,host.Wild(ids[1]).units);
+        // It grows on after the pause, not from the beginning.
+        host.Advance(host.Woods.Of(ids[0]).hours*3600+300);
+        Assert.False(host.Woods.Gone(ids[0]));
+        Assert.AreEqual(host.Woods.Of(ids[0]).units,host.Wild(ids[0]).units);
+    }
+
     [UnityTest] public IEnumerator BuildingsComeBack()
     {
         var rule=host.farm.build.list.First(b=>b.id=="Storage");

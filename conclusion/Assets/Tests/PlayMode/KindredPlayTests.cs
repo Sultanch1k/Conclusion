@@ -56,6 +56,7 @@ public class KindredPlayTests : WirePlay
     [UnityTest] public IEnumerator TwoRelativesComeWithEverySettler()
     {
         NetworkManager a=Guest("anna"), b=Guest("borys");
+        var before=host.Household;
         yield return Home(a,"anna",0);
         yield return Home(b,"borys",5);
         Assert.AreEqual(6,host.family.Length);
@@ -85,6 +86,7 @@ public class KindredPlayTests : WirePlay
         }
         // The people of the old yard stay the family of the host alone.
         Assert.AreEqual(2,host.Household.Length);
+        Assert.AreSame(before,host.Household,"Newcomers elsewhere do not disturb the family in a talk");
         Assert.True(host.Household.All(r=>r.Lot<0));
         // Everybody is told who lives where, nobody is told how others feel or whose key it is.
         var seen=host.Survey();

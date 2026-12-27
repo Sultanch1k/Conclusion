@@ -44,6 +44,7 @@ namespace Conclusion.World
                 if(s.Renew(Seconds,marketConfig.renewalHours*3600)) available=true;
             // A blocked order gets another look every quarter of an hour, not only when a resource returns.
             if(Seconds>=nextRetry) { nextRetry=Seconds+900; available=true; }
+            if(Regrow()) available=true;
             if(available)
                 foreach(var r in family)
                 {

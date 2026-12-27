@@ -63819,6 +63819,12 @@ MonoBehaviour:
     trunk: 0.27
     tall: 2.9
     crown: 1.7476546
+    gives: 3
+    units: 6
+    hours: 96
+    spent: Stump
+    rich: 
+    every: 0
   - name: Fir_B
     near:
       mesh: {fileID: 4013130471767839227, guid: 69f5fa056a04b474da251f5c74797455, type: 3}
@@ -63869,6 +63875,12 @@ MonoBehaviour:
     trunk: 0.27
     tall: 2.9
     crown: 1.5232085
+    gives: 3
+    units: 6
+    hours: 96
+    spent: Stump
+    rich: 
+    every: 0
   - name: Tree_Oak
     near:
       mesh: {fileID: -2356627229855419488, guid: 8d03992b97f1f2640b3e06159e4f175e, type: 3}
@@ -63919,6 +63931,12 @@ MonoBehaviour:
     trunk: 0.27
     tall: 2.9
     crown: 1.7289927
+    gives: 3
+    units: 6
+    hours: 96
+    spent: Stump
+    rich: 
+    every: 0
   - name: Tree_Linden
     near:
       mesh: {fileID: -1095335233956745699, guid: 8d03992b97f1f2640b3e06159e4f175e, type: 3}
@@ -63969,6 +63987,12 @@ MonoBehaviour:
     trunk: 0.27
     tall: 2.9
     crown: 1.6202152
+    gives: 3
+    units: 6
+    hours: 96
+    spent: Stump
+    rich: 
+    every: 0
   - name: Tree_Birch
     near:
       mesh: {fileID: 137881416428343990, guid: 8d03992b97f1f2640b3e06159e4f175e, type: 3}
@@ -64019,6 +64043,12 @@ MonoBehaviour:
     trunk: 0.27
     tall: 2.9
     crown: 1.038605
+    gives: 3
+    units: 6
+    hours: 96
+    spent: Stump
+    rich: 
+    every: 0
   - name: Bush
     near:
       mesh: {fileID: 5958362384829529401, guid: 69f5fa056a04b474da251f5c74797455, type: 3}
@@ -64067,6 +64097,12 @@ MonoBehaviour:
     trunk: 0
     tall: 2.9
     crown: 0
+    gives: 0
+    units: 0
+    hours: 96
+    spent: 
+    rich: Berries
+    every: 3
   - name: Outcrop
     near:
       mesh: {fileID: -3127014516216933618, guid: 69f5fa056a04b474da251f5c74797455, type: 3}
@@ -64115,6 +64151,12 @@ MonoBehaviour:
     trunk: 0.85
     tall: 1.15
     crown: 0
+    gives: 6
+    units: 8
+    hours: 72
+    spent: RiverStone
+    rich: 
+    every: 0
   - name: Stump
     near:
       mesh: {fileID: -3727755857921736763, guid: 69f5fa056a04b474da251f5c74797455, type: 3}
@@ -64165,6 +64207,12 @@ MonoBehaviour:
     trunk: 0.26
     tall: 0.5
     crown: 0
+    gives: 0
+    units: 0
+    hours: 96
+    spent: 
+    rich: 
+    every: 0
   - name: RiverStone
     near:
       mesh: {fileID: 3701132556033034011, guid: 69f5fa056a04b474da251f5c74797455, type: 3}
@@ -64213,6 +64261,68 @@ MonoBehaviour:
     trunk: 0
     tall: 2.9
     crown: 0
+    gives: 0
+    units: 0
+    hours: 96
+    spent: 
+    rich: 
+    every: 0
+  - name: Berries
+    near:
+      mesh: {fileID: 4300000, guid: 408b0d54fa80fdd49be2ffa8576fc5f6, type: 2}
+      materials:
+      - {fileID: 2100000, guid: 465e2945d068c4f48a92b64272ed9368, type: 2}
+      - {fileID: 2100000, guid: 90c6b5b839c2e5546b1722a9faca6b93, type: 2}
+      lie:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    far:
+      mesh: {fileID: 4300000, guid: 38da2d301c192ea4bb8dfc00aa234783, type: 2}
+      materials:
+      - {fileID: 2100000, guid: 465e2945d068c4f48a92b64272ed9368, type: 2}
+      - {fileID: 2100000, guid: 90c6b5b839c2e5546b1722a9faca6b93, type: 2}
+      lie:
+        e00: 1
+        e01: 0
+        e02: 0
+        e03: 0
+        e10: 0
+        e11: 1
+        e12: 0
+        e13: 0
+        e20: 0
+        e21: 0
+        e22: 1
+        e23: 0
+        e30: 0
+        e31: 0
+        e32: 0
+        e33: 1
+    simple: 14
+    gone: 95
+    trunk: 0
+    tall: 3
+    crown: 0
+    gives: 2
+    units: 3
+    hours: 48
+    spent: Bush
+    rich: 
+    every: 0
   shade: 42
 --- !u!1 &1077697305
 GameObject:

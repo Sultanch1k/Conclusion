@@ -19,7 +19,7 @@ public class LeisurePlayTests
         host.player.GetComponent<PlayerView>().enabled=false;
     }
     [TearDown] public void Normal() => Time.timeScale=1;
-    void Empty(params SiteKind[] kinds) { foreach(var s in host.sites) if(kinds.Contains(s.kind)) s.units=0; }
+    void Empty(params SiteKind[] kinds) { foreach(var s in host.sites) if(kinds.Contains(s.kind)) s.units=0; foreach(var k in host.Woods.kinds) if(kinds.Contains(k.gives)) k.units=0; }
     Relative Ostap=>host.family.First(r=>r.job==SiteKind.Timber);
 
     [UnityTest] public IEnumerator WithoutTreesAnotherJobIsFoundAndTheOrderIsKept()

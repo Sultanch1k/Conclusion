@@ -129,7 +129,7 @@ namespace Conclusion.World
             var d=new SaveData{saveVersion=SaveData.Current,worldId=worldId,timestamp=DateTime.UtcNow.ToString("o"),seed=worldSeed,seconds=Seconds,pace=multiplier,
                 bag=List(i=>Bag[i]),store=List(i=>Store[i]+Stolen(i)),raid=raid,study=study,market=Market.Capture(),
                 plots=CapturePlots(),estates=CaptureEstates(),
-                sites=Array.ConvertAll(Array.FindAll(sites,s=>s.Product!=Item.Count),s=>s.Capture()),
+                sites=CaptureSites(true),
                 animals=Array.ConvertAll(wild,p=>p.Capture(p.name+" "+Array.IndexOf(wild,p))),
                 hero=new HeroData{at=player.transform.position,turn=player.transform.eulerAngles.y,yaw=view?view.yaw:0,pitch=view?view.pitch:19,
                     health=Health,downed=Downed,downFor=DownFor,hand=InHand==Item.Count?"":InHand.ToString(),skills=Pack(hero),worn=Hero.wears,armour=Hero.ArmourLeft,load=Load,
@@ -169,7 +169,7 @@ namespace Conclusion.World
             Market.Restore(d.market);
             RestoreCrafts(d);
             RestorePlots(d.plots);
-            foreach(var s in d.sites) Array.Find(sites,x=>x.name==s.id && x.Product!=Item.Count)?.Restore(s);
+            RestoreSites(d.sites);
             foreach(var a in d.animals) Array.Find(wild,p=>p.name+" "+Array.IndexOf(wild,p)==a.id)?.Restore(a);
 
             RestoreQuests(d);

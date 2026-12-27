@@ -134,7 +134,8 @@ namespace Conclusion.World
             d.study=new StudyData();
             d.packs=CapturePacks(false);
             d.estates=CaptureEstates(false);
-            // Who lives here comes with the letter about the land, and how they feel is for their own family.
+            d.sites=CaptureSites(false);
+            // Which trees are cut and who lives here comes with the letter about the land, and how they feel is for their own family.
             d.family=Array.Empty<PersonData>();
             return d;
         }
@@ -168,7 +169,7 @@ namespace Conclusion.World
         // Fields, stores and workshops belong to the household of the host. The forest and the rocks belong to nobody.
         internal string Serve(Visitor v,string place)
         {
-            var s=Array.Find(sites,x=>x.name==place);
+            var s=SiteNamed(place);
             if(v.Fighter.Helpless) return "Ви поранені";
             var wounded=lying.Find(p=>FigureOf(p)==place);
             if(wounded!=null)
@@ -274,7 +275,7 @@ namespace Conclusion.World
             // Fractions that are gone are not in the list.
             foreach(var s in sites) if(s.Product!=Item.Count && !Array.Exists(p.own.skills.unfinished,a=>a.item==s.Product.ToString())) hero.fraction[(int)s.Product]=0;
             grip=Known(p.own.hand,out var held)?held:Item.Count;
-            Work=string.IsNullOrEmpty(p.work)?null:Array.Find(sites,s=>s.name==p.work);
+            Work=SiteNamed(p.work);
             HasSold=p.own.trade>0;
             Market.Restore(p.market);
             Market.Stamp(p.revision);

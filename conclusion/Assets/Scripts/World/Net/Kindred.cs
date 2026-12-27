@@ -34,7 +34,11 @@ namespace Conclusion.World
             get
             {
                 int now=KinRevision*4096+EstateRevision;
-                if(own==null || now!=ownSeen) { ownSeen=now; own=Array.FindAll(family,r=>Ours(r.Lot)); }
+                if(own!=null && now==ownSeen) return own;
+                ownSeen=now;
+                var list=Array.FindAll(family,r=>Ours(r.Lot));
+                // The same people stay the same list, or a talk would break off whenever somebody settles far away.
+                if(own==null || !System.Linq.Enumerable.SequenceEqual(own,list)) own=list;
                 return own;
             }
         }

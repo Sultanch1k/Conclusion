@@ -55,6 +55,7 @@ MonoBehaviour:
   craft: {fileID: 8300000, guid: 5a984d9f142b536499f159fbb5b6757c, type: 3}
   day: {fileID: 8300000, guid: 6bb3e361ae611654382a7576dc09d725, type: 3}
   night: {fileID: 8300000, guid: c702004d68b141c4299d105b47ee5096, type: 3}
+  fall: {fileID: 8300000, guid: de8dc60e31cd38c4c8598469eedf1cb2, type: 3}
   open: {fileID: 8300000, guid: 45965e71241789347a7bfc7c5496b418, type: 3}
   close: {fileID: 8300000, guid: 7d49b41f2b16c8e41bed48df8564fdb9, type: 3}
   click: {fileID: 8300000, guid: a76dfbc56eab94447bb339a0afbac28d, type: 3}
