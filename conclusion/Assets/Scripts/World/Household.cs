@@ -32,7 +32,7 @@ namespace Conclusion.World
         {
             Market=new LocalMarket(marketConfig,farm);
             Store=new Stock(farm.warehouse,farm.stack);
-            Bag=new Stock(farm.bag,farm.stack);
+            Bag=new Stock(farm.bag,farm.stack,true);
             Store.Add(Item.Food,Pantry.units);
             Store.Add(Item.Wood,farm.wood);
             Store.Add(Item.Seeds,farm.seeds);
@@ -183,7 +183,7 @@ namespace Conclusion.World
         public string TimeLeft(WorldSite s,Relative r=null)
         {
             double duration=s.Plot?.Duration ?? 3600/Rate(s,r);
-            return Eta(duration*(1-ProgressOf(s,r))/(farm.workPace*(r?farm.helperPace:1)));
+            return Eta(duration*(1-ProgressOf(s,r))/(farm.workPace*(r?farm.helperPace:s.Product==Item.Count?1:Hands(1))));
         }
 
         public float ProgressOf(WorldSite s,Relative r=null) => s.Plot!=null ?
@@ -228,6 +228,7 @@ namespace Conclusion.World
 
         void FarmTick(double elapsed)
         {
+            HeapTick();
             MarketTick();
             KinTick(elapsed);
             foreach(var r in family)
@@ -260,7 +261,7 @@ namespace Conclusion.World
                 StopWork();
                 return;
             }
-            var result=Produce(Work,null,elapsed,out var problem);
+            var result=Produce(Work,null,Work.Product==Item.Count?elapsed:Hands(elapsed),out var problem);
             if(result==Progress.Failed) Report(problem);
             if(result!=Progress.Running) StopWork();
         }

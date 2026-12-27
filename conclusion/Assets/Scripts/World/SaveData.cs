@@ -56,7 +56,7 @@ namespace Conclusion.World
                 Array.TrueForAll(buildings,b=>!string.IsNullOrEmpty(b.id) && Near(b.at) && Good(b.turn) && Good(b.started) && Good(b.done) && Good(b.strength) && b.estate>=0) &&
                 Array.TrueForAll(estates,e=>e!=null && e.lot>=0 && e.owner!=null && e.name!=null && Fine(e.store) && Fine(e.raid)) &&
                 Array.TrueForAll(guests,g=>g!=null && !string.IsNullOrEmpty(g.id) && Near(g.at) && Fine(g.bag) && Fine(g.skills) && g.trade>=0 && Good(g.health) && g.health<=100 && Good(g.reputation) && g.reputation<=100 && g.quests!=null && Array.TrueForAll(g.quests,q=>q!=null && q.Good()) && g.armour>0 && g.armour<=1 && g.load>=0 && g.load<=1) &&
-                Array.TrueForAll(packs,p=>p!=null && !string.IsNullOrEmpty(p.id) && p.owner!=null && Near(p.at) && Fine(p.goods)) &&
+                Array.TrueForAll(packs,p=>p!=null && !string.IsNullOrEmpty(p.id) && p.owner!=null && Near(p.at) && Fine(p.goods) && Good(p.until)) &&
                 Array.TrueForAll(crafts,c=>c!=null && Good(c.started) && Good(c.finish)) && built>=0 &&
                 Array.TrueForAll(quests,q=>q!=null && q.Good()) && study!=null && study.passed!=null && study.paid!=null && Good(study.until) && Fine(raid) && Good(reputation) && reputation<=100 && Good(nextEvent) &&
                 Array.TrueForAll(animals,a=>Near(a.at) && Good(a.turn) && Good(a.health) && a.health>=0 && a.loot>=0 && a.more>=0 && a.arrows>=0 && Good(a.goneAt));

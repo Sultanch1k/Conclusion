@@ -22,7 +22,7 @@ namespace Conclusion.World
     [CreateAssetMenu(menuName="Conclusion/Farm")]
     public sealed class FarmConfig : ScriptableObject
     {
-        public int warehouse=200, bag=16, stack=20, wood=30, seeds=10, arrows=20, coins=50;
+        public int warehouse=200, bag=20, stack=20, wood=30, seeds=10, arrows=20, coins=50;
         public int seedCost=5, returnMin=5, returnMax=10, yieldPerPlot=30;
         public float sowHours=2, growHours=72, harvestHours=2;
         public float oreRate=1, mineralRate=1, snareRate=.5f;
@@ -34,6 +34,8 @@ namespace Conclusion.World
         public float workPace=1;
         [Tooltip("Labour of relatives next to the pace of the player")]
         public float helperPace=1;
+        [Tooltip("How fast a player gathers with his own hands next to the labour above. Does not grow when the calendar runs")]
+        public float handPace=.4f;
         [Tooltip("Relatives find other useful work while the ordered one has nothing left")]
         public bool helpersAdapt=true;
         [Tooltip("Metres around the pantry for walks in free time")]

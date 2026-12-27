@@ -17,6 +17,27 @@ using Object=UnityEngine.Object;
 
 public class TogetherPlayTests : WirePlay
 {
+    [Test] public void MissingPauseDoesNotHideTheNextStrike()
+    {
+        var look=new Look{flags=Look.Swings|Look.Armoured};
+        for(int count=1;count<=17;count++)
+        {
+            look.StrikeNumber=count;
+            using var stream=new MemoryStream();
+            look.Write(new BinaryWriter(stream));
+            Assert.AreEqual(26L,stream.Length);
+            stream.Position=0;
+            var received=Look.Read(new BinaryReader(stream));
+            Assert.True(received.Has(Look.Armoured));
+            Assert.AreEqual(count&7,received.StrikeNumber);
+            Assert.True(received.StartsStrike(true,(count-1)&7));
+            Assert.False(received.StartsStrike(true,count&7));
+            Assert.True(received.StartsStrike(false,count&7));
+        }
+        look.flags=Look.Armoured;
+        Assert.False(look.StartsStrike(true,1));
+    }
+
     [UnityTest] public IEnumerator AGuestArrivesWalksAndLeaves()
     {
         int worlds=0, looks=0;
@@ -390,7 +411,7 @@ public class TogetherPlayTests : WirePlay
         yield return new WaitForSeconds(.3f);
         Assert.IsNull(borys.Work,"One tree, one axe");
         int units=tree.units, mine=host.Bag[Item.Wood];
-        host.Advance(.6*3600/host.farm.workPace);
+        host.Advance(.6*3600/(host.farm.workPace*host.farm.handPace));
         int cut=anna.Has(Item.Wood);
         Assert.Greater(cut,0);
         Assert.AreEqual(units-cut,tree.units,"Nothing appears from nowhere");

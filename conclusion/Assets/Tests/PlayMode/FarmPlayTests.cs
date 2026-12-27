@@ -40,11 +40,11 @@ public class FarmPlayTests
         Approach(site);
         int start=site.units;
         host.Interact(Owner,site.transform);
-        host.Advance(600/host.farm.workPace);
+        host.Advance(900/(host.farm.workPace*host.farm.handPace));
         Assert.AreEqual(0,host.Bag[Item.Stone]);
         host.StopWork();
         host.Interact(Owner,site.transform);
-        host.Advance(601/host.farm.workPace);
+        host.Advance(901/(host.farm.workPace*host.farm.handPace));
         Assert.AreEqual(1,host.Bag[Item.Stone]);
         Assert.AreEqual(start-1,site.units);
         Approach(host.Pantry);

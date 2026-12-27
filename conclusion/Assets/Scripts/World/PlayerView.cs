@@ -12,8 +12,13 @@ namespace Conclusion.World
         public float yaw, pitch=19, distance=5.8f;
         public float lookSpeed=.16f;
         [Header("Aiming")] public float aimDistance=2.5f, aimSide=.62f, aimField=44;
+        [Tooltip("How far up a bow or a musket can be pointed")] public float aimUp=42;
+        const float Lowest=4;
         float field, lean;
         bool held;
+        // The look before taking aim, and how much of the lift to the horizon is still to come.
+        bool aimed;
+        float before, lift, restAt;
         public Transform Near { get; private set; }
 
         // More pictures than the screen can show only heat the graphics card.
@@ -30,11 +35,14 @@ namespace Conclusion.World
                 {
                     var d=m.delta.ReadValue()*lookSpeed;
                     yaw+=d.x;
-                    pitch=Mathf.Clamp(pitch-d.y,4,68);
+                    pitch=Mathf.Clamp(pitch-d.y,host.Drawing?-aimUp:Mathf.Min(Lowest,pitch),68);
+                    if(!host.Drawing) aimed=false;
                 }
-                distance=Mathf.Clamp(distance-m.scroll.ReadValue().y*.007f,2.4f,10f);
+                // While a building is being placed the wheel turns it.
+                if(!hud || !hud.Placing) distance=Mathf.Clamp(distance-m.scroll.ReadValue().y*.007f,2.4f,10f);
             }
             Hands(m,busy);
+            Raise();
             var k=Keyboard.current;
             if(k==null) return;
             if(hud) hud.Keys(k);
@@ -46,10 +54,28 @@ namespace Conclusion.World
             if(k.rightArrowKey.isPressed) yaw+=120*Time.deltaTime;
             host.MoveIntent(HamletServer.Owner,Quaternion.Euler(0,yaw,0)*v,k.shiftKey.isPressed);
             if(k.spaceKey.wasPressedThisFrame) host.JumpIntent(HamletServer.Owner);
-            if(k.eKey.wasPressedThisFrame) Use();
+            if(k.eKey.wasPressedThisFrame && !(hud && hud.Placing)) Use();
         }
 
-        // The left button uses whatever is in the hand: hold and release for the bow, one press for the rest.
+        // Usually the camera looks down on the hero. Whoever takes aim looks at the horizon, and can turn up to the sky from there.
+        void Raise()
+        {
+            if(host.Drawing)
+            {
+                if(!aimed) { aimed=true; before=pitch; lift=Mathf.Max(0,pitch-2); }
+                float step=Mathf.Min(lift,Mathf.Max(lift*9,12)*Time.deltaTime);
+                pitch-=step;
+                lift-=step;
+                restAt=Time.time+1.4f;
+                return;
+            }
+            if(!aimed || Time.time<restAt) return;
+            pitch=Mathf.MoveTowards(pitch,before,Mathf.Max(20,Mathf.Abs(before-pitch)*5)*Time.deltaTime);
+            aimed=Mathf.Abs(pitch-before)>.05f;
+        }
+
+        // The left button uses whatever is in the hand: hold and release for the bow, hold to go on striking or working.
+        bool works;
         void Hands(Mouse m,bool busy)
         {
             const string me=HamletServer.Owner;
@@ -57,9 +83,14 @@ namespace Conclusion.World
             if(m!=null && m.leftButton.wasPressedThisFrame && !busy && (!hud || hud.Free && !hud.Placing))
             {
                 held=host.InHand is Item.Bow or Item.Musket;
-                if(host.InHand is Item.Axe or Item.Sabre or Item.Count) host.Swing(me);
+                works=host.InHand is Item.Axe or Item.Sabre or Item.Count;
                 if(host.InHand==Item.Food) host.Eat(me);
             }
+            works&=pressed && !busy;
+            bool fight=works && host.Threatened;
+            if(!works || fight) host.Hew(me,false,fight);
+            else if(!host.Hew(me,true) && !host.Work) host.Swing(me);
+            if(fight) host.Swing(me);
             if(!pressed || busy)
             {
                 if(held && host.Drawing) { if(busy) host.Draw(me,false); else host.Release(me); }

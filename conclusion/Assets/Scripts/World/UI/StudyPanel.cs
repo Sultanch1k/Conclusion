@@ -17,6 +17,7 @@ namespace Conclusion.World
             var rules=host.farm.courses;
             var top=page.Box("row market-top",true);
             top.Icon(kit.Of("p_Luka"),"portrait");
+            Purse(top);
             var who=top.Box("grow",true);
             who.Text("Писар Лука навчає врядуванню","name");
             who.Text($"Кожна наука коштує {rules.price} монет і триває {rules.hours:0} ігрових годин. Відійдете від писаря, і доведеться почати спочатку, але без нової плати.","note");

@@ -66,6 +66,26 @@ public class FarmTests
         Assert.False(stock.Take(Food,1));
     }
 
+    [Test] public void WornThingsLeaveTheSlotsFree()
+    {
+        var bag=new Stock(2,20,true);
+        Assert.True(bag.Add(Coin,5000) && bag.Add(Axe,1) && bag.Add(Bow,1) && bag.Add(Arrow,20));
+        Assert.AreEqual(0,bag.Used);
+        Assert.True(bag.Add(Arrow,1) && bag.Add(Axe,1));
+        Assert.AreEqual((2,1,1,0),(bag.Used,bag.Loose(Arrow),bag.Loose(Axe),bag.Loose(Coin)));
+        Assert.False(bag.Add(Wood,1));
+        Assert.True(bag.Add(Coin,1),"Money always has room");
+        Assert.True(bag.Take(Axe,1));
+        Assert.AreEqual(1,bag.Used);
+        Assert.AreEqual(1,bag.Copy().Used);
+        Assert.True(bag.Copy().Add(Wood,20));
+        // In a store all the coins share one slot.
+        var chest=new Stock(1,20);
+        Assert.True(chest.Add(Coin,3000));
+        Assert.AreEqual(1,chest.Used);
+        Assert.False(chest.Add(Axe,1));
+    }
+
     [Test] public void HarvestFullStockNoPartialGrant()
     {
         var box=new Stock(2,20);

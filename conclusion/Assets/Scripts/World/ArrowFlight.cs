@@ -15,14 +15,23 @@ namespace Conclusion.World
         HamletServer host;
         Prey prey;
         Vector3 from, to;
-        float time, speed, length, height;
+        internal const float Weight=6;
+        float time, speed, length, high=-1;
         Action landed;
 
-        internal void Launch(Vector3 start,Vector3 end,float pace,Prey target,Action onLanded,bool survives,int number)
+        internal void Launch(Vector3 start,Vector3 end,float pace,Prey target,Action onLanded,bool survives,int number,float inAir=0)
         {
             host=GetComponentInParent<HamletServer>();
             from=start; to=end; speed=pace; prey=target; landed=onLanded; Whole=survives; Number=number;
-            transform.SetPositionAndRotation(from,Quaternion.LookRotation(to-from));
+            // An arrow sent into the sky follows its own weight: up, over and down.
+            var way=to-from;
+            if(inAir>0)
+            {
+                speed=way.magnitude/inAir;
+                high=Weight*inAir*inAir/8;
+                way+=Vector3.up*(4*high);
+            }
+            transform.SetPositionAndRotation(from,Quaternion.LookRotation(way));
         }
 
         void Update()
@@ -31,7 +40,7 @@ namespace Conclusion.World
             if(prey && prey.Alive) to=prey.Heart;
             length=Mathf.Max(.1f,Vector3.Distance(from,to));
             time+=Time.deltaTime*speed/length;
-            float t=Mathf.Min(1,time), arc=dip*Mathf.Clamp01(length/25);
+            float t=Mathf.Min(1,time), arc=high>=0?high:dip*Mathf.Clamp01(length/25);
             var next=Vector3.Lerp(from,to,t)+Vector3.up*(4*arc*t*(1-t));
             if((next-transform.position).sqrMagnitude>1e-6f) transform.rotation=Quaternion.LookRotation(next-transform.position);
             transform.position=next;

@@ -29,7 +29,7 @@ namespace Conclusion.World
         VisualElement healthFill, aim, aimFill, pain, veil;
         Label veilText;
         Label aimText;
-        Label promptText, promptKey, workText, toastText, clock, date, coins, load, goal, craftText, waiting;
+        Label promptText, promptKey, workText, toastText, clock, date, load, goal, craftText, waiting;
         readonly Dictionary<Panel,VisualElement> tabButtons=new();
         readonly List<(Relative who,Label state,VisualElement food,VisualElement rest,VisualElement card)> cards=new();
         readonly List<(Item item,Label count)> stores=new();
@@ -40,8 +40,11 @@ namespace Conclusion.World
         // Things that must be at hand in a fight, keys 1 to 5. The last two appear once they are owned.
         static readonly Item[] belt={Item.Axe,Item.Bow,Item.Food,Item.Sabre,Item.Musket};
         readonly Button[] beltSlots=new Button[belt.Length];
-        VisualElement loadFill, armour;
-        Label quiver, meals, rounds;
+        VisualElement loadFill, armour, loadBar;
+        Label quiver, meals, rounds, coins, gained;
+        VisualElement purse;
+        int coinsSeen=-1;
+        float gainedAt=-10;
         Item lastHeld=Item.Axe;
         int alarms;
         string lastNotice;
@@ -123,14 +126,18 @@ namespace Conclusion.World
                 if(belt[i]==Item.Food) meals=slot.Text("","belt-count");
                 if(belt[i]==Item.Musket) { loadFill=slot.Bar("","bar belt-load"); rounds=slot.Text("","belt-count"); }
             }
+            // Money has a place of its own beside the things at hand.
+            purse=strap.Box("hand belt-slot belt-coin",true);
+            purse.Icon(kit.Of(Item.Coin),"hand-icon");
+            coins=purse.Text("","belt-count");
+            gained=purse.Text("","belt-gain");
             var me=chrome.Box("card hero",true);
             var face=kit.Of("p_"+player.GetComponent<VillagerPose>().visual.outfit.name.Split('_')[0]);
             me.Icon(face?face:kit.Of("p_Hero"),"portrait portrait-big");
             var info=me.Box("grow",true);
-            var purse=info.Box("row",true);
-            purse.Icon(kit.Of(Item.Coin),"icon-s"); coins=purse.Text("","number");
-            purse.Icon(kit.Of("a_Bag"),"icon-s gap"); load=purse.Text("","number");
             var life=info.Box("row need life",true); life.Icon(kit.Of("a_Heart"),"icon-xs"); healthFill=life.Bar("red"); armour=life.Icon(kit.Of(Item.Armour),"icon-xs");
+            var pack=info.Box("row pack",true);
+            pack.Icon(kit.Of("a_Bag"),"icon-xs"); loadBar=pack.Bar("teal"); load=pack.Text("","note");
             goal=info.Text("","note goal");
             handSlot=Push(me,"hand",SwapHand);
             handIcon=handSlot.Icon(null,"hand-icon");
@@ -235,11 +242,12 @@ namespace Conclusion.World
                 foreach(var c in host.Company) if(c.who==t) return "Допомогти підвестися:  "+c.name;
                 return "Допомогти підвестися:  "+(t.TryGetComponent<Relative>(out var hurt)?hurt.Name:"");
             }
-            if(t.GetComponent<Belongings>()) return "Забрати свої речі";
+            if(t.TryGetComponent<Belongings>(out var heap)) return heap.Free?"Підібрати:  "+HamletServer.Contents(heap):"Забрати свої речі";
             if(t.TryGetComponent<Prey>(out var game)) return game is Bandit?"Обшукати":"Забрати здобич:  "+game.Kind.name;
             foreach(var c in host.Company) if(c.who==t) return "Обмінятися:  "+c.name;
             if(!t.TryGetComponent<WorldSite>(out var s)) return t.TryGetComponent<Relative>(out var r) ? "Говорити:  "+r.Name : "";
             if(s==host.Work) return "Зупинити";
+            if(s.Product!=Item.Count && s.units==0) return s.kind==SiteKind.Timber?"Пеньок. Дерево виросте згодом":Labels.Resource(s)+":  порожньо, відновиться згодом";
             if(s.Product!=Item.Count) return Labels.Resource(s)+"  ("+s.units+")";
             return s.kind switch
             {
@@ -293,7 +301,9 @@ namespace Conclusion.World
                 c.rest.EnableInClassList("low",c.who.State.Energy<host.needsConfig.Thresholds.EnergyUrgent);
                 c.card.EnableInClassList("on",talking==c.who);
             }
-            coins.Set(host.Bag[Item.Coin].ToString());
+            Money();
+            loadBar.Fill(host.Bag.Used/(float)host.Bag.Capacity);
+            loadBar.EnableInClassList("full",host.Bag.Used>=host.Bag.Capacity);
             load.Set(host.Bag.Used+" / "+host.Bag.Capacity);
             load.EnableInClassList("alert",host.Bag.Used>=host.Bag.Capacity);
             goal.Set(Goal());
@@ -358,8 +368,13 @@ namespace Conclusion.World
             }
             var near=player.Near;
             int free=near?-1:host.Offered;
-            prompt.Show((near || free>=0) && !Busy && !MenuOpen && !Placing && !host.Drawing && !host.Helpless);
-            if(near) promptText.Set(Hint(near));
+            // With the axe in the hand the tree is a matter of the left button.
+            var handy=host.Handy(near);
+            if(handy==host.Work) handy=null;
+            prompt.Show((near || handy || free>=0) && !Busy && !MenuOpen && !Placing && !host.Drawing && !host.Helpless);
+            promptKey.Set(handy?"Ліва кнопка":"E");
+            if(handy) promptText.Set((handy.kind==SiteKind.Timber?"Тримайте, щоб рубати:  ":"Тримайте, щоб добувати:  ")+Labels.Resource(handy)+"  ("+handy.units+")");
+            else if(near) promptText.Set(Hint(near));
             else if(free>=0) promptText.Set("Оселитися:  "+host.land.lots[free].name);
 
             if(host.Notice!=lastNotice || host.NoticeUntil>noticeSeen+.5f)
@@ -375,6 +390,26 @@ namespace Conclusion.World
             toast.EnableInClassList("shown",Time.unscaledTime<host.NoticeUntil);
             Tags();
         }
+
+        // The purse shines for a moment whenever something comes in or goes out.
+        void Money()
+        {
+            int now=host.Bag[Item.Coin];
+            coins.Set(now.ToString());
+            if(coinsSeen>=0 && now!=coinsSeen)
+            {
+                int step=now-coinsSeen+(Time.unscaledTime-gainedAt<1.2f?change:0);
+                change=step;
+                gainedAt=Time.unscaledTime;
+                gained.Set((step>0?"+":"−")+Mathf.Abs(step));
+                gained.EnableInClassList("spent",step<0);
+            }
+            coinsSeen=now;
+            bool fresh=Time.unscaledTime-gainedAt<1.8f;
+            gained.Show(fresh && change!=0);
+            purse.EnableInClassList("fresh",fresh);
+        }
+        int change;
 
         void Life()
         {
@@ -428,6 +463,7 @@ namespace Conclusion.World
             {
                 foreach(var (who,name,_) in host.Company) if(who) { bool lies=host.IsFallen(who); Put(who.position+Vector3.up*(lies?1:2.15f),lies?name+"  •  потребує допомоги":name,lies?"goal":"place"); }
                 foreach(var b in host.Packs) if(host.Mine(b)) Put(b.transform.position+Vector3.up*.95f,"Ваші речі  "+Mathf.RoundToInt(Vector3.Distance(b.transform.position,host.player.transform.position))+" м","goal");
+                foreach(var b in host.Packs) if(b.Free && Vector3.Distance(b.transform.position,host.player.transform.position)<7) Put(b.transform.position+Vector3.up*.8f,HamletServer.Contents(b),"place");
                 var eye=player.view.transform.position;
                 foreach(var r in host.family)
                 {

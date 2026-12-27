@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: QuickFarm
   m_EditorClassIdentifier: Conclusion.World::Conclusion.World.FarmConfig
   warehouse: 200
-  bag: 16
+  bag: 20
   stack: 20
   wood: 30
   seeds: 10
@@ -26,8 +26,8 @@ MonoBehaviour:
   sowHours: 1
   growHours: 3.6
   harvestHours: 1
-  oreRate: 2
-  mineralRate: 2
+  oreRate: 1
+  mineralRate: 1
   snareRate: 1
   skillBonus: 0.08
   noTool: 0.5
@@ -44,6 +44,7 @@ MonoBehaviour:
   levels: 140000003c000000960000002c01000058020000i
   workPace: 10
   helperPace: 0.2
+  handPace: 0.4
   helpersAdapt: 1
   strollRadius: 10
   normal: 1

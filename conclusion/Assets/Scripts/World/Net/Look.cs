@@ -14,6 +14,15 @@ namespace Conclusion.World
         public float turn, speed, hop, pull, yaw, pitch;
         public byte motion, tool, item, flags, shots, hurts;
         public bool Has(byte flag)=>(flags&flag)!=0;
+        // A missing snapshot can hide the entire pause between two punches.
+        // Reserve the high three bits for the server's strike number modulo eight.
+        public int StrikeNumber
+        {
+            get=>flags>>5;
+            set=>flags=(byte)((flags&31)|((value&7)<<5));
+        }
+        public bool StartsStrike(bool wasStriking,int previous)
+            =>Has(Swings) && (!wasStriking || StrikeNumber!=previous);
         public Vector3 Way
         {
             get => Quaternion.Euler(pitch,yaw,0)*Vector3.forward;

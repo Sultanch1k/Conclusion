@@ -10,13 +10,28 @@ namespace Conclusion.World
         Quaternion stood;
         float time;
 
-        internal static void Begin(Shape shape,Vector3 at,Quaternion turn,float size,Vector3 way,AudioClip sound)
+        static Falling Stand(Vector3 at,Quaternion turn,Vector3 way)
         {
             var g=new GameObject("Falling tree").AddComponent<Falling>();
             way.y=0;
             g.axis=Vector3.Cross(Vector3.up,way.sqrMagnitude>.01f?way.normalized:Vector3.forward);
             g.stood=turn;
             g.transform.SetPositionAndRotation(at,turn);
+            return g;
+        }
+        // The old trees of the yard are objects of their own.
+        internal static void Begin(Transform tree,Vector3 way,AudioClip sound)
+        {
+            var g=Stand(tree.position,tree.rotation,way);
+            var body=Instantiate(tree.gameObject,tree.position,tree.rotation,g.transform);
+            body.transform.localScale=tree.lossyScale;
+            foreach(var c in body.GetComponentsInChildren<Collider>()) Destroy(c);
+            body.SetActive(true);
+            g.Cry(sound);
+        }
+        internal static void Begin(Shape shape,Vector3 at,Quaternion turn,float size,Vector3 way,AudioClip sound)
+        {
+            var g=Stand(at,turn,way);
             g.transform.localScale=Vector3.one*size;
             var body=new GameObject("Tree");
             body.transform.SetParent(g.transform,false);
@@ -24,8 +39,12 @@ namespace Conclusion.World
             body.transform.localScale=shape.lie.lossyScale;
             body.AddComponent<MeshFilter>().sharedMesh=shape.mesh;
             body.AddComponent<MeshRenderer>().sharedMaterials=shape.materials;
+            g.Cry(sound);
+        }
+        void Cry(AudioClip sound)
+        {
             if(!sound) return;
-            var voice=g.gameObject.AddComponent<AudioSource>();
+            var voice=gameObject.AddComponent<AudioSource>();
             voice.spatialBlend=1;
             voice.minDistance=4;
             voice.maxDistance=60;

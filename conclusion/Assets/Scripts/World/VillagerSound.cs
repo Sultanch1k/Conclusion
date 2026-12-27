@@ -8,6 +8,8 @@ namespace Conclusion.World
     {
         public SoundKit kit;
         public AudioSource source;
+        // The same sounds for things that have no voice of their own.
+        internal static SoundKit Kit { get; private set; }
         VillagerPose pose;
         PlayerView player;
         VillagerPose.Motion last;
@@ -16,6 +18,7 @@ namespace Conclusion.World
         int hurts;
         int beat, jumps, shots, harmed;
         bool airborne, drawing, striking;
+        int remoteStrike;
         float ram;
         Puppet puppet;
         bool met;
@@ -23,6 +26,7 @@ namespace Conclusion.World
         void Awake()
         {
             pose=GetComponent<VillagerPose>();
+            Kit=kit;
             player=GetComponent<PlayerView>();
             relative=GetComponent<Relative>();
             bandit=GetComponent<Bandit>();
@@ -67,7 +71,9 @@ namespace Conclusion.World
             else if(puppet || relative || bandit || f!=null)
             {
                 bool strikes=puppet?l.Has(Look.Swings):relative?relative.Striking:bandit?bandit.Striking:f.Striking;
-                if(strikes && !striking) Play((puppet?(Item)l.item==Item.Sabre:bandit?bandit.weapon==Item.Sabre:f!=null && f.Swung==Item.Sabre)?kit.blade:kit.swing,.7f);
+                bool start=puppet?l.StartsStrike(striking,remoteStrike):strikes && !striking;
+                if(puppet) remoteStrike=l.StrikeNumber;
+                if(start) Play((puppet?(Item)l.item==Item.Sabre:bandit?bandit.weapon==Item.Sabre:f!=null && f.Swung==Item.Sabre)?kit.blade:kit.swing,.7f);
                 striking=strikes;
                 if(striking) { last=pose.Current; beat=int.MinValue; return; }
             }
@@ -85,7 +91,10 @@ namespace Conclusion.World
                     float v=pose.animator.GetFloat("Speed");
                     if(v>.5f) Play(kit.steps,Mathf.Lerp(.35f,.75f,v/6));
                     break;
-                case VillagerPose.Motion.Chop: Play(pose.visual.Held=="Tool_Pick"?kit.picks:kit.chops,.9f); break;
+                case VillagerPose.Motion.Chop:
+                    var tree=f!=null?f.Work:relative?relative.ActiveSite:null;
+                    if(tree && tree.Wild>=0 && tree.transform.parent && tree.transform.parent.TryGetComponent<Forest>(out var woods)) woods.Shiver(tree.Wild,transform.position);
+                    Play(pose.visual.Held=="Tool_Pick"?kit.picks:kit.chops,.9f); break;
                 case VillagerPose.Motion.Gather: Play(kit.rustles,.6f); break;
                 case VillagerPose.Motion.Reap: Play(kit.reaps,.7f); break;
             }

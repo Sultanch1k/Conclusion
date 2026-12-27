@@ -5,7 +5,7 @@ using UnityEngine.AI;
 
 namespace Conclusion.World
 {
-    [Serializable] public sealed class PackData { public string id, owner="", name=""; public Vector3 at; public Amount[] goods={}; }
+    [Serializable] public sealed class PackData { public string id, owner="", name=""; public Vector3 at; public Amount[] goods={}; public double until; }
 
     // What a defeated player had with him. It lies where he fell until he comes for it.
     public sealed class Belongings : MonoBehaviour
@@ -14,6 +14,9 @@ namespace Conclusion.World
         public string Owner { get; internal set; }
         public string Name { get; internal set; }
         public Stock Goods { get; internal set; }
+        // Somebody has thrown it away, so anybody may take it. After a day the rain and the mice do.
+        public bool Free=>string.IsNullOrEmpty(Name);
+        internal double Until;
     }
 
     public sealed partial class HamletServer
@@ -30,19 +33,26 @@ namespace Conclusion.World
             var b=g.AddComponent<Belongings>();
             b.Owner=d.owner;
             b.Name=d.name;
+            b.Until=d.until;
             b.Goods=new Stock(1<<20,farm.stack);
             Fill(b.Goods,d.goods);
             Packs.Add(b);
             return b;
         }
-        PackData[] CapturePacks(bool open=true)=>Array.ConvertAll(Packs.ToArray(),b=>new PackData{id=b.name,owner=open?b.Owner:"",name=b.Name,at=b.transform.position,goods=open?List(i=>b.Goods[i]):Array.Empty<Amount>()});
+        PackData[] CapturePacks(bool open=true)=>Array.ConvertAll(Packs.ToArray(),b=>new PackData{id=b.name,owner=open?b.Owner:"",name=b.Name,at=b.transform.position,until=open?b.Until:0,goods=open || b.Free?List(i=>b.Goods[i]):Array.Empty<Amount>()});
         void RestorePacks(PackData[] list)
         {
-            foreach(var b in Packs) Destroy(b.gameObject);
-            Packs.Clear();
+            // What lies where it lay stays the same thing, so that nothing blinks on the screens of the guests.
+            foreach(var b in Packs.ToArray())
+            {
+                var same=Array.Find(list,d=>d.id==b.name && (d.at-b.transform.position).sqrMagnitude<1e-4f && d.owner==b.Owner && d.name==b.Name);
+                if(same!=null) { Fill(b.Goods,same.goods); continue; }
+                Packs.Remove(b);
+                Destroy(b.gameObject);
+            }
             foreach(var d in list)
             {
-                PutPack(d);
+                if(!Packs.Exists(b=>b.name==d.id)) PutPack(d);
                 if(d.id.StartsWith("Pack ") && int.TryParse(d.id.Substring(5),out int n)) packed=Math.Max(packed,n);
             }
         }
@@ -62,10 +72,58 @@ namespace Conclusion.World
             return b;
         }
 
+        // Things a player does not want any more. They lie in front of him and belong to whoever takes them.
+        public bool Drop(string sender,Item item,int n)
+        {
+            if(!Active || sender!=Owner || Helpless || (uint)item>=(uint)Item.Count || n<=0 || Bag[item]<n) return false;
+            if(!Visiting) return PutDown(player.transform,Bag,item,n);
+            if(!Link.Current) return false;
+            Link.Current.AskDrop(item,n);
+            return true;
+        }
+        internal bool PutDown(Transform who,Stock bag,Item item,int n)
+        {
+            if((uint)item>=(uint)Item.Count || n<=0 || bag[item]<n) return false;
+            var at=who.position+who.forward*1.1f;
+            if(Physics.Linecast(who.position+Vector3.up*.8f,at+Vector3.up*.8f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) at=who.position;
+            if(NavMesh.SamplePosition(at,out var ground,1.5f,NavMesh.AllAreas)) at=ground.position;
+            var b=Packs.Find(x=>x.Free && (x.transform.position-at).sqrMagnitude<2.25f);
+            if(!b)
+            {
+                // The oldest heap gives way, so that a world never drowns in rubbish.
+                var heaps=Packs.FindAll(x=>x.Free);
+                if(heaps.Count>=Heaps) { heaps.Sort((x,y)=>x.Until.CompareTo(y.Until)); Clear(heaps[0]); }
+                b=PutPack(new PackData{id="Pack "+(++packed),at=at});
+            }
+            b.Until=Seconds+DropHours*3600;
+            bag.MoveTo(b.Goods,item,n);
+            SaveSoon();
+            return true;
+        }
+        const int Heaps=40, DropHours=24;
+        void Clear(Belongings b) { Packs.Remove(b); Destroy(b.gameObject); }
+        void HeapTick()
+        {
+            foreach(var b in Packs.ToArray()) if(b.Free && b.Until>0 && Seconds>=b.Until) Clear(b);
+        }
+        // What lies in a heap, in a few words.
+        public static string Contents(Belongings b)
+        {
+            string text="";
+            int kinds=0;
+            for(var i=(Item)0;i<Item.Count;i++)
+            {
+                if(b.Goods[i]==0) continue;
+                if(++kinds<=2) text+=(kinds>1?", ":"")+Labels.Name(i)+(b.Goods[i]>1?" ×"+b.Goods[i]:"");
+            }
+            return kinds>2?text+" і ще "+(kinds-2):text;
+        }
+
         internal string Collect(Belongings b,Stock bag,string who)
         {
-            if(b.Owner!=who) return "Це речі іншого гравця: "+b.Name;
+            if(!b.Free && b.Owner!=who) return "Це речі іншого гравця: "+b.Name;
             int moved=0;
+            string found=b.Free?Contents(b):null;
             for(var i=(Item)0;i<Item.Count;i++)
             {
                 int n=b.Goods[i];
@@ -75,10 +133,9 @@ namespace Conclusion.World
             if(moved==0) return "Наплічник повний";
             SaveSoon();
             if(b.Goods.Used>0) return "Решта не вмістилася. Поверніться по неї ще раз";
-            Packs.Remove(b);
-            Destroy(b.gameObject);
-            return "Ви повернули свої речі";
+            Clear(b);
+            return found!=null?"Підібрано:  "+found:"Ви повернули свої речі";
         }
-        public bool Mine(Belongings b)=>Visiting?b.Name==Link.PlayerName:b.Owner==Owner;
+        public bool Mine(Belongings b)=>!b.Free && (Visiting?b.Name==Link.PlayerName:b.Owner==Owner);
     }
 }

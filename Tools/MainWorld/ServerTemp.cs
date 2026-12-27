@@ -67,11 +67,21 @@ public class ServerTemp : MonoBehaviour
         yield return Go(woods.Place(id)+away*(woods.Girth(id)+.8f),.4f,45); WorldSite site=null;
         yield return Until("near a wild "+what,()=>{ var t=host.Nearby(); return t && t.TryGetComponent(out site) && site.Wild>=0; },3); if(!site || site.Wild<0) { State("no wild place"); yield break; }
         id=site.Wild; var kind=site.kind; var item=site.Product; int had=host.Bag[item]; var to=woods.Place(id)-host.player.transform.position; view.yaw=Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg+38; view.pitch=14; view.distance=9; yield return null;
-        yield return Tap(Key.E); yield return Until("works at a wild "+kind,()=>host.Work && host.Work.Wild==id,5); yield return new WaitForSeconds(1.5f); yield return Shot(shot+"-work");
-        for(float e=Time.time+60;!woods.Gone(id) && Time.time<e;) yield return null;
+        // A tree with the axe in the hand and the button held, the rest with E.
+        bool axe=kind==SiteKind.Timber;
+        if(axe) { if(host.InHand!=Item.Axe) yield return Tap(Key.Digit1); yield return Until("axe in the hand",()=>host.InHand==Item.Axe,3); Hold(true); } else yield return Tap(Key.E);
+        yield return Until("works at a wild "+kind,()=>host.Work && host.Work.Wild==id,5); yield return new WaitForSeconds(1.5f); yield return Shot(shot+"-work");
+        float began=Time.time; for(float e=Time.time+60;!woods.Gone(id) && Time.time<e;) yield return null;
+        if(axe) { Hold(false); Debug.Log("TOUR held the button for "+(Time.time-began).ToString("0.0")+" s"); }
         yield return new WaitForSeconds(1.05f); yield return Shot(shot+"-falls"); yield return new WaitForSeconds(4); yield return Shot(shot+"-stump");
         Debug.Log("TOUR "+(woods.Gone(id)?"ok ":"TIMEOUT ")+"cut "+kind+" "+id+": "+item+" "+had+" now "+host.Bag[item]+" felled "+woods.Felled);
+        if(!axe) yield break;
+        // Two logs go to the ground and come back.
+        int logs=host.Bag[Item.Wood], heaps=host.Packs.Count; Debug.Log("TOUR throws "+host.Drop(HamletServer.Owner,Item.Wood,2)); yield return Until("a heap lies there",()=>host.Packs.Any(b=>b.Free && b.Goods[Item.Wood]==2) && host.Bag[Item.Wood]==logs-2,4); yield return Shot(shot+"-heap");
+        if(host.Work) yield return Tap(Key.E); var heap=host.Packs.OrderBy(b=>Vector3.Distance(b.transform.position,host.player.transform.position)).FirstOrDefault();
+        if(heap) { yield return Until("offers the heap",()=>host.Nearby()==heap.transform,2); yield return Tap(Key.E); yield return Until("the logs are back",()=>host.Bag[Item.Wood]==logs,4); }
     }
+    void Hold(bool on) => InputSystem.QueueStateEvent(Mouse.current,new MouseState{position=new Vector2(Screen.width/2,Screen.height/2)}.WithButton(MouseButton.Left,on));
     void Herds(string when)
     {
         var me=host.player.transform.position; var seen=host.wild.Where(p=>p.gameObject.activeSelf && p.Alive && !(p is Bandit)).OrderBy(p=>Vector3.Distance(p.transform.position,me)).ToArray();

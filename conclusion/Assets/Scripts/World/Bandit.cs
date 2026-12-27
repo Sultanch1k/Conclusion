@@ -184,8 +184,8 @@ namespace Conclusion.World
             Face(target.position,dt);
             if(cooldown>0) return;
             cooldown=(weapon==Item.Sabre?config.sabreInterval:weapon==Item.Axe?config.axeInterval:config.fistInterval)*pace;
-            strike=.75f;
-            strikeUntil=Time.time+1.02f;
+            strike=config.strikeLand;
+            strikeUntil=Time.time+config.strikeTime;
             Blows++;
         }
 

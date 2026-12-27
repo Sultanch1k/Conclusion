@@ -52,6 +52,7 @@ namespace Conclusion.World
         public int Shots { get; internal set; }
         public int Blasts { get; internal set; }
         public Item Swung { get; internal set; }=Item.Count;
+        internal int Strikes;
         public bool Striking=>Time.time<strikeEnd;
         // Whoever strikes turns to the one he strikes.
         internal Prey foe;

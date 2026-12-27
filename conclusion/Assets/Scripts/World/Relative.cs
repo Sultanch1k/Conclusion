@@ -55,6 +55,7 @@ namespace Conclusion.World
         public bool Defending { get; internal set; }
         public bool Melee { get; internal set; }
         internal float StrikeUntil;
+        internal int Strikes;
         public bool Striking => Time.time<StrikeUntil;
         // Where a restored guard stood. Used once, when the order is given again.
         internal Vector3? Post;

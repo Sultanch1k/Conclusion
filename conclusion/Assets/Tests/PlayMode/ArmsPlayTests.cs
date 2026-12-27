@@ -113,13 +113,13 @@ public class ArmsPlayTests
         Stand(at,bear.transform.position-at);
         Assert.True(host.Swing(Owner));
         yield return new WaitForSeconds(.9f);
-        Assert.AreEqual(178,bear.Health,.01f);
+        Assert.AreEqual(200-host.hunt.sabreDamage,bear.Health,.01f);
         host.Equip(Owner,Item.Count);
         yield return new WaitForSeconds(.5f);
         Stand(at,bear.transform.position-at);
         Assert.True(host.Swing(Owner),"Fists");
         yield return new WaitForSeconds(.9f);
-        Assert.AreEqual(173,bear.Health,.01f);
+        Assert.AreEqual(200-host.hunt.sabreDamage-host.hunt.fistDamage,bear.Health,.01f);
         bear.Wound(1000,true);
         yield return null;
         host.Interact(Owner,bear.transform);

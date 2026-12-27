@@ -146,6 +146,7 @@ namespace Conclusion.World
             chest.rotation=Quaternion.AngleAxis(turn*w,Vector3.up)*chest.rotation;
             head.rotation=Quaternion.Slerp(head.rotation,face,w);
             var side=Vector3.Cross(Vector3.up,way).normalized;
+            Lean(side,w);
             float arm=Vector3.Distance(leftShoulder.position,leftArm.position)+Vector3.Distance(leftArm.position,left.position);
             var bow=leftShoulder.position+way*(arm*.98f);
             Reach(leftShoulder,leftArm,left,bow,-Vector3.up-side,w);
@@ -154,6 +155,14 @@ namespace Conclusion.World
             var fist=Fist(left,leftArm);
             var line=fist+Vector3.up*.03f-Pinch;
             nocked.transform.SetPositionAndRotation(Pinch+line.normalized*.37f,Quaternion.LookRotation(line));
+        }
+
+        // Whoever shoots up leans back and looks there.
+        void Lean(Vector3 side,float w)
+        {
+            float rise=Mathf.Asin(Mathf.Clamp(way.normalized.y,-1,1))*Mathf.Rad2Deg*w;
+            chest.rotation=Quaternion.AngleAxis(-rise*.35f,side)*chest.rotation;
+            head.rotation=Quaternion.AngleAxis(-rise*.4f,side)*head.rotation;
         }
 
         // The butt goes to the shoulder, the right hand to the lock, the left one under the barrel.
@@ -180,6 +189,7 @@ namespace Conclusion.World
             chest.rotation=Quaternion.AngleAxis(turn*.5f*w,Vector3.up)*chest.rotation;
             head.rotation=Quaternion.Slerp(head.rotation,face,w);
             var side=Vector3.Cross(Vector3.up,way).normalized;
+            Lean(side,w);
             gunTurn=Quaternion.LookRotation(way)*Quaternion.Euler(-9*kick,0,0);
             gunAt=rightShoulder.position+way*(.07f-.07f*kick)-side*.01f+Vector3.up*.005f-gunTurn*butt;
             Reach(rightShoulder,rightArm,right,gunAt+gunTurn*trigger-way*.07f-Vector3.up*.035f,side-Vector3.up*.7f,w);

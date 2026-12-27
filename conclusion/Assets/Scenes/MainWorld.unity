@@ -40317,9 +40317,9 @@ MonoBehaviour:
   routeTimeout: 3600
   walk: 4
   sprint: 6.4
-  timberRate: 4
-  stoneRate: 3
-  berryRate: 3
+  timberRate: 2.5
+  stoneRate: 2
+  berryRate: 2.5
   gameSecondsPerSecond: 72
   multiplier: 1
   jumpHeight: 1.05
@@ -65501,7 +65501,7 @@ MonoBehaviour:
     tall: 2.9
     crown: 1.7476546
     gives: 3
-    units: 6
+    units: 4
     hours: 96
     spent: Stump
     rich: 
@@ -65557,7 +65557,7 @@ MonoBehaviour:
     tall: 2.9
     crown: 1.5232085
     gives: 3
-    units: 6
+    units: 4
     hours: 96
     spent: Stump
     rich: 
@@ -65613,7 +65613,7 @@ MonoBehaviour:
     tall: 2.9
     crown: 1.7289927
     gives: 3
-    units: 6
+    units: 4
     hours: 96
     spent: Stump
     rich: 
@@ -65669,7 +65669,7 @@ MonoBehaviour:
     tall: 2.9
     crown: 1.6202152
     gives: 3
-    units: 6
+    units: 4
     hours: 96
     spent: Stump
     rich: 
@@ -65725,7 +65725,7 @@ MonoBehaviour:
     tall: 2.9
     crown: 1.038605
     gives: 3
-    units: 6
+    units: 4
     hours: 96
     spent: Stump
     rich: 
@@ -65833,7 +65833,7 @@ MonoBehaviour:
     tall: 1.15
     crown: 0
     gives: 6
-    units: 8
+    units: 6
     hours: 72
     spent: RiverStone
     rich: 

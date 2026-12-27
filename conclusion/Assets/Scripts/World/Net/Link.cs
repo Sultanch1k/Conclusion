@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=13, Most=4;
+        public const int Protocol=14, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -263,7 +263,7 @@ namespace Conclusion.World
             });
         }
 
-        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand }
+        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand, Drop, Hew }
         void Answer(ulong client,FastBufferReader data)
         {
             var m=members.Find(x=>x.client==client);
@@ -297,6 +297,8 @@ namespace Conclusion.World
                     Ask.Gift=>host.ServeGift(m.who,r.ReadString(),(Item)r.ReadByte()),
                     Ask.Attend=>host.ServeAttend(m.who,r.ReadString(),r.ReadBoolean()),
                     Ask.Errand=>host.ServeErrand(m.who,(Errand)r.ReadByte(),r.ReadString()),
+                    Ask.Drop=>host.ServeDrop(m.who,(Item)r.ReadByte(),r.ReadInt32()),
+                    Ask.Hew=>host.ServeHew(m.who,r.ReadString()),
                     _=>throw new InvalidDataException()
                 };
                 m.told=m.heard=0;
@@ -432,9 +434,9 @@ namespace Conclusion.World
 
         readonly List<(float far,int number)> around=new();
 
-        internal void Shot(int number,Vector3 from,Vector3 to,int prey,bool whole)
+        internal void Shot(int number,Vector3 from,Vector3 to,int prey,bool whole,float air)
         {
-            if(stage==Stage.Hosting) SendAll("arrow",w=>{ w.Write(number); Look.Put(w,from); Look.Put(w,to); w.Write((sbyte)prey); w.Write(whole); });
+            if(stage==Stage.Hosting) SendAll("arrow",w=>{ w.Write(number); Look.Put(w,from); Look.Put(w,to); w.Write((sbyte)prey); w.Write(whole); w.Write(air); });
         }
         internal void Picked(int number) { if(stage==Stage.Hosting) SendAll("picked",w=>w.Write(number)); }
 
@@ -651,13 +653,16 @@ namespace Conclusion.World
         internal void AskGift(string who,Item item) => Beg(w=>{ w.Write((byte)Ask.Gift); w.Write(who); w.Write((byte)item); });
         internal void AskAttend(string who,bool on) => Beg(w=>{ w.Write((byte)Ask.Attend); w.Write(who); w.Write(on); });
         internal void AskErrand(string id,Errand what) => Beg(w=>{ w.Write((byte)Ask.Errand); w.Write((byte)what); w.Write(id); });
+        internal void AskDrop(Item item,int n) => Beg(w=>{ w.Write((byte)Ask.Drop); w.Write((byte)item); w.Write(n); });
+        // An empty name puts the tool down.
+        internal void AskHew(string place) => Beg(w=>{ w.Write((byte)Ask.Hew); w.Write(place); });
         internal void AskWear(bool on) => Beg(w=>{ w.Write((byte)Ask.Wear); w.Write(on); });
 
         Land late;
         internal void CatchUp() { if(late!=null) host.Redraw(late); late=null; if(purse!=null) host.Own(purse); purse=null; if(kin!=null) host.Own(kin); kin=null; if(board!=null) host.Own(board); board=null; if(names.Count>0) Greet(); }
         void Shoot(ulong _,FastBufferReader data)
         {
-            if(host && host.Visiting) Open(data,r=>host.Loose(r.ReadInt32(),Look.Point(r),Look.Point(r),r.ReadSByte(),r.ReadBoolean()));
+            if(host && host.Visiting) Open(data,r=>host.Loose(r.ReadInt32(),Look.Point(r),Look.Point(r),r.ReadSByte(),r.ReadBoolean(),r.ReadSingle()));
         }
         void Pick(ulong _,FastBufferReader data)
         {

@@ -34,8 +34,9 @@ namespace Conclusion.World
         public MoraleRules morale=new();
         public RaidRules raid=new();
         public DefeatRules defeat=new();
-        public float sabreDamage=22, sabreInterval=1.1f, fistDamage=5, fistInterval=1, musketDamage=45, musketLoad=12;
-        public float bowDamage=16, bowInterval=2, axeDamage=18, axeInterval=1.2f;
+        public float sabreDamage=16, sabreInterval=.8f, fistDamage=3, fistInterval=.6f, musketDamage=45, musketLoad=12;
+        public float bowDamage=16, bowInterval=2, axeDamage=13.5f, axeInterval=.9f;
+        [Tooltip("Seconds from the press to the hit, and until the arm is free again")] public float strikeLand=.24f, strikeTime=.52f;
         public float skillDamage=.05f, skillAim=5, head=1.5f, limb=.7f, headChance=.15f, limbChance=.25f;
         [Header("LOGIC 8.3, the numbers are ours")]
         public float aimBase=82, closeRange=8, perMetre=1.6f, movePenalty=18, chanceMin=10, chanceMax=95;

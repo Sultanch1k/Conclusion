@@ -103,7 +103,8 @@ namespace Conclusion.World
         VisualElement bagZone, storeZone;
         bool AtChest => host.IsPantry(player.Near);
 
-        static bool Single(Item i)=>i is Item.Axe or Item.Bow or Item.Armour or Item.Sabre or Item.Musket;
+        // Tools, shots and money have places of their own and take no room among the goods.
+        static readonly Item[] gear={Item.Axe,Item.Bow,Item.Sabre,Item.Musket,Item.Armour,Item.Arrow,Item.Bullet,Item.Powder};
         static Shelf ShelfOf(Item i)=>i switch
         {
             Item.Food or Item.Grain or Item.Seeds=>Shelf.Food,
@@ -152,6 +153,19 @@ namespace Conclusion.World
                     Push(filters,shelf==s?"chip on":"chip",()=>shelf=s,shelves[i]);
                 }
             }
+            if(bag)
+            {
+                var belt=side.Box("grid gear-row",true);
+                foreach(var item in gear)
+                {
+                    int n=stock[item]-stock.Loose(item);
+                    if(n>0) { Slot(belt,item,n,true,"gear"); continue; }
+                    var none=belt.Box("slot gear empty",true);
+                    none.Icon(kit.Of(item),"slot-icon ghostly");
+                    none.tooltip=Labels.Name(item);
+                }
+                Slot(belt,Item.Coin,stock[Item.Coin],true,"gear money");
+            }
             VisualElement grid=bag?side:side.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll");
             grid=grid.Box("grid",true);
             int slots=0;
@@ -159,15 +173,15 @@ namespace Conclusion.World
             {
                 var item=(Item)i;
                 if(!bag && shelf!=Shelf.All && ShelfOf(item)!=shelf) continue;
-                for(int left=stock[item];left>0;)
+                for(int left=stock.Loose(item);left>0;)
                 {
-                    int n=Mathf.Min(left,Single(item)?1:host.farm.stack);
+                    int n=Stock.Tool(item)?1:item==Item.Coin?left:Mathf.Min(left,host.farm.stack);
                     left-=n;
-                    Slot(grid,item,n,bag);
+                    Slot(grid,item,n,bag,bag?"goods":"");
                     slots++;
                 }
             }
-            for(int target=bag?stock.Capacity:Mathf.Max(24,(slots+5)/6*6);slots<target;slots++) grid.Box("slot empty",true);
+            for(int target=bag?stock.Capacity:Mathf.Max(24,(slots+5)/6*6);slots<target;slots++) grid.Box(bag?"slot goods empty":"slot empty",true);
             if(bag && host.Settled)
             {
                 var put=Push(side,"action wide",()=>
@@ -185,12 +199,13 @@ namespace Conclusion.World
             return side;
         }
 
-        void Slot(VisualElement grid,Item item,int count,bool bag)
+        void Slot(VisualElement grid,Item item,int count,bool bag,string look="")
         {
-            var s=grid.Box("slot"+(chosen==item && chosenInBag==bag?" on":"")+(bag && host.InHand==item?" held":""));
+            var s=grid.Box("slot "+look+(chosen==item && chosenInBag==bag?" on":"")+(bag && host.InHand==item?" held":""));
             s.Icon(kit.Of(item),"slot-icon");
-            if(count>1) s.Text(count.ToString(),"slot-count");
+            if(count>1 || item==Item.Coin) s.Text(count.ToString(),"slot-count");
             s.tooltip=Labels.Name(item);
+            if(count==0) return;
             Vector2 from=default;
             bool down=false;
             s.RegisterCallback<PointerEnterEvent>(_=>Sound(kit.sounds.hover,.5f));
@@ -206,7 +221,7 @@ namespace Conclusion.World
             s.RegisterCallback<PointerMoveEvent>(e=>
             {
                 if(!down) return;
-                if(!dragging && storeZone!=null && ((Vector2)e.position-from).magnitude>8)
+                if(!dragging && (bag || storeZone!=null) && ((Vector2)e.position-from).magnitude>8)
                 {
                     dragging=true; dragged=item; dragCount=count; dragFromBag=bag;
                     ghost.style.backgroundImage=kit.Of(item);
@@ -216,7 +231,8 @@ namespace Conclusion.World
                 if(!dragging) return;
                 ghost.style.left=e.position.x; ghost.style.top=e.position.y;
                 var goal=dragFromBag?storeZone:bagZone;
-                goal.EnableInClassList("target",goal.worldBound.Contains(e.position));
+                goal?.EnableInClassList("target",goal.worldBound.Contains(e.position));
+                ghost.EnableInClassList("falls",dragFromBag && !window.worldBound.Contains(e.position));
             });
             s.RegisterCallback<PointerUpEvent>(e=>
             {
@@ -224,9 +240,11 @@ namespace Conclusion.World
                 down=false;
                 s.ReleasePointer(e.pointerId);
                 if(!dragging) { chosen=item; chosenInBag=bag; Sound(kit.sounds.click); return; }
-                bool onto=(dragFromBag?storeZone:bagZone).worldBound.Contains(e.position);
+                var zone=dragFromBag?storeZone:bagZone;
+                bool onto=zone!=null && zone.worldBound.Contains(e.position), away=dragFromBag && !window.worldBound.Contains(e.position);
                 DropDrag();
                 if(onto) Carry(dragged,dragFromBag,dragCount);
+                else if(away) Throw(dragged,dragCount);
             });
             s.RegisterCallback<PointerCaptureOutEvent>(_=>{ down=false; DropDrag(); });
         }
@@ -237,6 +255,25 @@ namespace Conclusion.World
             dragging=false;
             ghost.Show(false);
             drawn=0;
+        }
+
+        // Out of the backpack and onto the ground.
+        void Throw(Item i,int n)
+        {
+            if(!host.Drop(Me,i,n)) { Sound(kit.sounds.error); return; }
+            Sound(kit.sounds.item);
+            if(!host.Visiting) host.Report("Викинуто:  "+Labels.Name(i)+(n>1?" ×"+n:""));
+        }
+
+        // What a thing is good for, so that nobody wonders where to put a hundred logs.
+        string Uses(Item i)
+        {
+            var list=new List<string>();
+            foreach(var r in host.farm.recipes)
+                if(r.first==i && r.a>0 || r.second==i && r.b>0 || r.product==Item.Powder && i==Item.Sulfur) list.Add(r.product==Item.Food?"хліб":Labels.Name(r.product).ToLower());
+            foreach(var b in host.farm.build.list)
+                if(!b.gift && host.Offers(b) && (b.first==i && b.a>0 || b.second==i && b.b>0)) list.Add(b.name.ToLower());
+            return list.Count==0?"":"Йде на:  "+string.Join(", ",list.Distinct());
         }
 
         void Dress(bool on)
@@ -257,21 +294,30 @@ namespace Conclusion.World
             }
             box.Icon(kit.Of(chosen),"icon-xl");
             var text=box.Box("grow",true);
+            var acts=box.Box("details-acts",true);
             text.Text(Labels.Name(chosen),"subtitle");
             text.Text(Labels.Note(chosen),"note");
+            var uses=Uses(chosen);
+            if(uses!="") text.Text(uses,"note uses");
             text.Text(!host.Settled?"У наплічнику "+host.Bag[chosen]:$"У наплічнику {host.Bag[chosen]}, {InStore} {host.Store[chosen]}","note");
             if(chosen==Item.Armour && chosenInBag && host.Hero.ArmourLeft<1) text.Text("Міцність броні "+Mathf.CeilToInt(host.Hero.ArmourLeft*100)+"%","note");
             if(chosenInBag)
             {
-                if(chosen==Item.Armour) Push(box,"action strong",()=>Dress(!host.Armoured),host.Armoured?"Зняти":"Одягнути");
+                if(chosen==Item.Armour) Push(acts,"action strong",()=>Dress(!host.Armoured),host.Armoured?"Зняти":"Одягнути");
                 bool held=host.InHand==chosen;
-                Push(box,"action"+(held?"":" strong"),()=>Take(held?Item.Count:chosen),held?"Прибрати з рук":"Узяти в руки");
+                Push(acts,"action"+(held?"":" strong"),()=>Take(held?Item.Count:chosen),held?"Прибрати з рук":"Узяти в руки");
+            }
+            if(chosenInBag)
+            {
+                int n=host.Bag[chosen];
+                Push(acts,"action sell",()=>Throw(chosen,1),n>1?"Викинути ×1":"Викинути");
+                if(n>1) Push(acts,"action sell",()=>Throw(chosen,n),"Викинути ×"+n);
             }
             if(!host.Settled) return;
             string verb=!chosenInBag?"До наплічника":host.Visiting?"До скрині":"До комори";
             int all=stock[chosen];
-            var one=Push(box,"action",()=>Carry(chosen,chosenInBag,1),verb+" ×1");
-            var many=Push(box,chosenInBag?"action":"action strong",()=>Carry(chosen,chosenInBag,all),verb+" ×"+all);
+            var one=Push(acts,"action",()=>Carry(chosen,chosenInBag,1),verb+" ×1");
+            var many=Push(acts,chosenInBag?"action":"action strong",()=>Carry(chosen,chosenInBag,all),verb+" ×"+all);
             one.SetEnabled(AtChest); many.SetEnabled(AtChest);
             many.Show(all>1);
         }
@@ -448,8 +494,8 @@ namespace Conclusion.World
             var stock=warehouse?host.Store:host.Bag;
             var top=page.Box("row market-top",true);
             top.Icon(kit.Of("p_Mykyta"),"portrait");
+            Purse(top);
             var purse=top.Box("grow",true);
-            purse.Text($"Ваші монети  {host.Bag[Item.Coin]}","name");
             purse.Text($"У купця {market.Cash} монет, ваша навичка торгівлі {market.Skill} із 5","note");
             purse.Text(Business(market),"note");
             if(!host.Visiting)
@@ -458,7 +504,6 @@ namespace Conclusion.World
                 Push(top,"chip"+(warehouse?" on":""),()=>warehouse=true,"Комора");
             }
             if(host.Quests.Count>0) Push(top,"chip",()=>Show(Panel.Quests),"Доручення "+host.Quests.Count);
-            top.Box("gap",true);
             foreach(int n in new[]{1,5,10}) Push(top,"chip small"+(amount==n?" on":""),()=>amount=n,"×"+n);
 
             var head=page.Box("row trade-head",true);
@@ -484,10 +529,22 @@ namespace Conclusion.World
                     var b=Push(row.Box("col-b",true),"action trade-button"+(buy?"":" sell"),()=>Exchange(n,buy,sum),sum>0?sum.ToString():"немає",kit.sounds.click);
                     if(sum>0) b.Icon(kit.Of(Item.Coin),"icon-xs coin");
                     b.SetEnabled(host.AtMarket && sum>0 && (buy?host.Bag[Item.Coin]>=sum:stock[item]>=amount && market.Cash>=sum));
+                    b.EnableInClassList("dear",buy && sum>host.Bag[Item.Coin]);
                     b.tooltip="Залишок на день: "+market.Remaining(i,buy);
                 }
             }
             page.Text(host.AtMarket?"Ціна вказана за обрану кількість. Монети беруться з наплічника.":"Ціни видно звідусіль. Щоб торгувати, підійдіть до прилавка.","note foot");
+        }
+
+        // The money of the player, large and golden, wherever it is spent.
+        void Purse(VisualElement parent)
+        {
+            var box=parent.Box("purse",true);
+            box.Icon(kit.Of(Item.Coin),"purse-icon");
+            var words=box.Box("",true);
+            words.Text("Ваші монети","note purse-note");
+            words.Text(host.Bag[Item.Coin].ToString(),"purse-number");
+            box.EnableInClassList("fresh",Time.unscaledTime-gainedAt<1);
         }
 
         const float Scarce=.4f;
@@ -541,8 +598,8 @@ namespace Conclusion.World
             Level("Інтерфейс",Mix.Interface);
             page.Text("Керування","subtitle spaced");
             var keys=page.Box("keys",true);
-            foreach(var (key,what) in new[]{("WASD","Рух"),("Shift","Біг"),("Пробіл","Стрибок"),("E","Дія поруч"),("Ліва кнопка","Дія предметом"),("Тримати й відпустити","Постріл із лука"),("Права кнопка","Поворот камери"),
-                ("Коліщатко","Наближення"),("1  2  3","Сокира, лук, їжа"),("F1  F2","Оксана, Остап"),("Q","Узяти чи прибрати з рук"),("Tab","Назви місць"),("T","Темп часу"),("J","Доручення"),("B","Будівництво"),("N","Карта"),("H","Швидке очікування"),("Esc","Закрити")})
+            foreach(var (key,what) in new[]{("WASD","Рух"),("Shift","Біг"),("Пробіл","Стрибок"),("E","Дія поруч"),("Ліва кнопка","Дія предметом"),("Тримати її","Рубати, добувати, бити"),("Тримати й відпустити","Постріл із лука"),("Права кнопка","Поворот камери"),
+                ("Коліщатко","Наближення"),("Q  E, коліщатко","Повернути споруду"),("1  2  3","Сокира, лук, їжа"),("F1  F2","Оксана, Остап"),("Q","Узяти чи прибрати з рук"),("Tab","Назви місць"),("I","Запаси, викинути річ"),("T","Темп часу"),("J","Доручення"),("B","Будівництво"),("N","Карта"),("H","Швидке очікування"),("Esc","Закрити")})
             {
                 var row=keys.Box("row key-row",true);
                 row.Text(key,"key");

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Farm
   m_EditorClassIdentifier: Conclusion.World::Conclusion.World.FarmConfig
   warehouse: 200
-  bag: 16
+  bag: 20
   stack: 20
   wood: 30
   seeds: 10
@@ -44,6 +44,7 @@ MonoBehaviour:
   levels: 140000003c000000960000002c01000058020000i
   workPace: 1
   helperPace: 1
+  handPace: 0.4
   helpersAdapt: 1
   strollRadius: 10
   normal: 1

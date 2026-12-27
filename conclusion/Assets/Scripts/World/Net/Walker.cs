@@ -34,7 +34,13 @@ namespace Conclusion.World
             return true;
         }
 
+        // A long frame goes in short steps, otherwise a stutter in the middle of a jump throws a person onto the roof.
         public void Move(CharacterController body,Vector3 velocity,float gravity,float dt)
+        {
+            for(int i=0;i<16 && dt>1/30f;i++,dt-=1/30f) Step(body,velocity,gravity,1/30f);
+            Step(body,velocity,gravity,dt);
+        }
+        void Step(CharacterController body,Vector3 velocity,float gravity,float dt)
         {
             if(body.isGrounded)
             {

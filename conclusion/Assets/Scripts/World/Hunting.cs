@@ -263,7 +263,13 @@ namespace Conclusion.World
                 return true;
             }
             var way=f.AimWay;
-            if(prey) way=Quaternion.AngleAxis(Mathf.Atan2(prey.size*.8f,distance)*Mathf.Rad2Deg*(luck()<.5?-1:1),Vector3.up)*way;
+            if(!prey)
+            {
+                var end=Lob(from,way*hunt.arrowSpeed,out float air);
+                Fly(from,end,null,null,air);
+                return true;
+            }
+            way=Quaternion.AngleAxis(Mathf.Atan2(prey.size*.8f,distance)*Mathf.Rad2Deg*(luck()<.5?-1:1),Vector3.up)*way;
             Fly(from,Landing(from,way,f.AimRange),null,()=>{ if(prey) prey.Provoke(false,f); });
             return true;
         }
@@ -288,6 +294,22 @@ namespace Conclusion.World
         }
 
         internal static Vector3 Flatten(Vector3 v) { v.y=0; return v.normalized; }
+
+        // Where an arrow comes down when nothing is in its way sooner, and how long it flies.
+        static Vector3 Lob(Vector3 from,Vector3 speed,out float air)
+        {
+            const float step=.04f;
+            var at=from;
+            for(air=0;air<12;)
+            {
+                air+=step;
+                var next=from+speed*air+Vector3.down*(ArrowFlight.Weight*air*air/2);
+                if(Physics.Linecast(at,next,out var hit,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) { air-=step*(1-hit.distance/Vector3.Distance(at,next)); return hit.point; }
+                if(next.y<=0) { air-=step*Mathf.Clamp01(-next.y/Mathf.Max(.001f,at.y-next.y)); next.y=0; return next; }
+                at=next;
+            }
+            return at;
+        }
 
         Vector3 Landing(Vector3 from,Vector3 way,float range)
         {
@@ -336,11 +358,11 @@ namespace Conclusion.World
             return Open(from,p.Heart+up*.32f)?hunt.heavyCover:-1;
         }
 
-        void Fly(Vector3 from,Vector3 to,Prey prey,Action landed)
+        void Fly(Vector3 from,Vector3 to,Prey prey,Action landed,float air=0)
         {
             var a=Instantiate(arrowModel,transform);
-            a.Launch(from,to,hunt.arrowSpeed*Stride,prey,landed,luck()<hunt.arrowSurvives,++flown);
-            if(Link.Current) Link.Current.Shot(flown,from,to,prey?Array.IndexOf(wild,prey):-1,a.Whole);
+            a.Launch(from,to,hunt.arrowSpeed*Stride,prey,landed,luck()<hunt.arrowSurvives,++flown,air);
+            if(Link.Current) Link.Current.Shot(flown,from,to,prey?Array.IndexOf(wild,prey):-1,a.Whole,air);
         }
 
         int flown;
@@ -372,8 +394,9 @@ namespace Conclusion.World
             }
             f.Swung=f.InHand;
             f.nextStrike=Time.time+(f.Swung==Item.Axe?hunt.axeInterval:f.Swung==Item.Sabre?hunt.sabreInterval:hunt.fistInterval);
-            f.strikeAt=Time.time+.75f;
-            f.strikeEnd=Mathf.Min(f.nextStrike-.03f,Time.time+1.05f);
+            f.strikeAt=Time.time+hunt.strikeLand;
+            f.strikeEnd=Mathf.Min(f.nextStrike-.06f,Time.time+hunt.strikeTime);
+            f.Strikes++;
             return true;
         }
 
@@ -621,8 +644,9 @@ namespace Conclusion.World
                 if(agent.hasPath) agent.ResetPath();
                 if(Time.time<ready) return Progress.Running;
                 ready=Time.time+host.hunt.axeInterval;
-                actor.StrikeUntil=Time.time+1.05f;
-                land=Time.time+.75f;
+                actor.StrikeUntil=Time.time+host.hunt.strikeTime;
+                actor.Strikes++;
+                land=Time.time+host.hunt.strikeLand;
                 return Progress.Running;
             }
             if(Time.time<repath) return Progress.Running;

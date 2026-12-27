@@ -115,8 +115,9 @@ def build(name,lod=1.):
     fl=np.mean([(np.cross(vs[t[1]]-vs[t[0]],vs[t[2]]-vs[t[0]])@ns[t[0]])>0 for t in fs[:400]])
     print('PART',name,len(vs),len(fs),'outward %.2f'%fl); return ob
 
+RES=(700,900)
 def stage(objs,cams,prefix):
-    sc=bpy.context.scene; sc.render.engine='BLENDER_EEVEE'; sc.render.resolution_x,sc.render.resolution_y=700,900
+    sc=bpy.context.scene; sc.render.engine='BLENDER_EEVEE'; sc.render.resolution_x,sc.render.resolution_y=RES
     w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; bg=next(n for n in w.node_tree.nodes if n.type=='BACKGROUND'); bg.inputs[0].default_value=(.55,.62,.70,1); bg.inputs[1].default_value=.75
     for e,r,c in((3.2,(50,0,-35),(1,.93,.82)),(1.0,(60,0,130),(.7,.8,1))):
         l=bpy.data.lights.new('s','SUN'); l.energy=e; l.color=c; l.angle=.15; o=bpy.data.objects.new('s',l); o.rotation_euler=[math.radians(a) for a in r]; sc.collection.objects.link(o)
@@ -160,8 +161,9 @@ def pose(c):
         q[n+'LowerArm']=R(ax,g('elbow'+s,14)); q[n+'Hand']=R(ax,g('wrist'+s))@R(d,x*g('turn'+s))
         t,k=g('leg'+s),g('knee'+s,2); q[n+'UpperLeg']=R(X,-t)@R(Y,-x*g('wide'+s,1.5)); q[n+'LowerLeg']=R(X,k); q[n+'Foot']=R(X,t*1.-k+g('foot'+s)-g('hipLean')); q[n+'Toes']=R(X,-g('toe'+s))
     return q,Vector((g('x'),g('y'),g('z')))
+FPS=30
 def clip(o,name,sec,fn):
-    act=bpy.data.actions.new(name); act.use_fake_user=True; o.animation_data_create(); o.animation_data.action=act; n=round(sec*30); prev={}
+    act=bpy.data.actions.new(name); act.use_fake_user=True; o.animation_data_create(); o.animation_data.action=act; n=round(sec*FPS); prev={}
     for f in range(0,n+1,1):
         q,l=pose(fn(f/n))
         for b,m in q.items():
@@ -216,6 +218,21 @@ jump=keys([(0,dict(legL=38,kneeL=62,legR=30,kneeR=66,z=-.10,lean=20,armL=-34,arm
   (.55,{**AIR,'legL':44,'kneeL':62,'legR':8,'kneeR':54,'footL':12,'footR':24,'lean':8,'nod':-4}),
   (.85,{**AIR,'legL':22,'kneeL':18,'legR':4,'kneeR':16,'footL':8,'footR':12,'lean':6,'armL':18,'armR':8,'nod':4}),
   (1,{**AIR,'legL':24,'kneeL':24,'legR':8,'kneeR':24,'footL':6,'footR':8,'lean':9,'armL':12,'armR':6,'nod':3})])
+# Blows. They begin and end in the pose that holds a weapon. Contact at 46 percent, 0.24 of 0.52 seconds.
+GU={**IDLE,'armR':16,'elbowR':76,'outR':10,'wristR':0,'armL':14,'elbowL':48,'outL':8,'lean':2,'twist':0,'look':0,'nod':0}
+hew=keys([(0,GU),(.27,{**GU,'lean':-9,'twist':-30,'armR':146,'outR':10,'elbowR':84,'wristR':30,'armL':64,'outL':-4,'elbowL':58,'look':20,'nod':8}),
+  (.46,{**GU,'lean':24,'twist':20,'armR':64,'outR':-10,'elbowR':8,'wristR':-32,'armL':30,'outL':14,'elbowL':70,'look':-12,'nod':-12}),
+  (.60,{**GU,'lean':27,'twist':30,'armR':36,'outR':-20,'elbowR':14,'wristR':-34,'armL':8,'outL':22,'elbowL':74,'look':-18,'nod':-14}),(1,GU)])
+slash=keys([(0,GU),(.27,{**GU,'lean':-5,'twist':-42,'armR':112,'outR':58,'elbowR':86,'wristR':16,'armL':40,'outL':4,'elbowL':70,'look':30,'nod':2}),
+  (.46,{**GU,'lean':12,'twist':16,'armR':82,'outR':4,'elbowR':8,'wristR':-16,'armL':16,'outL':22,'elbowL':76,'look':-10,'nod':-6}),
+  (.62,{**GU,'lean':14,'twist':44,'armR':58,'outR':-34,'elbowR':26,'wristR':-24,'armL':0,'outL':30,'elbowL':70,'look':-28,'nod':-8}),(1,GU)])
+back=keys([(0,GU),(.27,{**GU,'lean':2,'twist':42,'armR':84,'outR':-40,'elbowR':92,'wristR':10,'armL':4,'outL':26,'elbowL':70,'look':-26,'nod':0}),
+  (.46,{**GU,'lean':8,'twist':-4,'armR':84,'outR':10,'elbowR':8,'wristR':-14,'armL':22,'outL':14,'elbowL':74,'look':4,'nod':-4}),
+  (.62,{**GU,'lean':6,'twist':-36,'armR':70,'outR':58,'elbowR':18,'wristR':-18,'armL':34,'outL':6,'elbowL':78,'look':24,'nod':-4}),(1,GU)])
+FI={**GU,'armR':34,'elbowR':112,'outR':4,'armL':44,'elbowL':108,'outL':2,'lean':6}
+punch=keys([(0,FI),(.25,{**FI,'twist':-26,'armR':18,'elbowR':122,'outR':14,'look':18,'lean':2}),(.46,{**FI,'twist':32,'armR':88,'elbowR':5,'outR':-10,'armL':30,'look':-22,'lean':14}),
+  (.60,{**FI,'twist':26,'armR':80,'elbowR':24,'outR':-8,'armL':32,'look':-18,'lean':12}),(1,FI)])
+BLOWS=[('Hew',.52,hew),('Slash',.52,slash),('Back',.52,back),('Punch',.46,punch)]
 CLIPS=[('Idle',4,idle),('Walk',1.0,gait(25,46,24,3,.018,16,.10)),('Run',.64,gait(40,82,42,13,.034,74,.02)),('Chop',1.25,chop),('Gather',2.4,gather),('Reap',1.7,reap),('Sleep',4,sleep),('Trade',5,trade),('Jump',.66,jump),('Talk',3.2,talk),('Hold',4,hold),('Carry',4,carry)]
 
 def assemble(names,lods=(1.,.26)):
@@ -230,10 +247,10 @@ if A[0]=='poses':
     who=A[1]; o_=P.OUTFITS[who]
     for m in MATS: material(m,hexc({**dict(Wood='8A5F3A',Metal='99A2A6'),**o_['colors']}[m]),RAMP)
     material('Eye',(1,1,1,1),EYE,.25)
-    gloss(); tool={'Chop':'Tool_Axe','Reap':'Tool_Sickle'}
+    gloss(); tool={'Chop':'Tool_Axe','Reap':'Tool_Sickle','Hew':'Tool_Axe','Slash':'Tool_Axe','Back':'Tool_Axe'}
     o,obs=assemble(o_['parts'].split()+['Tool_Axe','Tool_Sickle'],(1.,)); first=True
     for spec in A[2:]:
-        n,t=spec.split(':'); c=next(c for c in CLIPS if c[0]==n)
+        n,t=spec.split(':'); c=next(c for c in CLIPS+BLOWS if c[0]==n)
         if n not in bpy.data.actions: clip(o,*c)
         o.animation_data.action=bpy.data.actions[n]; o.animation_data.action_slot=bpy.data.actions[n].slots[0]
         bpy.context.scene.frame_set(round(float(t)*c[1]*30))
@@ -241,6 +258,13 @@ if A[0]=='poses':
             if b.name.startswith('Tool'): b.hide_render=b.name!=tool.get(n)
         stage(obs,{'':((2.5,-3.7,1.4),(0,0,.95),55)},'p-'+n+t.replace('.','')+'-')
         for l in [x for x in bpy.data.objects if x.type in('LIGHT','CAMERA')]: bpy.data.objects.remove(l)
+if A[0]=='blows':
+    # Only bones and moves. The avatar of Villager.fbx reads them.
+    FPS=60; o=rig(); bpy.context.scene.render.fps=60
+    for c in BLOWS: clip(o,*c)
+    if bpy.context.mode!='OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
+    for b in o.pose.bones: b.rotation_quaternion=(1,0,0,0); b.location=(0,0,0)
+    bpy.ops.export_scene.fbx(filepath=TEX+'Blows.fbx',object_types={'ARMATURE'},add_leaf_bones=False,apply_scale_options='FBX_SCALE_ALL',bake_anim=True,bake_anim_use_all_actions=True,bake_anim_use_nla_strips=False,bake_anim_simplify_factor=.1,use_armature_deform_only=True,path_mode='STRIP')
 if A[0]=='export':
     for m in MATS+['Eye']: bpy.data.materials.new(m)
     o,obs=assemble(list(P.PARTS))

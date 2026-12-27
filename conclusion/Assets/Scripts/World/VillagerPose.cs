@@ -76,7 +76,6 @@ namespace Conclusion.World
             bool down=f!=null && f.Plight.Down || relative && relative.Plight.Down || bandit && !bandit.Alive;
             var tends=relative?relative.Tending:player?player.host.Nursed:visitor && visitor.Nursing!=null?visitor.Nursing.who:null;
             if(tends && speed<.6f) { motion=Motion.Gather; tool=null; }
-            if(f!=null && f.Striking || relative && relative.Striking || bandit && bandit.Striking) { motion=Motion.Chop; tool=relative || (bandit?bandit.weapon:f.Swung)==Item.Axe?"Tool_Axe":null; }
             if(bandit && bandit.Robbing) { motion=Motion.Gather; tool=null; }
             if(down) { motion=Motion.Sleep; tool=null; }
             bool listens=relative && relative.Listening && !rest;
@@ -87,8 +86,8 @@ namespace Conclusion.World
             animator.SetFloat(speedId,speed);
             animator.SetFloat(rateId,Mathf.Clamp(speed/runSpeed,1,2.2f));
             animator.SetInteger(actId,(int)motion);
-            bool swings=f!=null && f.Striking || bandit && bandit.Striking;
-            bool free=motion is Motion.Move or Motion.Jump || swings;
+            bool swings=!down && (f!=null && f.Striking || relative && relative.Striking || bandit && bandit.Striking);
+            bool free=motion is Motion.Move or Motion.Jump;
             var item=free && f!=null ? f.InHand : free && bandit ? bandit.weapon : free && relative && relative.Quarry ? (relative.Melee?Item.Axe:Item.Bow) : Item.Count;
             if(item==Item.Axe) tool="Tool_Axe";
             visual.Hold(tool);
@@ -96,7 +95,8 @@ namespace Conclusion.World
             {
                 Wear(f.Armoured);
             }
-            Carry(item,swings);
+            Carry(item);
+            Blow(swings,f!=null?f.Strikes:relative?relative.Strikes:bandit?bandit.Blows:0,relative?Item.Axe:bandit?bandit.weapon:f!=null?f.Swung:Item.Count);
             if(rest)
             {
                 figure.SetPositionAndRotation(bed.TransformPoint(bedOffset),Quaternion.LookRotation(Vector3.up,-bed.right));
@@ -144,7 +144,7 @@ namespace Conclusion.World
                 if(d.sqrMagnitude>.01f) facing=Quaternion.LookRotation(d);
             }
             figure.rotation=Quaternion.Slerp(figure.rotation,facing,1-Mathf.Exp(-12*Time.deltaTime));
-            Record(tool,item,swings || relative && relative.Striking?Look.Swings:(byte)0,hop,figure.eulerAngles.y);
+            Record(tool,item,swings?Look.Swings:(byte)0,hop,figure.eulerAngles.y);
         }
 
         void Wear(bool armour)
@@ -156,12 +156,33 @@ namespace Conclusion.World
         }
         void OnDestroy() { if(mail) Destroy(mail); }
 
-        void Carry(Item item,bool swings)
+        // The arms and the chest strike on a layer of their own, so the legs go on walking.
+        const int BlowLayer=3;
+        int blows=-1;
+        float blow;
+        bool blowing;
+        static readonly int[] cuts={Animator.StringToHash("Hew"),Animator.StringToHash("Slash"),Animator.StringToHash("Back"),Animator.StringToHash("Punch")};
+        void Blow(bool on,int count,Item with,bool start=false)
+        {
+            if(blows<0) blows=count;
+            if(on && (start || count!=blows))
+            {
+                // The sabre goes there and back again.
+                int cut=with==Item.Axe?0:with==Item.Sabre?count%2==0?2:1:3;
+                animator.CrossFadeInFixedTime(cuts[cut],blow>.2f?.06f:0,BlowLayer,0);
+                blow=Mathf.Max(blow,.35f);
+            }
+            blows=count;
+            blowing=on;
+            blow=Mathf.MoveTowards(blow,on?1:0,Time.deltaTime*(on?16:7));
+            animator.SetLayerWeight(BlowLayer,Mathf.SmoothStep(0,1,blow));
+        }
+
+        void Carry(Item item)
         {
             if(!hand) return;
             int grip=hand.Show(item);
             if(item==Item.Axe) grip=1;
-            if(swings) grip=0;
             hold=Mathf.MoveTowards(hold,grip==1?1:0,Time.deltaTime*6);
             carry=Mathf.MoveTowards(carry,grip==2?1:0,Time.deltaTime*6);
             animator.SetLayerWeight(1,hold);
@@ -203,6 +224,7 @@ namespace Conclusion.World
                 l.shots=(byte)bandit.Shots; l.hurts=(byte)bandit.Hits;
             }
             if(aims) l.flags|=Look.Aims;
+            if(l.Has(Look.Swings)) l.StrikeNumber=blows;
             Seen=l;
         }
 
@@ -220,7 +242,10 @@ namespace Conclusion.World
             {
                 Wear(l.Has(Look.Armoured));
             }
-            Carry(item,l.Has(Look.Swings));
+            Carry(item);
+            // Only the beginning of a blow is news here.
+            bool strikes=l.Has(Look.Swings);
+            Blow(strikes,l.StrikeNumber,item,l.StartsStrike(blowing,blows));
             if(l.Has(Look.Rest) && puppet.Bed) figure.SetPositionAndRotation(puppet.Bed.TransformPoint(bedOffset),Quaternion.LookRotation(Vector3.up,-puppet.Bed.right));
             else if(!Lay(l.Has(Look.Down))) { figure.localPosition=Vector3.up*l.hop; figure.rotation=Quaternion.Slerp(figure.rotation,transform.rotation,1-Mathf.Exp(-18*Time.deltaTime)); }
         }

@@ -93,12 +93,7 @@ namespace Conclusion.World
         {
             if(!Holds(who,Act.Work) || !destination.Add(Product,1)) return false;
             remaining--;
-            if(remaining==0 && kind==SiteKind.Berries)
-                foreach(Transform child in transform)
-                    if(child.name=="Berries") child.gameObject.SetActive(false);
-            if(remaining==0 && kind==SiteKind.Timber)
-                foreach(Transform child in transform)
-                    if(child.name=="Fir") child.gameObject.SetActive(false);
+            if(remaining==0) Show(false);
             if(remaining==0) spent?.Invoke(this);
             return true;
         }
@@ -113,9 +108,19 @@ namespace Conclusion.World
             if(now<restoreAt) return false;
             remaining=original;
             restoreAt=0;
-            foreach(Transform child in transform)
-                if(child.name=="Berries" || child.name=="Fir") child.gameObject.SetActive(true);
+            Show(true);
             return true;
+        }
+        // A tree that has just been cut goes down before it is gone. The rest simply comes and goes.
+        void Show(bool on)
+        {
+            foreach(Transform child in transform)
+            {
+                if(child.name is not ("Berries" or "Fir")) continue;
+                if(!on && Time.timeSinceLevelLoad>1.5f && child.name=="Fir" && child.gameObject.activeSelf && SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
+                    Falling.Begin(child,transform.position-access.position,VillagerSound.Kit?VillagerSound.Kit.fall:null);
+                child.gameObject.SetActive(on);
+            }
         }
 
         internal SiteData Capture()=>new(){id=name,units=remaining,full=Mathf.Max(original,remaining),restoreAt=restoreAt};
@@ -124,8 +129,7 @@ namespace Conclusion.World
             remaining=d.units;
             original=d.full;
             restoreAt=d.restoreAt;
-            foreach(Transform child in transform)
-                if(child.name=="Berries" || child.name=="Fir") child.gameObject.SetActive(remaining>0);
+            Show(remaining>0);
         }
 
         public Transform AccessPoint => access;

@@ -7,18 +7,30 @@ namespace Conclusion.World
     {
         readonly int[] items=new int[(int)Count];
         readonly int limit;
+        // What a person has with him: coins go into the purse, the first of every tool to the belt, the first stack of shots to the quiver.
+        readonly bool worn;
         public int Capacity { get; private set; }
         public int this[Item i] => (uint)i<items.Length ? items[(int)i] : 0;
         public int Used { get; private set; }
 
-        public Stock(int size,int stack)
+        public Stock(int size,int stack,bool worn=false)
         {
             if(size<=0 || stack<=0) throw new ArgumentOutOfRangeException();
             Capacity=size;
             limit=stack;
+            this.worn=worn;
         }
         internal void Grow(int slots) => Capacity=Math.Max(1,Capacity+slots);
-        int Slots(Item i,int n) => i is Axe or Bow or Armour or Sabre or Musket ? n : n==0?0:1+(n-1)/limit;
+        public static bool Tool(Item i) => i is Axe or Bow or Armour or Sabre or Musket;
+        public static bool Shot(Item i) => i is Arrow or Bullet or Powder;
+        // How many of these lie in the slots. The rest has a place of its own.
+        public int Loose(Item i) => !worn?this[i]:Loose(i,this[i]);
+        int Loose(Item i,int n) => !worn?n:i==Coin?0:Tool(i)?Math.Max(0,n-1):Shot(i)?Math.Max(0,n-limit):n;
+        int Slots(Item i,int n)
+        {
+            n=Loose(i,n);
+            return Tool(i)?n:n==0?0:i==Coin?1:1+(n-1)/limit;
+        }
         public bool Fits(Item i,int n) => (uint)i<items.Length && n>=0 && this[i]<=int.MaxValue-n &&
             (long)Used+Slots(i,this[i]+n)-Slots(i,this[i])<=Capacity;
 
@@ -50,7 +62,7 @@ namespace Conclusion.World
 
         internal Stock Copy()
         {
-            var copy=new Stock(Capacity,limit);
+            var copy=new Stock(Capacity,limit,worn);
             copy.Commit(this);
             return copy;
         }

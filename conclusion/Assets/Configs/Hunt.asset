@@ -172,16 +172,18 @@ MonoBehaviour:
     wakeRange: 12
     finish: 2.2
     gratitude: 8
-  sabreDamage: 22
-  sabreInterval: 1.1
-  fistDamage: 5
-  fistInterval: 1
+  sabreDamage: 16
+  sabreInterval: 0.8
+  fistDamage: 3
+  fistInterval: 0.6
   musketDamage: 45
   musketLoad: 12
   bowDamage: 16
   bowInterval: 2
-  axeDamage: 18
-  axeInterval: 1.2
+  axeDamage: 13.5
+  axeInterval: 0.9
+  strikeLand: 0.24
+  strikeTime: 0.52
   skillDamage: 0.05
   skillAim: 5
   head: 1.5

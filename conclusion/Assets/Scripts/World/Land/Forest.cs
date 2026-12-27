@@ -132,7 +132,8 @@ namespace Conclusion.World
         // ------------------------------------------------------------ what people take
         // Numbers of the trees that are cut, the boulders that are broken up and the bushes that are bare, with the time when they are whole again.
         readonly Dictionary<int,double> cut=new();
-        const float Sprout=.4f;
+        // The stump is there for some hours, then a young tree takes its place.
+        const float Sprout=.12f;
         double aged=double.NegativeInfinity;
         public int Felled=>cut.Count;
         public bool Gone(int id)=>cut.ContainsKey(id);
@@ -226,7 +227,7 @@ namespace Conclusion.World
             {
                 var k=kinds[kind];
                 float grown=1-(float)((back-now)/(3600*Math.Max(1,k.hours)));
-                if(k.gives==SiteKind.Timber && grown>Sprout) size*=Mathf.Lerp(.2f,.85f,Mathf.InverseLerp(Sprout,1,grown));
+                if(k.gives==SiteKind.Timber && grown>Sprout) size*=Mathf.Lerp(.14f,.85f,Mathf.InverseLerp(Sprout,1,grown));
                 else if(Array.FindIndex(kinds,x=>x.name==k.spent) is >=0 and var rest) kind=rest;
                 else size*=.35f;
             }
@@ -236,9 +237,36 @@ namespace Conclusion.World
             far[i]=place*kinds[kind].far.lie;
         }
 
+        // A blow of the axe goes through the whole tree.
+        readonly Dictionary<int,(float since,Vector3 axis)> shaken=new();
+        readonly List<int> calm=new();
+        internal void Shiver(int id,Vector3 from)
+        {
+            if(near==null || cut.ContainsKey(id) || Of(id)?.gives!=SiteKind.Timber) return;
+            var way=trees[spot[id]].at-from;
+            way.y=0;
+            shaken[id]=(Time.time,Vector3.Cross(Vector3.up,way.normalized));
+        }
+        void Tremble()
+        {
+            calm.Clear();
+            foreach(var (id,(since,axis)) in shaken)
+            {
+                int i=spot[id];
+                float t=Time.time-since;
+                if(t>.55f || cut.ContainsKey(id)) { calm.Add(id); Paint(i,aged); continue; }
+                var tree=trees[i];
+                var place=Matrix4x4.TRS(tree.at,Quaternion.AngleAxis(Mathf.Sin(t*34)*Mathf.Exp(-t*7)*2.1f,axis)*Quaternion.Euler(0,tree.turn,0),Vector3.one*tree.size);
+                near[i]=place*kinds[drawn[i]].near.lie;
+                far[i]=place*kinds[drawn[i]].far.lie;
+            }
+            foreach(int id in calm) shaken.Remove(id);
+        }
+
         void LateUpdate()
         {
             if(!view || !view.isActiveAndEnabled) return;
+            if(shaken.Count>0) Tremble();
             foreach(var c in crowds) c.Clear();
             var eye=view.transform.position;
             GeometryUtility.CalculateFrustumPlanes(view,sight);

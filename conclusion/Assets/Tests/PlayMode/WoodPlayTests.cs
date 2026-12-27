@@ -101,7 +101,7 @@ public class WoodPlayTests : WirePlay
 
     [UnityTest] public IEnumerator BushesAndBouldersAreWorkedToo()
     {
-        foreach(var (what,item,units) in new[]{(SiteKind.Berries,Item.Food,3),(SiteKind.Stone,Item.Stone,8)})
+        foreach(var (what,item,units) in new[]{(SiteKind.Berries,Item.Food,3),(SiteKind.Stone,Item.Stone,6)})
         {
             int id=All(what,Vector3.zero,200).First(i=>host.sites.All(s=>Vector3.Distance(s.access.position,host.Woods.Place(i))>5) && All(SiteKind.Timber,host.Woods.Place(i),3).Length==0);
             Stand(Beside(host,id));

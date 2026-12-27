@@ -97,6 +97,15 @@ namespace Conclusion.World
             if(marked) Tint(marked.GetComponentsInChildren<Renderer>(),new Color(.95f,.38f,.30f));
         }
 
+        // Clockwise when the step is above zero.
+        void Turn(int steps)
+        {
+            if(plan==null || steps==0) return;
+            turned=Mathf.Repeat(turned+steps*15,360);
+            Sound(kit.sounds.hover);
+        }
+        float nextNotch;
+
         bool Ground(out Vector3 at,out bool free)
         {
             at=default;
@@ -121,6 +130,8 @@ namespace Conclusion.World
             var mouse=Mouse.current;
             if(mouse==null || !Ground(out var at,out bool free)) return;
             bool click=mouse.leftButton.wasPressedThisFrame && free;
+            float wheel=mouse.scroll.ReadValue().y;
+            if(Mathf.Abs(wheel)>.05f && Time.unscaledTime>=nextNotch) { nextNotch=Time.unscaledTime+.04f; Turn(wheel>0?1:-1); }
             if(dismantling)
             {
                 Building best=null;
@@ -146,7 +157,7 @@ namespace Conclusion.World
             model.transform.SetPositionAndRotation(at,Quaternion.Euler(0,turned,0));
             var why=host.CheckPlace(plan,at,turned);
             Tint(skins,why==null?new Color(.55f,.95f,.62f):new Color(.98f,.45f,.38f));
-            barText.Set((why??plan.name)+"      R  повернути      Esc  "+(plan.strength>0?"готово":"скасувати"));
+            barText.Set((why??plan.name)+"      Q  ліворуч      E  праворуч      Коліщатко  точніше      Esc  "+(plan.strength>0?"готово":"скасувати"));
             if(!click) return;
             var refused=host.Build(Me,plan.id,at,turned);
             Sound(refused==null?kit.sounds.craft:kit.sounds.error);
@@ -158,8 +169,11 @@ namespace Conclusion.World
         bool PlanKeys(Keyboard k)
         {
             if(!Placing) return false;
-            if(k.rKey.wasPressedThisFrame) { turned=Mathf.Repeat(turned+(k.shiftKey.isPressed?-15:15)*(plan!=null && plan.strength>0?1:3),360); Sound(kit.sounds.hover); }
-            if(!k.escapeKey.wasPressedThisFrame) return false;
+            int quarter=plan!=null && plan.strength>0?1:3;
+            if(k.eKey.wasPressedThisFrame || k.rKey.wasPressedThisFrame && !k.shiftKey.isPressed) Turn(quarter);
+            if(k.qKey.wasPressedThisFrame || k.rKey.wasPressedThisFrame && k.shiftKey.isPressed) Turn(-quarter);
+            // Q means something else as soon as the building stands.
+            if(!k.escapeKey.wasPressedThisFrame) return k.qKey.wasPressedThisFrame;
             EndPlan();
             Sound(kit.sounds.close);
             return true;

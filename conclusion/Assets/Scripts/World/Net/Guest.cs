@@ -62,7 +62,7 @@ namespace Conclusion.World
             v.Name=name;
             v.Slot=slot;
             v.Key=KeyOf(id);
-            v.Bag=new Stock(farm.bag,farm.stack);
+            v.Bag=new Stock(farm.bag,farm.stack,true);
             if(past==null)
             {
                 v.Bag.Add(Item.Axe,1);
@@ -229,6 +229,11 @@ namespace Conclusion.World
         }
         internal string ServeSwing(Visitor v) { Swing(v.Fighter); return null; }
         internal string ServeEat(Visitor v) { Eat(v.Fighter); return null; }
+        internal string ServeDrop(Visitor v,Item item,int n)
+        {
+            if(v.Fighter.Helpless) return "Ви поранені";
+            return PutDown(v.transform,v.Bag,item,n)?"Викинуто:  "+Labels.Name(item)+(n>1?" ×"+n:""):"Немає в наплічнику";
+        }
         internal string ServeWear(Visitor v,bool on) => Wear(v.Fighter,on)?null:"Броні немає в наплічнику";
         // How a guest names the thing in front of him. Animals share their names, so they go by number.
         internal string Ticket(Transform t)=>t.TryGetComponent<Prey>(out var p)?"wild "+Array.IndexOf(wild,p):t.name;
@@ -252,7 +257,7 @@ namespace Conclusion.World
             if(s.Plot!=null) { TillTick(v,s,elapsed*farm.workPace); return; }
             void End(string why) { Halt(v); if(Link.Current) Link.Current.Note(v,why); }
             if(!v.Bag.Fits(s.Product,1)) { End("Немає місця"); return; }
-            elapsed*=farm.workPace;
+            elapsed=Hands(elapsed)*farm.workPace;
             var skill=SkillOf(s.kind);
             int before=farm.Level(v.Skills.xp[(int)skill]);
             v.Skills.xp[(int)skill]+=elapsed/3600*farm.xpPerHour;

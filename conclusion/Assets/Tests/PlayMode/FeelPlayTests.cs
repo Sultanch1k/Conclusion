@@ -27,14 +27,14 @@ public class FeelPlayTests
         Physics.SyncTransforms();
     }
 
-    // The agreed tempo in real seconds. Labour stays quick while the calendar slows down.
+    // The agreed tempo in real seconds.
     [UnityTest] public IEnumerator DayCropAndLabourHaveTheirOwnPace()
     {
         float clock=host.gameSecondsPerSecond*host.farm.normal;
         Assert.AreEqual(20*60,86400/clock,1);
         Assert.AreEqual(180,host.farm.growHours*3600/clock,1);
         var tree=host.sites.First(s=>s.kind==SiteKind.Timber);
-        Assert.AreEqual(1.25,3600/(host.Rate(tree)*host.farm.workPace)/clock,.05);
+        Assert.AreEqual(5,3600/(host.Rate(tree)*host.farm.workPace*host.farm.handPace)/clock,.1);
         Assert.AreEqual(5,host.farm.sowHours*3600/host.farm.workPace/clock,.1);
         yield return null;
     }
