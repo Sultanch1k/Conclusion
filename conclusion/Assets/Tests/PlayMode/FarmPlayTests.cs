@@ -36,7 +36,7 @@ public class FarmPlayTests
         Assert.AreEqual(20,host.Bag[Item.Arrow]);
         Assert.False(host.Transfer(Owner,Item.Wood,false,1));
         Assert.False(host.Craft(Owner,1));
-        var site=host.sites.Single(s=>s.kind==SiteKind.Stone);
+        var site=host.sites.First(s=>s.kind==SiteKind.Stone);
         Approach(site);
         int start=site.units;
         host.Interact(Owner,site.transform);

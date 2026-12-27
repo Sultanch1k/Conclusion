@@ -119,15 +119,16 @@ MonoBehaviour:
     size: 2
     growsAfter: 2
     roads:
-    - {x: -24, y: 2}
-    - {x: 24, y: 1}
-    - {x: -3, y: 23}
-    - {x: 3, y: -24}
+    - {x: -52, y: -1}
+    - {x: 50, y: 8.5}
+    - {x: -13, y: 46}
+    - {x: 20, y: -44}
     notice: 9
     bowRange: 15
     pace: 2.3
     stealSeconds: 1.6
     staySeconds: 16
+    leaveSeconds: 40
     bodyHours: 1.5
     alarm: 1.8
     sack: 12
@@ -136,6 +137,17 @@ MonoBehaviour:
     wanted: 000000000c0000000d0000000800000006000000070000000b00000001000000i
     meleeBase: 70
     meleeSkill: 6
+  defeat:
+    hopeless: 4
+    kinWaits: 60
+    fade: 1.1
+    pass: 1.8
+    wake: 2.4
+    bedHealth: 40
+    peril: 7
+    wakeRange: 12
+    finish: 2.2
+    gratitude: 8
   sabreDamage: 22
   sabreInterval: 1.1
   fistDamage: 5
@@ -168,6 +180,7 @@ MonoBehaviour:
   heavyCover: 40
   flankCrit: 1.5
   leatherArmour: 0.2
+  armourStrength: 40
   musketDraw: 0.9
   musketRange: 60
   musketPerMetre: 0.9
@@ -186,10 +199,10 @@ MonoBehaviour:
   carcassHours: 6
   land:
     serializedVersion: 2
-    x: -24.5
-    y: -25
-    width: 49
-    height: 49
+    x: -196
+    y: -196
+    width: 392
+    height: 392
   relativeRange: 11
   pantryBows: 1
   pantryArrows: 10

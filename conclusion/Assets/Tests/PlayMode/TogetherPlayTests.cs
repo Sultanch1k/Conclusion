@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Conclusion.World;
 using NUnit.Framework;
@@ -95,6 +96,40 @@ public class TogetherPlayTests
         Assert.AreEqual(0,host.Company.Count);
         yield return null;
         Assert.False(who);
+    }
+
+    [UnityTest] public IEnumerator OnlyNearAnimalsTravelOverTheWire()
+    {
+        int size=0, near=0, all=0;
+        var g=Guest("maksym");
+        g.CustomMessagingManager.RegisterNamedMessageHandler("look",(_,data)=>
+        {
+            size=data.Length-data.Position;
+            var raw=new byte[size];
+            data.ReadBytesSafe(ref raw,size);
+            using var r=new BinaryReader(new MemoryStream(raw));
+            r.ReadDouble(); r.ReadDouble(); r.ReadUInt32(); r.ReadBytes(12);
+            for(int n=r.ReadByte();n>0;n--) Look.Read(r);
+            all=r.ReadByte();
+            int seen=0;
+            for(int i=0;i<all;i++) if(r.ReadBoolean()) { Beast.Read(r); Look.Read(r); seen++; }
+            near=seen;
+        });
+        yield return Until(()=>host.Company.Count==1 && all>0,10);
+        int Near(Vector3 eye)=>host.wild.Count(p=>p.gameObject.activeSelf && Vector3.Distance(p.transform.position,eye)<Link.Horizon);
+        Assert.AreEqual(host.wild.Length,all);
+        Assert.AreEqual(Near(host.Company[0].who.position),near,2);
+        Assert.Less(near,host.wild.Length-8,"Far animals must stay out of the letter");
+        Assert.Less(size,1200,"The letter must fit into one packet");
+        // Whoever walks to a far forest sees who lives there.
+        var far=host.wild.Where(p=>p.herd>0).OrderByDescending(p=>p.transform.position.magnitude).First();
+        var body=host.Company[0].who.GetComponent<CharacterController>();
+        body.enabled=false; body.transform.position=host.land.Rest(far.transform.position)+Vector3.right*30; body.enabled=true;
+        near=-1;
+        yield return Until(()=>near>=0 && near==Near(body.transform.position),5);
+        Assert.AreEqual(Near(body.transform.position),near,2);
+        Assert.Greater(near,0);
+        Assert.Less(size,1200);
     }
 
     [UnityTest] public IEnumerator AServerNeedsNoHero()

@@ -16,6 +16,9 @@ namespace Conclusion.World
         bool held;
         public Transform Near { get; private set; }
 
+        // More pictures than the screen can show only heat the graphics card.
+        void Awake() { if(!Application.isBatchMode) QualitySettings.vSyncCount=1; }
+
         void Update()
         {
             if(!host.Active) return;

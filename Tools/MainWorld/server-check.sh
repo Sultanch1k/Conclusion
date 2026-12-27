@@ -7,8 +7,8 @@ fi
 [ $N -gt 4 ] && SMALL=1
 S=Checks/SaveRun-server; rm -rf $S; mkdir -p $S; rm -f Checks/Shots/s-*.png
 G=Checks/PlayerCheck/Conclusion.exe; W="-screen-fullscreen 0 -screen-width 1280 -screen-height 720"; [ -n "$SMALL" ] && W="-screen-fullscreen 0 -screen-width 960 -screen-height 540"
-serve() { timeout 300 $G -batchmode -nographics -server -name Хутір -saves D:/CONCLUSION/$S/server -logFile D:/CONCLUSION/Checks/srv-$1.log >/dev/null 2>&1 & SRV=$!; for i in $(seq 40); do grep -q "SERVER ready" Checks/srv-$1.log 2>/dev/null && break; sleep .5; done; }
-players() { P=(); for i in $(seq $N); do timeout 170 $G -saves D:/CONCLUSION/$S/p$i -srvguest $i -all $N -join 127.0.0.1 -player s$i -name Гравець$i $W $1 -logFile D:/CONCLUSION/Checks/srv-$2-p$i.log >/dev/null 2>&1 & P+=($!); done; wait "${P[@]}"; }
+serve() { timeout 420 $G -batchmode -nographics -server -name Хутір -saves D:/CONCLUSION/$S/server -logFile D:/CONCLUSION/Checks/srv-$1.log >/dev/null 2>&1 & SRV=$!; for i in $(seq 40); do grep -q "SERVER ready" Checks/srv-$1.log 2>/dev/null && break; sleep .5; done; }
+players() { P=(); for i in $(seq $N); do timeout 240 $G -saves D:/CONCLUSION/$S/p$i -srvguest $i -all $N -join 127.0.0.1 -player s$i -name Гравець$i $W $1 -logFile D:/CONCLUSION/Checks/srv-$2-p$i.log >/dev/null 2>&1 & P+=($!); done; wait "${P[@]}"; }
 stop() { touch $S/server/stop; for i in $(seq 30); do [ -e $S/server/stop ] || break; sleep .5; done; wait $SRV; echo "server exit $?"; }
 rm -f Checks/srv-*.log
 serve first

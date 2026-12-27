@@ -311,14 +311,13 @@ namespace Conclusion.World
             if(stage!=Stage.Hosting || !host || Time.unscaledTime<nextLook) return;
             nextLook=Time.unscaledTime+SendEvery;
             if(!members.Exists(m=>m.who)) { land=null; return; }
-            var body=Picture();
             foreach(var m in members)
             {
                 if(!m.who) continue;
                 Tell(m);
                 Send("look",m.client,w=>
                 {
-                    w.Write(Time.unscaledTimeAsDouble); w.Write(host.Seconds); w.Write(m.who.Heard); Look.Put(w,m.who.transform.position); w.Write(body);
+                    w.Write(Time.unscaledTimeAsDouble); w.Write(host.Seconds); w.Write(m.who.Heard); Look.Put(w,m.who.transform.position); w.Write(Picture(m.who.transform.position));
                 },NetworkDelivery.UnreliableSequenced);
             }
             if(Time.unscaledTime<nextLand) return;
@@ -329,7 +328,9 @@ namespace Conclusion.World
             SendAll("land",w=>Pack(w,now));
         }
 
-        byte[] Picture()
+        // Animals farther than this are lost in the haze, so a guest is not told about them. Keeps the letter in one packet.
+        public const float Horizon=115;
+        byte[] Picture(Vector3 eye)
         {
             using var s=new MemoryStream();
             using var w=new BinaryWriter(s);
@@ -338,8 +339,9 @@ namespace Conclusion.World
             w.Write((byte)host.wild.Length);
             foreach(var p in host.wild)
             {
-                w.Write(p.gameObject.activeSelf);
-                if(!p.gameObject.activeSelf) continue;
+                bool here=p.gameObject.activeSelf && (p.transform.position-eye).sqrMagnitude<Horizon*Horizon;
+                w.Write(here);
+                if(!here) continue;
                 p.Describe().Write(w);
                 (p.TryGetComponent<VillagerPose>(out var pose)?pose.Seen:new Look{at=p.transform.position,turn=p.transform.eulerAngles.y}).Write(w);
             }

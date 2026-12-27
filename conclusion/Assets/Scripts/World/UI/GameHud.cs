@@ -17,13 +17,13 @@ namespace Conclusion.World
         public UiKit kit { get; private set; }
         public UIDocument Document { get; private set; }
         public AudioSource source;
-        public enum Panel { None, Bag, Craft, Orders, Market, Quests, Build, Settings, Study, Together, Deal }
+        public enum Panel { None, Bag, Craft, Orders, Market, Quests, Build, Settings, Study, Together, Deal, Map }
         public Panel Shown { get; private set; }
         public bool Busy => Shown!=Panel.None;
         const string Me=HamletServer.Owner;
         static readonly (Panel panel,string icon,string name,string key)[] tabs={
             (Panel.Bag,"a_Bag","Запаси","I"),(Panel.Craft,"a_Work","Ремесло","C"),(Panel.Orders,"a_Orders","Накази","O"),
-            (Panel.Market,"a_Market","Ринок","M"),(Panel.Quests,"a_Quest","Доручення","J"),(Panel.Build,"a_Build","Будова","B"),(Panel.Settings,"a_Gear","Меню","Esc")};
+            (Panel.Market,"a_Market","Ринок","M"),(Panel.Quests,"a_Quest","Доручення","J"),(Panel.Build,"a_Build","Будова","B"),(Panel.Map,"a_Map","Карта","N"),(Panel.Settings,"a_Gear","Меню","Esc")};
 
         VisualElement root, world, chrome, prompt, work, workFill, workIcon, toast, craft, craftFill, craftIcon, clockIcon;
         VisualElement healthFill, aim, aimFill, pain, veil;
@@ -56,6 +56,7 @@ namespace Conclusion.World
             RefreshHud();
             RefreshMenu();
             WatchDeal();
+            WatchPlace();
             if(Busy) RefreshPanel();
             RefreshPlan();
             PointAtPeople();
@@ -118,7 +119,7 @@ namespace Conclusion.World
                 b.Text(t.key,"key nav-key");
                 if(t.panel==Panel.Quests) questBadge=b.Text("","badge");
                 tabButtons[t.panel]=b;
-                b.Show(!host.Visiting || t.panel is Panel.Bag or Panel.Market);
+                b.Show(!host.Visiting || t.panel is Panel.Bag or Panel.Market or Panel.Map);
             }
 
             var strap=chrome.Box("belt",true);
@@ -442,6 +443,7 @@ namespace Conclusion.World
             if(Typing && !k.escapeKey.wasPressedThisFrame) return;
             if(k.iKey.wasPressedThisFrame) Toggle(Panel.Bag);
             if(k.mKey.wasPressedThisFrame) Toggle(Panel.Market);
+            if(k.nKey.wasPressedThisFrame) Toggle(Panel.Map);
             // The rest is the household of the host.
             if(!host.Visiting)
             {

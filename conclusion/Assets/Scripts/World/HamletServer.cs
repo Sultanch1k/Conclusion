@@ -13,6 +13,8 @@ namespace Conclusion.World
         public CharacterController player;
         public Relative[] family;
         public WorldSite[] sites;
+        [Tooltip("The country around the hamlet")] public Lands land;
+        [Tooltip("Relatives look for work this close to the pantry, metres")] public float homeRange=45;
         public bool localHost = true;
         public float reach = .65f, interactionRange = 2.4f, routeTimeout = 3600;
         public float walk = 3.8f, sprint = 6.4f;
@@ -136,7 +138,7 @@ namespace Conclusion.World
             var path=new NavMeshPath();
             foreach(var s in sites)
             {
-                if(!s || s.kind!=kind || !s.CanReserve(r.id,action,out _)) continue;
+                if(!s || s.kind!=kind || !s.CanReserve(r.id,action,out _) || Pantry && (s.access.position-Pantry.access.position).sqrMagnitude>homeRange*homeRange) continue;
                 float dist=(s.access.position-r.transform.position).sqrMagnitude;
                 if(dist>=best || !r.Agent.CalculatePath(s.access.position,path) ||
                     path.status!=NavMeshPathStatus.PathComplete) continue;

@@ -53,7 +53,7 @@ namespace Conclusion.World
             RenderSettings.ambientEquatorColor=Tint(equator);
             RenderSettings.ambientGroundColor=Tint(ground);
             RenderSettings.fogColor=Color.Lerp(new Color(.13f,.19f,.30f),Color.Lerp(fog,new Color(.93f,.72f,.55f),gold*.7f),light);
-            if(dome) dome.SetFloat("_Exposure",Mathf.Lerp(.16f,1.3f,light));
+            if(dome) { dome.SetFloat("_Day",light); dome.SetFloat("_Gold",gold); }
             float nature=Loudness.Get(Mix.Nature);
             day.volume=nature*light;
             night.volume=nature*(1-light);

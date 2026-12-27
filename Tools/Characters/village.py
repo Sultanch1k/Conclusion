@@ -166,9 +166,12 @@ POND=(15.,-5.,6.,4.5)
 def pond(x,z): return np.hypot((x-POND[0])/POND[2],(z-POND[1])/POND[3])
 def seg(x,z,a,b): d=np.hypot(b[0]-a[0],b[1]-a[1]); t=np.clip(((x-a[0])*(b[0]-a[0])+(z-a[1])*(b[1]-a[1]))/d**2,0,1); return np.hypot(x-a[0]-t*(b[0]-a[0]),z-a[1]-t*(b[1]-a[1]))
 wob=lambda x,z:.22*np.sin(x*.9+z*.35)+.16*np.sin(z*1.3-x*.5)+.07*np.sin(x*3.1+1)*np.sin(z*2.7)
+_e=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','World','out','exits.json'); EXITS=json.load(open(_e)) if os.path.exists(_e) else []   # roads of the big world
 def path(x,z): # signed distance to trodden ground
     d=np.abs(z-3)-1.3; d=np.maximum(d,np.abs(x)-16.5); d=np.minimum(d,np.maximum(np.abs(x)-1.35,np.abs(z+5)-12.5))
     for a,b,w in(((0,4),(0,7),1.0),((-11,4),(-11,6.4),1.3),((11,4),(11,6.3),1.5),((15.6,3),(15.6,5),.9),((6,-3.2),(0,-3.4),1.0),((5.9,-3.8),(5.9,2.5),.9),((1,-9.2),(9,-9.3),.6),((-6,-9.4),(0,-9.3),.6),((0,-15.8),(17,-16.0),.7),((-16,-13.6),(0,-13.6),.6)): d=np.minimum(d,seg(x,z,a,b)-w)
+    for r in EXITS:
+        for a,b in zip(r['line'],r['line'][1:]): d=np.minimum(d,seg(x,z,a,b)-r['w']+.25)
     return d+wob(x,z)
 def blocked(x,z):
     r=(path(x,z)<.18)|(pond(x,z)<1.12)

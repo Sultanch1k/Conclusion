@@ -63,7 +63,7 @@ Label { padding: 0; margin: 0; }
 .prompt:hover { scale: 1.04; } .prompt .key { font-size: 17px; padding: 6px 12px; border-radius: 15px; } .prompt-text { margin-left: 11px; font-size: 18px; }
 .work { width: 300px; flex-direction: row; align-items: center; background-color: rgba(31,66,68,.94); border-radius: 24px; padding: 8px 20px 8px 12px; margin-bottom: 10px; }
 .work .icon-m { margin-right: 10px; } .work .bar { background-color: rgba(255,255,255,.2); }
-.toast { position: absolute; left: 300px; right: 640px; top: 30px; align-items: center; opacity: 0; translate: 0 -24px; transition: opacity .2s, translate .2s; }
+.toast { position: absolute; left: 300px; right: 730px; top: 30px; align-items: center; opacity: 0; translate: 0 -24px; transition: opacity .2s, translate .2s; }
 .toast.shown { opacity: 1; translate: 0 0; }
 .toast-text { background-color: rgba(31,66,68,.96); color: rgb(252,244,224); border-radius: 22px; padding: 10px 24px; font-size: 17px; }
 
@@ -165,3 +165,16 @@ Label { padding: 0; margin: 0; }
 .guest-note { position: absolute; left: 22px; top: 22px; background-color: rgba(31,66,68,.94); color: rgb(252,244,224); border-radius: 22px; padding: 10px 22px; font-size: 17px; }
 .guest .family { display: none; } .guest .side { display: none; } .guest .pace { display: none; } .guest .wait { display: none; }
 .deal-side { flex-grow: 1; flex-shrink: 1; } .deal-half { flex-grow: 1; flex-basis: 0; } .deal-half { margin-bottom: 8px; } .slot.still:hover { scale: 1; border-color: rgba(150,118,70,.32); } .deal-foot { justify-content: flex-end; } .deal-foot .action { min-width: 220px; margin-left: 12px; }
+/* ---------------------------------------------------------------- the map */
+.paper { width: 620px; height: 620px; flex-shrink: 0; border-radius: 14px; border-width: 4px; border-color: rgb(150,112,66); background-size: cover; overflow: hidden; }
+.map-info { flex-grow: 1; flex-shrink: 1; margin-left: 22px; }
+.mark { position: absolute; width: 12px; height: 12px; border-radius: 6px; border-width: 2px; border-color: rgb(255,250,234); translate: -50% -50%; }
+.mark.kin { background-color: rgb(63,158,156); } .mark.others { background-color: rgb(118,78,160); } .mark.goods { background-color: rgb(240,170,62); }
+.me { position: absolute; width: 24px; height: 28px; translate: -50% -50%; transform-origin: center; }
+.place-name { position: absolute; translate: -50% -50%; font-size: 14px; color: rgb(60,36,18); background-color: rgba(247,233,196,.72); border-radius: 7px; padding: 0 5px; }
+.place-name.lot { color: rgb(142,59,46); }
+.friend-name { position: absolute; translate: -50% 6px; font-size: 13px; color: rgb(78,46,116); text-shadow: 0 0 3px rgb(250,238,206); }
+.legend { margin-top: 5px; padding-left: 10px; border-left-width: 12px; } .legend.mine { border-color: rgb(199,56,41); margin-top: 14px; } .legend.kin { border-color: rgb(63,158,156); } .legend.others { border-color: rgb(118,78,160); } .legend.goods { border-color: rgb(240,170,62); }
+.near { margin-bottom: 6px; }
+.arrival { position: absolute; left: 0; right: 0; top: 132px; -unity-text-align: middle-center; font-size: 34px; color: rgb(255,248,228); text-shadow: 0 2px 6px rgba(20,34,34,.85); opacity: 0; translate: 0 -10px; transition: opacity .5s, translate .5s; }
+.arrival.shown { opacity: 1; translate: 0 0; }

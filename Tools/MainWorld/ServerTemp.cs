@@ -47,6 +47,11 @@ public class ServerTemp : MonoBehaviour
         yield return Until("works",()=>host.Work,5); yield return new WaitForSeconds(2); yield return Shot("3-work");
         yield return Until("wood",()=>host.Bag[Item.Wood]>0,40);
         yield return Go(host.trader.access.position+Vector3.right*(n-2)*.8f,.6f,25); yield return new WaitForSeconds(1); yield return Shot("4-market");
+        // Everybody walks to a piece of land of his own, far from the others.
+        var lot=host.land.lots[(n-1)%host.land.lots.Length]; yield return Go(host.land.Rest(new Vector3(lot.at.x,0,lot.at.y)),1.5f,75);
+        Debug.Log("TOUR lot "+lot.name+" from it "+Vector2.Distance(lot.at,new Vector2(host.player.transform.position.x,host.player.transform.position.z)).ToString("0.0")+" animals here "+host.wild.Count(w=>w.gameObject.activeSelf)+" of "+host.wild.Length);
+        view.pitch=12; view.distance=7; yield return new WaitForSeconds(12); yield return Shot("6-lot");
+        view.hud.Toggle(GameHud.Panel.Map); yield return new WaitForSeconds(.5f); yield return Shot("7-map"); view.hud.Toggle(GameHud.Panel.Map);
         float dt=0, worst=0; int frames=0; for(float e=Time.time+5;Time.time<e;) { frames++; dt+=Time.unscaledDeltaTime; worst=Mathf.Max(worst,Time.unscaledDeltaTime); yield return null; }
         Debug.Log("TOUR fps "+(frames/dt).ToString("0")+" worst ms "+(worst*1000).ToString("0")+" wood "+host.Bag[Item.Wood]+" sees "+string.Join(",",host.Company.Select(c=>c.name))+" at "+host.player.transform.position+" clock "+host.Seconds.ToString("0"));
         Debug.Log("TOUR done"); Application.Quit();

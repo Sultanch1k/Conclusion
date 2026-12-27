@@ -16,6 +16,7 @@ namespace Conclusion.World
         public virtual float Girth=>(bear?.72f:.48f)*size;
         public bool Faces(Vector3 at) { at-=transform.position; at.y=0; return Vector3.Dot(transform.forward,at.normalized)>.2f; }
         public float size=1;
+        [Tooltip("0 belongs to the hamlet. Others live far away and keep to their own part of the forest")] public int herd;
         public Mood Mood { get; protected set; }
         public float Health { get; protected set; }
         public int Loot { get; private set; }

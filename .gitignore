@@ -25,3 +25,6 @@ __pycache__/
 *.key
 # Pictures of other authors, used only as a reference
 /Docs/References/
+# Working numbers of the world plan, made again by world.py
+/Tools/World/out/fields.npz
+/Tools/World/out/preview.png

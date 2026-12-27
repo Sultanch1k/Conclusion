@@ -16,7 +16,8 @@ public static class Homestead
     static JObject colors;
     static Dictionary<string,MeshRenderer> kit;
 
-    static Material Paint(string surface,string hex=null)
+    public static void Colors(string file)=>colors=JObject.Parse(File.ReadAllText(file));
+    public static Material Paint(string surface,string hex=null)
     {
         Directory.CreateDirectory(Village+"Materials");
         var path=Village+"Materials/"+surface+(hex==null?"":"_"+hex)+".mat";

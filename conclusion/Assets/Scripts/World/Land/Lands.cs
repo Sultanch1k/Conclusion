@@ -1,0 +1,40 @@
+using System;
+using UnityEngine;
+
+namespace Conclusion.World
+{
+    // The country around the hamlet: how far it goes, how high the ground is and what the places are called.
+    public sealed class Lands : MonoBehaviour
+    {
+        [Serializable] public sealed class Place { public string name; public Vector2 at; public float radius=20; [Tooltip("Shown on the map")] public bool chart=true; }
+        // A free clearing where one homestead fits.
+        [Serializable] public sealed class Lot { public string name; public Vector2 at, half, gate, inward; }
+
+        [Tooltip("People walk from minus this to plus this")] public float half=200;
+        public Terrain ground;
+        public Place[] places=Array.Empty<Place>();
+        public Lot[] lots=Array.Empty<Lot>();
+        [Tooltip("The same land drawn from above, north is up")] public Texture2D chart;
+        [Tooltip("Metres shown by the picture, side to side")] public float chartSize=400;
+
+        public float Height(Vector3 p)=>ground?ground.SampleHeight(p)+ground.transform.position.y:0;
+        public Vector3 Rest(Vector3 p) { p.y=Mathf.Max(0,Height(p)); return p; }
+
+        // The nearest place whose bounds a man has entered, or null in the open country.
+        public Place At(Vector3 p)
+        {
+            Place best=null;
+            float near=1;
+            foreach(var x in places)
+            {
+                float d=Vector2.Distance(x.at,new Vector2(p.x,p.z))/Mathf.Max(1,x.radius);
+                if(d>=near) continue;
+                near=d;
+                best=x;
+            }
+            return best;
+        }
+        // From 0 to 1 on the picture.
+        public Vector2 OnChart(Vector3 p)=>new(Mathf.Clamp01(p.x/chartSize+.5f),Mathf.Clamp01(p.z/chartSize+.5f));
+    }
+}

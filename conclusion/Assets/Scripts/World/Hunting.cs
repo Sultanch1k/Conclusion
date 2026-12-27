@@ -70,14 +70,14 @@ namespace Conclusion.World
         void PackTick()
         {
             var trail=hunt.trail;
-            var lead=Array.Find(wild,p=>p.wolf && p.Alive && p.gameObject.activeSelf);
+            var lead=Array.Find(wild,p=>p.wolf && p.herd==0 && p.Alive && p.gameObject.activeSelf);
             if(!lead || trail.Length<3) return;
             static float Off(Vector2 a,Vector3 b)=>Vector2.Distance(a,new Vector2(b.x,b.z));
             // The nearest of those who walk in the forest.
             Fighter prey=null;
             foreach(var f in Fighters) if(!f.Spared && !InYard(f.Place) && (prey==null || Off(new Vector2(f.Place.x,f.Place.z),lead.transform.position)<Off(new Vector2(prey.Place.x,prey.Place.z),lead.transform.position))) prey=f;
             var man=prey?.Place ?? default;
-            if(Array.Exists(wild,p=>p.wolf && p.Mood is Mood.Chase or Mood.Attack)) { packQuiet=Time.time+hunt.packRest; howled=false; }
+            if(Array.Exists(wild,p=>p.wolf && p.herd==0 && p.Mood is Mood.Chase or Mood.Attack)) { packQuiet=Time.time+hunt.packRest; howled=false; }
             if(packAt<0)
             {
                 for(int i=packAt=0;i<trail.Length;i++) if(Off(trail[i],lead.transform.position)<Off(trail[packAt],lead.transform.position)) packAt=i;
@@ -106,7 +106,7 @@ namespace Conclusion.World
         void SettlePack()
         {
             int i=0;
-            foreach(var p in wild) if(p.wolf && p.Alive) p.Settle(new Vector3(hunt.trail[packAt].x,0,hunt.trail[packAt].y)+Vector3.right*(i++%2==0?1.2f:-1.2f));
+            foreach(var p in wild) if(p.wolf && p.herd==0 && p.Alive) p.Settle(new Vector3(hunt.trail[packAt].x,0,hunt.trail[packAt].y)+Vector3.right*(i++%2==0?1.2f:-1.2f));
         }
 
         // The animal a relative should help with. Anyone awake nearby answers an attack, a companion also joins the hunt.

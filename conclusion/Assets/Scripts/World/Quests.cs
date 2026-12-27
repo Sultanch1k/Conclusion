@@ -94,7 +94,7 @@ namespace Conclusion.World
                 while(tier>most && need>1) tier=TierOf(good.price*--need);
                 if(tier<=most) options.Add(new Quest{kind=QuestKind.Goods,target=item.ToString(),need=need,tier=tier});
             }
-            int wolves=Array.FindAll(wild,p=>p.wolf && p.Alive).Length, boars=Array.FindAll(wild,p=>p.Breed=="Boar" && p.Alive).Length;
+            int wolves=Array.FindAll(wild,p=>p.wolf && p.herd==0 && p.Alive).Length, boars=Array.FindAll(wild,p=>p.Breed=="Boar" && p.herd==0 && p.Alive).Length;
             if(wolves>0) options.Add(new Quest{kind=QuestKind.Hunt,target="Wolf",need=Mathf.Min(wolves,most),tier=Mathf.Min(wolves,most)});
             if(boars>0 && Array.Exists(Fields,f=>f.Plot.Stage is Phase.Growing or Phase.Ready)) options.Add(new Quest{kind=QuestKind.Hunt,target="Boar",need=1,tier=1});
             if(most>=3 && Array.Exists(wild,p=>p.bear && p.Alive)) options.Add(new Quest{kind=QuestKind.Hunt,target="Bear",need=1,tier=3});

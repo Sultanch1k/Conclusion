@@ -45,7 +45,7 @@ namespace Conclusion.World
             if(p==Panel.None) return;
             var tab=Array.Find(tabs,t=>t.panel==p);
             windowIcon.style.backgroundImage=kit.Of(p==Panel.Study?"a_Orders":p is Panel.Together or Panel.Deal?"a_Talk":tab.icon);
-            windowTitle.Set(p switch { Panel.Bag=>"Запаси", Panel.Craft=>"Ремесло", Panel.Orders=>"Родина", Panel.Market=>"Крамниця Микити", Panel.Quests=>"Доручення", Panel.Build=>"Будівництво", Panel.Study=>"Наука в писаря", Panel.Together=>"Спільна гра", Panel.Deal=>"Обмін", _=>"Меню" });
+            windowTitle.Set(p switch { Panel.Bag=>"Запаси", Panel.Craft=>"Ремесло", Panel.Orders=>"Родина", Panel.Market=>"Крамниця Микити", Panel.Quests=>"Доручення", Panel.Build=>"Будівництво", Panel.Study=>"Наука в писаря", Panel.Together=>"Спільна гра", Panel.Deal=>"Обмін", Panel.Map=>"Карта околиць", _=>"Меню" });
             window.EnableInClassList("window-small",p is Panel.Settings or Panel.Together);
             window.AddToClassList("folded");
             window.schedule.Execute(()=>window.RemoveFromClassList("folded")).StartingIn(16);
@@ -62,6 +62,7 @@ namespace Conclusion.World
             sign.Add(chosen); sign.Add(chosenInBag); sign.Add(shelf); sign.Add(recipe); sign.Add(amount); sign.Add(warehouse); sign.Add(member); sign.Add(nature); foreach(var r in host.family) sign.Add(r.Nature.Memories.Count);
             foreach(var f in host.Fields) sign.Add(f.Plot.Stage);
             sign.Add(Station);
+            if(Shown==Panel.Map) { sign.Add(host.Company.Count); sign.Add(host.Packs.Count); }
             int now=sign.ToHashCode()|1;
             if(now!=drawn && !dragging)
             {
@@ -81,6 +82,7 @@ namespace Conclusion.World
                     case Panel.Study: DrawStudy(); break;
                     case Panel.Together: DrawTogether(); break;
                     case Panel.Deal: DrawDeal(); break;
+                    case Panel.Map: DrawMap(); break;
                     case Panel.Settings: DrawSettings(); break;
                 }
                 var again=page.Q<ScrollView>();
@@ -518,7 +520,7 @@ namespace Conclusion.World
             page.Text("Керування","subtitle spaced");
             var keys=page.Box("keys",true);
             foreach(var (key,what) in new[]{("WASD","Рух"),("Shift","Біг"),("Пробіл","Стрибок"),("E","Дія поруч"),("Ліва кнопка","Дія предметом"),("Тримати й відпустити","Постріл із лука"),("Права кнопка","Поворот камери"),
-                ("Коліщатко","Наближення"),("1  2  3","Сокира, лук, їжа"),("F1  F2","Оксана, Остап"),("Q","Узяти чи прибрати з рук"),("Tab","Назви місць"),("T","Темп часу"),("J","Доручення"),("B","Будівництво"),("H","Швидке очікування"),("Esc","Закрити")})
+                ("Коліщатко","Наближення"),("1  2  3","Сокира, лук, їжа"),("F1  F2","Оксана, Остап"),("Q","Узяти чи прибрати з рук"),("Tab","Назви місць"),("T","Темп часу"),("J","Доручення"),("B","Будівництво"),("N","Карта"),("H","Швидке очікування"),("Esc","Закрити")})
             {
                 var row=keys.Box("row key-row",true);
                 row.Text(key,"key");
