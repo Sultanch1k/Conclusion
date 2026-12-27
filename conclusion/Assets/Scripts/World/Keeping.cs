@@ -132,10 +132,11 @@ namespace Conclusion.World
                 sites=CaptureSites(true),
                 animals=Array.ConvertAll(wild,p=>p.Capture(p.name+" "+Array.IndexOf(wild,p))),
                 hero=new HeroData{at=player.transform.position,turn=player.transform.eulerAngles.y,yaw=view?view.yaw:0,pitch=view?view.pitch:19,
-                    health=Health,downed=Downed,downFor=DownFor,hand=InHand==Item.Count?"":InHand.ToString(),skills=Pack(hero),worn=Hero.wears,armour=Hero.ArmourLeft,load=Load,
+                    health=Health,downed=Downed,downFor=DownFor,hand=InHand==Item.Count?"":InHand.ToString(),skills=Pack(hero),worn=Hero.wears,armour=Hero.ArmourLeft,load=Load,fresh=Hero.Fresh,freshGain=Hero.FreshGain,full=Hero.Full,
                     gathered=HasGathered,traded=HasTraded,sold=HasSold,hunted=HasHunted}};
             CaptureQuests(d);
             CaptureBuildings(d);
+            d.furnished=furnished;
             d.guests=CaptureGuests();
             d.packs=CapturePacks();
             if(Shop.Busy) d.craft=new CraftData{product=Shop.Current.product.ToString(),started=Shop.Started,finish=Shop.Finish};
@@ -161,6 +162,7 @@ namespace Conclusion.World
             worldSeed=d.seed;
             Seconds=nextTick=lastDecision=d.seconds;
             multiplier=Array.Exists(new[]{farm.normal,farm.fast,farm.faster},v=>v==d.pace)?d.pace:farm.normal;
+            furnished=d.furnished;
             RestoreEstates(d.estates);
             RestoreBuildings(d);
             FillEstates(d.estates);
@@ -192,6 +194,9 @@ namespace Conclusion.World
             Hero.wears=h.worn;
             Hero.ArmourLeft=h.armour;
             Hero.Load=Mathf.Clamp01(h.load);
+            Hero.Fresh=h.fresh;
+            Hero.FreshGain=h.freshGain;
+            Hero.Full=h.full;
             if(hunt) Hero.graceUntil=Time.time+hunt.graceSeconds;
         }
 

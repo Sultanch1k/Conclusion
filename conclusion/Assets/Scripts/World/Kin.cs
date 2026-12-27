@@ -150,7 +150,7 @@ namespace Conclusion.World
         public float MoodGoal(Relative r)
         {
             var s=r.State;
-            return Mathf.Clamp(50+(s.Satiety-50)*Kin.food+(s.Energy-50)*Kin.rest+(s.Health-50)*Kin.body+(s.SocialNeed-50)*Kin.company+r.Nature.Opinion*Kin.opinion,0,100);
+            return Mathf.Clamp(50+(s.Satiety-50)*Kin.food+(s.Energy-50)*Kin.rest+(s.Health-50)*Kin.body+(s.SocialNeed-50)*Kin.company+r.Nature.Opinion*Kin.opinion+farm.comfort.mood*Comfort(r.Lot)/100,0,100);
         }
 
         void KinTick(double elapsed)

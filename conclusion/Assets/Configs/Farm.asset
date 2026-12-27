@@ -123,6 +123,32 @@ MonoBehaviour:
       width: 49
       height: 49
     list:
+    - id: House
+      icon: b_House
+      name: "\u0425\u0430\u0442\u0430"
+      note: "\u0421\u0432\u043E\u0457 \u0441\u0442\u0456\u043D\u0438 \u0439 \u0434\u0432\u0435\u0440\u0456. \u0423\u0441\u0435\u0440\u0435\u0434\u0438\u043D\u0456 \u043C\u043E\u0436\u043D\u0430 \u0441\u043F\u0430\u0442\u0438, \u043E\u0431\u0456\u0434\u0430\u0442\u0438 \u0439 \u0441\u0442\u0430\u0432\u0438\u0442\u0438 \u043C\u0435\u0431\u043B\u0456"
+      first: 1
+      second: 2
+      a: 80
+      b: 30
+      hours: 10
+      look: {fileID: 3147365756266147903, guid: 0f0349f171b0bf647b0bd468c2bf6c8e, type: 3}
+      scale: 1
+      turn: 0
+      shift: {x: 0, y: 0, z: 0.68}
+      size: {x: 8.6, y: 4.4, z: 7.3}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 1
+      lotOnly: 1
+      gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
     - id: Storage
       icon: b_Storage
       name: "\u0421\u043A\u043B\u0430\u0434"
@@ -145,6 +171,10 @@ MonoBehaviour:
       most: 4
       lotOnly: 0
       gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
     - id: Oven
       icon: b_Oven
       name: "\u041F\u0456\u0447"
@@ -167,6 +197,10 @@ MonoBehaviour:
       most: 4
       lotOnly: 0
       gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
     - id: Bench
       icon: b_Bench
       name: "\u041C\u0430\u0439\u0441\u0442\u0435\u0440\u043D\u044F"
@@ -189,10 +223,14 @@ MonoBehaviour:
       most: 4
       lotOnly: 0
       gift: 0
+      spot: 2
+      flat: 0
+      comfort: 0
+      glow: 0
     - id: Bed
       icon: b_Bed
       name: "\u041B\u0456\u0436\u043A\u043E"
-      note: "\u0420\u043E\u0434\u0438\u043D\u0430 \u0441\u043F\u0438\u0442\u044C \u0443 \u043D\u0430\u0439\u0431\u043B\u0438\u0436\u0447\u043E\u043C\u0443 \u0432\u0456\u043B\u044C\u043D\u043E\u043C\u0443"
+      note: "\u041B\u044F\u0433\u0430\u0439\u0442\u0435 \u0432\u0456\u0434\u043F\u043E\u0447\u0438\u0442\u0438 \u0430\u0431\u043E \u0441\u043F\u0430\u0442\u0438 \u0434\u043E \u0440\u0430\u043D\u043A\u0443. \u0420\u043E\u0434\u0438\u043D\u0456 \u0442\u0435\u0436 \u043F\u043E\u0442\u0440\u0456\u0431\u043D\u0456 \u043B\u0456\u0436\u043A\u0430"
       first: 7
       second: 22
       a: 4
@@ -208,9 +246,13 @@ MonoBehaviour:
       kind: 1
       slots: 0
       strength: 0
-      most: 4
+      most: 6
       lotOnly: 0
       gift: 0
+      spot: 2
+      flat: 0
+      comfort: 8
+      glow: 0
     - id: Fence
       icon: b_Fence
       name: "\u041F\u0430\u0440\u043A\u0430\u043D"
@@ -233,6 +275,10 @@ MonoBehaviour:
       most: 80
       lotOnly: 0
       gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
     - id: Field
       icon: a_Field
       name: "\u041F\u043E\u043B\u0435"
@@ -255,6 +301,10 @@ MonoBehaviour:
       most: 3
       lotOnly: 1
       gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
     - id: Chest
       icon: b_Storage
       name: "\u0421\u043A\u0440\u0438\u043D\u044F"
@@ -277,6 +327,296 @@ MonoBehaviour:
       most: 1
       lotOnly: 1
       gift: 1
+      spot: 2
+      flat: 0
+      comfort: 0
+      glow: 0
+    - id: Hearth
+      icon: b_Hearth
+      name: "\u0414\u043E\u043C\u0430\u0448\u043D\u044F \u043F\u0456\u0447"
+      note: "\u041F\u0435\u0447\u0435 \u0445\u043B\u0456\u0431 \u0443\u0434\u043E\u043C\u0430, \u0433\u0440\u0456\u0454 \u0439 \u0441\u0432\u0456\u0442\u0438\u0442\u044C"
+      first: 2
+      second: 1
+      a: 25
+      b: 5
+      hours: 2
+      look: {fileID: 8647218757053350167, guid: 68c10e05b73ef5e43917b63367b3ddaa, type: 3}
+      scale: 1
+      turn: 0
+      shift: {x: 0.005692061, y: 0.032, z: -0.04084447}
+      size: {x: 1.88, y: 2.75, z: 1.52}
+      access: 1.35
+      station: 1
+      kind: 10
+      slots: 0
+      strength: 0
+      most: 1
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 22
+      glow: 6.5
+    - id: Table
+      icon: b_Table
+      name: "\u0421\u0442\u0456\u043B"
+      note: "\u041F\u043E\u0441\u0442\u0430\u0432\u0442\u0435 \u043F\u043E\u0440\u0443\u0447 \u043B\u0430\u0432\u0443 \u0439 \u043E\u0431\u0456\u0434\u0430\u0439\u0442\u0435: \u0441\u0438\u0442\u0456 \u043F\u0440\u0430\u0446\u044E\u044E\u0442\u044C \u0448\u0432\u0438\u0434\u0448\u0435"
+      first: 7
+      second: 22
+      a: 5
+      b: 0
+      hours: 0.6
+      look: {fileID: 783240130757686754, guid: 2900e21c5b42b904ba76606572321e35, type: 3}
+      scale: 1
+      turn: 0
+      shift: {x: 0.0006824732, y: 0.032, z: 0.00015193218}
+      size: {x: 1.6, y: 1.02, z: 0.85}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 2
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 12
+      glow: 0
+    - id: Seat
+      icon: b_Seat
+      name: "\u041B\u0430\u0432\u0430"
+      note: "\u0422\u0443\u0442 \u043C\u043E\u0436\u043D\u0430 \u0441\u0456\u0441\u0442\u0438. \u0412\u0456\u0434\u043F\u043E\u0447\u0438\u043D\u043E\u043A \u0443\u0434\u043E\u043C\u0430 \u0434\u043E\u0434\u0430\u0454 \u0441\u0438\u043B"
+      first: 7
+      second: 22
+      a: 3
+      b: 0
+      hours: 0.4
+      look: {fileID: 4782747752069654179, guid: 6133be6075dc3b64e8fa69b90e8cf21a, type: 3}
+      scale: 1
+      turn: 0
+      shift: {x: 0.000036478043, y: 0.032, z: 0.000000081953196}
+      size: {x: 1.5, y: 0.5, z: 0.34}
+      access: 0.62
+      station: 1
+      kind: 16
+      slots: 0
+      strength: 0
+      most: 6
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 8
+      glow: 0
+    - id: Cupboard
+      icon: b_Cupboard
+      name: "\u041C\u0438\u0441\u043D\u0438\u043A"
+      note: "\u041F\u043E\u0441\u0443\u0434 \u043D\u0430 \u0432\u0438\u0434\u043D\u043E\u0442\u0456. \u0429\u0435 15 \u043C\u0456\u0441\u0446\u044C \u0434\u043B\u044F \u0440\u0435\u0447\u0435\u0439"
+      first: 7
+      second: 22
+      a: 8
+      b: 0
+      hours: 0.8
+      look: {fileID: 1695861418526910740, guid: 6197f268646c05546bc1bcefa816920b, type: 3}
+      scale: 1
+      turn: 0
+      shift: {x: 9.32175e-10, y: 0.032, z: 0.010662839}
+      size: {x: 1.28, y: 1.9, z: 0.46}
+      access: 0.95
+      station: 1
+      kind: 0
+      slots: 15
+      strength: 0
+      most: 2
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 10
+      glow: 0
+    - id: Trunk
+      icon: b_Trunk
+      name: "\u041C\u0430\u043B\u044C\u043E\u0432\u0430\u043D\u0430 \u0441\u043A\u0440\u0438\u043D\u044F"
+      note: "\u0429\u0435 25 \u043C\u0456\u0441\u0446\u044C \u0434\u043B\u044F \u0440\u0435\u0447\u0435\u0439"
+      first: 7
+      second: 8
+      a: 6
+      b: 1
+      hours: 0.8
+      look: {fileID: 9148906638868759076, guid: d3bdd8ec48d68a349aed98a57bdef6a7, type: 3}
+      scale: 1
+      turn: 0
+      shift: {x: 6.2607805e-12, y: 0.032, z: 0.00007161498}
+      size: {x: 1.2, y: 0.68, z: 0.68}
+      access: 1
+      station: 1
+      kind: 0
+      slots: 25
+      strength: 0
+      most: 3
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 8
+      glow: 0
+    - id: Rug
+      icon: b_Rug
+      name: "\u041A\u0438\u043B\u0438\u043C"
+      note: "\u041B\u044F\u0433\u0430\u0454 \u043D\u0430 \u043F\u0456\u0434\u043B\u043E\u0433\u0443, \u043D\u0430 \u043D\u044C\u043E\u0433\u043E \u043C\u043E\u0436\u043D\u0430 \u0441\u0442\u0430\u0432\u0438\u0442\u0438 \u043C\u0435\u0431\u043B\u0456"
+      first: 13
+      second: 22
+      a: 2
+      b: 0
+      hours: 0.5
+      look: {fileID: 1250714465941668442, guid: 223e22331f2ad8d45959562d3e9a2dae, type: 3}
+      scale: 1
+      turn: 0
+      shift: {x: -1.9785422e-11, y: 0.032, z: -0.00022631884}
+      size: {x: 2.39, y: 0.03, z: 1.4}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 3
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 1
+      comfort: 12
+      glow: 0
+    - id: Pelt
+      icon: b_Pelt
+      name: "\u0428\u043A\u0443\u0440\u0430 \u043D\u0430 \u043F\u0456\u0434\u043B\u043E\u0433\u0443"
+      note: "\u041C\u2019\u044F\u043A\u043E \u043F\u0456\u0434 \u043D\u043E\u0433\u0430\u043C\u0438"
+      first: 12
+      second: 22
+      a: 3
+      b: 0
+      hours: 0.3
+      look: {fileID: 6712289185052836817, guid: b1c91162abc162d4bb40ba8c02a5cce1, type: 3}
+      scale: 1
+      turn: 0
+      shift: {x: -0.0013591789, y: 0.032, z: 0.17822745}
+      size: {x: 1.84, y: 0.23, z: 2.03}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 3
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 1
+      comfort: 8
+      glow: 0
+    - id: Candle
+      icon: b_Candle
+      name: "\u0421\u0432\u0456\u0447\u043D\u0438\u043A"
+      note: "\u0421\u0432\u0456\u0442\u0438\u0442\u044C \u0442\u0435\u043C\u043D\u043E\u0433\u043E \u0432\u0435\u0447\u043E\u0440\u0430"
+      first: 8
+      second: 12
+      a: 1
+      b: 1
+      hours: 0.3
+      look: {fileID: 6286575483860367285, guid: 852c90b5b1ac0064ebf1f4329ac7562f, type: 3}
+      scale: 1
+      turn: 0
+      shift: {x: -0.0015937196, y: 0.032, z: 0.0494235}
+      size: {x: 0.45, y: 1.48, z: 0.34}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 4
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 8
+      glow: 5.5
+    - id: Vase
+      icon: b_Vase
+      name: "\u041A\u0432\u0456\u0442\u0438 \u0432 \u0433\u043B\u0435\u043A\u0443"
+      note: "\u041F\u0440\u043E\u0441\u0442\u043E \u0433\u0430\u0440\u043D\u043E"
+      first: 2
+      second: 22
+      a: 3
+      b: 0
+      hours: 0.2
+      look: {fileID: 8191162305304562531, guid: effe1b51c7c04b0478cae2d006ed93b0, type: 3}
+      scale: 1
+      turn: 0
+      shift: {x: -0.009385563, y: 0.032, z: 0.00008887135}
+      size: {x: 0.4, y: 0.95, z: 0.33}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 4
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 5
+      glow: 0
+    - id: Rack
+      icon: b_Rack
+      name: "\u0421\u0442\u0456\u0439\u043A\u0430 \u0434\u043B\u044F \u0437\u0431\u0440\u043E\u0457"
+      note: "\u0428\u0430\u0431\u043B\u0456 \u0439 \u043B\u0443\u043A \u043D\u0430 \u0441\u0432\u043E\u0454\u043C\u0443 \u043C\u0456\u0441\u0446\u0456"
+      first: 7
+      second: 8
+      a: 3
+      b: 1
+      hours: 0.4
+      look: {fileID: 8649226946878518689, guid: fead542efadc29c40a311f568faa777e, type: 3}
+      scale: 1
+      turn: 0
+      shift: {x: 0.00007331545, y: 0.032, z: 0.019850507}
+      size: {x: 1.12, y: 1.48, z: 0.4}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 2
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 6
+      glow: 0
+    - id: Corner
+      icon: b_Corner
+      name: "\u041F\u043E\u043A\u0443\u0442\u044C"
+      note: "\u0406\u043A\u043E\u043D\u0430, \u0440\u0443\u0448\u043D\u0438\u043A \u0456 \u0441\u0432\u0456\u0436\u0438\u0439 \u0445\u043B\u0456\u0431"
+      first: 7
+      second: 13
+      a: 4
+      b: 1
+      hours: 0.5
+      look: {fileID: 9127547472604343830, guid: ef36e871e0aa0b944b6b5d7b0d311fff, type: 3}
+      scale: 1
+      turn: 0
+      shift: {x: -0.000084504485, y: 0.032, z: 0.00000005216145}
+      size: {x: 0.86, y: 1.85, z: 0.42}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 1
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 10
+      glow: 0
     estate:
       chest: 40
       gifts:
@@ -333,6 +673,23 @@ MonoBehaviour:
     - "\u041A\u0456\u043D\u0434\u0440\u0430\u0442"
     - "\u042F\u043A\u0456\u0432"
     - "\u0422\u0430\u0440\u0430\u0441"
+  comfort:
+    rest: 6
+    fresh: 300
+    freshMore: 600
+    gain: 0.1
+    gainMore: 0.2
+    bed: 1.5
+    meal: 2
+    eating: 7
+    full: 600
+    fullGain: 0.15
+    sitHeal: 1
+    bedHeal: 5
+    mood: 15
+    night: 24
+    dusk: 20
+    dawn: 6
   recipes:
   - product: 0
     first: 6

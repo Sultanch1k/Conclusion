@@ -91,7 +91,8 @@ public class SavePlayTests
             put=host.Build(Owner,"Storage",at,0)==null;
         }
         Assert.True(put);
-        while(!host.Buildings[0].Ready) host.Advance(600);
+        while(!host.Buildings.All(b=>b.Ready)) host.Advance(600);
+        int all=host.Buildings.Count;
         host.Store.Add(Item.Stone,20*(host.Store.Capacity-host.Store.Used));
         int stone=host.Store[Item.Stone], room=host.Store.Capacity;
         Assert.True(host.Save(Owner));
@@ -99,7 +100,8 @@ public class SavePlayTests
         Assert.True(host.Restored);
         Assert.AreEqual(room,host.Store.Capacity);
         Assert.AreEqual(stone,host.Store[Item.Stone]);
-        var b=host.Buildings.Single();
+        Assert.AreEqual(all,host.Buildings.Count);
+        var b=host.Buildings.Single(x=>x.Rule.id=="Storage");
         Assert.True(b.Ready);
         Assert.Less(Vector3.Distance(at,b.transform.position),.01f);
         Assert.True(host.sites.Contains(b.Site));

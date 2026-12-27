@@ -24,13 +24,14 @@ namespace Conclusion.World
 
         void OnDestroy() { if(dome) Destroy(dome); }
 
+        public static float Share { get; private set; }=1;
         // 0 at night, 1 in full day, with a two hour dawn and dusk.
         public float Daylight(float hour) => Mathf.SmoothStep(0,1,Mathf.Min(hour-sunrise+1,sunset+1-hour)/2);
 
         void LateUpdate()
         {
             float hour=(float)((host.Seconds/3600+8)%24);
-            float light=Daylight(hour);
+            float light=Share=Daylight(hour);
             float t=Mathf.InverseLerp(sunrise,sunset,hour);
             float height=Mathf.Sin(t*Mathf.PI);
             float gold=(1-Mathf.SmoothStep(0,1,height*1.9f))*light;

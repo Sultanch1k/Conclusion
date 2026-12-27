@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=14, Most=4;
+        public const int Protocol=15, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -263,7 +263,7 @@ namespace Conclusion.World
             });
         }
 
-        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand, Drop, Hew }
+        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand, Drop, Hew, Shift }
         void Answer(ulong client,FastBufferReader data)
         {
             var m=members.Find(x=>x.client==client);
@@ -299,6 +299,7 @@ namespace Conclusion.World
                     Ask.Errand=>host.ServeErrand(m.who,(Errand)r.ReadByte(),r.ReadString()),
                     Ask.Drop=>host.ServeDrop(m.who,(Item)r.ReadByte(),r.ReadInt32()),
                     Ask.Hew=>host.ServeHew(m.who,r.ReadString()),
+                    Ask.Shift=>host.ServeShift(m.who,r.ReadString(),Look.Point(r),r.ReadSingle()),
                     _=>throw new InvalidDataException()
                 };
                 m.told=m.heard=0;
@@ -481,7 +482,9 @@ namespace Conclusion.World
             foreach(var r in host.family) r.GetComponent<Puppet>().Bed=beds.OrderBy(b=>(b.access.position-r.transform.position).sqrMagnitude).FirstOrDefault()?.transform;
             Gather();
         }
-        Transform BedAt(Vector3 at) => Array.FindAll(host.sites,s=>s.kind==SiteKind.Bed).OrderBy(b=>(b.access.position-at).sqrMagnitude).FirstOrDefault()?.transform;
+        // The bed or the bench of somebody who is seen resting.
+        Transform RestAt(in Look l) { bool lies=l.Has(Look.Rest); return lies || l.motion>=(byte)VillagerPose.Motion.Sit?Closest(l.at,lies?SiteKind.Bed:SiteKind.Seat):null; }
+        Transform Closest(Vector3 at,SiteKind kind) => Array.FindAll(host.sites,s=>s.kind==kind).OrderBy(b=>(b.access.position-at).sqrMagnitude).FirstOrDefault()?.transform;
         internal void Gather() => puppets=host.family.Select(r=>r.GetComponent<Puppet>()).Where(p=>p).Concat(host.wild.Select(p=>p.GetComponent<Puppet>())).Concat(others.Values).ToArray();
 
         void Meet(ulong _,FastBufferReader data)
@@ -536,7 +539,7 @@ namespace Conclusion.World
                     var l=Look.Read(r);
                     if(who==slot || !names.ContainsKey(who)) continue;
                     if(!others.TryGetValue(who,out var o)) { others[who]=o=host.Welcome(who,looks[who],l.at,false).GetComponent<Puppet>(); Greet(); }
-                    if(l.Has(Look.Rest)) o.Bed=BedAt(l.at);
+                    if(RestAt(l) is {} place) o.Bed=place;
                     o.Push(t,l);
                 }
                 foreach(var p in host.family) unseen.Add(p);
@@ -545,7 +548,7 @@ namespace Conclusion.World
                     var l=Look.Read(r);
                     // The letter about a newcomer may still be on its way.
                     if(n>=host.family.Length || !host.family[n].TryGetComponent<Puppet>(out var puppet)) continue;
-                    if(l.Has(Look.Rest)) puppet.Bed=BedAt(l.at);
+                    if(RestAt(l) is {} place) puppet.Bed=place;
                     puppet.Push(t,l);
                     unseen.Remove(host.family[n]);
                 }
@@ -656,6 +659,7 @@ namespace Conclusion.World
         internal void AskDrop(Item item,int n) => Beg(w=>{ w.Write((byte)Ask.Drop); w.Write((byte)item); w.Write(n); });
         // An empty name puts the tool down.
         internal void AskHew(string place) => Beg(w=>{ w.Write((byte)Ask.Hew); w.Write(place); });
+        internal void AskShift(string name,Vector3 at,float turn) => Beg(w=>{ w.Write((byte)Ask.Shift); w.Write(name); Look.Put(w,at); w.Write(turn); });
         internal void AskWear(bool on) => Beg(w=>{ w.Write((byte)Ask.Wear); w.Write(on); });
 
         Land late;

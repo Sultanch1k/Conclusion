@@ -115,6 +115,10 @@ namespace Conclusion.World
                 b.Show(Has(t.panel));
             }
 
+            // What a rest at home and a good dinner give, as long as it lasts.
+            var gains=chrome.Box("boons",true);
+            fresh=gains.Box("boon",true); fresh.Icon(kit.Of("a_Sleep"),"icon-s"); freshText=fresh.Text("","boon-text");
+            full=gains.Box("boon",true); full.Icon(kit.Of(Item.Food),"icon-s"); fullText=full.Text("","boon-text");
             var strap=chrome.Box("belt",true);
             for(int i=0;i<belt.Length;i++)
             {
@@ -181,6 +185,18 @@ namespace Conclusion.World
             toast=root.Box("toast",true);
             toastText=toast.Text("","toast-text");
             veil.BringToFront();
+        }
+
+        VisualElement fresh, full;
+        Label freshText, fullText;
+        void Boons()
+        {
+            static string Left(float s)=>$"{(int)s/60}:{(int)s%60:00}";
+            var f=host.Hero;
+            fresh.Show(f.Fresh>0);
+            if(f.Fresh>0) freshText.Set($"+{Mathf.RoundToInt(f.FreshGain*100)}%  {Left(f.Fresh)}");
+            full.Show(f.Full>0);
+            if(f.Full>0) fullText.Set($"+{Mathf.RoundToInt(host.farm.comfort.fullGain*100)}%  {Left(f.Full)}");
         }
 
         VisualElement people;
@@ -251,7 +267,7 @@ namespace Conclusion.World
             if(s.Product!=Item.Count) return Labels.Resource(s)+"  ("+s.units+")";
             return s.kind switch
             {
-                SiteKind.Merchant=>"Торгувати", SiteKind.Office=>"Говорити з писарем", SiteKind.Pantry=>host.Visiting?"Відкрити скриню":"Відкрити комору", SiteKind.Bed=>host.Visiting?"Ваше ліжко":"Оглянути", SiteKind.Bench=>"Майструвати", SiteKind.Oven=>"Пекти хліб",
+                SiteKind.Merchant=>"Торгувати", SiteKind.Office=>"Говорити з писарем", SiteKind.Pantry=>host.Visiting?"Відкрити скриню":"Відкрити комору", SiteKind.Bed=>host.Hero.Seat==s?"Підвестися":"Лягти відпочити", SiteKind.Seat=>host.Hero.Seat==s?"Підвестися":host.Dines(s)?"Пообідати за столом":"Сісти відпочити", SiteKind.Bench=>"Майструвати", SiteKind.Oven=>"Пекти хліб",
                 SiteKind.Field=>s.Plot.Stage switch
                 {
                     Phase.Empty or Phase.Sowing=>"Сіяти", Phase.Growing=>"Достигне за "+host.Eta(s.Plot.RipeAt-host.Seconds), _=>"Жати"
@@ -270,7 +286,7 @@ namespace Conclusion.World
             if(host.Packs.Exists(host.Mine)) return "Поверніться по речі на місце поразки";
             if(host.Visiting) foreach(var q in host.Quests) if(q.taken) return QuestGoal(q);
             if(host.Visiting && !host.Settled) return host.Estates.Count<(host.land?host.land.lots.Length:0)?"Знайдіть вільну ділянку на карті й оселіться":"Збирайте, торгуйте, допомагайте друзям";
-            if(host.Visiting) return host.CountOf("Field")==0?"Розорайте поле на своїй землі":host.HasSold?"Ваша садиба росте. Будуйте, сійте, майструйте":"Зберіть щось у лісі й продайте Микиті";
+            if(host.Visiting) return host.CountOf("Field")==0?"Розорайте поле на своїй землі":host.CountOf("House")==0?"Збудуйте хату на своїй землі":host.HasSold?"Ваша садиба росте. Будуйте, сійте, майструйте":"Зберіть щось у лісі й продайте Микиті";
             if(host.RaidOn(-1)) return "Захистіть комору від розбійників";
             if(host.Studying!=null) return "Лишайтеся біля писаря до кінця науки";
             foreach(var q in host.Quests) if(q.taken) return QuestGoal(q);
@@ -279,6 +295,8 @@ namespace Conclusion.World
             if(Array.TrueForAll(host.Fields,f=>f.Plot.Stage==Phase.Empty)) return "Засійте поле за дорогою";
             if(Array.Exists(host.Fields,f=>f.Plot.Stage is Phase.Ready or Phase.Harvesting)) return "Пшениця достигла, час жати";
             if(host.hunt && !host.HasHunted) return "Візьміть лук у руки й уполюйте козулю чи кабана";
+            if(host.Hero.Fresh<=0) return "Відпочиньте вдома: праця піде швидше";
+            if(host.Comfort(-1)<40) return "Обставте хату:  B, вкладка «У хаті»";
             return "Садиба живе. Розвивайте господарство";
         }
 
@@ -291,8 +309,8 @@ namespace Conclusion.World
             bool night=hour<5 || hour>=21;
             clockIcon.style.backgroundImage=kit.Of(night?"a_Sleep":"a_Sun");
             float[] speeds={host.farm.normal,host.farm.fast,host.farm.faster};
-            for(int i=0;i<3;i++) pace[i].EnableInClassList("on",!host.Waiting && host.multiplier==speeds[i]);
-            waiting.Set(host.Waiting?"×"+host.farm.wait:"H  чекати");
+            for(int i=0;i<3;i++) pace[i].EnableInClassList("on",!host.Waiting && !host.Slumbers && host.multiplier==speeds[i]);
+            waiting.Set(host.Slumbers?"Ніч минає":host.Waiting?"×"+host.farm.wait:"H  чекати");
             foreach(var c in cards)
             {
                 c.state.Set(host.StateOf(c.who));
@@ -302,6 +320,7 @@ namespace Conclusion.World
                 c.card.EnableInClassList("on",talking==c.who);
             }
             Money();
+            Boons();
             loadBar.Fill(host.Bag.Used/(float)host.Bag.Capacity);
             loadBar.EnableInClassList("full",host.Bag.Used>=host.Bag.Capacity);
             load.Set(host.Bag.Used+" / "+host.Bag.Capacity);
@@ -411,12 +430,15 @@ namespace Conclusion.World
         }
         int change;
 
+        float doze;
         void Life()
         {
             healthFill.Fill(host.HealthShare);
             pain.style.opacity=host.Downed?1:Mathf.Clamp01((.45f-host.HealthShare)*1.8f);
-            veil.style.opacity=host.Veil;
-            veil.Show(host.Veil>0);
+            doze=Mathf.MoveTowards(doze,host.Slumbers?.72f:0,Time.unscaledDeltaTime*.8f);
+            float dark=Mathf.Max(host.Veil,doze);
+            veil.style.opacity=dark;
+            veil.Show(dark>0);
             veilText.style.opacity=host.Veil>=1?1:0;
             if(host.Helpless) { if(Busy) Show(Panel.None); CloseMenu(false); }
             if(host.Downed)
@@ -499,7 +521,7 @@ namespace Conclusion.World
                     {
                         if(s.Lot>=0 && !host.Ours(s.Lot)) continue;
                         float d=Vector3.Distance(s.access.position,host.player.transform.position);
-                        if(s.kind==SiteKind.Bed || s.Product!=Item.Count && s.units<=0 || d>40 || s.kind is SiteKind.Berries or SiteKind.Timber && d>9) continue;
+                        if(s.kind is SiteKind.Bed or SiteKind.Seat || s.Product!=Item.Count && s.units<=0 || d>40 || s.kind is SiteKind.Berries or SiteKind.Timber && d>9) continue;
                         Put(s.access.position+Vector3.up*1.35f,s.kind switch
                         {
                             SiteKind.Merchant=>"Купець", SiteKind.Office=>"Писар", SiteKind.Pantry=>s.Lot>=0?"Скриня":"Комора", SiteKind.Oven=>"Піч", SiteKind.Bench=>"Верстат",

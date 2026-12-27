@@ -64,6 +64,16 @@ namespace Conclusion.World
         // From one, new, to zero, broken.
         public float ArmourLeft { get; internal set; }=1;
 
+        // The bench he sits on or the bed he lies in of his own will, and what a good rest gives for a while.
+        public WorldSite Seat { get; internal set; }
+        internal float sat;
+        internal bool dines;
+        public bool Dining=>Seat && dines;
+        // Real seconds that are left.
+        public float Fresh { get; internal set; }
+        public float FreshGain { get; internal set; }
+        public float Full { get; internal set; }
+
         internal Faint faint;
         internal float faintFor;
         internal WorldSite bed;

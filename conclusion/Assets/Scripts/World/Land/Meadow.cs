@@ -58,6 +58,7 @@ namespace Conclusion.World
         bool Covered(Vector3 at)
         {
             if(host) foreach(var b in host.Buildings) if(!b.Fence && (b.Closest(at)-at).sqrMagnitude<.02f) return true;
+            foreach(var h in House.All) if(h.Inside(at,.75f)) return true;
             return false;
         }
 

@@ -5,7 +5,7 @@ using UnityEngine.AI;
 
 namespace Conclusion.World
 {
-    [Serializable] public sealed class PackData { public string id, owner="", name=""; public Vector3 at; public Amount[] goods={}; public double until; }
+    [Serializable] public sealed class PackData { public string id, owner="", name=""; public Vector3 at; public Amount[] goods={}; public double until; public float wear=1; }
 
     // What a defeated player had with him. It lies where he fell until he comes for it.
     public sealed class Belongings : MonoBehaviour
@@ -17,6 +17,8 @@ namespace Conclusion.World
         // Somebody has thrown it away, so anybody may take it. After a day the rain and the mice do.
         public bool Free=>string.IsNullOrEmpty(Name);
         internal double Until;
+        // How much is left of the armour in it.
+        internal float Wear=1;
     }
 
     public sealed partial class HamletServer
@@ -34,19 +36,20 @@ namespace Conclusion.World
             b.Owner=d.owner;
             b.Name=d.name;
             b.Until=d.until;
+            b.Wear=d.wear;
             b.Goods=new Stock(1<<20,farm.stack);
             Fill(b.Goods,d.goods);
             Packs.Add(b);
             return b;
         }
-        PackData[] CapturePacks(bool open=true)=>Array.ConvertAll(Packs.ToArray(),b=>new PackData{id=b.name,owner=open?b.Owner:"",name=b.Name,at=b.transform.position,until=open?b.Until:0,goods=open || b.Free?List(i=>b.Goods[i]):Array.Empty<Amount>()});
+        PackData[] CapturePacks(bool open=true)=>Array.ConvertAll(Packs.ToArray(),b=>new PackData{id=b.name,owner=open?b.Owner:"",name=b.Name,at=b.transform.position,until=open?b.Until:0,wear=b.Wear,goods=open || b.Free?List(i=>b.Goods[i]):Array.Empty<Amount>()});
         void RestorePacks(PackData[] list)
         {
             // What lies where it lay stays the same thing, so that nothing blinks on the screens of the guests.
             foreach(var b in Packs.ToArray())
             {
                 var same=Array.Find(list,d=>d.id==b.name && (d.at-b.transform.position).sqrMagnitude<1e-4f && d.owner==b.Owner && d.name==b.Name);
-                if(same!=null) { Fill(b.Goods,same.goods); continue; }
+                if(same!=null) { Fill(b.Goods,same.goods); b.Wear=same.wear; continue; }
                 Packs.Remove(b);
                 Destroy(b.gameObject);
             }
@@ -76,13 +79,17 @@ namespace Conclusion.World
         public bool Drop(string sender,Item item,int n)
         {
             if(!Active || sender!=Owner || Helpless || (uint)item>=(uint)Item.Count || n<=0 || Bag[item]<n) return false;
-            if(!Visiting) return PutDown(player.transform,Bag,item,n);
+            if(!Visiting) return PutDown(Hero,item,n);
             if(!Link.Current) return false;
             Link.Current.AskDrop(item,n);
             return true;
         }
-        internal bool PutDown(Transform who,Stock bag,Item item,int n)
+        // Torn armour stays torn, whoever carries it next.
+        static float Tear(Item item,int n,float mine,float theirs)=>item==Item.Armour && n>0?Mathf.Min(mine,theirs):theirs;
+        internal bool PutDown(Fighter f,Item item,int n)
         {
+            var who=f.At;
+            var bag=f.Bag;
             if((uint)item>=(uint)Item.Count || n<=0 || bag[item]<n) return false;
             var at=who.position+who.forward*1.1f;
             if(Physics.Linecast(who.position+Vector3.up*.8f,at+Vector3.up*.8f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) at=who.position;
@@ -96,7 +103,9 @@ namespace Conclusion.World
                 b=PutPack(new PackData{id="Pack "+(++packed),at=at});
             }
             b.Until=Seconds+DropHours*3600;
+            b.Wear=Tear(item,n,f.ArmourLeft,b.Goods[Item.Armour]>0?b.Wear:1);
             bag.MoveTo(b.Goods,item,n);
+            if(bag[Item.Armour]==0) f.ArmourLeft=1;
             SaveSoon();
             return true;
         }
@@ -119,8 +128,10 @@ namespace Conclusion.World
             return kinds>2?text+" і ще "+(kinds-2):text;
         }
 
-        internal string Collect(Belongings b,Stock bag,string who)
+        internal string Collect(Belongings b,Fighter f)
         {
+            var bag=f.Bag;
+            string who=f.Key;
             if(!b.Free && b.Owner!=who) return "Це речі іншого гравця: "+b.Name;
             int moved=0;
             string found=b.Free?Contents(b):null;
@@ -128,7 +139,9 @@ namespace Conclusion.World
             {
                 int n=b.Goods[i];
                 while(n>0 && !bag.Fits(i,n)) n--;
-                if(n>0 && b.Goods.MoveTo(bag,i,n)) moved+=n;
+                if(n<=0) continue;
+                f.ArmourLeft=Tear(i,n,b.Wear,bag[Item.Armour]>0?f.ArmourLeft:i==Item.Armour?1:f.ArmourLeft);
+                if(b.Goods.MoveTo(bag,i,n)) moved+=n;
             }
             if(moved==0) return "Наплічник повний";
             SaveSoon();

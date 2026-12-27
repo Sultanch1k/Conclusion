@@ -69,7 +69,7 @@ public class BuildPlayTests
         Assert.IsNull(host.Demolish(Owner,Last));
         Assert.AreEqual(wood+15,host.Store[Item.Wood]);
         Assert.AreEqual(room,host.Store.Capacity);
-        Assert.AreEqual(0,host.Buildings.Count);
+        Assert.False(host.Buildings.Any(b=>b.Rule.id==rule.id));
     }
 
     [UnityTest] public IEnumerator PartsComeOneAfterAnotherAndTheModelReplacesThem()
@@ -137,7 +137,7 @@ public class BuildPlayTests
         var d=JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(host.Capture()));
         Assert.IsNull(d.Problem());
         Assert.AreEqual(2,d.crafts.Length);
-        Assert.AreEqual("Bench",d.buildings.Single().kind);
+        Assert.AreEqual(1,d.buildings.Count(b=>b.kind=="Bench"));
         Assert.IsNotNull(host.Demolish(Owner,Last),"Busy or too far");
         int have=host.Store[Item.Board];
         host.Advance(7200);

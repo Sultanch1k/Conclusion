@@ -38,6 +38,7 @@ namespace Conclusion.World
             if(Shown==Panel.Deal && p!=Panel.Deal) host.DealQuit(Me);
             DropDrag();
             Shown=p;
+            asked=false;
             shade.Show(p!=Panel.None);
             chrome.EnableInClassList("dim",p!=Panel.None);
             live.Clear();

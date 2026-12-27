@@ -3,7 +3,7 @@ using Conclusion.AI;
 
 namespace Conclusion.World
 {
-    public enum SiteKind { Pantry, Bed, Berries, Timber, Field, Bench, Stone, Ore, Coal, Snare, Oven, Sulfur, Saltpeter, Merchant, Hunt, Office }
+    public enum SiteKind { Pantry, Bed, Berries, Timber, Field, Bench, Stone, Ore, Coal, Snare, Oven, Sulfur, Saltpeter, Merchant, Hunt, Office, Seat }
     public sealed class WorldSite : MonoBehaviour, INeedStation
     {
         public SiteKind kind;
@@ -137,6 +137,7 @@ namespace Conclusion.World
         bool Supports(Act a) => a switch
         {
             Act.Sleep => kind == SiteKind.Bed,
+            Act.Idle => kind == SiteKind.Seat,
             Act.Eat => kind == SiteKind.Pantry && units > 0,
             Act.Work => kind==SiteKind.Field || Product!=Item.Count && units>0,
             _ => false

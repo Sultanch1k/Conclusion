@@ -143,8 +143,9 @@ public class EstatePlayTests : WirePlay
         Put(anna,mid);
         Put(borys,mid+Vector3.left*3);
         yield return null;
+        int before=host.Buildings.Count;
         yield return Put(a,"Bench",mid+Vector3.back*4);
-        Assert.AreEqual(0,host.Buildings.Count,"No land, no house");
+        Assert.AreEqual(before,host.Buildings.Count,"No land, no house");
         yield return Take(a,3);
         var home=host.EstateOf(anna);
         home.Store.Grow(60);
@@ -156,7 +157,7 @@ public class EstatePlayTests : WirePlay
         yield return Put(a,"Bench",mid+Vector3.back*4,float.NaN);
         yield return Put(a,"Bench",mid+Vector3.back*15);
         // The chest and the two beds of the family.
-        Assert.AreEqual(3,host.Buildings.Count,"Nothing more stands");
+        Assert.AreEqual(before+3,host.Buildings.Count,"Nothing more stands");
         Assert.AreEqual(boards,home.Store[Item.Board]);
         yield return Put(a,"Bench",mid+Vector3.back*4);
         Assert.IsNull(note,note);
@@ -188,9 +189,9 @@ public class EstatePlayTests : WirePlay
         Assert.Greater(home.Store[Item.Board],boards,"The boards lie in the chest of the one who made them");
         yield return Raze(b,bench.name);
         yield return Raze(a,Of(3,"Chest").name);
-        Assert.AreEqual(4,host.Buildings.Count);
+        Assert.AreEqual(before+4,host.Buildings.Count);
         yield return Raze(a,bench.name);
-        Assert.AreEqual(3,host.Buildings.Count);
+        Assert.AreEqual(before+3,host.Buildings.Count);
 
         // A field of his own.
         var where=mid+new Vector3(9,0,-5);

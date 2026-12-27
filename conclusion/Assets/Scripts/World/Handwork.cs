@@ -58,6 +58,7 @@ namespace Conclusion.World
             }
             if(!s.TryReserve(Owner,Act.Work,out var reason)) { Report(reason); hewAgain=Time.time+1.5f; return hews=false; }
             nursing=null;
+            StandUp(Hero);
             Work=s;
             return hews=true;
         }
@@ -66,13 +67,16 @@ namespace Conclusion.World
         {
             if(place=="") { Halt(v); return null; }
             if(v.Fighter.Helpless) return "Ви поранені";
+            if(v.Fighter.Airborne) return null;
             var s=SiteNamed(place);
             if(!Beside(v,s,Late) || !Suits(v.InHand,s) || v.Work==s) return null;
             Halt(v);
+            StandUp(v.Fighter);
             v.Nursing=null;
             if(!v.Bag.Fits(s.Product,1)) return "Наплічник повний";
             if(!s.TryReserve(v.Key,Act.Work,out var reason)) return reason;
             v.Work=s;
+            v.Hews=true;
             return null;
         }
     }

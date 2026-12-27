@@ -14,6 +14,8 @@ namespace Conclusion.World
         readonly Transform look;
         readonly Vector3 goal;
         readonly bool found;
+        // A bench at home, if one is free.
+        readonly WorldSite seat;
         bool sent;
         double until, giveUp;
         public Act Action { get; }
@@ -31,7 +33,11 @@ namespace Conclusion.World
             var place=goal;
             switch(action)
             {
-                case Act.Idle: found=true; return;
+                case Act.Idle:
+                    if(UnityEngine.Random.value<.7f) seat=Array.Find(host.sites,s=>s && s.kind==SiteKind.Seat && s.Lot==actor.Lot && s.CanReserve(actor.id,Act.Idle,out _));
+                    if(!seat) { found=true; return; }
+                    place=seat.access.position;
+                    break;
                 case Act.Wander:
                     var turn=Quaternion.Euler(0,UnityEngine.Random.Range(0,360f),0);
                     place=yard+turn*Vector3.forward*UnityEngine.Random.Range(3f,host.farm.strollRadius);
@@ -69,7 +75,7 @@ namespace Conclusion.World
             reason="Немає шляху";
             var agent=actor.Agent;
             if(!agent.isOnNavMesh) return Progress.Failed;
-            if(Action==Act.Idle) return Progress.Done;
+            if(Action==Act.Idle && !seat) return Progress.Done;
             if(!sent)
             {
                 var path=new NavMeshPath();
@@ -87,7 +93,8 @@ namespace Conclusion.World
             reason=null;
             actor.Problem=null;
             if(actor.Agent.isOnNavMesh) actor.Agent.ResetPath();
-            until=host.Seconds+Real(Action switch { Act.Wander=>UnityEngine.Random.Range(.5f,2), Act.Socialize=>6, Act.Inspect=>4, _=>UnityEngine.Random.Range(3f,6) });
+            if(seat && seat.TryReserve(actor.id,Act.Idle,out _)) actor.Seat=seat;
+            until=host.Seconds+Real(actor.Seat?UnityEngine.Random.Range(12f,24):Action switch { Act.Wander=>UnityEngine.Random.Range(.5f,2), Act.Socialize=>6, Act.Inspect=>4, _=>UnityEngine.Random.Range(3f,6) });
             actor.Gaze=look;
             if(Action==Act.Socialize)
             {
@@ -100,6 +107,8 @@ namespace Conclusion.World
         public Progress Poll(out string reason)
         {
             reason=null;
+            // The owner of the house has asked for the place.
+            if(seat && !actor.Seat) return Progress.Done;
             if(Action==Act.Socialize && mate && mate.AtLeisure && Time.time>actor.SpeakUntil && mate.GazeUntil>Time.time && mate.SpeakUntil<actor.SpeakUntil) mate.SpeakUntil=mate.GazeUntil;
             return host.Seconds>=until?Progress.Done:Progress.Running;
         }
@@ -109,6 +118,8 @@ namespace Conclusion.World
             if(sent && actor.Agent && actor.Agent.isOnNavMesh) actor.Agent.ResetPath();
             sent=false;
             actor.Gaze=null;
+            if(actor.Seat) actor.Seat.Release(actor.id,Act.Idle);
+            actor.Seat=null;
         }
     }
 

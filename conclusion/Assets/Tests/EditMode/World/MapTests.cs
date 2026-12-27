@@ -18,7 +18,7 @@ public class MapTests
     [Test] public void Household()
     {
         Assert.AreEqual(2, sites.Count(s => s.kind == SiteKind.Field));
-        Assert.GreaterOrEqual(sites.Count(s => s.kind == SiteKind.Bed), 2);
+        Assert.AreEqual(1, Object.FindObjectsByType<House>().Count(h => h.standing), "Beds are the first furniture of this house");
         Assert.AreEqual(20, sites.Single(s => s.kind == SiteKind.Pantry).units);
         Assert.True(sites.Any(s => s.kind == SiteKind.Berries));
         Assert.True(sites.Any(s => s.kind == SiteKind.Timber));
@@ -28,15 +28,12 @@ public class MapTests
     {
         Assert.NotNull(Object.FindAnyObjectByType<NavMeshSurface>().navMeshData);
         Assert.False(NavMesh.SamplePosition(new Vector3(15,0,-5), out _, 1, NavMesh.AllAreas));
+        // The room can be walked, its walls are cut out when the world starts (HousePlayTests).
         var path = new NavMeshPath();
-        NavMesh.CalculatePath(new Vector3(-5,0,10),new Vector3(5,0,10),NavMesh.AllAreas,path);
-        Assert.AreEqual(NavMeshPathStatus.PathComplete,path.status);
-        Assert.True(path.corners.Any(p => Mathf.Abs(p.z - 10) > 2.3f));
-        Assert.True(NavMesh.Raycast(new Vector3(-5,0,10),new Vector3(5,0,10),out _,NavMesh.AllAreas));
         var inside = new Vector3(0,0,10);
-        bool reachable = NavMesh.CalculatePath(new Vector3(-5,0,10),inside,NavMesh.AllAreas,path)
-            && path.status == NavMeshPathStatus.PathComplete && Vector3.Distance(path.corners.Last(),inside)<.6f;
-        Assert.False(reachable, string.Join(" / ",path.corners));
+        Assert.True(NavMesh.CalculatePath(new Vector3(0,0,3),inside,NavMesh.AllAreas,path));
+        Assert.AreEqual(NavMeshPathStatus.PathComplete,path.status);
+        Assert.Less(Vector3.Distance(path.corners.Last(),inside),.6f);
     }
 
     [Test] public void AllSitesReachable()

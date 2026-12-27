@@ -7,6 +7,8 @@ using Conclusion.AI;
 
 namespace Conclusion.World
 {
+    public enum Spot { Yard, Room, Anywhere }
+
     [Serializable]
     public sealed class Buildable
     {
@@ -27,6 +29,11 @@ namespace Conclusion.World
         public int most=4;
         [Tooltip("Only for homesteads of the players, not in the old yard")] public bool lotOnly;
         [Tooltip("Comes with the land: not in the list and not taken down")] public bool gift;
+        [Tooltip("Outside, in a house or in both. What may stand in a house can also be moved")] public Spot spot;
+        [Tooltip("Lies on the floor: people walk over it and other things stand on it")] public bool flat;
+        [Tooltip("What it adds to the comfort of a house")] public int comfort;
+        [Tooltip("Shines this far, metres")] public float glow;
+        public bool Movable=>spot!=Spot.Yard;
     }
 
     [Serializable]
@@ -55,6 +62,10 @@ namespace Conclusion.World
         public int Lot { get; private set; }=-1;
         HamletServer host;
         Transform look;
+        BoxCollider body;
+        NavMeshObstacle hole;
+        // The house it is, or null.
+        public House House { get; private set; }
 
         internal void Raise(HamletServer server,Buildable rule,double from,double until,int lot)
         {
@@ -65,13 +76,14 @@ namespace Conclusion.World
             DoneAt=until;
             Strength=rule.strength;
             look=Model(rule,transform).transform;
-            var box=gameObject.AddComponent<BoxCollider>();
+            House=look.GetComponent<House>();
+            var box=body=gameObject.AddComponent<BoxCollider>();
             box.size=rule.size;
             box.center=Vector3.up*rule.size.y*.5f;
-            box.isTrigger=Field;
-            if(!Field)
+            box.isTrigger=Field || rule.flat;
+            if(!box.isTrigger)
             {
-                var hole=gameObject.AddComponent<NavMeshObstacle>();
+                hole=gameObject.AddComponent<NavMeshObstacle>();
                 hole.shape=NavMeshObstacleShape.Box;
                 hole.center=box.center;
                 hole.size=box.size;
@@ -97,9 +109,48 @@ namespace Conclusion.World
                 Site.access.localPosition=Vector3.back*rule.access;
                 if(Field) Site.Ground=box;
             }
+            if(rule.glow>0) Glow.Kindle(transform,rule.size.y,rule.glow);
             // Nobody puts a scaffold over a field.
             if(until>server.Seconds && !Field)
                 Work=Construction.Begin(this,look.gameObject,server.player.TryGetComponent<VillagerSound>(out var sound)?sound.kit:null);
+        }
+
+        // A finished house is walls and a doorway, not a block any more.
+        internal void Inhabit()
+        {
+            if(!House) return;
+            Destroy(body);
+            Destroy(hole);
+            body.enabled=hole.enabled=false;
+            House.Stand(Lot);
+        }
+        internal void Shift(Vector3 at,float turn)
+        {
+            transform.SetPositionAndRotation(at,Quaternion.Euler(0,turn,0));
+            Physics.SyncTransforms();
+        }
+
+        // Whoever sits here looks at the table, or into the room when there is none.
+        public Building Table
+        {
+            get
+            {
+                Building best=null;
+                float near=2.2f;
+                foreach(var b in host.Buildings)
+                {
+                    if(!b || !b.Ready || b.Rule.id!="Table") continue;
+                    float d=Vector3.Distance(b.transform.position,transform.position);
+                    if(d<near) { near=d; best=b; }
+                }
+                return best;
+            }
+        }
+        public (Vector3 at,Quaternion turn) Sitting()
+        {
+            var table=Table;
+            var way=transform.forward*(table && Vector3.Dot(table.transform.position-transform.position,transform.forward)>0?1:-1);
+            return (transform.position,Quaternion.LookRotation(way));
         }
 
         internal static GameObject Model(Buildable rule,Transform parent)
@@ -112,6 +163,7 @@ namespace Conclusion.World
             return g;
         }
 
+        public bool Busy => Site && (Site.Occupant!=null || Site.Shop!=null && Site.Shop.Busy);
         public float Progress => DoneAt<=Started?1:Mathf.Clamp01((float)((host.Seconds-Started)/(DoneAt-Started)));
         // The picture of the work, gone when the building is ready.
         public Construction Work { get; private set; }
@@ -162,9 +214,10 @@ namespace Conclusion.World
         // What this player may put up on his land.
         public bool Offers(Buildable b)=>!b.gift && (!b.lotOnly || Visiting);
 
-        // A fence section catches the free end of its neighbour.
+        // A fence section catches the free end of its neighbour, furniture the wall.
         public Vector3 Snap(Buildable b,Vector3 at,float turn)
         {
+            if(b.Movable && House.Around(at) is {} room) return room.Lean(at,Quaternion.Euler(0,turn,0),b.size);
             if(b.strength<=0) return at;
             var half=Quaternion.Euler(0,turn,0)*Vector3.right*b.size.x/2;
             float best=farm.build.snap;
@@ -186,26 +239,35 @@ namespace Conclusion.World
         }
 
         // Null when the place is good, otherwise the reason in plain words.
-        public string CheckPlace(Buildable b,Vector3 at,float turn)=>CheckPlace(Here,b,at,turn);
-        string CheckPlace(in Party who,Buildable b,Vector3 at,float turn)
+        public string CheckPlace(Buildable b,Vector3 at,float turn,Building moved=null)=>CheckPlace(Here,b,at,turn,moved);
+        // Moving a thing costs nothing, and it does not stand in its own way.
+        string CheckPlace(in Party who,Buildable b,Vector3 at,float turn,Building moved=null)
         {
             if(who.lot==Nowhere) return "Спершу оселіться на вільній ділянці";
-            if(b.gift || b.lotOnly && who.lot<0) return "Зараз не вийде";
+            if(!moved && (b.gift || b.lotOnly && who.lot<0)) return "Зараз не вийде";
             bool field=b.station && b.kind==SiteKind.Field;
             var body=who.body;
             if(float.IsNaN(at.sqrMagnitude+turn) || float.IsInfinity(at.sqrMagnitude+turn)) return "Тут не вийде";
-            if(CountOf(b,who.lot)>=b.most) return "Більше таких споруд не потрібно";
-            if(!CanPay(b,who.store)) return who.lot<0?"У коморі бракує матеріалів":"У скрині бракує матеріалів";
+            if(!moved && CountOf(b,who.lot)>=b.most) return "Більше таких споруд не потрібно";
+            if(!moved && !CanPay(b,who.store)) return who.lot<0?"У коморі бракує матеріалів":"У скрині бракує матеріалів";
             if(Vector3.Distance(at,body.position)>farm.build.reach+.5f) return "Задалеко від вас";
             var rotation=Quaternion.Euler(0,turn,0);
             var half=b.size*.5f;
+            var room=House.Around(at);
+            if(room)
+            {
+                if(room.Lot!=who.lot) return "Це не ваша хата";
+                if(b.spot==Spot.Yard) return "Це ставлять надворі";
+                if(room.Fits(at,rotation,b.size,b.flat) is {} tight) return tight;
+            }
+            else if(b.spot==Spot.Room) return "Це ставлять у хаті";
             if(who.lot<0) { if(!farm.build.land.Contains(new Vector2(at.x,at.z))) return "Тут не рівно"; }
             else for(int x=-1;x<=1;x+=2) for(int z=-1;z<=1;z+=2)
                 if(!land.lots[who.lot].Holds(at+rotation*new Vector3(half.x*x,0,half.z*z),.2f)) return "Це вже не ваша земля";
-            int n=Physics.OverlapBoxNonAlloc(at+Vector3.up*(half.y+.15f),new Vector3(half.x-.04f,half.y,half.z-.02f),hits,rotation,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            int n=b.flat?0:Physics.OverlapBoxNonAlloc(at+Vector3.up*(half.y+.15f),new Vector3(half.x-.04f,half.y,half.z-.02f),hits,rotation,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
             for(int i=0;i<n;i++)
             {
-                if(field && hits[i] is CharacterController) continue;
+                if(field && hits[i] is CharacterController || moved && hits[i].transform.IsChildOf(moved.transform)) continue;
                 if(hits[i].transform==body) return "Відійдіть трохи далі";
                 // Neighbouring sections may touch at the corner.
                 if(b.strength>0 && hits[i].TryGetComponent<Building>(out var next) && next.Fence && Touch(next)) continue;
@@ -217,29 +279,33 @@ namespace Conclusion.World
                 for(int s=-1;s<=1;s+=2) for(int e=-1;e<=1;e+=2) if((at+arm*s-f.End(e)).sqrMagnitude<.04f) return (f.transform.position-at).sqrMagnitude>.6f;
                 return false;
             }
-            foreach(var x in buildings) if((field || x.Field) && Building.Over(at,rotation,b.size,x)) return x.Field?"Тут поле":"Місце зайняте";
-            if(!field) foreach(var r in family)
+            foreach(var x in buildings) if(x!=moved && (field || x.Field || b.flat && x.Rule.flat) && Building.Over(at,rotation,b.size,x)) return x.Field?"Тут поле":"Місце зайняте";
+            if(!field && !b.flat) foreach(var r in family)
             {
                 if(!r.gameObject.activeSelf) continue;
                 var l=Quaternion.Inverse(rotation)*(r.transform.position-at);
                 if(Mathf.Abs(l.x)<half.x+.4f && Mathf.Abs(l.z)<half.z+.4f) return "Тут стоїть "+r.Name;
             }
-            if(!field) foreach(var (other,name,_) in Company)
+            if(!field && !b.flat) foreach(var (other,name,_) in Company)
             {
                 if(!other || other==body) continue;
                 var l=Quaternion.Inverse(rotation)*(other.position-at);
                 if(Mathf.Abs(l.x)<half.x+.4f && Mathf.Abs(l.z)<half.z+.4f) return "Тут стоїть "+name;
             }
+            // A room is small, there it is enough that a person can still stand before the thing.
+            float spare=room?.12f:farm.build.clearance;
             bool Covers(Vector3 door)
             {
                 var l=Quaternion.Inverse(rotation)*(door-at);
-                return Mathf.Abs(l.x)<half.x+farm.build.clearance && Mathf.Abs(l.z)<half.z+farm.build.clearance;
+                return !b.flat && Mathf.Abs(l.x)<half.x+spare && Mathf.Abs(l.z)<half.z+spare;
             }
-            foreach(var x in buildings) if(!x.Ready && x.Site && Covers(x.Site.access.position)) return "Затулить підхід";
+            foreach(var x in buildings) if(x!=moved && !x.Ready && x.Site && Covers(x.Site.access.position)) return "Затулить підхід";
+            foreach(var h in House.All) if(h!=room && Covers(h.Doorway-h.transform.forward*.9f)) return "Затулить двері";
             foreach(var s in sites)
             {
+                if(moved && s==moved.Site) continue;
                 if(Covers(s.access.position)) return "Затулить підхід";
-                if(s.Plot==null || s.Lot>=0) continue;
+                if(room || s.Plot==null || s.Lot>=0) continue;
                 foreach(var piece in s.GetComponentsInChildren<Renderer>(true))
                 {
                     var area=piece.bounds;
@@ -247,12 +313,15 @@ namespace Conclusion.World
                     if(area.Contains(at)) return "Тут поле";
                 }
             }
-            if(!NavMesh.SamplePosition(at,out var ground,.5f,NavMesh.AllAreas) || Mathf.Abs(ground.position.y)>.35f) return "Тут не рівно";
+            bool Freed(Vector3 p)=>moved && (moved.Closest(p)-p).sqrMagnitude<.4f;
+            if(!room && !Freed(at) && (!NavMesh.SamplePosition(at,out var ground,.5f,NavMesh.AllAreas) || Mathf.Abs(ground.position.y)>.35f)) return "Тут не рівно";
             if(b.station)
             {
                 var door=at+rotation*Vector3.back*b.access;
-                if(!NavMesh.SamplePosition(door,out _,.35f,NavMesh.AllAreas)) return "Немає підходу спереду";
+                if(room && !room.Inside(door,-.1f)) return "Поверніть підходом до кімнати";
+                if(!Freed(door) && !NavMesh.SamplePosition(door,out _,room?.55f:.35f,NavMesh.AllAreas)) return "Немає підходу спереду";
             }
+            if(b.look.GetComponent<House>() && !NavMesh.SamplePosition(at+rotation*Vector3.back*(half.z+.7f),out _,.5f,NavMesh.AllAreas)) return "Немає підходу до дверей";
             return null;
         }
 
@@ -286,6 +355,30 @@ namespace Conclusion.World
             return null;
         }
 
+        // The same thing on another place. Nothing is paid and nothing is lost.
+        public string Shift(string sender,Building b,Vector3 at,float turn)
+        {
+            if(!Active || sender!=Owner || Helpless) return "Зараз не вийде";
+            if(!Visiting) return Rearrange(Here,b,at,turn);
+            at.y=0;
+            if(!b || !Link.Current) return "Зараз не вийде";
+            if(CheckPlace(b.Rule,at,turn,b) is {} why) return why;
+            Link.Current.AskShift(b.name,at,turn);
+            return null;
+        }
+        string Rearrange(in Party who,Building b,Vector3 at,float turn)
+        {
+            if(!b || b.Lot!=who.lot || !buildings.Contains(b) || !b.Ready || !b.Rule.Movable) return "Зараз не вийде";
+            if(Vector3.Distance(b.Closest(who.body.position),who.body.position)>farm.build.reach+.5f) return "Підійдіть ближче";
+            if(b.Busy) return "Зараз зайнято";
+            at.y=0;
+            if(CheckPlace(who,b.Rule,at,turn,b) is {} why) return why;
+            b.Shift(at,turn);
+            BuildRevision++;
+            SaveSoon();
+            return null;
+        }
+
         Building Put(Buildable rule,string name,Vector3 at,float turn,double from,double until,int lot)
         {
             var g=new GameObject(name);
@@ -314,6 +407,7 @@ namespace Conclusion.World
         void Open(Building b)
         {
             b.Ready=true;
+            b.Inhabit();
             BuildRevision++;
             // A guest is told how large his store is.
             if(!Visiting) StoreOf(b.Lot)?.Grow(b.Rule.slots);
@@ -339,7 +433,12 @@ namespace Conclusion.World
             var from=who.body.position;
             var store=who.store;
             if(Vector3.Distance(b.Closest(from),from)>farm.build.reach) return "Підійдіть ближче";
-            if(b.Site && (b.Site.Occupant!=null || b.Site.Shop!=null && b.Site.Shop.Busy)) return "Споруда зайнята";
+            if(b.Busy) return "Споруда зайнята";
+            if(b.House && b.Ready)
+            {
+                if(buildings.Exists(x=>x!=b && b.House.Inside(x.transform.position))) return "Спершу винесіть меблі";
+                if(Fighters.Exists(f=>b.House.Inside(f.Place)) || Array.Exists(family,r=>b.House.Inside(r.transform.position))) return "У хаті хтось є";
+            }
             if(b.Field && b.Site.Plot!=null && b.Site.Plot.Stage!=Phase.Empty) return "Спершу зберіть урожай";
             if(b.Ready && store.Used>store.Capacity-b.Rule.slots) return who.lot<0?"Спершу звільніть комору":"Спершу звільніть скриню";
             int Back(int n)=>Mathf.FloorToInt(n*farm.build.refund);

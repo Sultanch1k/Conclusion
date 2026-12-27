@@ -6,7 +6,7 @@ namespace Conclusion.World
     // Reads the simulation and drives the shared Animator. It never writes back to the server.
     public sealed class VillagerPose : MonoBehaviour
     {
-        public enum Motion { Move, Chop, Gather, Reap, Sleep, Trade, Jump, Talk }
+        public enum Motion { Move, Chop, Gather, Reap, Sleep, Trade, Jump, Talk, Sit, Dine }
         public Transform figure;
         public Animator animator;
         public CharacterVisual visual;
@@ -15,6 +15,7 @@ namespace Conclusion.World
         [Tooltip("Ground speed at which the run clip plays at its authored rate")]
         public float runSpeed=4.2f;
         public Vector3 bedOffset=new Vector3(.93f,1.02f,0);
+        [Tooltip("From the middle of a bench to the feet of the figure")] public float seatShift;
         public Motion Current { get; private set; }
         static readonly int speedId=Animator.StringToHash("Speed"), rateId=Animator.StringToHash("Rate"), actId=Animator.StringToHash("Act");
         NavMeshAgent agent;
@@ -65,7 +66,9 @@ namespace Conclusion.World
             v.y=0;
             speed=Mathf.MoveTowards(speed,v.magnitude,Time.deltaTime*22);
             var site=relative?relative.ActiveSite:f?.Work;
-            var bed=relative?relative.State?.ActivityMode==NPCActivityMode.Sleeping?relative.Bed:null:f!=null && f.Veil>.02f?f.SickBed:null;
+            var place=relative?relative.Seat:f?.Seat;
+            var bed=relative?relative.State?.ActivityMode==NPCActivityMode.Sleeping?relative.Bed:null:f!=null && f.Veil>.02f?f.SickBed:place && place.kind==SiteKind.Bed?place.transform:null;
+            var bench=!bed && place && place.kind==SiteKind.Seat?place.transform:null;
             bool rest=bed;
             var (motion,tool)=rest?(Motion.Sleep,null):WorkFor(site);
             if(!agent && !controller) motion=Motion.Trade;
@@ -77,11 +80,13 @@ namespace Conclusion.World
             var tends=relative?relative.Tending:player?player.host.Nursed:visitor && visitor.Nursing!=null?visitor.Nursing.who:null;
             if(tends && speed<.6f) { motion=Motion.Gather; tool=null; }
             if(bandit && bandit.Robbing) { motion=Motion.Gather; tool=null; }
-            if(down) { motion=Motion.Sleep; tool=null; }
+            if(bench && speed<.6f) { motion=f!=null && f.dines?Motion.Dine:Motion.Sit; tool=null; }
+            else bench=null;
+            if(down) { motion=Motion.Sleep; tool=null; bench=null; }
             bool listens=relative && relative.Listening && !rest;
             var gaze=relative && !listens && motion==Motion.Move && speed<.6f && !relative.Quarry && (relative.GazeUntil>Time.time || relative.Gaze && relative.Brain!=null && relative.AtLeisure)?relative.Gaze:null;
             if(gaze && Time.time<relative.SpeakUntil) { motion=Motion.Talk; tool=null; }
-            if(listens && speed<.6f) { motion=Time.time<relative.SpeakUntil?Motion.Talk:Motion.Move; tool=null; }
+            if(listens && !bench && speed<.6f) { motion=Time.time<relative.SpeakUntil?Motion.Talk:Motion.Move; tool=null; }
             Current=motion;
             animator.SetFloat(speedId,speed);
             animator.SetFloat(rateId,Mathf.Clamp(speed/runSpeed,1,2.2f));
@@ -101,6 +106,12 @@ namespace Conclusion.World
             {
                 figure.SetPositionAndRotation(bed.TransformPoint(bedOffset),Quaternion.LookRotation(Vector3.up,-bed.right));
                 Record(tool,item,Look.Rest,0,transform.eulerAngles.y);
+                return;
+            }
+            if(bench)
+            {
+                Sit(bench);
+                Record(tool,item,0,0,figure.eulerAngles.y);
                 return;
             }
             if(Lay(down))
@@ -145,6 +156,14 @@ namespace Conclusion.World
             }
             figure.rotation=Quaternion.Slerp(figure.rotation,facing,1-Mathf.Exp(-12*Time.deltaTime));
             Record(tool,item,swings?Look.Swings:(byte)0,hop,figure.eulerAngles.y);
+        }
+
+        // The body stays before the bench, only the figure takes its seat.
+        void Sit(Transform bench)
+        {
+            if(!bench.TryGetComponent<Building>(out var b)) return;
+            var (at,turn)=b.Sitting();
+            figure.SetPositionAndRotation(at+turn*Vector3.forward*seatShift,turn);
         }
 
         void Wear(bool armour)
@@ -247,6 +266,7 @@ namespace Conclusion.World
             bool strikes=l.Has(Look.Swings);
             Blow(strikes,l.StrikeNumber,item,l.StartsStrike(blowing,blows));
             if(l.Has(Look.Rest) && puppet.Bed) figure.SetPositionAndRotation(puppet.Bed.TransformPoint(bedOffset),Quaternion.LookRotation(Vector3.up,-puppet.Bed.right));
+            else if(l.motion>=(byte)Motion.Sit && puppet.Bed) Sit(puppet.Bed);
             else if(!Lay(l.Has(Look.Down))) { figure.localPosition=Vector3.up*l.hop; figure.rotation=Quaternion.Slerp(figure.rotation,transform.rotation,1-Mathf.Exp(-18*Time.deltaTime)); }
         }
     }

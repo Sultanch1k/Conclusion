@@ -268,7 +268,9 @@ namespace Conclusion.World
             var f=FighterOf(p);
             // Worn armour does not outlive a defeat. All the rest lies where he fell, the thing from his hand too.
             if(f.Armoured) Ruin(f);
-            Leave(f.Bag,f.Key,f.Name,at);
+            float torn=f.Bag[Item.Armour]>0?f.ArmourLeft:1;
+            if(Leave(f.Bag,f.Key,f.Name,at) is {} lost && lost.Goods[Item.Armour]>0) lost.Wear=Mathf.Min(lost.Wear,torn);
+            f.ArmourLeft=1;
             var home=EstateOf(f.guest);
             f.bed=Bed(f.Key,home?.Lot ?? -1);
             if(f.bed && !f.bed.TryReserve(f.Key,Act.Sleep,out _)) f.bed=null;

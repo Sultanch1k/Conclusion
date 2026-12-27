@@ -30,6 +30,8 @@ namespace Conclusion.World
         public int Collected { get; internal set; }
         public string Problem { get; internal set; }
         public Transform Bed { get; internal set; }
+        // The bench of a free hour.
+        public WorldSite Seat { get; internal set; }
         internal readonly Worker Skills=new Worker();
         public Morale Spirit { get; }=new Morale();
         public int Wounds { get; internal set; }
@@ -68,6 +70,7 @@ namespace Conclusion.World
             var m=host.hunt?host.hunt.morale:new MoraleRules();
             Spirit.Reset(m.start+(Nature.Has("Brave")?m.brave:Nature.Has("Timid")?-m.timid:0));
             Agent = GetComponent<NavMeshAgent>();
+            Agent.enabled=true;
             walkSpeed=Agent.speed;
             acceleration=Agent.acceleration;
             if(past!=null)

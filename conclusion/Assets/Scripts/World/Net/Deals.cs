@@ -99,9 +99,16 @@ namespace Conclusion.World
             }
             for(var i=(Item)0;i<Item.Count;i++)
                 if(!b.Add(i,d.a.offer[(int)i]) || !a.Add(i,d.b.offer[(int)i])) return "Комусь бракує місця в наплічнику";
+            Fighter one=d.a.who?d.a.who.Fighter:Hero, two=d.b.who?d.b.who.Fighter:Hero;
+            int gave=d.a.offer[(int)Item.Armour], got=d.b.offer[(int)Item.Armour];
+            float first=After(one,gave,two,got), second=After(two,got,one,gave);
             BagOf(d.a.who).Commit(a);
             BagOf(d.b.who).Commit(b);
+            one.ArmourLeft=first;
+            two.ArmourLeft=second;
             return null;
+            // Torn armour stays torn in the hands of the other one.
+            static float After(Fighter f,int gives,Fighter other,int gets)=>Tear(Item.Armour,gets,other.ArmourLeft,f.Bag[Item.Armour]>gives?f.ArmourLeft:1);
         }
 
         void Break(Deal d,Visitor by)

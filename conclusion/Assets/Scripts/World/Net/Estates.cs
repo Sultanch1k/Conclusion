@@ -180,11 +180,15 @@ namespace Conclusion.World
             return no ?? "Розібрано  •  матеріали у скрині";
         }
 
+        internal string ServeShift(Visitor v,string name,Vector3 at,float turn)
+            => v.Fighter.Helpless?"Ви поранені":Rearrange(PartyOf(v),buildings.Find(x=>x.name==name),at,turn);
+
         // Sowing and reaping of a guest on his own field.
         string Till(Visitor v,WorldSite s)
         {
             if(v.Work==s) { Halt(v); return "Роботу призупинено"; }
             Halt(v);
+            StandUp(v.Fighter);
             v.Nursing=null;
             if(s.Plot.Stage==Phase.Growing) return "Дозрівання • "+Eta(s.Plot.RipeAt-Seconds);
             bool sow=s.Plot.Stage is Phase.Empty or Phase.Sowing;

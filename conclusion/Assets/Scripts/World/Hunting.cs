@@ -226,6 +226,7 @@ namespace Conclusion.World
         void Quiet(Fighter f)
         {
             if(f.guest is null) { StopWork(); nursing=null; } else { Halt(f.guest); f.guest.Nursing=null; }
+            StandUp(f);
         }
 
         internal bool Draw(Fighter f,bool on)
@@ -480,8 +481,10 @@ namespace Conclusion.World
             {
                 if(Time.time>=f.strikeAt) Land(f);
                 Handle(f,dt);
+                RestTick(f,dt);
                 if(!f.Helpless && Time.time-f.lastHarm>hunt.mendDelay) f.Health=Mathf.Min(hunt.health,f.Health+hunt.mendPerSecond*dt);
             }
+            NightTick();
             LifeTick(dt);
             ListenTick();
         }

@@ -27,6 +27,8 @@ namespace Conclusion.World
         internal Plight Nursing;
         internal bool Walks=>way!=Vector3.zero;
         public WorldSite Work { get; internal set; }
+        // The work goes on only while the button is held.
+        internal bool Hews;
         public Item InHand=>Bag!=null && (uint)Grip<(uint)Item.Count && Bag[Grip]>0?Grip:Item.Count;
         public int Has(Item i)=>Bag[i];
         Vector3 way;
@@ -43,13 +45,14 @@ namespace Conclusion.World
             heard=Time.time;
             way=Vector3.ClampMagnitude(new Vector3(s.x,0,s.z),1);
             run=s.run;
-            if(jumps>=0 && jumps!=s.jumps && !Fighter.Helpless && Legs.Jump(Host.jumpHeight,Host.gravity)) Host.Halt(this);
+            if(jumps>=0 && jumps!=s.jumps && !Fighter.Helpless && Legs.Jump(Host.jumpHeight,Host.gravity)) { Host.Halt(this); Host.StandUp(Fighter); }
             jumps=s.jumps;
             if(HamletServer.Sound(s.aim)) Fighter.AimWay=s.aim.normalized;
         }
         void Update()
         {
             if(Time.time-heard>.5f || Fighter.Helpless) way=Vector3.zero;
+            if(Walks) Host.StandUp(Fighter);
             Host.Lead(Fighter,Legs,way,run,Time.deltaTime);
         }
     }
@@ -170,6 +173,9 @@ namespace Conclusion.World
         {
             if(Helpless) input=Vector3.zero;
             Handle(Hero,dt);
+            if(Hero.Seat && input!=Vector3.zero) { Hero.Seat=null; roseAt=Time.time; }
+            Hero.Fresh=Mathf.Max(0,Hero.Fresh-dt);
+            Hero.Full=Mathf.Max(0,Hero.Full-dt);
             if(Hero.Fainting) Hero.faintFor+=dt;
             Lead(Hero,legs,input,running,dt);
             if(Link.Current) Link.Current.Say(input,running,legs.Jumps,Drawing?AimWay:Vector3.zero);
@@ -201,6 +207,7 @@ namespace Conclusion.World
                 var b=buildings.Find(y=>y.name==x.id);
                 var rule=Array.Find(farm.build.list,r=>r.id==x.kind);
                 if(!b && rule!=null && rule.look) b=Put(rule,x.id,x.at,x.turn,x.started,x.done,x.estate-1);
+                else if(b && ((b.transform.position-x.at).sqrMagnitude>1e-4f || Mathf.Abs(Mathf.DeltaAngle(b.transform.eulerAngles.y,x.turn))>.1f)) { b.Shift(x.at,x.turn); BuildRevision++; }
                 if(b && x.ready && !b.Ready) Open(b);
             }
             SeeKin(l.kin);

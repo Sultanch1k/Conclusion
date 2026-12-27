@@ -129,18 +129,44 @@ namespace Conclusion.World
 
         void OnDisable() { Cursor.lockState=CursorLockMode.None; }
 
+        // Under a roof the camera looks from above over the walls that have sunk.
+        [Header("Inside a house")] public float roomPitch=38, roomDistance=6.4f;
+        float indoors;
+        House home;
+        static readonly RaycastHit[] hits=new RaycastHit[24];
+        // What the camera would run into. The house around the hero and everything in it do not count.
+        bool Blocked(Vector3 from,Vector3 way,float far,out float free)
+        {
+            free=far;
+            int n=Physics.SphereCastNonAlloc(from,.23f,way,hits,far,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            for(int i=0;i<n;i++)
+            {
+                var h=hits[i];
+                if(h.distance>=free || h.distance<=0 && h.point==Vector3.zero) continue;
+                if(home && (h.transform.IsChildOf(home.transform) || h.collider.GetComponentInParent<Building>() is {} b && (b.House==home || home.Inside(b.transform.position)) || home.Inside(h.point,.1f))) continue;
+                free=h.distance;
+            }
+            return free<far;
+        }
+
         void LateUpdate()
         {
             if(!host.Active) return;
             Near=host.Nearby();
+            var feet=host.player.transform.position;
+            // One step more to leave than to enter, so that the roof does not blink on the threshold.
+            if(home && home.Inside(feet,.35f)) { } else home=House.Around(feet);
             var center=host.player.transform.position+Vector3.up*1.48f;
-            var rotation=Quaternion.Euler(pitch,yaw,0);
+            indoors=Mathf.MoveTowards(indoors,home && !host.Drawing?1:0,Time.deltaTime*2.6f);
+            float inside=Mathf.SmoothStep(0,1,indoors);
+            var rotation=Quaternion.Euler(Mathf.Lerp(pitch,Mathf.Max(pitch,roomPitch),inside),yaw,0);
             var ray=rotation*Vector3.back;
+            House.Look(host.Drawing?null:home,rotation*Vector3.forward,Time.deltaTime);
             if(field==0) field=view.fieldOfView;
             lean=Mathf.MoveTowards(lean,host.Drawing?1:0,Time.deltaTime*4);
             float zoom=Mathf.SmoothStep(0,1,lean);
             if(lean>0 || view.fieldOfView!=field) view.fieldOfView=Mathf.Lerp(field,aimField,zoom);
-            float want=Mathf.Lerp(distance,Mathf.Min(distance,aimDistance),zoom);
+            float want=Mathf.Lerp(Mathf.Lerp(distance,Mathf.Max(distance,roomDistance),inside),Mathf.Min(distance,aimDistance),zoom);
             if(zoom>0)
             {
                 float side=aimSide*zoom;
@@ -148,8 +174,7 @@ namespace Conclusion.World
                 center+=rotation*Vector3.right*side;
             }
             float radius=want;
-            if(Physics.SphereCast(center,.23f,ray,out var hit,want,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
-                radius=Mathf.Max(.32f,hit.distance-.12f);
+            if(Blocked(center,ray,want,out float free)) radius=Mathf.Max(.32f,free-.12f);
             view.transform.SetPositionAndRotation(center+radius*ray,rotation);
         }
     }

@@ -24,7 +24,7 @@ namespace Conclusion.World
         public string Notice {get; private set;}
         public float NoticeUntil {get; private set;}
         public bool Waiting {get; private set;}
-        public float Speed => Raiding?farm.normal:Waiting?farm.wait:multiplier;
+        public float Speed => Raiding?farm.normal:Slumbers?farm.comfort.night:Waiting?farm.wait:multiplier;
         readonly Worker hero=new Worker();
 
 
@@ -143,6 +143,7 @@ namespace Conclusion.World
             if(Work==s) { StopWork(); return "Роботу призупинено"; }
             if(Work) StopWork();
             nursing=null;
+            StandUp(Hero);
             bool sow=s.Plot!=null && s.Plot.Stage is Phase.Empty or Phase.Sowing;
             if(s.Plot?.Stage==Phase.Growing) return "Дозрівання • "+Eta(s.Plot.RipeAt-Seconds);
             if(!s.TryReserve(Owner,Act.Work,out var reason)) return reason;
@@ -183,7 +184,7 @@ namespace Conclusion.World
         public string TimeLeft(WorldSite s,Relative r=null)
         {
             double duration=s.Plot?.Duration ?? 3600/Rate(s,r);
-            return Eta(duration*(1-ProgressOf(s,r))/(farm.workPace*(r?farm.helperPace:s.Product==Item.Count?1:Hands(1))));
+            return Eta(duration*(1-ProgressOf(s,r))/(farm.workPace*(r?farm.helperPace:(s.Product==Item.Count?1:Hands(1))*Vigour(Hero))));
         }
 
         public float ProgressOf(WorldSite s,Relative r=null) => s.Plot!=null ?
@@ -256,12 +257,14 @@ namespace Conclusion.World
             StudyTick();
             foreach(var v in Visitors.ToArray()) GuestTick(v,elapsed);
             if(!Work) return;
+            // Whoever has put the axe away does not chop any more.
+            if(hews && !Suits(InHand,Work)) { hews=false; StopWork(); return; }
             if(!Work.Holds(Owner,Act.Work) || Work.Away(player.transform.position,out _)>interactionRange)
             {
                 StopWork();
                 return;
             }
-            var result=Produce(Work,null,Work.Product==Item.Count?elapsed:Hands(elapsed),out var problem);
+            var result=Produce(Work,null,(Work.Product==Item.Count?elapsed:Hands(elapsed))*Vigour(Hero),out var problem);
             if(result==Progress.Failed) Report(problem);
             if(result!=Progress.Running) StopWork();
         }

@@ -23,6 +23,8 @@ namespace Conclusion.World
         public Quest[] quests={};
         public float reputation=-1;
         public int questsDone;
+        // Real seconds of rest and of a good dinner that are left.
+        public float fresh, freshGain, full;
     }
 
     // The guest's own things as they are sent to him.
@@ -35,6 +37,9 @@ namespace Conclusion.World
         public DealView deal=new();
         public int life, faint, hurts;
         public string bed="";
+        // Where he sits or lies, whether he eats there, and the strength he has gathered at home.
+        public string seat="";
+        public bool dines;
         public float waits, help, liftShare;
         public string lifts="";
         // His homestead: the number of the lot, the size of the store and what lies in it.
@@ -79,6 +84,9 @@ namespace Conclusion.World
                 v.Fighter.wears=past.worn;
                 v.Fighter.ArmourLeft=past.armour;
                 v.Fighter.Load=past.load;
+                v.Fighter.Fresh=past.fresh;
+                v.Fighter.FreshGain=past.freshGain;
+                v.Fighter.Full=past.full;
                 v.Grip=Known(past.hand,out var held)?held:Item.Count;
             }
             v.Fighter.graceUntil=Time.time+hunt.graceSeconds;
@@ -106,6 +114,7 @@ namespace Conclusion.World
             if(!v || !Visitors.Remove(v)) return;
             Fighters.Remove(v.Fighter);
             GetUp(v.Fighter);
+            StandUp(v.Fighter);
             Quit(v);
             Halt(v);
             lying.Remove(v.Plight);
@@ -126,7 +135,7 @@ namespace Conclusion.World
         }
         static GuestData PackSelf(Visitor v)=>new(){id=v.Id,name=v.Name,at=v.transform.position,hand=v.InHand==Item.Count?"":v.InHand.ToString(),
             bag=List(i=>v.Bag[i]),skills=Pack(v.Skills),trade=v.Trade[0],health=v.Health,
-            worn=v.Fighter.wears,armour=v.Fighter.ArmourLeft,load=v.Fighter.Load,look=v.Look};
+            worn=v.Fighter.wears,armour=v.Fighter.ArmourLeft,load=v.Fighter.Load,look=v.Look,fresh=v.Fighter.Fresh,freshGain=v.Fighter.FreshGain,full=v.Fighter.Full};
         GuestData[] CaptureGuests()
         {
             var all=new List<GuestData>(absent);
@@ -164,6 +173,11 @@ namespace Conclusion.World
             p.faint=(int)v.Fighter.faint;
             p.hurts=v.Fighter.Harmed;
             p.bed=v.Fighter.bed?v.Fighter.bed.name:"";
+            p.seat=v.Fighter.Seat?v.Fighter.Seat.name:"";
+            p.dines=v.Fighter.dines;
+            // He counts the seconds himself, a letter only sets him right.
+            p.own.fresh=Mathf.Ceil(v.Fighter.Fresh/15)*15;
+            p.own.full=Mathf.Ceil(v.Fighter.Full/15)*15;
             if(v.Nursing!=null) { p.lifts=CallName(v.Nursing); p.liftShare=v.Nursing.Help/hunt.reviveSeconds; }
             p.raid=Raiding?RaidLot:Nowhere;
             if(EstateOf(v) is {} home) { p.lot=home.Lot; p.room=home.Store.Capacity; p.store=List(i=>home.Store[i]); }
@@ -179,6 +193,7 @@ namespace Conclusion.World
         {
             if(v.Work) v.Work.Release(v.Key,Act.Work);
             v.Work=null;
+            v.Hews=false;
         }
 
         // Fields, stores and workshops belong to the household of the host. The forest and the rocks belong to nobody.
@@ -198,14 +213,17 @@ namespace Conclusion.World
             var game=Array.Find(wild,w=>Ticket(w.transform)==place);
             if(game) return !game.gameObject.activeSelf || Vector3.Distance(v.transform.position,game.transform.position)>=interactionRange+Late?"Підійдіть ближче":TakeCarcass(v.Fighter,game);
             var pack=Packs.Find(b=>b.name==place);
-            if(pack) return Vector3.Distance(v.transform.position,pack.transform.position)<interactionRange+Late?Collect(pack,v.Bag,v.Key):"Підійдіть ближче";
+            if(pack) return Vector3.Distance(v.transform.position,pack.transform.position)<interactionRange+Late?Collect(pack,v.Fighter):"Підійдіть ближче";
             if(!Beside(v,s,Late)) return "Підійдіть ближче";
+            // Anybody may have a rest on somebody's bench.
+            if(s.kind==SiteKind.Seat) return Settle(v.Fighter,s);
             if(s.Lot>=0 && !Holds(v,s)) return "Це садиба гравця "+(EstateAt(s.Lot)?.Name ?? "");
             if(s.Lot>=0)
-                return s.Plot!=null?Till(v,s):s.kind switch { SiteKind.Bed=>"Ваше ліжко. Тут ви отямитеся після поразки", SiteKind.Pantry=>"Ваша скриня", _=>"Ваша майстерня" };
+                return s.Plot!=null?Till(v,s):s.kind switch { SiteKind.Bed or SiteKind.Seat=>Settle(v.Fighter,s), SiteKind.Pantry=>"Ваша скриня", _=>"Ваша майстерня" };
             if(s.Product==Item.Count) return Hosted?"Це належить господарю":"Це належить громаді";
             if(v.Work==s) { Halt(v); return "Роботу призупинено"; }
             Halt(v);
+            StandUp(v.Fighter);
             v.Nursing=null;
             if(!v.Bag.Fits(s.Product,1)) return "Немає місця";
             if(!s.TryReserve(v.Key,Act.Work,out var reason)) return reason;
@@ -232,7 +250,7 @@ namespace Conclusion.World
         internal string ServeDrop(Visitor v,Item item,int n)
         {
             if(v.Fighter.Helpless) return "Ви поранені";
-            return PutDown(v.transform,v.Bag,item,n)?"Викинуто:  "+Labels.Name(item)+(n>1?" ×"+n:""):"Немає в наплічнику";
+            return PutDown(v.Fighter,item,n)?"Викинуто:  "+Labels.Name(item)+(n>1?" ×"+n:""):"Немає в наплічнику";
         }
         internal string ServeWear(Visitor v,bool on) => Wear(v.Fighter,on)?null:"Броні немає в наплічнику";
         // How a guest names the thing in front of him. Animals share their names, so they go by number.
@@ -254,7 +272,10 @@ namespace Conclusion.World
             var s=v.Work;
             if(!s) return;
             if(!s.Holds(v.Key,Act.Work) || !Beside(v,s,Late)) { Halt(v); return; }
+            elapsed*=Vigour(v.Fighter);
             if(s.Plot!=null) { TillTick(v,s,elapsed*farm.workPace); return; }
+            // Whoever has put the axe away does not chop any more.
+            if(v.Hews && !Suits(v.InHand,s)) { Halt(v); return; }
             void End(string why) { Halt(v); if(Link.Current) Link.Current.Note(v,why); }
             if(!v.Bag.Fits(s.Product,1)) { End("Немає місця"); return; }
             elapsed=Hands(elapsed)*farm.workPace;
@@ -273,6 +294,7 @@ namespace Conclusion.World
         }
 
         // ------------------------------------------------------------ on the guest's computer
+        float roseAt=-1;
         internal void Own(Purse p)
         {
             told=p.deal;
@@ -284,6 +306,12 @@ namespace Conclusion.World
             if(Mathf.Abs(Hero.Load-p.own.load)>.3f) Hero.Load=p.own.load;
             if(p.faint!=(int)Hero.faint) Hero.Next((Faint)Mathf.Clamp(p.faint,0,3));
             Hero.bed=string.IsNullOrEmpty(p.bed)?null:Array.Find(sites,s=>s.name==p.bed);
+            // Whoever has just got up does not fall back because of an older letter.
+            if(string.IsNullOrEmpty(p.seat) || Time.time>roseAt+.7f) Hero.Seat=string.IsNullOrEmpty(p.seat)?null:Array.Find(sites,s=>s.name==p.seat);
+            Hero.dines=p.dines;
+            if(Mathf.Abs(Hero.Fresh-p.own.fresh)>16) Hero.Fresh=p.own.fresh;
+            if(Mathf.Abs(Hero.Full-p.own.full)>16) Hero.Full=p.own.full;
+            Hero.FreshGain=p.own.freshGain;
             Self.State=p.life is (int)Life.Downed or (int)Life.Recovering?(Life)p.life:Life.Active;
             Self.For=p.waits;
             Self.Help=p.help;

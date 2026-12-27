@@ -53,6 +53,8 @@ namespace Conclusion.World
             InitQuests();
             if(saved!=null) Restore(saved);
             else if(SaveFiles.Automatic) worldSeed=System.Math.Abs(System.Guid.NewGuid().GetHashCode()%1000000)+1;
+            // Before the relatives, because they look for their beds at once.
+            Furnish();
             for(int i=0;i<family.Length;i++)
             {
                 var r=family[i];
@@ -78,6 +80,7 @@ namespace Conclusion.World
             if(!Active || sender!=Owner || Helpless || !legs.Jump(jumpHeight,gravity)) return false;
             StopWork();
             nursing=null;
+            StandUp(Hero);
             return true;
         }
 
@@ -87,7 +90,7 @@ namespace Conclusion.World
             if(!IsServer || scheduler==null) return;
             float dt=Time.deltaTime;
             if(Helpless) input=Vector3.zero;
-            if(input!=Vector3.zero) nursing=null;
+            if(input!=Vector3.zero) { nursing=null; StandUp(Hero); }
             if(Hosted) Lead(Hero,legs,input,running,dt);
             input=Vector3.zero;
             Advance(dt*gameSecondsPerSecond*Speed);
@@ -206,7 +209,7 @@ namespace Conclusion.World
             if(Visiting)
             {
                 foreach(var r in family) if(r.gameObject.activeSelf && (IsFallen(r.transform) || Ours(r.Lot))) Consider(r.transform,r.transform.position,IsFallen(r.transform)?.9f:0);
-                foreach(var s in sites) if(s==trader || s.Product!=Item.Count && s.units>0 || s.Lot>=0 && Ours(s.Lot)) AtWork(s);
+                foreach(var s in sites) if(s==trader || s.Product!=Item.Count && s.units>0 || s.kind==SiteKind.Seat || s.Lot>=0 && Ours(s.Lot)) AtWork(s);
                 Game();
                 Thicket();
                 return result;
@@ -237,7 +240,7 @@ namespace Conclusion.World
             if(Helpless) return "Ви поранені";
             if(!IsServer || sender!=Owner || !requested || requested!=Nearby()) return "Підійдіть ближче";
             if(lying.Find(p=>p.who==requested) is {} wounded) return Nurse(wounded);
-            if(requested.TryGetComponent<Belongings>(out var mine)) return Collect(mine,Bag,Owner);
+            if(requested.TryGetComponent<Belongings>(out var mine)) return Collect(mine,Hero);
             if(requested.TryGetComponent<Prey>(out var prey)) return TakeCarcass(Hero,prey);
             if(requested.TryGetComponent<Relative>(out var r))
             {
@@ -248,7 +251,7 @@ namespace Conclusion.World
             return s.kind switch
             {
                 SiteKind.Pantry=>"Комора • "+s.units+" порцій",
-                SiteKind.Bed=>s.Occupant==null?"Ліжко вільне":"Відпочиває "+s.Occupant,
+                SiteKind.Bed or SiteKind.Seat=>Settle(Hero,s),
                 SiteKind.Oven=>"Піч • відкрийте ремесло [C]",
                 SiteKind.Bench=>"Майстерня • теслярський верстат",
                 _ => "Залишок ресурсу • "+s.units
