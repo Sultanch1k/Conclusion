@@ -132,7 +132,7 @@ namespace Conclusion.World
                 sites=Array.ConvertAll(Array.FindAll(sites,s=>s.Product!=Item.Count),s=>s.Capture()),
                 animals=Array.ConvertAll(wild,p=>p.Capture(p.name+" "+Array.IndexOf(wild,p))),
                 hero=new HeroData{at=player.transform.position,turn=player.transform.eulerAngles.y,yaw=view?view.yaw:0,pitch=view?view.pitch:19,
-                    health=Health,downed=Downed,downFor=DownFor,hand=InHand==Item.Count?"":InHand.ToString(),skills=Pack(hero),worn=wears,load=Load,
+                    health=Health,downed=Downed,downFor=DownFor,hand=InHand==Item.Count?"":InHand.ToString(),skills=Pack(hero),worn=Hero.wears,armour=Hero.ArmourLeft,load=Load,
                     gathered=HasGathered,traded=HasTraded,sold=HasSold,hunted=HasHunted}};
             CaptureQuests(d);
             CaptureBuildings(d);
@@ -186,9 +186,10 @@ namespace Conclusion.World
             HasGathered=h.gathered; HasTraded=h.traded; HasSold=h.sold; HasHunted=h.hunted;
             Unpack(h.skills,hero);
             grip=Known(h.hand,out var held)?held:Item.Count;
-            wears=h.worn;
-            Load=Mathf.Clamp01(h.load);
-            if(hunt) graceUntil=Time.time+hunt.graceSeconds;
+            Hero.wears=h.worn;
+            Hero.ArmourLeft=h.armour;
+            Hero.Load=Mathf.Clamp01(h.load);
+            if(hunt) Hero.graceUntil=Time.time+hunt.graceSeconds;
         }
 
         static void Fill(Stock stock,Amount[] list)

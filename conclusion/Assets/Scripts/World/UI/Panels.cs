@@ -58,7 +58,7 @@ namespace Conclusion.World
             for(int i=0;i<(int)Item.Count;i++) { sign.Add(host.Store[(Item)i]); sign.Add(host.Bag[(Item)i]); }
             sign.Add(host.InHand); sign.Add(AtChest); sign.Add(host.AtMarket); sign.Add(host.Market.Revision); sign.Add(host.Shop.Busy); sign.Add(host.QuestRevision); sign.Add(host.BuildRevision); sign.Add(host.StudyRevision); sign.Add(Link.Revision);
             if(Shown==Panel.Deal) { var d=host.Dealing; sign.Add(d.revision); sign.Add(d.mine); sign.Add(d.theirs); sign.Add(d.with); }
-            sign.Add(host.AtOffice); sign.Add(host.Store.Capacity);
+            sign.Add(host.AtOffice); sign.Add(host.Armoured); sign.Add(Mathf.CeilToInt(host.Hero.ArmourLeft*100)); sign.Add(host.Store.Capacity);
             sign.Add(chosen); sign.Add(chosenInBag); sign.Add(shelf); sign.Add(recipe); sign.Add(amount); sign.Add(warehouse); sign.Add(member); sign.Add(nature); foreach(var r in host.family) sign.Add(r.Nature.Memories.Count);
             foreach(var f in host.Fields) sign.Add(f.Plot.Stage);
             sign.Add(Station);
@@ -254,9 +254,10 @@ namespace Conclusion.World
             text.Text(Labels.Name(chosen),"subtitle");
             text.Text(Labels.Note(chosen),"note");
             text.Text(host.Visiting?"У наплічнику "+host.Bag[chosen]:$"У наплічнику {host.Bag[chosen]}, у коморі {host.Store[chosen]}","note");
+            if(chosen==Item.Armour && chosenInBag && host.Hero.ArmourLeft<1) text.Text("Міцність броні "+Mathf.CeilToInt(host.Hero.ArmourLeft*100)+"%","note");
             if(chosenInBag)
             {
-                if(chosen==Item.Armour && !host.Visiting) Push(box,"action strong",()=>Dress(!host.Armoured),host.Armoured?"Зняти":"Одягнути");
+                if(chosen==Item.Armour) Push(box,"action strong",()=>Dress(!host.Armoured),host.Armoured?"Зняти":"Одягнути");
                 bool held=host.InHand==chosen;
                 Push(box,"action"+(held?"":" strong"),()=>Take(held?Item.Count:chosen),held?"Прибрати з рук":"Узяти в руки");
             }

@@ -88,10 +88,7 @@ namespace Conclusion.World
             float dt=Time.deltaTime;
             if(Helpless) input=Vector3.zero;
             if(input!=Vector3.zero) nursing=null;
-            if(Drawing) player.transform.forward=Vector3.RotateTowards(player.transform.forward,Flatten(AimWay),14*dt,0);
-            else if(input.sqrMagnitude>.001f)
-                player.transform.forward=Vector3.RotateTowards(player.transform.forward,input.normalized,12*dt,0);
-            legs.Move(player,input*(running?sprint:walk)*(Bag.Used>=Bag.Capacity ? farm.overload : 1)*(Drawing || Striking ? .4f : 1),gravity,dt);
+            Lead(Hero,legs,input,running,dt);
             input=Vector3.zero;
             Advance(dt*gameSecondsPerSecond*Speed);
             HuntTick(dt);
@@ -194,12 +191,14 @@ namespace Conclusion.World
             {
                 foreach(var r in family) if(IsFallen(r.transform)) Consider(r.transform,r.transform.position,.9f);
                 foreach(var s in sites) if(s==trader || s.Product!=Item.Count && s.units>0) Consider(s.transform,s.access.position);
+                Game();
                 return result;
             }
             foreach(var r in family) Consider(r.transform,r.transform.position,r.Plight.Down?.9f:0);
             foreach(var s in sites) Consider(s.transform,s.access.position);
-            foreach(var p in wild) if(!p.Alive && p.gameObject.activeSelf && p.Loot+p.Arrows>0) Consider(p.transform,p.transform.position,.9f); // helpers often stand over the game
+            Game();
             return result;
+            void Game() { foreach(var p in wild) if(!p.Alive && p.gameObject.activeSelf && p.Loot+p.Arrows>0) Consider(p.transform,p.transform.position,.9f); } // helpers often stand over the game
         }
 
         public string Interact(string sender,Transform requested)
@@ -208,7 +207,7 @@ namespace Conclusion.World
             if(!IsServer || sender!=Owner || !requested || requested!=Nearby()) return "Підійдіть ближче";
             if(lying.Find(p=>p.who==requested) is {} wounded) return Nurse(wounded);
             if(requested.TryGetComponent<Belongings>(out var mine)) return Collect(mine,Bag,Owner);
-            if(requested.TryGetComponent<Prey>(out var prey)) return TakeCarcass(prey);
+            if(requested.TryGetComponent<Prey>(out var prey)) return TakeCarcass(Hero,prey);
             if(requested.TryGetComponent<Relative>(out var r))
             {
                 return Talk(sender,r) ? r.id+" • Розмова" : "Зараз не час для розмови";

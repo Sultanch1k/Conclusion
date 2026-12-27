@@ -14,14 +14,12 @@ namespace Conclusion.World
     public sealed class DefeatRules
     {
         [Tooltip("Seconds until defeat when nobody is left to help")] public float hopeless=4;
-        [Tooltip("Seconds a fallen relative or guest waits for help before he is carried home")] public float kinWaits=120;
-        [Tooltip("Game hours that pass until the hero wakes up")] public float hours=6;
-        public float fade=1.4f, pass=2.6f, wake=3.4f;
+        [Tooltip("Seconds a fallen relative waits for help before he is carried home")] public float kinWaits=60;
+        [Tooltip("Real seconds: it gets dark, others carry him home, he comes round. The calendar does not jump")] public float fade=1.1f, pass=1.8f, wake=2.4f;
         public float bedHealth=40;
         [Tooltip("Nobody kneels down while a robber stands this close to the wounded")] public float peril=7;
         [Tooltip("Sleepers hear a cry from here")] public float wakeRange=12;
         [Tooltip("How far a robber still strikes at somebody who runs away")] public float finish=2.2f;
-        [Tooltip("The thing in the hand and the armour worn stay with the owner")] public bool keepsHeld=true;
         [Tooltip("What a relative feels when the hero lifts him")] public float gratitude=8;
     }
 
@@ -55,16 +53,11 @@ namespace Conclusion.World
         readonly List<Plight> lying=new();
         Plight nursing;
 
-        enum Faint { No, Dark, Pass, Wake }
-        Faint faint;
-        float faintFor;
-        public bool Fainting=>faint!=Faint.No;
+        public bool Fainting=>Hero.Fainting;
         // How black the screen is.
-        public float Veil=>faint switch { Faint.Dark=>Mathf.Clamp01(faintFor/Defeat.fade), Faint.Pass=>1, Faint.Wake=>Mathf.Clamp01(1-faintFor/Defeat.fade), _=>0 };
-        // Hours pass in darkness only when nobody else lives in this world at the moment.
-        bool Slipping=>faint==Faint.Pass && Visitors.Count==0;
-        public Transform SickBed { get; private set; }
-        WorldSite sickBed;
+        public float Veil=>Hero.Veil;
+        public Transform SickBed=>Hero.SickBed;
+        Fighter FighterOf(Plight p)=>p.kin?null:p.guest is null?Hero:p.guest.Fighter;
 
         string CallName(Plight p)=>p.kin?p.kin.id:p.guest?p.guest.Name:Link.PlayerName;
         // The name of the figure in the scene. A guest's computer uses the same ones.
@@ -127,7 +120,6 @@ namespace Conclusion.World
             {
                 StopWork();
                 nursing=null;
-                Drawing=false;
                 Report(family.Length>0 && Array.Exists(family,r=>Able(r,p))?"Вас поранено. Родина вже біжить на допомогу":"Вас поранено");
             }
             if(!Raiding) return;
@@ -150,13 +142,13 @@ namespace Conclusion.World
                 Needs.SetActivity(r.State,NPCActivityMode.Resting);
                 Needs.RestoreHealth(r.State,Mathf.Max(0,health-r.State.Health));
             }
-            else if(p.guest) { p.State=Life.Active; p.guest.Health=health; p.guest.lastHarm=Time.time; }
             else
             {
+                var f=FighterOf(p);
                 p.State=Life.Active;
-                Health=health;
-                lastHarm=Time.time;
-                graceUntil=Time.time+hunt.graceSeconds;
+                f.Health=health;
+                f.lastHarm=Time.time;
+                f.graceUntil=Time.time+hunt.graceSeconds;
             }
             SaveSoon();
         }
@@ -176,16 +168,6 @@ namespace Conclusion.World
             return "Допомагаєте:  "+CallName(p);
         }
 
-        internal void Harm(Visitor v,float amount)
-        {
-            if(!IsServer || v.Plight.State!=Life.Active || !(amount>0)) return;
-            v.Health=Mathf.Max(0,v.Health-amount);
-            v.Hurts++;
-            v.lastHarm=Time.time;
-            v.Nursing=null;
-            if(v.Health<=0) Fall(v.Plight);
-        }
-
         // Real seconds. Hunger can bring a relative down as well, so the health is watched and not the blow.
         void LifeTick(float dt)
         {
@@ -194,8 +176,6 @@ namespace Conclusion.World
                 if(r.State.Health<=0) Fall(r.Plight);
                 else if(r.Plight.State==Life.Recovering && !Weak(r)) r.Plight.State=Life.Active;
             }
-            foreach(var v in Visitors)
-                if(v.Plight.State==Life.Active && Time.time-v.lastHarm>hunt.mendDelay) v.Health=Mathf.Min(hunt.health,v.Health+hunt.mendPerSecond*dt);
             foreach(var p in lying) if(p.helper && !Able(p.helper,p)) p.helper=null;
             foreach(var p in lying)
             {
@@ -213,23 +193,35 @@ namespace Conclusion.World
             foreach(var r in family) r.Context.Help=Charge(r)!=null;
             ApplyPace();
             if(nursing!=null && (Helpless || !nursing.Down || !Beside(player.transform,nursing))) nursing=null;
-            foreach(var v in Visitors) if(v.Nursing!=null && (v.Plight.Down || !v.Nursing.Down || !Beside(v.transform,v.Nursing) || v.Walks)) v.Nursing=null;
-            if(Fainting) { FaintTick(dt); return; }
+            foreach(var v in Visitors) if(v.Nursing!=null && (v.Fighter.Helpless || !v.Nursing.Down || !Beside(v.transform,v.Nursing) || v.Walks)) v.Nursing=null;
+            foreach(var f in Fighters) if(f.Fainting) FaintTick(f,dt);
             bool fight=Array.Exists(family,r=>r.Defending && !r.Plight.Down);
             foreach(var p in lying.ToArray())
             {
+                if(FighterOf(p) is {Fainting:true}) continue;
                 p.held=nursing==p || p.helper && p.helper.Tending==p.who && Beside(p.helper.transform,p) || Visitors.Exists(v=>v.Nursing==p);
                 p.Help=p.held?p.Help+dt:Mathf.Max(0,p.Help-dt);
                 if(!p.held && !fight) p.For+=dt;
                 if(p.Help>=hunt.reviveSeconds) Lifted(p);
             }
-            if(Downed)
+            bool lost=false;
+            foreach(var p in lying.ToArray())
             {
-                bool hope=Visitors.Exists(v=>!v.Plight.Down) || Array.Exists(family,r=>Able(r,Self));
-                if(!Self.held && DownFor>=(hope?hunt.aloneSeconds:Defeat.hopeless)) { faint=Faint.Dark; faintFor=0; }
-                return;
+                if(p.held) continue;
+                var f=FighterOf(p);
+                if(f==null) { if(p.For>=Defeat.kinWaits) CarryHome(p); continue; }
+                if(f.Fainting) continue;
+                bool hope=Fighters.Exists(o=>!o.Helpless) || Array.Exists(family,r=>Able(r,p));
+                if(p.For<(hope?hunt.aloneSeconds:Defeat.hopeless)) continue;
+                f.Next(Faint.Dark);
+                f.last=!hope;
+                lost|=!hope;
+                if(hope) Defeats++;
             }
-            foreach(var p in lying.ToArray()) if(!p.held && p.For>=Defeat.kinWaits) CarryHome(p);
+            if(!lost) return;
+            // Nobody is left standing: whoever lies here shares this defeat.
+            Defeats++;
+            foreach(var f in Fighters) if(f.Plight.Down && !f.Fainting) f.Next(Faint.Dark);
         }
 
         void Lifted(Plight p)
@@ -244,21 +236,18 @@ namespace Conclusion.World
         }
 
         // ------------------------------------------------------------ defeat
-        // Whoever was with the fallen hero and fell too shares the defeat. Those who stayed away lose nothing.
+        // Whoever fell together with him shares the defeat. Those who stayed away lose nothing.
         // Relatives have no backpack of their own yet, everything they gather is already in the pantry.
-        void Lose()
+        void Lose(Fighter f)
         {
-            Defeats++;
-            Break();
-            if(Raiding)
-            {
-                foreach(var b in robbers) if(b.Alive && b.gameObject.activeSelf) { b.gameObject.SetActive(false); Escaped(b); }
-                EndRaid();
-            }
-            CarryHome(Self);
-            foreach(var p in lying.ToArray()) CarryHome(p);
+            if(nursing==f.Plight) nursing=null;
+            foreach(var v in Visitors) if(v.Nursing==f.Plight) v.Nursing=null;
+            CarryHome(f.Plight);
+            if(!f.last) return;
+            f.last=false;
+            foreach(var b in robbers) b.Withdraw();
+            foreach(var p in lying.ToArray()) if(p.kin) CarryHome(p);
         }
-        void Break() { nursing=null; foreach(var v in Visitors) v.Nursing=null; }
 
         void CarryHome(Plight p)
         {
@@ -272,47 +261,37 @@ namespace Conclusion.World
                 Report(r.id+(r.feminine?" отямилася вдома":" отямився вдома"));
                 return;
             }
-            if(p.guest)
-            {
-                var v=p.guest;
-                bool left=Leave(v.Bag,v.InHand,false,v.Key,v.Name,at);
-                v.Body.enabled=false;
-                v.transform.position=Pantry.access.position+Vector3.up*.05f;
-                v.Body.enabled=true;
-                Rise(p,Defeat.bedHealth);
-                Say(v,left?"Ви отямилися біля комори. Речі лишилися там, де ви впали":"Ви отямилися біля комори");
-                return;
-            }
-            Leave(Bag,InHand,wears,Owner,Link.PlayerName,at);
-            sickBed=Bed(Owner);
-            if(sickBed && sickBed.TryReserve(Owner,Act.Sleep,out _)) SickBed=sickBed.transform; else sickBed=null;
-            Place(sickBed?sickBed.access.position:Pantry.access.position);
+            var f=FighterOf(p);
+            // Worn armour does not outlive a defeat. All the rest lies where he fell, the thing from his hand too.
+            if(f.Armoured) Ruin(f);
+            Leave(f.Bag,f.Key,f.Name,at);
+            f.bed=Bed(f.Key);
+            if(f.bed && !f.bed.TryReserve(f.Key,Act.Sleep,out _)) f.bed=null;
+            Place(f.Body,(f.bed?f.bed:Pantry).access.position);
             Rise(p,Defeat.bedHealth);
             p.State=Life.Recovering;
         }
         WorldSite Bed(string who)=>Array.Find(sites,s=>s.kind==SiteKind.Bed && s.CanReserve(who,Act.Sleep,out _));
 
-        void FaintTick(float dt)
+        void FaintTick(Fighter f,float dt)
         {
-            faintFor+=dt;
-            if(faint==Faint.Dark && faintFor>=Defeat.fade) { Lose(); Next(Faint.Pass); }
-            else if(faint==Faint.Pass && faintFor>=(Visitors.Count==0?Defeat.pass:.5f))
+            f.faintFor+=dt;
+            if(f.faint==Faint.Dark && f.faintFor>=Defeat.fade) { Lose(f); f.Next(Faint.Pass); }
+            else if(f.faint==Faint.Pass && f.faintFor>=Defeat.pass)
             {
-                Next(Faint.Wake);
-                graceUntil=Time.time+hunt.graceSeconds;
-                Report(Packs.Exists(Mine)?"Ви отямилися вдома  •  речі лишилися на місці поразки":"Ви отямилися вдома");
+                f.Next(Faint.Wake);
+                Say(f,Packs.Exists(b=>b.Owner==f.Key)?"Ви отямилися вдома  •  речі лишилися на місці поразки":"Ви отямилися вдома");
             }
-            else if(faint==Faint.Wake && faintFor>=Defeat.wake)
+            else if(f.faint==Faint.Wake && f.faintFor>=Defeat.wake)
             {
-                Next(Faint.No);
-                Self.State=Life.Active;
-                if(sickBed) sickBed.Release(Owner,Act.Sleep);
-                SickBed=null;
-                sickBed=null;
+                f.Next(Faint.No);
+                f.Plight.State=Life.Active;
+                f.graceUntil=Time.time+hunt.graceSeconds;
+                GetUp(f);
                 SaveSoon();
             }
-            void Next(Faint f) { faint=f; faintFor=0; ApplyPace(); }
         }
+        void GetUp(Fighter f) { if(f.bed) f.bed.Release(f.Key,Act.Sleep); f.bed=null; }
     }
 
     // Goes to the wounded and stays with him until he stands. The brain calls it when no robber is in the way.

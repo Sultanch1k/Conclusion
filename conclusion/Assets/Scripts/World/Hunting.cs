@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 using Conclusion.AI;
@@ -13,36 +14,49 @@ namespace Conclusion.World
         public Prey[] wild=Array.Empty<Prey>();
         public ArrowFlight arrowModel;
         [Tooltip("Animals never follow anyone in here")] public Rect yard=Rect.MinMaxRect(-19,-9.5f,20,14);
-        public float Health { get; private set; }=100;
+        // The players of this world: the hero first, then the guests.
+        internal readonly List<Fighter> Fighters=new();
+        Fighter self1;
+        public Fighter Hero=>self1??=new Fighter(this);
+        internal Worker HeroSkills=>hero;
+        public float Health { get=>Hero.Health; private set=>Hero.Health=value; }
         public float HealthShare => hunt?Health/hunt.health:1;
-        public int Harmed { get; private set; }
-        public bool Drawing { get; private set; }
-        public float DrawShare => Drawing?Mathf.Clamp01((Time.time-drawStart)/(Gun?hunt.musketDraw:hunt.draw)):0;
-        public Vector3 AimWay { get; private set; }=Vector3.forward;
-        bool Gun => InHand==Item.Musket;
-        public float AimRange => Gun?hunt.musketRange:hunt.range;
-        // The musket is loaded only while it is in the hands.
-        public float Load { get; private set; }=1;
-        public bool Loading => Gun && Load<1 && !Helpless && Armed;
-        bool Armed => Bag[Item.Bullet]>0 && Bag[Item.Powder]>0;
-        public int Blasts { get; private set; }
-        public Item Swung { get; private set; }=Item.Count;
-        bool wears;
-        public bool Armoured => wears && Bag[Item.Armour]>0;
-        public bool Wear(string sender,bool on)
-        {
-            if(!IsServer || sender!=Owner || on && Bag[Item.Armour]==0) return false;
-            wears=on;
-            SaveSoon();
-            return true;
-        }
-        public bool Striking => Time.time<strikeEnd;
-        public int Shots { get; private set; }
+        public int Harmed=>Hero.Harmed;
+        public bool Drawing { get=>Hero.Drawing; private set=>Hero.Drawing=value; }
+        public float DrawShare=>Hero.DrawShare;
+        public Vector3 AimWay=>Hero.AimWay;
+        public float AimRange=>Hero.AimRange;
+        public float Load=>Hero.Load;
+        public bool Loading=>Hero.Loading;
+        public int Blasts=>Hero.Blasts;
+        public Item Swung=>Hero.Swung;
+        public bool Armoured=>Hero.Armoured;
+        public bool Striking=>Hero.Striking;
+        public int Shots=>Hero.Shots;
         public int Marksman => LevelOf(null,Skill.Shooting);
-        public float NextShot => Mathf.Max(0,nextShot-Time.time);
+        public float NextShot => Mathf.Max(0,Hero.nextShot-Time.time);
         public bool HasHunted { get; private set; }
         internal Func<double> luck=new System.Random(1648).NextDouble;
-        float drawStart, nextShot, nextStrike, strikeEnd, strikeAt=float.PositiveInfinity, lastHarm=-100, graceUntil=-1;
+
+        internal Fighter FighterAt(Transform t)=>Fighters.Find(f=>!f.Gone && f.At==t);
+        // The word goes to the one it is about.
+        internal void Say(Fighter f,string text) { if(!f.Gone) Say(f.guest,text); }
+        internal void Tell(string text) { foreach(var f in Fighters) Say(f,text); }
+        internal int Level(Fighter f,Skill s)=>farm.Level(f.Skills.xp[(int)s]);
+        // Whom an animal has in mind. It does not jump from one person to another at every step.
+        internal Fighter Mark(Vector3 at,Fighter keep)
+        {
+            Fighter best=Hero;
+            float near=float.PositiveInfinity;
+            foreach(var f in Fighters)
+            {
+                float d=Vector2.Distance(new Vector2(at.x,at.z),new Vector2(f.Place.x,f.Place.z))*(f==keep?.7f:1)+(f.Spared || InYard(f.Place)?1000:0);
+                if(d>=near) continue;
+                best=f;
+                near=d;
+            }
+            return best;
+        }
 
         int packAt=-1;
         float packMove, packQuiet;
@@ -55,7 +69,10 @@ namespace Conclusion.World
             var lead=Array.Find(wild,p=>p.wolf && p.Alive && p.gameObject.activeSelf);
             if(!lead || trail.Length<3) return;
             static float Off(Vector2 a,Vector3 b)=>Vector2.Distance(a,new Vector2(b.x,b.z));
-            var man=player.transform.position;
+            // The nearest of those who walk in the forest.
+            Fighter prey=null;
+            foreach(var f in Fighters) if(!f.Spared && !InYard(f.Place) && (prey==null || Off(new Vector2(f.Place.x,f.Place.z),lead.transform.position)<Off(new Vector2(prey.Place.x,prey.Place.z),lead.transform.position))) prey=f;
+            var man=prey?.Place ?? default;
             if(Array.Exists(wild,p=>p.wolf && p.Mood is Mood.Chase or Mood.Attack)) { packQuiet=Time.time+hunt.packRest; howled=false; }
             if(packAt<0)
             {
@@ -67,7 +84,7 @@ namespace Conclusion.World
             packMove=Time.time+hunt.packPause/Stride;
             int next=(packAt+1)%trail.Length, back=(packAt+trail.Length-1)%trail.Length;
             bool quiet=Time.time<packQuiet;
-            if(InYard(man) || Spared) packAt=luck()<.5?next:back;
+            if(prey==null) packAt=luck()<.5?next:back;
             else
             {
                 int near=Off(trail[next],man)<Off(trail[back],man)?next:back;
@@ -77,7 +94,7 @@ namespace Conclusion.World
                 {
                     howled=true;
                     lead.Howls++;
-                    Report("Десь поруч виють вовки");
+                    Say(prey,"Десь поруч виють вовки");
                 }
             }
             SettlePack();
@@ -91,7 +108,7 @@ namespace Conclusion.World
         // The animal a relative should help with. Anyone awake nearby answers an attack, a companion also joins the hunt.
         internal Prey Foe(Relative r)
         {
-            if(!hunt || Fainting || r.Plight.Down || Downed && !Raiding || r.State.ActivityMode==NPCActivityMode.Sleeping) return null;
+            if(!hunt || r.Plight.Down || !Raiding && Fighters.TrueForAll(f=>f.Helpless) || r.State.ActivityMode==NPCActivityMode.Sleeping) return null;
             // Whoever goes to the wounded fights only when a robber stands over them.
             if(Charge(r) is {} wounded && !Peril(wounded)) return null;
             var act=r.Brain.Orders.Get(Conclusion.AI.Kind.Situational)?.Target.Action;
@@ -116,24 +133,22 @@ namespace Conclusion.World
             {
                 if(!p.Alive || !p.gameObject.activeSelf || !(Time.time<p.TroubleUntil || act==Act.Escort && Time.time<p.MarkedUntil)) continue;
                 float d=Vector3.Distance(p.transform.position,r.transform.position);
-                if(d>=near || Vector3.Distance(p.transform.position,player.transform.position)>hunt.helpLeash) continue;
+                if(d>=near || !Fighters.Exists(f=>Vector3.Distance(p.transform.position,f.Place)<=hunt.helpLeash)) continue;
                 best=p;
                 near=d;
             }
             return best;
         }
 
-        // Animals leave a fallen hero alone and give them time to walk away.
-        internal bool Spared => Helpless || Time.time<graceUntil;
         internal bool Night { get { double h=(Seconds/3600+8)%24; return h<5 || h>=21; } }
-        internal bool Rushing => player.velocity.sqrMagnitude>25;
-        internal bool Sneaking => player.velocity.sqrMagnitude<.3f || Drawing;
         // Keeps wild animals in step with relatives when the calendar runs faster.
         internal float Stride => Mathf.Clamp(Mathf.Sqrt(Speed/farm.normal),1,2);
         public bool InYard(Vector3 p) => yard.Contains(new Vector2(p.x,p.z));
 
         void InitHunt()
         {
+            Fighters.Clear();
+            Fighters.Add(Hero);
             if(!hunt) return;
             Health=hunt.health;
             Store.Add(Item.Bow,hunt.pantryBows);
@@ -142,98 +157,155 @@ namespace Conclusion.World
             InitRaids();
         }
 
+        // Orders of the player at this computer. In somebody else's world they are shown at once and decided over there.
+        bool Commands(string sender)=>Active && sender==Owner && hunt;
+        Link Away=>Visiting?Link.Current:null;
         public bool Draw(string sender,bool on)
         {
-            if(!IsServer || sender!=Owner || !hunt) return false;
-            if(!on) { Drawing=false; return true; }
-            if(Drawing) return true;
-            if(Helpless || Airborne || !(Gun || InHand==Item.Bow) || Time.time<nextShot) return false;
-            if(Gun && !Armed) { Report("Для пострілу потрібні куля й порох у наплічнику"); return false; }
-            if(Gun && Load<1) { Report("Мушкет ще заряджається"); return false; }
-            if(!Gun && Bag[Item.Arrow]==0) { Report("Немає стріл. Їх роблять на верстаті"); return false; }
-            StopWork();
-            nursing=null;
-            Drawing=true;
-            drawStart=Time.time;
+            if(!Commands(sender)) return false;
+            bool was=Drawing, done=Draw(Hero,on);
+            if(Away && Drawing!=was) Away.AskDraw(on);
+            return done;
+        }
+        public void Aim(string sender,Vector3 way)
+        {
+            if(Commands(sender) && Sound(way)) Hero.AimWay=way.normalized;
+        }
+        public bool Release(string sender)
+        {
+            if(!Commands(sender) || !Drawing) return false;
+            if(!Away) return Release(Hero);
+            bool ready=DrawShare>=1;
+            Drawing=false;
+            if(!ready) { Away.AskDraw(false); return false; }
+            Away.AskRelease(AimWay);
+            // The bang and the pause are ours, the arrow comes from the host.
+            Hero.Shots++;
+            if(Hero.Gun) { Hero.Blasts++; Hero.Load=0; } else Hero.nextShot=Time.time+hunt.bowInterval-hunt.draw;
+            return true;
+        }
+        public bool Swing(string sender)
+        {
+            if(!Commands(sender) || !Swing(Hero)) return false;
+            if(!Away) return true;
+            Hero.strikeAt=float.PositiveInfinity;
+            Away.AskSwing();
+            return true;
+        }
+        public bool Eat(string sender)
+        {
+            if(!Commands(sender)) return false;
+            if(!Away) return Eat(Hero);
+            if(Helpless || InHand!=Item.Food) return false;
+            Away.AskEat();
+            return true;
+        }
+        public bool Wear(string sender,bool on)
+        {
+            if(!Commands(sender) || Helpless || on && Bag[Item.Armour]==0) return false;
+            if(!Away) return Wear(Hero,on);
+            Away.AskWear(on);
             return true;
         }
 
-        public void Aim(string sender,Vector3 way)
+        internal static bool Sound(Vector3 way)=>way.sqrMagnitude>.001f && !float.IsInfinity(way.sqrMagnitude);
+        internal bool Wear(Fighter f,bool on)
         {
-            if(!IsServer || sender!=Owner || !(way.sqrMagnitude>.001f) || float.IsInfinity(way.sqrMagnitude)) return;
-            AimWay=way.normalized;
+            if(f.Helpless || on && f.Bag[Item.Armour]==0) return false;
+            f.wears=on;
+            SaveSoon();
+            return true;
+        }
+
+        void Quiet(Fighter f)
+        {
+            if(f.guest is null) { StopWork(); nursing=null; } else { Halt(f.guest); f.guest.Nursing=null; }
+        }
+
+        internal bool Draw(Fighter f,bool on)
+        {
+            if(!on) { f.Drawing=false; return true; }
+            if(f.Drawing) return true;
+            if(f.Helpless || f.Airborne || !(f.Gun || f.InHand==Item.Bow) || Time.time<f.nextShot-f.Spare) return false;
+            if(f.Gun && !f.Armed) { Say(f,"Для пострілу потрібні куля й порох у наплічнику"); return false; }
+            if(f.Gun && f.Load<1-f.Spare*.2f) { Say(f,"Мушкет ще заряджається"); return false; }
+            if(!f.Gun && f.Bag[Item.Arrow]==0) { Say(f,"Немає стріл. Їх роблять на верстаті"); return false; }
+            Quiet(f);
+            f.Drawing=true;
+            f.drawStart=Time.time;
+            return true;
         }
 
         // The arrow obeys LOGIC 8.3: the aim picks the animal, skill, distance and movement decide the hit.
-        public bool Release(string sender)
+        internal bool Release(Fighter f)
         {
-            if(!IsServer || sender!=Owner || !Drawing) return false;
-            bool ready=DrawShare>=1;
-            Drawing=false;
-            if(ready && Gun) return Blast();
-            if(!ready || InHand!=Item.Bow || !Bag.Take(Item.Arrow,1)) return false;
-            nextShot=Time.time+hunt.bowInterval-hunt.draw;
-            Shots++;
-            graceUntil=-1;
-            var from=Eye;
-            var prey=Sight(out float chance,out _);
+            if(!f.Drawing) return false;
+            bool ready=f.DrawShare>=1-f.Spare*1.5f;
+            f.Drawing=false;
+            if(ready && f.Gun) return Blast(f);
+            if(!ready || f.InHand!=Item.Bow || !f.Bag.Take(Item.Arrow,1)) return false;
+            f.nextShot=Time.time+hunt.bowInterval-hunt.draw;
+            f.Shots++;
+            f.graceUntil=-1;
+            var from=f.Eye;
+            var prey=Sight(f,out float chance,out _);
             float distance=prey?Vector3.Distance(from,prey.Heart):0;
             if(prey && luck()<chance)
             {
-                float damage=hunt.Damage(hunt.bowDamage,Marksman,luck(),!prey.Faces(from));
-                Fly(from,prey.Heart,prey,()=>Struck(prey,damage));
+                float damage=hunt.Damage(hunt.bowDamage,Level(f,Skill.Shooting),luck(),!prey.Faces(from));
+                Fly(from,prey.Heart,prey,()=>Struck(f,prey,damage));
                 return true;
             }
-            var way=AimWay;
+            var way=f.AimWay;
             if(prey) way=Quaternion.AngleAxis(Mathf.Atan2(prey.size*.8f,distance)*Mathf.Rad2Deg*(luck()<.5?-1:1),Vector3.up)*way;
-            Fly(from,Landing(from,way),null,()=>{ if(prey) prey.Provoke(false); });
+            Fly(from,Landing(from,way,f.AimRange),null,()=>{ if(prey) prey.Provoke(false,f); });
             return true;
         }
 
         // One loud shot. The bullet arrives at once, everything around hears it.
-        bool Blast()
+        bool Blast(Fighter f)
         {
-            if(!Armed || Load<1) return false;
-            Bag.Take(Item.Bullet,1);
-            Bag.Take(Item.Powder,1);
-            Load=0;
-            Shots++;
-            Blasts++;
-            graceUntil=-1;
-            var from=Eye;
-            var prey=Sight(out float chance,out _);
+            if(!f.Armed || f.Load<1-f.Spare*.2f) return false;
+            f.Bag.Take(Item.Bullet,1);
+            f.Bag.Take(Item.Powder,1);
+            f.Load=0;
+            f.Shots++;
+            f.Blasts++;
+            f.graceUntil=-1;
+            var from=f.Eye;
+            var prey=Sight(f,out float chance,out _);
             bool hit=prey && luck()<chance;
-            float damage=hit?hunt.Damage(hunt.musketDamage,Marksman,luck(),!prey.Faces(from)):0;
+            float damage=hit?hunt.Damage(hunt.musketDamage,Level(f,Skill.Shooting),luck(),!prey.Faces(from)):0;
             foreach(var p in wild) if((p!=prey || !hit) && Vector3.Distance(p.transform.position,from)<hunt.noise) p.Startle(from);
-            if(hit) Struck(prey,damage);
+            if(hit) Struck(f,prey,damage);
             return true;
         }
 
-        static Vector3 Flatten(Vector3 v) { v.y=0; return v.normalized; }
+        internal static Vector3 Flatten(Vector3 v) { v.y=0; return v.normalized; }
 
-        Vector3 Landing(Vector3 from,Vector3 way)
+        Vector3 Landing(Vector3 from,Vector3 way,float range)
         {
-            if(Physics.Raycast(from,way,out var hit,AimRange,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) return hit.point;
-            var end=from+way*AimRange;
+            if(Physics.Raycast(from,way,out var hit,range,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) return hit.point;
+            var end=from+way*range;
             end.y=0;
             return end;
         }
 
-        Vector3 Eye => player.transform.position+Vector3.up*1.45f+Flatten(AimWay)*.7f;
-
         // What the weapon points at and how likely it is to hit.
-        public Prey Sight(out float chance,out float cover)
+        public Prey Sight(out float chance,out float cover)=>Sight(Hero,out chance,out cover);
+        internal Prey Sight(Fighter f,out float chance,out float cover)
         {
-            var p=Along(Eye,AimWay,out float d);
-            cover=p?Cover(Eye,p):0;
-            chance=p?hunt.Chance(Marksman,d,player.velocity.sqrMagnitude>1,cover,Gun):0;
+            var eye=f.Eye;
+            var p=Along(eye,f.AimWay,f.AimRange,out float d);
+            cover=p?Cover(eye,p):0;
+            chance=p?hunt.Chance(Level(f,Skill.Shooting),d,f.Body.velocity.sqrMagnitude>1,cover,f.Gun):0;
             return p;
         }
 
-        Prey Along(Vector3 from,Vector3 way,out float distance)
+        Prey Along(Vector3 from,Vector3 way,float range,out float distance)
         {
             Prey best=null;
-            distance=AimRange;
+            distance=range;
             foreach(var p in wild)
             {
                 if(!p.Alive || !p.gameObject.activeSelf) continue;
@@ -261,72 +333,110 @@ namespace Conclusion.World
         void Fly(Vector3 from,Vector3 to,Prey prey,Action landed)
         {
             var a=Instantiate(arrowModel,transform);
-            a.Launch(from,to,hunt.arrowSpeed*Stride,prey,landed,luck()<hunt.arrowSurvives);
-            if(Link.Current) Link.Current.Shot(from,to);
+            a.Launch(from,to,hunt.arrowSpeed*Stride,prey,landed,luck()<hunt.arrowSurvives,++flown);
+            if(Link.Current) Link.Current.Shot(flown,from,to,prey?Array.IndexOf(wild,prey):-1,a.Whole);
         }
 
-        void Struck(Prey prey,float damage,Skill with=Skill.Shooting)
+        int flown;
+        void Struck(Fighter f,Prey prey,float damage,Skill with=Skill.Shooting)
         {
             if(!prey.Alive) return;
-            Practice(null,with,hunt.hitXp);
+            Train(f,with,hunt.hitXp);
             prey.MarkedUntil=Time.time+hunt.helpHunt;
-            prey.Wound(damage,true);
-            foreach(var p in wild) if(p!=prey && p.wolf && prey.wolf && p.Alive && (p.transform.position-prey.transform.position).sqrMagnitude<144) p.Provoke(true);
+            prey.Wound(damage,f);
+            foreach(var p in wild) if(p!=prey && p.wolf && prey.wolf && p.Alive && (p.transform.position-prey.transform.position).sqrMagnitude<144) p.Provoke(true,f);
             if(prey is Bandit && !prey.Alive) return;
-            Report(prey.Alive?$"Влучно  •  {prey.Kind.name}: {Mathf.CeilToInt(prey.Health)}":$"{char.ToUpper(prey.Victim[0])+prey.Victim.Substring(1)} уполювано  •  заберіть здобич");
+            Say(f,prey.Alive?$"Влучно  •  {prey.Kind.name}: {Mathf.CeilToInt(prey.Health)}":$"{char.ToUpper(prey.Victim[0])+prey.Victim.Substring(1)} уполювано  •  заберіть здобич");
         }
 
-        public bool Swing(string sender)
+        internal bool Swing(Fighter f)
         {
-            if(!IsServer || sender!=Owner || !hunt || Helpless || Airborne || Work || Time.time<nextStrike) return false;
-            if(InHand==Item.Count) { if(!Array.Exists(wild,p=>p.Alive && p.gameObject.activeSelf && Vector3.Distance(p.transform.position,player.transform.position)<4)) return false; }
-            else if(InHand is not (Item.Axe or Item.Sabre)) return false;
-            nursing=null;
-            Swung=InHand;
-            nextStrike=Time.time+(Swung==Item.Axe?hunt.axeInterval:Swung==Item.Sabre?hunt.sabreInterval:hunt.fistInterval);
-            strikeAt=Time.time+.75f;
-            strikeEnd=Mathf.Min(nextStrike-.03f,Time.time+1.05f);
+            if(f.Helpless || f.Airborne || f.Work || Time.time<f.nextStrike-f.Spare) return false;
+            if(f.InHand==Item.Count) { if(!Array.Exists(wild,p=>p.Alive && p.gameObject.activeSelf && Vector3.Distance(p.transform.position,f.Place)<4)) return false; }
+            else if(f.InHand is not (Item.Axe or Item.Sabre)) return false;
+            Quiet(f);
+            f.foe=null;
+            float near=3.2f;
+            foreach(var p in wild)
+            {
+                float d=Vector3.Distance(p.transform.position,f.Place);
+                if(!p.Alive || !p.gameObject.activeSelf || d>=near) continue;
+                near=d;
+                f.foe=p;
+            }
+            f.Swung=f.InHand;
+            f.nextStrike=Time.time+(f.Swung==Item.Axe?hunt.axeInterval:f.Swung==Item.Sabre?hunt.sabreInterval:hunt.fistInterval);
+            f.strikeAt=Time.time+.75f;
+            f.strikeEnd=Mathf.Min(f.nextStrike-.03f,Time.time+1.05f);
             return true;
         }
 
-        void Land()
+        void Land(Fighter f)
         {
-            strikeAt=float.PositiveInfinity;
+            f.strikeAt=float.PositiveInfinity;
+            if(f.Helpless) return;
             Prey best=null;
             float reach=2.5f;
             foreach(var p in wild)
             {
                 if(!p.Alive || !p.gameObject.activeSelf) continue;
-                var to=p.transform.position-player.transform.position;
+                var to=p.transform.position-f.Place;
                 to.y=0;
-                if(to.magnitude>=reach || Vector3.Dot(to.normalized,player.transform.forward)<.3f) continue;
+                if(to.magnitude>=reach || Vector3.Dot(to.normalized,f.At.forward)<.3f) continue;
                 best=p;
                 reach=to.magnitude;
             }
-            if(best && !Parried(best,null)) Struck(best,MeleeDamage(null,Swung==Item.Axe?hunt.axeDamage:Swung==Item.Sabre?hunt.sabreDamage:hunt.fistDamage,!best.Faces(player.transform.position)),Skill.Melee);
+            if(!best) return;
+            if(Parries(best,Level(f,Skill.Melee))) { Say(f,"Розбійник відбив удар"); return; }
+            float weapon=f.Swung==Item.Axe?hunt.axeDamage:f.Swung==Item.Sabre?hunt.sabreDamage:hunt.fistDamage;
+            Struck(f,best,hunt.Damage(weapon,Level(f,Skill.Melee),luck(),!best.Faces(f.Place)),Skill.Melee);
         }
 
-        public bool Eat(string sender)
+        internal bool Eat(Fighter f)
         {
-            if(!IsServer || sender!=Owner || !hunt || Helpless || InHand!=Item.Food) return false;
-            if(Health>=hunt.health) { Report("Ви здорові й ситі"); return false; }
-            if(!Bag.Take(Item.Food,1)) return false;
-            Health=Mathf.Min(hunt.health,Health+hunt.mealHealth);
-            Report("Смачно  •  здоров’я +"+hunt.mealHealth);
+            if(f.Helpless || f.InHand!=Item.Food) return false;
+            if(f.Health>=hunt.health) { Say(f,"Ви здорові й ситі"); return false; }
+            if(!f.Bag.Take(Item.Food,1)) return false;
+            f.Health=Mathf.Min(hunt.health,f.Health+hunt.mealHealth);
+            Say(f,"Смачно  •  здоров’я +"+hunt.mealHealth);
             return true;
         }
 
-        public void Harm(float amount,Prey by)
+        public void Harm(float amount,Prey by) { if(IsServer) Harm(Hero,amount); }
+        internal void Harm(Visitor v,float amount) { if(IsServer) Harm(v.Fighter,amount); }
+        internal void Harm(Fighter f,float amount)
         {
-            if(!IsServer || Helpless || !(amount>0)) return;
-            if(Armoured) amount*=1-hunt.leatherArmour;
-            Health=Mathf.Max(0,Health-amount);
-            Harmed++;
-            lastHarm=Time.time;
-            StopWork();
-            nursing=null;
-            Drawing=false;
-            if(Health<=0) Fall(Self);
+            if(f.Gone || f.Helpless || !(amount>0)) return;
+            if(f.Armoured)
+            {
+                // What the leather takes upon itself is torn out of it.
+                float soaked=amount*hunt.leatherArmour;
+                amount-=soaked;
+                f.ArmourLeft-=soaked/hunt.armourStrength;
+                if(f.ArmourLeft<=0) { Ruin(f); Say(f,"Броня зламалася"); }
+            }
+            f.Health=Mathf.Max(0,f.Health-amount);
+            f.Harmed++;
+            f.lastHarm=Time.time;
+            Quiet(f);
+            f.Drawing=false;
+            if(f.Health<=0) Fall(f.Plight);
+        }
+        // Broken armour is gone for good.
+        void Ruin(Fighter f)
+        {
+            f.Bag.Take(Item.Armour,1);
+            f.wears=false;
+            f.ArmourLeft=1;
+        }
+
+        // The same on both sides of the wire: what the hands are busy with.
+        void Handle(Fighter f,float dt)
+        {
+            if(f.Drawing && (!(f.Gun || f.InHand==Item.Bow) || f.Airborne || f.Helpless)) f.Drawing=false;
+            if(!f.Loading) return;
+            f.Load=Mathf.Min(1,f.Load+dt/hunt.musketLoad);
+            if(f.Load>=1 && f.guest is null) Report("Мушкет заряджено");
         }
 
         void HuntTick(float dt)
@@ -336,37 +446,43 @@ namespace Conclusion.World
             PackTick();
             RaidTick();
             foreach(var r in family) r.Context.Threat=Foe(r);
-            if(Time.time>=strikeAt) Land();
-            if(Drawing && (!(Gun || InHand==Item.Bow) || Airborne)) Drawing=false;
-            if(Loading)
+            foreach(var f in Fighters)
             {
-                Load=Mathf.Min(1,Load+dt/hunt.musketLoad);
-                if(Load>=1) Report("Мушкет заряджено");
+                if(Time.time>=f.strikeAt) Land(f);
+                Handle(f,dt);
+                if(!f.Helpless && Time.time-f.lastHarm>hunt.mendDelay) f.Health=Mathf.Min(hunt.health,f.Health+hunt.mendPerSecond*dt);
             }
-            if(!Helpless && Time.time-lastHarm>hunt.mendDelay) Health=Mathf.Min(hunt.health,Health+hunt.mendPerSecond*dt);
             LifeTick(dt);
         }
 
-        string TakeCarcass(Prey p)
+        string TakeCarcass(Fighter f,Prey p)
         {
             if(p.Alive) return "Ще живий";
+            var bag=f.Bag;
             int arrows=0;
-            while(p.Arrows>0 && Bag.Add(Item.Arrow,1)) { p.Arrows--; arrows++; }
-            int hides=Bag[p.Kind.loot], food=Bag[p.Kind.second];
-            int n=p.TakeLoot(Bag);
-            hides=Bag[p.Kind.loot]-hides;
-            food=p.Kind.more>0?Bag[p.Kind.second]-food:0;
-            if(n>0 && p is not Bandit) HasHunted=true;
+            while(p.Arrows>0 && bag.Add(Item.Arrow,1)) { p.Arrows--; arrows++; }
+            int hides=bag[p.Kind.loot], food=bag[p.Kind.second];
+            int n=p.TakeLoot(bag);
+            hides=bag[p.Kind.loot]-hides;
+            food=p.Kind.more>0?bag[p.Kind.second]-food:0;
+            if(n>0 && p is not Bandit && f==Hero) HasHunted=true;
             SaveSoon();
             if(n+arrows==0) return "Наплічник повний";
             return (hides>0?$"+{hides}  {Labels.Name(p.Kind.loot)}":"")+(food>0?$"{(hides>0?"  •  ":"")}+{food}  {Labels.Name(p.Kind.second)}":"")+(arrows>0?$"{(n>0?"  •  ":"")}+{arrows}  {Labels.Name(Item.Arrow)}":"");
         }
 
-        internal bool CollectArrow()
+        internal bool CollectArrow(Vector3 at,int number)
         {
-            if(Helpless || !Bag.Add(Item.Arrow,1)) return false;
-            Report("+1  "+Labels.Name(Item.Arrow)+"  •  підібрано");
-            return true;
+            foreach(var f in Fighters)
+            {
+                var d=at-f.Place;
+                d.y=0;
+                if(d.sqrMagnitude>=1.7f || f.Helpless || !f.Bag.Add(Item.Arrow,1)) continue;
+                Say(f,"+1  "+Labels.Name(Item.Arrow)+"  •  підібрано");
+                if(Link.Current) Link.Current.Picked(number);
+                return true;
+            }
+            return false;
         }
 
         internal Prey Game(Relative r)
@@ -389,7 +505,7 @@ namespace Conclusion.World
         internal void Helped(Relative r,Prey p,float damage)
         {
             if(!p.Alive) return;
-            p.Wound(damage,false,r);
+            p.Wound(damage,null,r);
             if(!p.Alive && p is not Bandit) Report(r.id+(r.feminine?" здолала ":" здолав ")+p.Victim+"  •  заберіть здобич");
         }
 
@@ -403,13 +519,13 @@ namespace Conclusion.World
             float d=Vector3.Distance(from,p.Heart);
             bool hit=luck()<hunt.Chance(skill,d,false);
             float damage=hunt.Damage(hunt.bowDamage,skill,luck());
-            var to=hit?p.Heart:Landing(from,Quaternion.AngleAxis(luck()<.5?-7:7,Vector3.up)*(p.Heart-from).normalized);
+            var to=hit?p.Heart:Landing(from,Quaternion.AngleAxis(luck()<.5?-7:7,Vector3.up)*(p.Heart-from).normalized,hunt.range);
             Fly(from,to,hit?p:null,()=>
             {
                 if(!hit || !p.Alive) return;
                 Practice(r,Skill.Shooting,hunt.hitXp);
                 if(helps) { Helped(r,p,damage); return; }
-                p.Wound(damage,false);
+                p.Wound(damage,null);
                 if(p.Alive) return;
                 int n=p.TakeLoot(Store);
                 while(p.Arrows>0 && Store.Add(Item.Arrow,1)) p.Arrows--;

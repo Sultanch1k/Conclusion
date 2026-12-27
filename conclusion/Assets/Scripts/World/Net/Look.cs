@@ -63,11 +63,11 @@ namespace Conclusion.World
     {
         public Mood mood;
         public float health, pace;
-        public byte hits, blows, howls;
-        public void Write(BinaryWriter w) { w.Write((byte)mood); w.Write((ushort)Mathf.Clamp(Mathf.CeilToInt(health*10),0,65535)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(pace*20),0,255)); w.Write(hits); w.Write(blows); w.Write(howls); }
+        public byte hits, blows, howls, loot, arrows;
+        public void Write(BinaryWriter w) { w.Write((byte)mood); w.Write((ushort)Mathf.Clamp(Mathf.CeilToInt(health*10),0,65535)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(pace*20),0,255)); w.Write(hits); w.Write(blows); w.Write(howls); w.Write(loot); w.Write(arrows); }
         public static Beast Read(BinaryReader r)
         {
-            var b=new Beast{mood=(Mood)r.ReadByte(),health=r.ReadUInt16()/10f,pace=r.ReadByte()/20f,hits=r.ReadByte(),blows=r.ReadByte(),howls=r.ReadByte()};
+            var b=new Beast{mood=(Mood)r.ReadByte(),health=r.ReadUInt16()/10f,pace=r.ReadByte()/20f,hits=r.ReadByte(),blows=r.ReadByte(),howls=r.ReadByte(),loot=r.ReadByte(),arrows=r.ReadByte()};
             return b.mood<=Mood.Dead?b:throw new InvalidDataException();
         }
     }

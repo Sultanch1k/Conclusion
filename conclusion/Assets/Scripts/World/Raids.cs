@@ -92,7 +92,7 @@ namespace Conclusion.World
             fallen=lost=0;
             Alarms++;
             ApplyPace();
-            Report("Розбійники йдуть до двору  •  бережіть комору");
+            Tell("Розбійники йдуть до двору  •  бережіть комору");
             return true;
         }
 
@@ -101,7 +101,7 @@ namespace Conclusion.World
             Raiding=false;
             ApplyPace();
             if(lost==0) foreach(var r in family) r.Spirit.Lift(hunt.morale.victory);
-            Report(lost>0?$"Розбійники втекли  •  украдено {lost}":fallen>0?"Напад відбито  •  обшукайте переможених":"Напад відбито  •  комора ціла");
+            Tell(lost>0?$"Розбійники втекли  •  украдено {lost}":fallen>0?"Напад відбито  •  обшукайте переможених":"Напад відбито  •  комора ціла");
             SaveSoon();
         }
 
@@ -142,7 +142,7 @@ namespace Conclusion.World
         {
             Transform best=null;
             float near=notice;
-            if(!Spared) Near(player.transform,near);
+            foreach(var f in Fighters) if(!f.Spared) Near(f.At,near);
             // Whoever runs away is struck only at arm's length. The fallen are left alone.
             foreach(var r in family) if(r.Defending && r.Quarry==b && !r.Plight.Down) Near(r.transform,Weak(r) || r.Spirit.Flees?Defeat.finish:5);
             return best;
@@ -156,7 +156,8 @@ namespace Conclusion.World
         }
         internal bool Outnumbers(Bandit b)
         {
-            int ours=Helpless?0:1, theirs=0;
+            int ours=0, theirs=0;
+            foreach(var f in Fighters) if(!f.Helpless && (f==Hero || Vector3.Distance(f.Place,b.transform.position)<30)) ours++;
             foreach(var r in family) if(r.Defending && !r.Spirit.Flees) ours++;
             foreach(var x in robbers) if(x.Alive && x.gameObject.activeSelf && x.Doing!=Bandit.Plan.Leave) theirs++;
             return ours>theirs;
@@ -167,27 +168,27 @@ namespace Conclusion.World
         internal bool Lands(int attack,int defence)=>luck()<Mathf.Clamp(Raids.meleeBase+Raids.meleeSkill*(attack-defence),hunt.chanceMin,hunt.chanceMax)/100;
         internal bool Parried(Prey p,Relative by)
         {
-            if(p is not Bandit || Lands(LevelOf(by,Skill.Melee),Raids.skill)) return false;
-            if(!by) Report("Розбійник відбив удар");
-            return true;
+            return Parries(p,LevelOf(by,Skill.Melee));
         }
+        bool Parries(Prey p,int attack)=>p is Bandit && !Lands(attack,Raids.skill);
 
         static bool FromBehind(Transform man,Vector3 from) { from-=man.position; from.y=0; return Vector3.Dot(man.forward,from.normalized)<-.2f; }
 
         internal void Smite(Bandit b,Transform man)
         {
             man.TryGetComponent<Relative>(out var r);
-            if(!Lands(Raids.skill,LevelOf(r,Skill.Melee))) return;
+            var f=r?null:FighterAt(man);
+            if(!r && f==null || !Lands(Raids.skill,r?LevelOf(r,Skill.Melee):Level(f,Skill.Melee))) return;
             float weapon=b.weapon==Item.Sabre?hunt.sabreDamage:b.weapon==Item.Axe?hunt.axeDamage:hunt.fistDamage;
             bool behind=FromBehind(man,b.transform.position);
-            Hit(b,r,hunt.Damage(weapon,Raids.skill,luck(),behind),behind);
+            Hit(r,f,hunt.Damage(weapon,Raids.skill,luck(),behind),behind);
         }
 
-        void Hit(Bandit b,Relative r,float damage,bool behind)
+        void Hit(Relative r,Fighter f,float damage,bool behind)
         {
             if(!r)
             {
-                Harm(damage,b);
+                Harm(f,damage);
                 return;
             }
             if(r.Plight.Down) return;
@@ -212,17 +213,19 @@ namespace Conclusion.World
         internal void Volley(Bandit b,Transform man)
         {
             man.TryGetComponent<Relative>(out var r);
+            var f=r?null:FighterAt(man);
+            if(!r && f==null) return;
             float cover=CoverOf(b,man), d=Vector3.Distance(b.transform.position,man.position);
             var from=b.transform.position+Vector3.up*1.4f+b.transform.forward*.6f;
             var goal=man.position+Vector3.up*1.1f;
-            bool moving=(r?r.Agent.velocity:player.velocity).sqrMagnitude>1;
+            bool moving=(r?r.Agent.velocity:f.Body.velocity).sqrMagnitude>1;
             bool hit=cover>=0 && luck()<hunt.Chance(Raids.skill,d,moving,cover);
             bool behind=FromBehind(man,from);
             float damage=hunt.Damage(hunt.bowDamage,Raids.skill,luck(),behind);
-            if(!hit) goal=Landing(from,Quaternion.AngleAxis(luck()<.5?-6:6,Vector3.up)*(goal-from).normalized);
+            if(!hit) goal=Landing(from,Quaternion.AngleAxis(luck()<.5?-6:6,Vector3.up)*(goal-from).normalized,hunt.range);
             Fly(from,goal,null,()=>
             {
-                if(hit && Vector3.Distance(man.position+Vector3.up*1.1f,goal)<1.5f) Hit(b,r,damage,behind);
+                if(hit && man && Vector3.Distance(man.position+Vector3.up*1.1f,goal)<1.5f) Hit(r,f,damage,behind);
             });
         }
     }

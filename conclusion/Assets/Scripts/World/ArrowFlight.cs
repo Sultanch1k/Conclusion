@@ -9,17 +9,19 @@ namespace Conclusion.World
         public float dip=.35f, stay=240;
         public Prey Stuck { get; private set; }
         public bool Landed { get; private set; }
+        // The same arrow has the same number on every computer.
+        public int Number { get; private set; }
+        public bool Whole { get; private set; }
         HamletServer host;
         Prey prey;
         Vector3 from, to;
         float time, speed, length, height;
-        bool whole;
         Action landed;
 
-        internal void Launch(Vector3 start,Vector3 end,float pace,Prey target,Action onLanded,bool survives)
+        internal void Launch(Vector3 start,Vector3 end,float pace,Prey target,Action onLanded,bool survives,int number)
         {
             host=GetComponentInParent<HamletServer>();
-            from=start; to=end; speed=pace; prey=target; landed=onLanded; whole=survives;
+            from=start; to=end; speed=pace; prey=target; landed=onLanded; Whole=survives; Number=number;
             transform.SetPositionAndRotation(from,Quaternion.LookRotation(to-from));
         }
 
@@ -40,10 +42,10 @@ namespace Conclusion.World
             if(prey)
             {
                 Stuck=prey;
-                if(whole) prey.Arrows++;
+                if(Whole && !host.Visiting) prey.Arrows++;
                 transform.SetParent(prey.transform,true);
             }
-            else if(!whole) stay=2;
+            else if(!Whole) stay=2;
         }
 
         void Wait()
@@ -55,9 +57,7 @@ namespace Conclusion.World
                 return;
             }
             if(time>stay) { Destroy(gameObject); return; }
-            var d=transform.position-host.player.transform.position;
-            d.y=0;
-            if(whole && time>.5f && d.sqrMagnitude<1.7f && host.CollectArrow()) Destroy(gameObject);
+            if(Whole && time>.5f && !host.Visiting && host.CollectArrow(transform.position,Number)) Destroy(gameObject);
         }
         void OnDisable() { if(Landed && prey && !prey.gameObject.activeSelf) Destroy(gameObject); }
     }

@@ -51,6 +51,26 @@ namespace Conclusion.World
             lod.RecalculateBounds();
         }
 
+        // Clothes of one look with the face of another, so that armour does not make everybody the same man.
+        public CharacterOutfit Dress(CharacterOutfit person,CharacterOutfit clothes)
+        {
+            static bool Face(WearPart p)=>p.slot is WearSlot.Head or WearSlot.Hair or WearSlot.Beard or WearSlot.Hat;
+            var parts=new List<string>();
+            var own=new HashSet<string>();
+            foreach(var p in wardrobe)
+            {
+                if(p.slot==WearSlot.Tool || Array.IndexOf((Face(p)?person:clothes).parts,p.name)<0) continue;
+                parts.Add(p.name);
+                if(Face(p)) own.UnionWith(p.surfaces);
+            }
+            var look=ScriptableObject.CreateInstance<CharacterOutfit>();
+            look.name=clothes.name;
+            look.parts=parts.ToArray();
+            look.scale=person.scale;
+            look.dyes=Array.ConvertAll(clothes.dyes,d=>own.Contains(d.surface) && person.Find(d.surface) is {} m?new Dye{surface=d.surface,material=m}:d);
+            return look;
+        }
+
         public void Hold(string part)
         {
             if(tool==part) return;

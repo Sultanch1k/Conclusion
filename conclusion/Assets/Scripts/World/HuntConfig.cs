@@ -41,6 +41,7 @@ namespace Conclusion.World
         [Range(0,1)] public float arrowSurvives=.7f;
         public float hitXp=4;
         [Tooltip("LOGIC 8.3 and 8.4")] public float lightCover=20, heavyCover=40, flankCrit=1.5f, leatherArmour=.2f;
+        [Tooltip("Harm the armour takes upon itself until it breaks")] public float armourStrength=40;
         [Header("Musket, the numbers are ours")]
         public float musketDraw=.9f, musketRange=60, musketPerMetre=.9f, noise=35;
         [Range(0,1)] public float scare=.5f;

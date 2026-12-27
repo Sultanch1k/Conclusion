@@ -46,7 +46,6 @@ namespace Conclusion.World
         LineRenderer thread;
         Relative relative;
         Bandit bandit;
-        PlayerView player;
         Puppet puppet;
         float aim, pull;
         Vector3 way=Vector3.forward;
@@ -63,7 +62,6 @@ namespace Conclusion.World
             chest=a.GetBoneTransform(HumanBodyBones.Chest); head=a.GetBoneTransform(HumanBodyBones.Head);
             relative=GetComponent<Relative>();
             bandit=GetComponent<Bandit>();
-            player=GetComponent<PlayerView>();
             var n=new GameObject("Nocked arrow");
             n.transform.SetParent(transform,false);
             n.AddComponent<MeshFilter>().sharedMesh=arrow;
@@ -131,15 +129,16 @@ namespace Conclusion.World
         void Archer()
         {
             if(!puppet) TryGetComponent(out puppet);
-            bool on=puppet?puppet.Now.Has(Look.Aims):bandit?bandit.Aiming:player?player.host.Drawing:relative && relative.Aiming && relative.Quarry;
+            var f=pose.Fighter;
+            bool on=puppet?puppet.Now.Has(Look.Aims):bandit?bandit.Aiming:f!=null?f.Drawing:relative && relative.Aiming && relative.Quarry;
             aim=Mathf.MoveTowards(aim,on && Shown==Item.Bow?1:0,Time.deltaTime*(on?7:4));
             nocked.enabled=on && aim>.6f;
-            if((player || puppet) && smoke) Gunner();
+            if((f!=null || puppet) && smoke) Gunner();
             if(aim<=0) return;
             if(on)
             {
-                way=puppet?puppet.Now.Way:bandit?(bandit.AimAt-leftShoulder.position).normalized:player?player.host.AimWay:(relative.Quarry.Heart-leftShoulder.position).normalized;
-                pull=puppet?puppet.Now.pull:player?player.host.DrawShare:1;
+                way=puppet?puppet.Now.Way:bandit?(bandit.AimAt-leftShoulder.position).normalized:f!=null?f.AimWay:(relative.Quarry.Heart-leftShoulder.position).normalized;
+                pull=puppet?puppet.Now.pull:f!=null?f.DrawShare:1;
             }
             else pull=Mathf.MoveTowards(pull,0,Time.deltaTime*8);
             float w=Mathf.SmoothStep(0,1,aim);
@@ -160,8 +159,9 @@ namespace Conclusion.World
         // The butt goes to the shoulder, the right hand to the lock, the left one under the barrel.
         void Gunner()
         {
-            bool draws=puppet?puppet.Now.Has(Look.Aims):player.host.Drawing;
-            int fired=puppet?puppet.Now.shots:player.host.Blasts;
+            var f=pose.Fighter;
+            bool draws=puppet?puppet.Now.Has(Look.Aims):f.Drawing;
+            int fired=puppet?puppet.Now.shots:f.Blasts;
             if(fired!=blasts)
             {
                 // The first picture of another player is not a shot.
@@ -174,7 +174,7 @@ namespace Conclusion.World
             bool on=Shown==Item.Musket && (draws || recoil>0);
             level01=Mathf.MoveTowards(level01,on?1:0,Time.deltaTime*(on?6:3.5f));
             if(level01<=0 || Shown!=Item.Musket) return;
-            if(draws || recoil>.9f && !puppet) way=puppet?puppet.Now.Way:player.host.AimWay;
+            if(draws || recoil>.9f && !puppet) way=puppet?puppet.Now.Way:f.AimWay;
             float w=Mathf.SmoothStep(0,1,level01), kick=recoil*recoil;
             var face=head.rotation;
             chest.rotation=Quaternion.AngleAxis(turn*.5f*w,Vector3.up)*chest.rotation;

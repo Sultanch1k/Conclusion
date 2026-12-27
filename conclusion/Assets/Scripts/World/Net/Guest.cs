@@ -15,6 +15,8 @@ namespace Conclusion.World
         public int trade;
         // Added later. Below zero means the file has none of this.
         public float health=-1;
+        public bool worn;
+        public float armour=1, load=1;
     }
 
     // The guest's own things as they are sent to him.
@@ -25,7 +27,8 @@ namespace Conclusion.World
         public MarketData market=new();
         public int revision;
         public DealView deal=new();
-        public int life;
+        public int life, faint, hurts;
+        public string bed="";
         public float waits, help, liftShare;
         public string lifts="";
     }
@@ -62,9 +65,14 @@ namespace Conclusion.World
                 if(past.health>=0) v.Health=past.health;
                 // Whoever left the game lying is found where he lay.
                 if(v.Health<=0) Fall(v.Plight);
+                v.Fighter.wears=past.worn;
+                v.Fighter.ArmourLeft=past.armour;
+                v.Fighter.Load=past.load;
                 v.Grip=Known(past.hand,out var held)?held:Item.Count;
             }
+            v.Fighter.graceUntil=Time.time+hunt.graceSeconds;
             Visitors.Add(v);
+            Fighters.Add(v.Fighter);
             SaveSoon();
             return v;
         }
@@ -72,6 +80,8 @@ namespace Conclusion.World
         internal void Farewell(Visitor v)
         {
             if(!v || !Visitors.Remove(v)) return;
+            Fighters.Remove(v.Fighter);
+            GetUp(v.Fighter);
             Quit(v);
             Halt(v);
             lying.Remove(v.Plight);
@@ -83,7 +93,8 @@ namespace Conclusion.World
         }
 
         static GuestData Pack(Visitor v)=>new(){id=v.Id,name=v.Name,at=v.transform.position,hand=v.InHand==Item.Count?"":v.InHand.ToString(),
-            bag=List(i=>v.Bag[i]),skills=Pack(v.Skills),trade=v.Trade[0],health=v.Health};
+            bag=List(i=>v.Bag[i]),skills=Pack(v.Skills),trade=v.Trade[0],health=v.Health,
+            worn=v.Fighter.wears,armour=v.Fighter.ArmourLeft,load=v.Fighter.Load};
         GuestData[] CaptureGuests()
         {
             var all=new List<GuestData>(absent);
@@ -110,6 +121,11 @@ namespace Conclusion.World
         {
             var p=new Purse{own=Pack(v),work=v.Work?v.Work.name:"",market=Market.Capture(),revision=Market.Revision,deal=ViewOf(v),life=(int)v.Plight.State,waits=Mathf.Round(v.Plight.For),help=v.Plight.Help};
             p.own.health=Mathf.Round(v.Health);
+            p.own.armour=Mathf.Ceil(v.Fighter.ArmourLeft*20)/20;
+            p.own.load=Mathf.Floor(v.Fighter.Load*4)/4;
+            p.faint=(int)v.Fighter.faint;
+            p.hurts=v.Fighter.Harmed;
+            p.bed=v.Fighter.bed?v.Fighter.bed.name:"";
             if(v.Nursing!=null) { p.lifts=CallName(v.Nursing); p.liftShare=v.Nursing.Help/hunt.reviveSeconds; }
             p.own.id="";
             // The place comes with every picture anyway.
@@ -129,7 +145,7 @@ namespace Conclusion.World
         internal string Serve(Visitor v,string place)
         {
             var s=Array.Find(sites,x=>x.name==place);
-            if(v.Plight.Down) return "Ви поранені";
+            if(v.Fighter.Helpless) return "Ви поранені";
             var wounded=lying.Find(p=>FigureOf(p)==place);
             if(wounded!=null)
             {
@@ -139,6 +155,8 @@ namespace Conclusion.World
                 v.Nursing=wounded;
                 return "Допомагаєте:  "+CallName(wounded);
             }
+            var game=Array.Find(wild,w=>Ticket(w.transform)==place);
+            if(game) return !game.gameObject.activeSelf || Vector3.Distance(v.transform.position,game.transform.position)>=interactionRange+Late?"Підійдіть ближче":TakeCarcass(v.Fighter,game);
             var pack=Packs.Find(b=>b.name==place);
             if(pack) return Vector3.Distance(v.transform.position,pack.transform.position)<interactionRange+Late?Collect(pack,v.Bag,v.Key):"Підійдіть ближче";
             if(!Beside(v,s,Late)) return "Підійдіть ближче";
@@ -153,14 +171,27 @@ namespace Conclusion.World
         }
         internal string Serve(Visitor v,Item hold)
         {
-            if(v.Plight.Down) return "Ви поранені";
+            if(v.Fighter.Helpless) return "Ви поранені";
             if(hold!=Item.Count && v.Bag[hold]==0) return "Немає в наплічнику";
+            v.Fighter.Drawing=false;
             v.Grip=hold;
             return null;
         }
+        // Weapons of the guests. What cannot be done now is simply not done, the next letter tells how things are.
+        internal string ServeDraw(Visitor v,bool on) { Draw(v.Fighter,on); return null; }
+        internal string ServeRelease(Visitor v,Vector3 way)
+        {
+            if(Sound(way)) { v.Fighter.AimWay=way.normalized; Release(v.Fighter); }
+            return null;
+        }
+        internal string ServeSwing(Visitor v) { Swing(v.Fighter); return null; }
+        internal string ServeEat(Visitor v) { Eat(v.Fighter); return null; }
+        internal string ServeWear(Visitor v,bool on) => Wear(v.Fighter,on)?null:"Броні немає в наплічнику";
+        // How a guest names the thing in front of him. Animals share their names, so they go by number.
+        internal string Ticket(Transform t)=>t.TryGetComponent<Prey>(out var p)?"wild "+Array.IndexOf(wild,p):t.name;
         internal string Serve(Visitor v,int index,bool buy,int quantity,int revision)
         {
-            if(v.Plight.Down) return "Ви поранені";
+            if(v.Fighter.Helpless) return "Ви поранені";
             if(!Beside(v,trader,Late)) return "Підійдіть до прилавка";
             if((uint)index>=marketConfig.goods.Length) return "Такого товару немає";
             int sum=Market.Quote(index,buy,quantity,v.Trade);
@@ -197,7 +228,14 @@ namespace Conclusion.World
         {
             told=p.deal;
             Health=Mathf.Clamp(p.own.health,0,hunt.health);
-            Self.State=p.life==(int)Life.Downed?Life.Downed:Life.Active;
+            if(p.hurts>Hero.Harmed) { Drawing=false; Hero.lastHarm=Time.time; }
+            Hero.Harmed=p.hurts;
+            Hero.wears=p.own.worn;
+            Hero.ArmourLeft=p.own.armour;
+            if(Mathf.Abs(Hero.Load-p.own.load)>.3f) Hero.Load=p.own.load;
+            if(p.faint!=(int)Hero.faint) Hero.Next((Faint)Mathf.Clamp(p.faint,0,3));
+            Hero.bed=string.IsNullOrEmpty(p.bed)?null:Array.Find(sites,s=>s.name==p.bed);
+            Self.State=p.life is (int)Life.Downed or (int)Life.Recovering?(Life)p.life:Life.Active;
             Self.For=p.waits;
             Self.Help=p.help;
             lifts=p.lifts;

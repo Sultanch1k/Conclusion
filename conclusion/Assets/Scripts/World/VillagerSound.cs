@@ -46,10 +46,11 @@ namespace Conclusion.World
             if(!puppet) TryGetComponent(out puppet);
             var l=puppet?puppet.Now:default;
             if(puppet && !met) { met=puppet.Waiting>0; shots=l.shots; hurts=l.hurts; }
-            int fired=puppet?l.shots:player?player.host.Shots:relative?relative.Shots:bandit?bandit.Shots:0;
-            int taken=puppet?l.hurts:relative?relative.Wounds:bandit?bandit.Hits:0;
+            var f=pose.Fighter;
+            int fired=puppet?l.shots:f!=null?f.Shots:relative?relative.Shots:bandit?bandit.Shots:0;
+            int taken=puppet?l.hurts:f!=null && !player?f.Harmed:relative?relative.Wounds:bandit?bandit.Hits:0;
             if(taken!=hurts) { hurts=taken; Play(kit.hits,.8f); Play(kit.hurt,.7f); }
-            if(fired!=shots) { shots=fired; Play((puppet?(Item)l.item==Item.Musket:player && player.host.InHand==Item.Musket)?kit.musket:kit.shot,.9f); }
+            if(fired!=shots) { shots=fired; Play((puppet?(Item)l.item==Item.Musket:f!=null && f.InHand==Item.Musket)?kit.musket:kit.shot,.9f); }
             if(player)
             {
                 var h=player.host;
@@ -61,10 +62,10 @@ namespace Conclusion.World
                 drawing=h.Drawing; striking=h.Striking;
                 if(striking) { last=pose.Current; beat=int.MinValue; return; }
             }
-            else if(puppet || relative || bandit)
+            else if(puppet || relative || bandit || f!=null)
             {
-                bool strikes=puppet?l.Has(Look.Swings):relative?relative.Striking:bandit.Striking;
-                if(strikes && !striking) Play((puppet?(Item)l.item==Item.Sabre:bandit && bandit.weapon==Item.Sabre)?kit.blade:kit.swing,.7f);
+                bool strikes=puppet?l.Has(Look.Swings):relative?relative.Striking:bandit?bandit.Striking:f.Striking;
+                if(strikes && !striking) Play((puppet?(Item)l.item==Item.Sabre:bandit?bandit.weapon==Item.Sabre:f!=null && f.Swung==Item.Sabre)?kit.blade:kit.swing,.7f);
                 striking=strikes;
                 if(striking) { last=pose.Current; beat=int.MinValue; return; }
             }

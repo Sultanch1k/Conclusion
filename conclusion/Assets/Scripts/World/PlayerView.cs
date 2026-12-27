@@ -31,7 +31,7 @@ namespace Conclusion.World
                 }
                 distance=Mathf.Clamp(distance-m.scroll.ReadValue().y*.007f,2.4f,10f);
             }
-            if(!host.Visiting) Hands(m,busy);
+            Hands(m,busy);
             var k=Keyboard.current;
             if(k==null) return;
             if(hud) hud.Keys(k);
@@ -88,7 +88,7 @@ namespace Conclusion.World
         {
             var t=host.Nearby();
             if(!host.IsFallen(t) && hud && hud.Open(t)) return;
-            if(host.Visiting) { if(t && Link.Current) Link.Current.AskUse(t.name); return; }
+            if(host.Visiting) { if(t && Link.Current) Link.Current.AskUse(host.Ticket(t)); return; }
             host.Report(host.Interact(HamletServer.Owner,t));
         }
 

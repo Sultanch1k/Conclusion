@@ -66,7 +66,7 @@ public class TogetherPlayTests
         b.WriteBytesSafe(s.ToArray());
         from.CustomMessagingManager.SendNamedMessage(what,NetworkManager.ServerClientId,b);
     }
-    static void Walk(NetworkManager who,uint number,float x,float z,bool run=false) => Tell(who,w=>{ w.Write(number); w.Write(x); w.Write(z); w.Write(run); w.Write((byte)0); });
+    static void Walk(NetworkManager who,uint number,float x,float z,bool run=false) => Tell(who,w=>{ w.Write(number); w.Write(x); w.Write(z); w.Write(run); w.Write((byte)0); w.Write(false); });
 
     [UnityTest] public IEnumerator AGuestArrivesWalksAndLeaves()
     {
@@ -106,6 +106,7 @@ public class TogetherPlayTests
         Walk(g,51,float.NaN,1);
         Walk(g,49,0,1);
         Tell(g,w=>w.Write((byte)7));
+        Tell(g,w=>{ w.Write((byte)8); w.Write(float.NaN); w.Write(1f); w.Write(0f); },"ask");
         LogAssert.Expect(LogType.Warning,new System.Text.RegularExpressions.Regex("Dropped a message"));
         yield return new WaitForSeconds(.6f);
         Assert.AreEqual(50u,who.Heard);
@@ -168,6 +169,140 @@ public class TogetherPlayTests
         yield return Until(()=>anna.Has(Item.Coin)==hers,3);
         Assert.AreEqual(hers,anna.Has(Item.Coin));
         Assert.AreEqual(1,host.Packs.Count);
+    }
+
+    static void Order(NetworkManager who,byte what,bool? on=null) => Tell(who,w=>{ w.Write(what); if(on.HasValue) w.Write(on.Value); },"ask");
+    static void Hold(NetworkManager who,Item i) => Tell(who,w=>{ w.Write((byte)2); w.Write((byte)i); },"ask");
+    static void Loose(NetworkManager who,Vector3 way) => Tell(who,w=>{ w.Write((byte)8); w.Write(way.x); w.Write(way.y); w.Write(way.z); },"ask");
+    static Vector3 Clear(Prey p,float far)
+    {
+        for(int i=0;i<24;i++)
+        {
+            var at=p.transform.position+Quaternion.Euler(0,i*15,0)*Vector3.forward*far;
+            if(!Physics.CheckSphere(at+Vector3.up,.6f) && HamletServer.Sees(at+Vector3.up*1.45f,p)) return at;
+        }
+        Assert.Fail("No clear spot");
+        return default;
+    }
+
+    [UnityTest] public IEnumerator AGuestHuntsWithBowAndAxe()
+    {
+        var g=Guest("anna");
+        int arrows=0;
+        yield return Until(()=>host.Company.Count==1 && g.IsConnectedClient,10);
+        g.CustomMessagingManager.RegisterNamedMessageHandler("arrow",(_,_)=>arrows++);
+        var anna=host.Visitors[0];
+        host.hunt=Object.Instantiate(host.hunt);
+        host.luck=()=>0;
+        foreach(var r in host.family) r.Agent.enabled=false;
+        var boar=Array.Find(host.wild,p=>!p.wolf && !p.bear && p is not Bandit);
+        Put(anna,Clear(boar,7));
+        Order(g,7,true);
+        yield return new WaitForSeconds(.3f);
+        Assert.False(anna.Fighter.Drawing,"No bow, no shot");
+        anna.Bag.Add(Item.Bow,1);
+        anna.Bag.Add(Item.Arrow,5);
+        Hold(g,Item.Bow);
+        Order(g,7,true);
+        yield return Until(()=>anna.Fighter.Drawing,3);
+        Loose(g,boar.Heart-anna.Fighter.Place-Vector3.up*1.45f);
+        yield return new WaitForSeconds(.2f);
+        Assert.AreEqual(0,anna.Fighter.Shots,"Released too early");
+        Order(g,7,true);
+        yield return new WaitForSeconds(host.hunt.draw+.2f);
+        boar.Agent.isStopped=true;
+        Loose(g,boar.Heart-anna.Fighter.Place-Vector3.up*1.45f);
+        yield return Until(()=>boar.Hits>0,3);
+        Assert.AreEqual(1,anna.Fighter.Shots);
+        Assert.AreEqual(4,anna.Has(Item.Arrow));
+        Assert.AreEqual(76,boar.Health,.01f);
+        Assert.AreEqual(1,arrows,"Everybody sees the arrow");
+        Assert.Greater(anna.Skills.xp[(int)Skill.Shooting],0,"The skill is the guest's");
+        Assert.AreEqual(0,host.PracticeOf(null,Skill.Shooting));
+        // With the axe, at arm's length.
+        Hold(g,Item.Axe);
+        float health=boar.Health;
+        for(int i=0;i<4 && boar.Health==health;i++)
+        {
+            anna.Fighter.graceUntil=Time.time+5;
+            Put(anna,boar.transform.position+boar.transform.forward*1.2f);
+            anna.transform.forward=-boar.transform.forward;
+            Order(g,9);
+            for(float end=Time.time+1.4f;Time.time<end && boar.Health==health;)
+            {
+                anna.transform.forward=HamletServer.Flatten(boar.transform.position-anna.transform.position);
+                if(Vector3.Distance(anna.transform.position,boar.transform.position)>2) Put(anna,boar.transform.position-boar.transform.forward*1.2f);
+                yield return null;
+            }
+        }
+        Assert.Less(boar.Health,health);
+        // The spoils belong to whoever takes them.
+        boar.Wound(1000,anna.Fighter);
+        int food=anna.Has(Item.Food);
+        yield return null;
+        Put(anna,boar.transform.position+Vector3.right*.8f);
+        yield return null;
+        Use(g,"wild "+Array.IndexOf(host.wild,boar));
+        yield return Until(()=>anna.Has(Item.Food)>food,3);
+        Assert.AreEqual(food+boar.Kind.amount,anna.Has(Item.Food));
+        // Food in the hand heals, armour saves.
+        host.Harm(anna,30);
+        Hold(g,Item.Food);
+        Order(g,10);
+        yield return Until(()=>anna.Has(Item.Food)<food+boar.Kind.amount,3);
+        Assert.AreEqual(90,anna.Health,1);
+        anna.Bag.Add(Item.Armour,1);
+        Order(g,11,true);
+        yield return Until(()=>anna.Fighter.Armoured,3);
+        host.Harm(anna,50);
+        Assert.AreEqual(50,anna.Health,1);
+        // All of it waits in the file of the host.
+        g.Shutdown();
+        yield return Until(()=>host.Visitors.Count==0,5);
+        g=Guest("anna");
+        yield return Until(()=>host.Visitors.Count==1,10);
+        Assert.True(host.Visitors[0].Fighter.Armoured);
+        Assert.Less(host.Visitors[0].Fighter.ArmourLeft,1);
+    }
+
+    [UnityTest] public IEnumerator DangerComesToAnyPlayer()
+    {
+        var g=Guest("anna");
+        yield return Until(()=>host.Company.Count==1 && g.IsConnectedClient,10);
+        var anna=host.Visitors[0];
+        host.hunt=Object.Instantiate(host.hunt);
+        foreach(var r in host.family) r.Agent.enabled=false;
+        // The hero is safe in the yard, the guest is not.
+        var wolf=Array.Find(host.wild,p=>p.wolf);
+        anna.Fighter.graceUntil=0;
+        Put(anna,Clear(wolf,3));
+        yield return Until(()=>anna.Fighter.Harmed>0,12);
+        Assert.Greater(anna.Fighter.Harmed,0,wolf.Mood.ToString());
+        Assert.AreEqual(0,host.Harmed);
+        foreach(var p in host.wild) if(p is not Bandit) p.Wound(1000,false);
+        // A robber fights the guest who stands in his way.
+        anna.Fighter.Health=100;
+        host.Place(new Vector3(18,0,-8));
+        host.luck=()=>.3;
+        Put(anna,host.Pantry.access.position);
+        Assert.True(host.StartRaid(1,0));
+        int before=anna.Fighter.Harmed;
+        yield return Until(()=>anna.Fighter.Harmed>before,40);
+        Assert.Greater(anna.Fighter.Harmed,before);
+        // Alone and fallen: a few seconds, then home, without the things.
+        host.hunt.aloneSeconds=2;
+        host.Harm(anna,1000);
+        Assert.True(anna.Plight.Down);
+        yield return Until(()=>anna.Fighter.Veil>=1,8);
+        yield return null;
+        Assert.False(anna.Plight.Down);
+        Assert.False(host.Fainting,"The hero still stands");
+        Assert.NotNull(anna.Fighter.SickBed);
+        Assert.AreEqual(1,host.Packs.Count);
+        Assert.AreEqual(0,anna.Has(Item.Axe));
+        yield return Until(()=>!anna.Fighter.Helpless,8);
+        Assert.False(anna.Fighter.Helpless);
+        Assert.IsNull(anna.Fighter.SickBed);
     }
 
     static void Use(NetworkManager who,string place) => Tell(who,w=>{ w.Write((byte)0); w.Write(place); },"ask");

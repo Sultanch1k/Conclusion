@@ -19,9 +19,9 @@ namespace Conclusion.World
         internal Item Grip=Item.Count;
         Plight plight;
         public Plight Plight=>plight??=new Plight(transform,null,this);
-        public float Health { get; internal set; }=100;
-        public int Hurts { get; internal set; }
-        internal float lastHarm=-100;
+        Fighter fighter;
+        public Fighter Fighter=>fighter??=new Fighter(Host,this);
+        public float Health { get=>Fighter.Health; internal set=>Fighter.Health=value; }
         // Whom this guest is lifting.
         internal Plight Nursing;
         internal bool Walks=>way!=Vector3.zero;
@@ -42,13 +42,14 @@ namespace Conclusion.World
             heard=Time.time;
             way=Vector3.ClampMagnitude(new Vector3(s.x,0,s.z),1);
             run=s.run;
-            if(jumps>=0 && jumps!=s.jumps && !Plight.Down && Legs.Jump(Host.jumpHeight,Host.gravity)) Host.Halt(this);
+            if(jumps>=0 && jumps!=s.jumps && !Fighter.Helpless && Legs.Jump(Host.jumpHeight,Host.gravity)) Host.Halt(this);
             jumps=s.jumps;
+            if(HamletServer.Sound(s.aim)) Fighter.AimWay=s.aim.normalized;
         }
         void Update()
         {
-            if(Time.time-heard>.5f || Plight.Down) way=Vector3.zero;
-            HamletServer.Lead(Body,Legs,way,(run?Host.sprint:Host.walk)*Host.Burden(Bag),Host.gravity,Time.deltaTime);
+            if(Time.time-heard>.5f || Fighter.Helpless) way=Vector3.zero;
+            Host.Lead(Fighter,Legs,way,run,Time.deltaTime);
         }
     }
 
@@ -58,7 +59,9 @@ namespace Conclusion.World
         public readonly float x, z;
         public readonly bool run;
         public readonly byte jumps;
-        public Step(uint number,float x,float z,bool run,byte jumps) { this.number=number; this.x=x; this.z=z; this.run=run; this.jumps=jumps; }
+        // Zero while the weapon is down.
+        public readonly Vector3 aim;
+        public Step(uint number,float x,float z,bool run,byte jumps,Vector3 aim) { this.number=number; this.x=x; this.z=z; this.run=run; this.jumps=jumps; this.aim=aim; }
         public bool Good=>number>0 && !float.IsNaN(x+z) && !float.IsInfinity(x+z);
     }
 
@@ -73,10 +76,14 @@ namespace Conclusion.World
         public readonly List<(Transform who,string name,int slot)> Company=new();
         readonly Walker legs=new();
 
-        internal static void Lead(CharacterController body,Walker legs,Vector3 way,float pace,float gravity,float dt)
+        // One rule of walking for everybody. Whoever aims looks along the weapon and goes slowly.
+        internal void Lead(Fighter f,Walker legs,Vector3 way,bool run,float dt)
         {
-            if(way.sqrMagnitude>.001f) body.transform.forward=Vector3.RotateTowards(body.transform.forward,way.normalized,12*dt,0);
-            legs.Move(body,way*pace,gravity,dt);
+            var body=f.Body;
+            if(f.Drawing) body.transform.forward=Vector3.RotateTowards(body.transform.forward,Flatten(f.AimWay),14*dt,0);
+            else if(f.Striking && f.foe && f.foe.Alive) body.transform.forward=Vector3.RotateTowards(body.transform.forward,Flatten(f.foe.transform.position-f.Place),12*dt,0);
+            else if(way.sqrMagnitude>.001f) body.transform.forward=Vector3.RotateTowards(body.transform.forward,way.normalized,12*dt,0);
+            legs.Move(body,way*((run?sprint:walk)*Burden(f.Bag)*(f.Drawing || f.Striking?.4f:1)),gravity,dt);
         }
 
         internal GameObject Welcome(int slot,Vector3 at,bool live)
@@ -122,7 +129,7 @@ namespace Conclusion.World
             player.GetComponent<VillagerPose>().visual.Apply(companionLooks[slot%companionLooks.Length]);
             grip=Item.Count;
             Health=hunt.health;
-            wears=false;
+            Hero.wears=false;
             // Only what the host tells is ours here.
             Fill(Bag,Array.Empty<Amount>());
             for(int i=0;i<family.Length;i++)
@@ -135,11 +142,12 @@ namespace Conclusion.World
             foreach(var p in wild) { p.Agent.enabled=false; p.gameObject.AddComponent<Puppet>(); }
         }
 
-        internal void Place(Vector3 at)
+        internal void Place(Vector3 at)=>Place(player,at);
+        internal static void Place(CharacterController body,Vector3 at)
         {
-            player.enabled=false;
-            player.transform.position=at+Vector3.up*.03f;
-            player.enabled=true;
+            body.enabled=false;
+            body.transform.position=at+Vector3.up*.03f;
+            body.enabled=true;
             Physics.SyncTransforms();
         }
 
@@ -148,8 +156,10 @@ namespace Conclusion.World
         void Stroll(float dt)
         {
             if(Helpless) input=Vector3.zero;
-            Lead(player,legs,input,(running?sprint:walk)*Burden(Bag),gravity,dt);
-            if(Link.Current) Link.Current.Say(input,running,legs.Jumps);
+            Handle(Hero,dt);
+            if(Hero.Fainting) Hero.faintFor+=dt;
+            Lead(Hero,legs,input,running,dt);
+            if(Link.Current) Link.Current.Say(input,running,legs.Jumps,Drawing?AimWay:Vector3.zero);
             input=Vector3.zero;
             if(Math.Abs(Seconds-greened)<30) return;
             greened=Seconds;
@@ -181,7 +191,12 @@ namespace Conclusion.World
             RestorePacks(l.packs);
             greened=double.NegativeInfinity;
         }
-        internal void Loose(Vector3 from,Vector3 to) => Instantiate(arrowModel,transform).Launch(from,to,hunt.arrowSpeed*Stride,null,null,false);
+        internal void Loose(int number,Vector3 from,Vector3 to,int prey,bool whole)
+            => Instantiate(arrowModel,transform).Launch(from,to,hunt.arrowSpeed*Stride,(uint)prey<(uint)wild.Length?wild[prey]:null,null,whole,number);
+        internal void Vanish(int number)
+        {
+            foreach(var a in GetComponentsInChildren<ArrowFlight>()) if(a.Number==number && !a.Stuck) Destroy(a.gameObject);
+        }
 
         // Own world first goes to the disk, then the scene opens again as a guest.
         internal void Depart()

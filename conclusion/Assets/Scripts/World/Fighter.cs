@@ -1,0 +1,77 @@
+using System;
+using UnityEngine;
+
+namespace Conclusion.World
+{
+    public enum Faint { No, Dark, Pass, Wake }
+
+    // Everything a person led by a player needs to fight, to be hurt and to lose. The hero and every guest have one,
+    // so the rules below never ask who sits at which computer.
+    public sealed class Fighter
+    {
+        readonly HamletServer host;
+        internal readonly Visitor guest;
+        internal Fighter(HamletServer host,Visitor guest=null) { this.host=host; this.guest=guest; Health=host.hunt?host.hunt.health:100; }
+
+        HuntConfig Rules=>host.hunt;
+        bool Mine=>guest is null;
+        // A guest may leave while his arrow is still in the air.
+        internal bool Gone=>!Mine && !guest;
+        internal string Key=>Mine?HamletServer.Owner:guest.Key;
+        internal string Name=>Mine?Link.PlayerName:guest.Name;
+        public CharacterController Body=>Mine?host.player:guest.Body;
+        public Transform At=>Body.transform;
+        public Vector3 Place=>At.position;
+        internal Stock Bag=>Mine?host.Bag:guest.Bag;
+        internal Worker Skills=>Mine?host.HeroSkills:guest.Skills;
+        public Item InHand=>Mine?host.InHand:guest.InHand;
+        public Plight Plight=>Mine?host.Self:guest.Plight;
+        public bool Helpless=>Plight.State!=Life.Active;
+        public bool Airborne=>Mine?host.Airborne:guest.Legs.Airborne;
+        public WorldSite Work=>Mine?host.Work:guest.Work;
+
+        public float Health { get; internal set; }
+        public int Harmed { get; internal set; }
+        internal float lastHarm=-100, graceUntil=-1;
+        // Animals and robbers leave the fallen alone and give them time to walk away.
+        internal bool Spared=>Helpless || Time.time<graceUntil;
+        internal bool Rushing=>Body.velocity.sqrMagnitude>25;
+        internal bool Sneaking=>Body.velocity.sqrMagnitude<.3f || Drawing;
+
+        public bool Drawing { get; internal set; }
+        internal float drawStart, nextShot, nextStrike, strikeEnd, strikeAt=float.PositiveInfinity;
+        internal bool Gun=>InHand==Item.Musket;
+        public float DrawShare=>Drawing?Mathf.Clamp01((Time.time-drawStart)/(Gun?Rules.musketDraw:Rules.draw)):0;
+        public Vector3 AimWay { get; internal set; }=Vector3.forward;
+        public float AimRange=>Gun?Rules.musketRange:Rules.range;
+        internal Vector3 Eye=>Place+Vector3.up*1.45f+HamletServer.Flatten(AimWay)*.7f;
+        // The musket is loaded only while it is in the hands.
+        public float Load { get; internal set; }=1;
+        internal bool Armed=>Bag[Item.Bullet]>0 && Bag[Item.Powder]>0;
+        public bool Loading=>Gun && Load<1 && !Helpless && Armed;
+        public int Shots { get; internal set; }
+        public int Blasts { get; internal set; }
+        public Item Swung { get; internal set; }=Item.Count;
+        public bool Striking=>Time.time<strikeEnd;
+        // Whoever strikes turns to the one he strikes.
+        internal Prey foe;
+        // What a guest does arrives a little late. The host forgives him that much and no more.
+        internal float Spare=>Mine?0:.2f;
+
+        internal bool wears;
+        public bool Armoured=>wears && Bag[Item.Armour]>0;
+        // From one, new, to zero, broken.
+        public float ArmourLeft { get; internal set; }=1;
+
+        internal Faint faint;
+        internal float faintFor;
+        internal WorldSite bed;
+        // The one after whom nobody was left standing takes the whole group home.
+        internal bool last;
+        public bool Fainting=>faint!=Faint.No;
+        // How black this player's screen is.
+        public float Veil=>faint switch { Faint.Dark=>Mathf.Clamp01(faintFor/Rules.defeat.fade), Faint.Pass=>1, Faint.Wake=>Mathf.Clamp01(1-faintFor/Rules.defeat.fade), _=>0 };
+        public Transform SickBed=>bed?bed.transform:null;
+        internal void Next(Faint f) { faint=f; faintFor=0; }
+    }
+}

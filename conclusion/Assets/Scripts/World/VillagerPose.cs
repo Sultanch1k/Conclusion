@@ -11,7 +11,7 @@ namespace Conclusion.World
         public Animator animator;
         public CharacterVisual visual;
         [Tooltip("The hero in armour")] public CharacterOutfit armoured;
-        CharacterOutfit plain;
+        CharacterOutfit plain, mail;
         [Tooltip("Ground speed at which the run clip plays at its authored rate")]
         public float runSpeed=4.2f;
         public Vector3 bedOffset=new Vector3(.93f,1.02f,0);
@@ -25,6 +25,8 @@ namespace Conclusion.World
         float speed, hold, carry, laid;
         HandView hand;
         Visitor visitor;
+        // The player who leads this figure, if any.
+        internal Fighter Fighter { get; private set; }
         Puppet puppet;
         // The same figure in a few bytes, for the other players.
         public Look Seen { get; private set; }
@@ -57,22 +59,24 @@ namespace Conclusion.World
             if(!puppet) TryGetComponent(out puppet);
             if(puppet) { Mimic(puppet.Now); return; }
             if(!visitor) TryGetComponent(out visitor);
+            Fighter??=player?player.host.Hero:visitor?visitor.Fighter:null;
+            var f=Fighter;
             var v=agent?agent.velocity:controller?controller.velocity:Vector3.zero;
             v.y=0;
             speed=Mathf.MoveTowards(speed,v.magnitude,Time.deltaTime*22);
-            var site=relative?relative.ActiveSite:player?player.host.Work:visitor?visitor.Work:null;
-            var bed=relative?relative.State?.ActivityMode==NPCActivityMode.Sleeping?relative.Bed:null:player && player.host.Veil>.02f?player.host.SickBed:null;
+            var site=relative?relative.ActiveSite:f?.Work;
+            var bed=relative?relative.State?.ActivityMode==NPCActivityMode.Sleeping?relative.Bed:null:f!=null && f.Veil>.02f?f.SickBed:null;
             bool rest=bed;
             var (motion,tool)=rest?(Motion.Sleep,null):WorkFor(site);
             if(!agent && !controller) motion=Motion.Trade;
             if(speed>.6f && motion!=Motion.Sleep) { motion=Motion.Move; tool=null; }
-            if(player && player.host.Airborne || visitor && visitor.Legs.Airborne) { motion=Motion.Jump; tool=null; }
+            if(f!=null && f.Airborne) { motion=Motion.Jump; tool=null; }
             bool over=(relative || bandit) && agent.enabled && agent.isOnOffMeshLink;
             if(over) { motion=Motion.Jump; tool=null; }
-            bool down=player && player.host.Downed || relative && relative.Plight.Down || visitor && visitor.Plight.Down || bandit && !bandit.Alive;
+            bool down=f!=null && f.Plight.Down || relative && relative.Plight.Down || bandit && !bandit.Alive;
             var tends=relative?relative.Tending:player?player.host.Nursed:visitor && visitor.Nursing!=null?visitor.Nursing.who:null;
             if(tends && speed<.6f) { motion=Motion.Gather; tool=null; }
-            if(player && player.host.Striking || relative && relative.Striking || bandit && bandit.Striking) { motion=Motion.Chop; tool=relative || (bandit?bandit.weapon:player.host.Swung)==Item.Axe?"Tool_Axe":null; }
+            if(f!=null && f.Striking || relative && relative.Striking || bandit && bandit.Striking) { motion=Motion.Chop; tool=relative || (bandit?bandit.weapon:f.Swung)==Item.Axe?"Tool_Axe":null; }
             if(bandit && bandit.Robbing) { motion=Motion.Gather; tool=null; }
             if(down) { motion=Motion.Sleep; tool=null; }
             bool listens=relative && relative.Listening && !rest;
@@ -83,16 +87,14 @@ namespace Conclusion.World
             animator.SetFloat(speedId,speed);
             animator.SetFloat(rateId,Mathf.Clamp(speed/runSpeed,1,2.2f));
             animator.SetInteger(actId,(int)motion);
-            bool swings=player && player.host.Striking || bandit && bandit.Striking;
+            bool swings=f!=null && f.Striking || bandit && bandit.Striking;
             bool free=motion is Motion.Move or Motion.Jump || swings;
-            var item=free && player ? player.host.InHand : free && visitor ? visitor.InHand : free && bandit ? bandit.weapon : free && relative && relative.Quarry ? (relative.Melee?Item.Axe:Item.Bow) : Item.Count;
+            var item=free && f!=null ? f.InHand : free && bandit ? bandit.weapon : free && relative && relative.Quarry ? (relative.Melee?Item.Axe:Item.Bow) : Item.Count;
             if(item==Item.Axe) tool="Tool_Axe";
             visual.Hold(tool);
-            if(player && armoured)
+            if(f!=null && armoured)
             {
-                if(!plain) plain=visual.outfit;
-                var wear=player.host.Armoured?armoured:plain;
-                if(visual.outfit!=wear) visual.Apply(wear);
+                Wear(f.Armoured);
             }
             Carry(item,swings);
             if(rest)
@@ -145,6 +147,15 @@ namespace Conclusion.World
             Record(tool,item,swings || relative && relative.Striking?Look.Swings:(byte)0,hop,figure.eulerAngles.y);
         }
 
+        void Wear(bool armour)
+        {
+            if(!plain) plain=visual.outfit;
+            if(armour && !mail) mail=visual.Dress(plain,armoured);
+            var wear=armour?mail:plain;
+            if(visual.outfit!=wear) visual.Apply(wear);
+        }
+        void OnDestroy() { if(mail) Destroy(mail); }
+
         void Carry(Item item,bool swings)
         {
             if(!hand) return;
@@ -172,9 +183,8 @@ namespace Conclusion.World
             var l=new Look{at=transform.position,turn=turn,speed=speed,hop=hop,motion=(byte)Current,tool=(byte)Mathf.Max(0,System.Array.IndexOf(Look.Tools,tool)),item=(byte)item,flags=flags};
             var chest=transform.position+Vector3.up*1.35f;
             bool aims=false;
-            if(player)
+            if(Fighter is {} h)
             {
-                var h=player.host;
                 aims=h.Drawing;
                 if(aims) { l.Way=h.AimWay; l.pull=h.DrawShare; }
                 l.shots=(byte)h.Shots; l.hurts=(byte)h.Harmed;
@@ -186,7 +196,6 @@ namespace Conclusion.World
                 if(aims) { l.Way=relative.Quarry.Heart-chest; l.pull=1; }
                 l.shots=(byte)relative.Shots; l.hurts=(byte)relative.Wounds;
             }
-            else if(visitor) l.hurts=(byte)visitor.Hurts;
             else if(bandit)
             {
                 aims=bandit.Aiming;
@@ -209,9 +218,7 @@ namespace Conclusion.World
             visual.Hold(item==Item.Axe?"Tool_Axe":Look.Tools[l.tool]);
             if(armoured)
             {
-                if(!plain) plain=visual.outfit;
-                var wear=l.Has(Look.Armoured)?armoured:plain;
-                if(visual.outfit!=wear) visual.Apply(wear);
+                Wear(l.Has(Look.Armoured));
             }
             Carry(item,l.Has(Look.Swings));
             if(l.Has(Look.Rest) && puppet.Bed) figure.SetPositionAndRotation(puppet.Bed.TransformPoint(bedOffset),Quaternion.LookRotation(Vector3.up,-puppet.Bed.right));

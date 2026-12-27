@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=4, Most=4;
+        public const int Protocol=5, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -123,6 +123,7 @@ namespace Conclusion.World
             post.RegisterNamedMessageHandler("look",l.Watch);
             post.RegisterNamedMessageHandler("land",l.Till);
             post.RegisterNamedMessageHandler("arrow",l.Shoot);
+            post.RegisterNamedMessageHandler("picked",l.Pick);
             post.RegisterNamedMessageHandler("own",l.Receive);
             post.RegisterNamedMessageHandler("note",l.Read);
             l.stage=Stage.Joining;
@@ -241,12 +242,12 @@ namespace Conclusion.World
             if(m==null || !m.who) return;
             Open(data,r=>
             {
-                var s=new Step(r.ReadUInt32(),r.ReadSingle(),r.ReadSingle(),r.ReadBoolean(),r.ReadByte());
+                var s=new Step(r.ReadUInt32(),r.ReadSingle(),r.ReadSingle(),r.ReadBoolean(),r.ReadByte(),r.ReadBoolean()?Look.Point(r):Vector3.zero);
                 if(s.Good) m.who.Wish(s);
             });
         }
 
-        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit }
+        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear }
         void Answer(ulong client,FastBufferReader data)
         {
             var m=members.Find(x=>x.client==client);
@@ -265,6 +266,11 @@ namespace Conclusion.World
                     Ask.Offer=>host.ServeOffer(m.who,(Item)r.ReadByte(),r.ReadInt32()),
                     Ask.Agree=>host.ServeAgree(m.who,r.ReadInt32()),
                     Ask.Quit=>host.ServeQuit(m.who),
+                    Ask.Draw=>host.ServeDraw(m.who,r.ReadBoolean()),
+                    Ask.Release=>host.ServeRelease(m.who,Look.Point(r)),
+                    Ask.Swing=>host.ServeSwing(m.who),
+                    Ask.Eat=>host.ServeEat(m.who),
+                    Ask.Wear=>host.ServeWear(m.who,r.ReadBoolean()),
                     _=>throw new InvalidDataException()
                 };
                 m.told=0;
@@ -332,10 +338,11 @@ namespace Conclusion.World
             return s.ToArray();
         }
 
-        internal void Shot(Vector3 from,Vector3 to)
+        internal void Shot(int number,Vector3 from,Vector3 to,int prey,bool whole)
         {
-            if(stage==Stage.Hosting) SendAll("arrow",w=>{ Look.Put(w,from); Look.Put(w,to); });
+            if(stage==Stage.Hosting) SendAll("arrow",w=>{ w.Write(number); Look.Put(w,from); Look.Put(w,to); w.Write((sbyte)prey); w.Write(whole); });
         }
+        internal void Picked(int number) { if(stage==Stage.Hosting) SendAll("picked",w=>w.Write(number)); }
 
         // ------------------------------------------------------------ guest
         SaveData world;
@@ -442,7 +449,7 @@ namespace Conclusion.World
         }
 
         // Walks at once and does not wait for the answer. The host's word is still the last one.
-        internal void Say(Vector3 way,bool run,int jumps)
+        internal void Say(Vector3 way,bool run,int jumps,Vector3 aim)
         {
             if(way!=Vector3.zero) still=Time.unscaledTime;
             if(!synced || Time.unscaledTime<nextSay) return;
@@ -450,7 +457,7 @@ namespace Conclusion.World
             said++;
             path.Add((said,host.player.transform.position));
             if(path.Count>90) path.RemoveAt(0);
-            Send("step",NetworkManager.ServerClientId,w=>{ w.Write(said); w.Write(way.x); w.Write(way.z); w.Write(run); w.Write((byte)jumps); },NetworkDelivery.UnreliableSequenced);
+            Send("step",NetworkManager.ServerClientId,w=>{ w.Write(said); w.Write(way.x); w.Write(way.z); w.Write(run); w.Write((byte)jumps); w.Write(aim!=Vector3.zero); if(aim!=Vector3.zero) Look.Put(w,aim); },NetworkDelivery.UnreliableSequenced);
         }
         void Correct(uint heard,Vector3 there)
         {
@@ -501,11 +508,21 @@ namespace Conclusion.World
         internal void AskQuit() => Beg(w=>w.Write((byte)Ask.Quit));
         internal void AskHold(Item item) => Beg(w=>{ w.Write((byte)Ask.Hold); w.Write((byte)item); });
 
+        internal void AskDraw(bool on) => Beg(w=>{ w.Write((byte)Ask.Draw); w.Write(on); });
+        internal void AskRelease(Vector3 way) => Beg(w=>{ w.Write((byte)Ask.Release); Look.Put(w,way); });
+        internal void AskSwing() => Beg(w=>w.Write((byte)Ask.Swing));
+        internal void AskEat() => Beg(w=>w.Write((byte)Ask.Eat));
+        internal void AskWear(bool on) => Beg(w=>{ w.Write((byte)Ask.Wear); w.Write(on); });
+
         Land late;
         internal void CatchUp() { if(late!=null) host.Redraw(late); late=null; if(purse!=null) host.Own(purse); purse=null; if(names.Count>0) Greet(); }
         void Shoot(ulong _,FastBufferReader data)
         {
-            if(host && host.Visiting) Open(data,r=>host.Loose(Look.Point(r),Look.Point(r)));
+            if(host && host.Visiting) Open(data,r=>host.Loose(r.ReadInt32(),Look.Point(r),Look.Point(r),r.ReadSByte(),r.ReadBoolean()));
+        }
+        void Pick(ulong _,FastBufferReader data)
+        {
+            if(host && host.Visiting) Open(data,r=>host.Vanish(r.ReadInt32()));
         }
 
         void Lost(ulong _)

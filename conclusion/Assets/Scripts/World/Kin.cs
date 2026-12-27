@@ -111,21 +111,31 @@ namespace Conclusion.World
         // LOGIC 5.2: time x talent x age x trait. The caller gives the time or the hit.
         internal void Practice(Relative r,Skill s,double xp)
         {
-            var w=r?r.Skills:hero;
+            int now=Learn(r?r.Skills:hero,r?r.Context.Age:16,r && r.Nature.Has("Smart")?Kin.smart:1,s,xp);
+            if(now>=0) Report((r?r.id:"Ви")+"  •  "+Labels.Name(s)+": рівень "+now);
+        }
+        internal void Train(Fighter f,Skill s,double xp)
+        {
+            if(f.Gone) return;
+            int now=Learn(f.Skills,16,1,s,xp);
+            if(now>=0) Say(f,"Ви  •  "+Labels.Name(s)+": рівень "+now);
+        }
+        // Returns the new level, or -1 when it has not changed.
+        int Learn(Worker w,int age,double gift,Skill s,double xp)
+        {
             if(s is Skill.Melee or Skill.Shooting)
             {
                 if(w.drillDay!=Days) { w.drillDay=Days; w.drill=0; }
                 xp*=Math.Max(0,1-w.drill/Kin.combatDaily);
                 w.drill+=xp;
             }
-            int age=r?r.Context.Age:16;
-            xp*=w.talent[(int)s]*(age<12?Kin.childLearns:age<16?Kin.teenLearns:1)*(r && r.Nature.Has("Smart")?Kin.smart:1);
+            xp*=w.talent[(int)s]*(age<12?Kin.childLearns:age<16?Kin.teenLearns:1)*gift;
             int before=farm.Level(w.xp[(int)s]);
             w.xp[(int)s]+=xp;
             int now=farm.Level(w.xp[(int)s]);
-            if(now==before) return;
-            Report((r?r.id:"Ви")+"  •  "+Labels.Name(s)+": рівень "+now);
+            if(now==before) return -1;
             SaveSoon();
+            return now;
         }
 
         public double CraftPace=>farm.workPace*(1+farm.skillBonus*LevelOf(null,Skill.Crafting));

@@ -91,7 +91,7 @@ namespace Conclusion.World
             pain=root.Box("pain",true);
             pain.SendToBack();
             veil=root.Box("veil",true);
-            veilText=veil.Text("Минає кілька годин…","veil-text");
+            veilText=veil.Text("Вас несуть додому…","veil-text");
             aim=chrome.Box("aim",true);
             aimFill=aim.Box("aim-ring",true);
             aim.Box("aim-dot",true);
@@ -294,6 +294,7 @@ namespace Conclusion.World
             loadFill.Fill(host.Load);
             loadFill.parent.Show(host.Load<1);
             armour.Show(host.Armoured);
+            armour.style.opacity=.35f+.65f*host.Hero.ArmourLeft;
             handSlot.EnableInClassList("on",held!=Item.Count);
             foreach(var s in stores) s.count.Set(host.Store[s.item].ToString());
 

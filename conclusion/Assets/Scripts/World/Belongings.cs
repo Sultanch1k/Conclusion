@@ -48,14 +48,13 @@ namespace Conclusion.World
         }
 
         // Everything moves in one step: a thing is either in the backpack or on the ground, never in both.
-        // [ПРОПОЗИЦІЯ] What is held or worn stays with its owner, LOGIC Р1 leaves this open.
-        internal Belongings Leave(Stock bag,Item held,bool worn,string owner,string name,Vector3 at)
+        internal Belongings Leave(Stock bag,string owner,string name,Vector3 at)
         {
             if(NavMesh.SamplePosition(at,out var ground,2.5f,NavMesh.AllAreas)) at=ground.position;
             var b=Packs.Find(x=>x.Owner==owner && (x.transform.position-at).sqrMagnitude<2.25f);
             for(var i=(Item)0;i<Item.Count;i++)
             {
-                int n=bag[i]-(hunt.defeat.keepsHeld && (i==held && i is not Item.Food || i==Item.Armour && worn)?1:0);
+                int n=bag[i];
                 if(n<=0) continue;
                 if(!b) b=PutPack(new PackData{id="Pack "+(++packed),owner=owner,name=name,at=at});
                 bag.MoveTo(b.Goods,i,n);

@@ -24,7 +24,7 @@ namespace Conclusion.World
         public string Notice {get; private set;}
         public float NoticeUntil {get; private set;}
         public bool Waiting {get; private set;}
-        public float Speed => Slipping?Defeat.hours*3600/(Defeat.pass*gameSecondsPerSecond):Raiding?farm.normal:Waiting?farm.wait:multiplier;
+        public float Speed => Raiding?farm.normal:Waiting?farm.wait:multiplier;
         readonly Worker hero=new Worker();
 
 

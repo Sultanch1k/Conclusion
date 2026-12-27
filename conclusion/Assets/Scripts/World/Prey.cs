@@ -30,9 +30,9 @@ namespace Conclusion.World
         internal int Arrows;
         float shown=-1;
         public float Pace => shown>=0?shown:Agent && Agent.enabled?Agent.velocity.magnitude:0;
-        internal Beast Describe()=>new(){mood=Mood,health=Health,pace=Pace,hits=(byte)Hits,blows=(byte)Blows,howls=(byte)Howls};
+        internal Beast Describe()=>new(){mood=Mood,health=Health,pace=Pace,hits=(byte)Hits,blows=(byte)Blows,howls=(byte)Howls,loot=(byte)(Loot+More),arrows=(byte)Arrows};
         // On a guest's computer only.
-        internal void Mimic(in Beast b) { Mood=b.mood; Health=b.health; shown=b.pace; Hits=b.hits; Blows=b.blows; Howls=b.howls; }
+        internal void Mimic(in Beast b) { Mood=b.mood; Health=b.health; shown=b.pace; Hits=b.hits; Blows=b.blows; Howls=b.howls; Loot=b.loot; Arrows=b.arrows; }
         public int Howls { get; internal set; }
         // The hero is in trouble because of this animal, or has just hurt it.
         internal float TroubleUntil=-1, MarkedUntil=-1;
@@ -52,6 +52,8 @@ namespace Conclusion.World
         float timer, busy, blow, calmUntil;
         float side;
         bool angry;
+        // The player it is afraid of or angry with.
+        Fighter mark;
         protected double goneAt;
         protected virtual Species Nature()=>bear?config.bear:wolf?config.wolf:config.boar;
 
@@ -129,13 +131,14 @@ namespace Conclusion.World
         internal virtual void Tick(float dt)
         {
             if(Mood==Mood.Dead) { Rest(); return; }
-            var man=host.player.transform.position;
+            if(blow<=0 || mark==null || mark.Gone) mark=host.Mark(transform.position,mark is {Gone:false}?mark:null);
+            var man=mark.Place;
             float d=Flat(transform.position,man);
-            bool safe=host.Spared || host.InYard(man);
+            bool safe=mark.Spared || host.InYard(man);
             if(Mood is Mood.Chase or Mood.Attack) TroubleUntil=Time.time+config.helpMemory;
             timer+=dt;
             cooldown-=dt;
-            float senses=Kind.notice*(host.Sneaking?.6f:host.Rushing?1.35f:1)*(wolf && host.Night?1.4f:1);
+            float senses=Kind.notice*(mark.Sneaking?.6f:mark.Rushing?1.35f:1)*(wolf && host.Night?1.4f:1);
             bool aware=!safe && d<senses && Time.time>=calmUntil;
             switch(Mood)
             {
@@ -171,7 +174,7 @@ namespace Conclusion.World
                     if(blow>0)
                     {
                         blow-=dt;
-                        if(blow<=0 && d<Kind.reach+.55f) host.Harm(Kind.damage,this);
+                        if(blow<=0 && d<Kind.reach+.55f) host.Harm(mark,Kind.damage);
                         break;
                     }
                     if(d>Kind.reach+.5f || host.Barrier(transform.position,man)) Enter(Mood.Chase);
@@ -248,14 +251,15 @@ namespace Conclusion.World
             Go(home);
         }
 
-        internal virtual void Provoke(bool hurt)
+        internal virtual void Provoke(bool hurt,Fighter by=null)
         {
             if(!Alive) return;
+            mark=by is {Gone:false}?by:host.Mark(transform.position,mark is {Gone:false}?mark:null);
             bool weak=Health<Kind.health*.25f;
             bool turn=Kind.predator?!weak:hurt && !weak && luck.NextDouble()<.45;
-            if(turn && !host.Spared && !host.InYard(host.player.transform.position) &&
-                Flat(host.player.transform.position,home)<Kind.leash) { if(Mood is not (Mood.Chase or Mood.Attack)) Enter(Mood.Chase); }
-            else { Enter(Mood.Flee); Run(host.player.transform.position); }
+            if(turn && !mark.Spared && !host.InYard(mark.Place) &&
+                Flat(mark.Place,home)<Kind.leash) { if(Mood is not (Mood.Chase or Mood.Attack)) Enter(Mood.Chase); }
+            else { Enter(Mood.Flee); Run(mark.Place); }
         }
 
         // A shot from a musket. Even an attacker may lose heart, only a bear does not care.
@@ -268,7 +272,8 @@ namespace Conclusion.World
         }
 
         // The pack answers when one of them is hurt.
-        internal virtual void Wound(float amount,bool byHero,Relative helper=null)
+        internal void Wound(float amount,bool byHero,Relative helper=null)=>Wound(amount,byHero?host.Hero:null,helper);
+        internal virtual void Wound(float amount,Fighter by,Relative helper=null)
         {
             if(!Alive) return;
             Health-=amount;
@@ -283,7 +288,7 @@ namespace Conclusion.World
                 host.Felled(this);
                 return;
             }
-            if(byHero) Provoke(true);
+            if(by is {Gone:false}) Provoke(true,by);
             else if(helper && Mood is Mood.Chase or Mood.Attack && Health>Kind.health*.25f && luck.NextDouble()<.6) return;
             else { Enter(Mood.Flee); Run(helper?helper.transform.position:Hunter?Hunter.transform.position:transform.position+transform.forward*-1); }
         }
@@ -306,7 +311,7 @@ namespace Conclusion.World
                 Hunter=null;
                 goneAt=host.Seconds+config.returnHours*3600;
             }
-            else if(Flat(host.player.transform.position,home)>12) Restore();
+            else if(host.Fighters.TrueForAll(f=>Flat(f.Place,home)>12)) Restore();
         }
     }
 }

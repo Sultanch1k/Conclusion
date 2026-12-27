@@ -113,6 +113,9 @@ public class DownfallPlayTests
         host.Equip(Owner,Item.Axe);
         host.StartRaid(1,0);
         int[] before=Sum();
+        host.Bag.Add(Item.Armour,1);
+        Assert.True(host.Wear(Owner,true));
+        float began=Time.time;
         int coins=host.Bag[Item.Coin], store=Enumerable.Range(0,(int)Item.Count).Sum(i=>host.Store[(Item)i]);
         double xp=host.PracticeOf(null,Skill.Mining), when=host.Seconds;
         float reputation=host.Reputation;
@@ -123,15 +126,17 @@ public class DownfallPlayTests
         yield return Until(()=>host.Veil>=1,3,"dark");
         yield return null;
         Assert.AreEqual(1,host.Defeats);
-        Assert.False(host.Raiding);
+        Assert.True(robbers.All(b=>!b.gameObject.activeSelf || b.Doing==Bandit.Plan.Leave),"The robbers go away");
         Assert.False(host.Downed);
         Assert.AreEqual(Life.Recovering,host.Self.State);
         Assert.True(host.Helpless);
         Assert.False(host.Swing(Owner));
-        CollectionAssert.AreEqual(before,Sum(),"Nothing is lost and nothing is doubled");
+        CollectionAssert.AreEqual(before,Sum(),"Only the worn armour is lost, nothing is doubled");
+        Assert.False(host.Armoured);
         Assert.AreEqual(0,host.Bag[Item.Coin]);
-        Assert.AreEqual(1,host.Bag[Item.Axe],"The thing in the hand stays");
+        Assert.AreEqual(0,host.Bag[Item.Axe],"The thing from the hand lies there too");
         var pack=host.Packs.Single();
+        Assert.AreEqual(1,pack.Goods[Item.Axe]);
         Assert.AreEqual(coins,pack.Goods[Item.Coin]);
         Assert.Less(Vector3.Distance(pack.transform.position,place),2.6f);
         Assert.NotNull(host.SickBed);
@@ -139,7 +144,8 @@ public class DownfallPlayTests
         yield return Until(()=>!host.Helpless,10,"wake");
         Assert.AreEqual(0,host.Veil);
         Assert.IsNull(host.SickBed);
-        Assert.Greater(host.Seconds-when,host.hunt.defeat.hours*3600*.9);
+        Assert.Less(Time.time-began,host.hunt.defeat.hopeless+8,"A few seconds and not hours");
+        Assert.Less(host.Seconds-when,3600);
         Assert.GreaterOrEqual(host.Health,host.hunt.defeat.bedHealth-1);
         Assert.GreaterOrEqual(r.State.Health,host.hunt.defeat.bedHealth-1);
         Assert.GreaterOrEqual(Enumerable.Range(0,(int)Item.Count).Sum(i=>host.Store[(Item)i]),store-12,"The stores are not touched, people only eat");
@@ -155,10 +161,28 @@ public class DownfallPlayTests
         Assert.IsEmpty(host.Packs);
     }
 
+    [UnityTest] public IEnumerator ArmourWearsOutAndBreaks()
+    {
+        host.Bag.Add(Item.Armour,2);
+        Assert.True(host.Wear(Owner,true));
+        host.hunt.armourStrength=10;
+        host.Harm(25,null);
+        Assert.AreEqual(80,host.Health,.6f);
+        Assert.AreEqual(.5f,host.Hero.ArmourLeft,.01f);
+        Assert.True(host.Armoured);
+        host.Harm(25,null);
+        Assert.False(host.Armoured,"Broken");
+        Assert.AreEqual(1,host.Bag[Item.Armour],"Only the broken one is gone");
+        Assert.AreEqual(1,host.Hero.ArmourLeft);
+        float was=host.Health;
+        host.Harm(25,null);
+        Assert.AreEqual(was-25,host.Health,.6f);
+        yield return null;
+    }
+
     [UnityTest] public IEnumerator OrdinaryHarmNeverKills()
     {
         // Help comes slowly here, so that everybody is struck again and again.
-        host.hunt.defeat.hours=0;
         host.hunt.defeat.hopeless=host.hunt.defeat.kinWaits=.5f;
         host.hunt.defeat.fade=host.hunt.defeat.pass=host.hunt.defeat.wake=.1f;
         host.hunt.graceSeconds=0;
@@ -200,7 +224,7 @@ public class DownfallPlayTests
             yield return Open();
             foreach(var x in host.family) x.Agent.enabled=false;
             var r=Man("Остап");
-            var pack=host.Leave(host.Bag,Item.Bow,false,Owner,"Я",new Vector3(3,0,-5));
+            var pack=host.Leave(host.Bag,Owner,"Я",new Vector3(3,0,-5));
             int coins=pack.Goods[Item.Coin], arrows=pack.Goods[Item.Arrow];
             Assert.Greater(coins,0);
             Strike(r);

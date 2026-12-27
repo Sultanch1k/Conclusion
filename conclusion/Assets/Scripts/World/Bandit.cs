@@ -195,12 +195,22 @@ namespace Conclusion.World
             if(host.TakeBack(this)>0) host.Report("Розбійник кинув награбоване й тікає");
         }
 
-        internal override void Startle(Vector3 from) { if(Alive && gameObject.activeSelf) Spirit.Shake(config.morale.shot,config.morale); }
-        internal override void Provoke(bool hurt) { grudge=Time.time+12; }
-        internal override void Wound(float amount,bool byHero,Relative helper=null)
+        // The fight is over for him: he goes away with what he already has.
+        internal void Withdraw()
         {
             if(!Alive || !gameObject.activeSelf) return;
-            var by=helper?helper.transform.position:host.player.transform.position;
+            Doing=Plan.Leave;
+            target=null;
+            strike=repath=0;
+            Aiming=false;
+        }
+
+        internal override void Startle(Vector3 from) { if(Alive && gameObject.activeSelf) Spirit.Shake(config.morale.shot,config.morale); }
+        internal override void Provoke(bool hurt,Fighter by=null) { grudge=Time.time+12; }
+        internal override void Wound(float amount,Fighter hunter,Relative helper=null)
+        {
+            if(!Alive || !gameObject.activeSelf) return;
+            var by=helper?helper.transform.position:hunter is {Gone:false}?hunter.Place:transform.position+transform.forward;
             Health-=amount;
             Hits++;
             grudge=Time.time+12;
