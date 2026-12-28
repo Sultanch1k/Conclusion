@@ -40,12 +40,14 @@ namespace Conclusion.World
         public Estate EstateAt(int lot)=>lot<0?null:estates.Find(e=>e.Lot==lot);
         internal Estate EstateOf(Visitor v)=>v?estates.Find(e=>e.Owner==v.Id):null;
         bool Holds(Visitor v,WorldSite s)=>s && s.Lot>=0 && EstateAt(s.Lot) is {} e && e.Owner==v.Id;
-        public bool Ours(int lot)=>Visiting?MyLot>=0 && lot==MyLot:lot<0;
+        public bool Ours(int lot)=>Visiting?MyLot>=0 && lot==MyLot:lot<0?HomeLot<0:lot==HomeLot;
         // On a guest's computer the only store is his own.
-        internal Stock StoreOf(int lot)=>Visiting?Ours(lot)?Store:null:lot<0?Store:EstateAt(lot)?.Store;
+        internal Stock StoreOf(int lot)=>Visiting?Ours(lot)?Store:null:lot<0?common:EstateAt(lot)?.Store;
         internal void Herald(int lot,string text)
         {
-            if(lot<0) { Report(text); return; }
+            // How the people of the old yard are doing is no news for a host who lives elsewhere.
+            if(lot<0 && HomeLot>=0 && Hosted) return;
+            if(lot<0 || Ours(lot) && Hosted) { Report(text); return; }
             var e=EstateAt(lot);
             if(e!=null && Visitors.Find(v=>v.Id==e.Owner) is {} v && v) Say(v,text);
         }
@@ -58,7 +60,7 @@ namespace Conclusion.World
             public readonly Stock store;
             public Party(Transform body,int lot,Stock store) { this.body=body; this.lot=lot; this.store=store; }
         }
-        Party Here=>new(player.transform,!Visiting?-1:MyLot<0?Nowhere:MyLot,Store);
+        Party Here=>new(player.transform,!Visiting?HomeLot:MyLot<0?Nowhere:MyLot,Store);
         Party PartyOf(Visitor v) { var e=EstateOf(v); return new(v.transform,e?.Lot ?? Nowhere,e?.Store); }
 
         // ------------------------------------------------------------ settling
@@ -69,7 +71,7 @@ namespace Conclusion.World
             {
                 if(!Visiting || MyLot>=0 || !land) return -1;
                 int lot=land.LotAt(player.transform.position);
-                return EstateAt(lot)==null?lot:-1;
+                return Allows(MySide,lot)?lot:-1;
             }
         }
         public string Settle(string sender)
@@ -85,6 +87,7 @@ namespace Conclusion.World
             if(EstateOf(v)!=null) return "У вас уже є садиба";
             if(!land || (uint)lot>=(uint)land.lots.Length || !land.lots[lot].Holds(v.transform.position)) return "Станьте на вільну ділянку";
             if(EstateAt(lot) is {} other) return "Тут уже живе "+other.Name;
+            if(!Allows(v.Fighter.Side,lot)) return "Ця земля для підданих:  "+Labels.Name(SideOf(lot));
             var e=Found(lot,v.Id,v.Name);
             // The first days are quiet.
             e.Raid.last=Days;
@@ -96,7 +99,7 @@ namespace Conclusion.World
             var kin=Array.FindAll(family,r=>r.Lot==lot);
             return kin.Length<2?"Це ваша земля. Скриня з припасами поруч":$"Це ваша земля. З вами житимуть {kin[0].Name} і {kin[1].Name}";
         }
-        Estate Found(int lot,string owner,string name)
+        internal Estate Found(int lot,string owner,string name)
         {
             var e=new Estate{Lot=lot,Owner=owner,Name=name,Store=Visiting?null:new Stock(farm.build.estate.chest,farm.stack)};
             estates.Add(e);

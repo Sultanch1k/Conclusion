@@ -80,7 +80,7 @@ namespace Conclusion.World
         }
 
         bool Alone=>Hosted && Visitors.Count==0;
-        float Hour=>(float)((Seconds/3600+8)%24);
+        internal float Hour=>(float)((Seconds/3600+8)%24);
         bool Dark=>Hour>=Rest.dusk || Hour<Rest.dawn;
         // The night passes quickly for the only player of this world, as soon as he sleeps.
         public bool Slumbers { get; private set; }
@@ -143,14 +143,15 @@ namespace Conclusion.World
         {
             if(furnished) return;
             furnished=true;
-            House home=null;
-            foreach(var h in House.All) if(h.Lot==-1) home=h;
-            if(!home) return;
+            foreach(var h in House.All) if(h.Lot==-1) { Furnish(h,-1); break; }
+        }
+        void Furnish(House home,int lot)
+        {
             foreach(var (id,x,z,turn) in first)
             {
                 var rule=Array.Find(farm.build.list,b=>b.id==id);
                 if(rule==null || !rule.look) continue;
-                Open(Put(rule,rule.id+"-"+(++built),home.transform.TransformPoint(new Vector3(x,0,z)),home.transform.eulerAngles.y+turn,Seconds,Seconds,-1));
+                Open(Put(rule,rule.id+"-"+(++built),home.transform.TransformPoint(new Vector3(x,0,z)),home.transform.eulerAngles.y+turn,Seconds,Seconds,lot));
             }
             Physics.SyncTransforms();
         }

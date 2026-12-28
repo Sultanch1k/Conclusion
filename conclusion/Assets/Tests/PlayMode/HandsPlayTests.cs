@@ -199,6 +199,47 @@ public class HandsPlayTests : WirePlay
         Assert.IsEmpty(host.Packs,"Nothing lies there for ever");
     }
 
+    [UnityTest] public IEnumerator LateReleaseLeavesTheHostsNewWorkAlone()
+    {
+        Calm();
+        var tree=Tree();
+        Approach(tree);
+        Assert.True(host.Equip(Owner,Item.Axe));
+        yield return null;
+        Assert.True(host.Hew(Owner,true));
+        Assert.AreEqual(tree,host.Work);
+        host.Interact(Owner,tree.transform);
+        Assert.IsNull(host.Work);
+        host.Interact(Owner,tree.transform);
+        Assert.AreEqual(tree,host.Work);
+        host.Hew(Owner,false,true);
+        Assert.AreEqual(tree,host.Work,"Releasing the old swing must not cancel E");
+        Assert.False(host.Hewing);
+    }
+
+    [UnityTest] public IEnumerator LateReleaseLeavesTheGuestsNewWorkAlone()
+    {
+        Calm();
+        var g=Guest("borys");
+        yield return Until(()=>host.Company.Count==1 && g.IsConnectedClient,10);
+        var visitor=host.Visitors.Find(v=>v.Id=="borys");
+        var tree=Tree();
+        Put(visitor,tree.access.position);
+        yield return new WaitForSeconds(.2f);
+        Tell(g,w=>{ w.Write(HoldWish); w.Write((byte)Item.Axe); },"ask");
+        yield return Until(()=>visitor.InHand==Item.Axe,3);
+        Assert.AreEqual(Item.Axe,visitor.InHand);
+        Use(g,tree.name);
+        yield return Until(()=>visitor.Work,3);
+        Assert.AreEqual(tree,visitor.Work);
+        Tell(g,w=>{ w.Write(HewWish); w.Write(""); },"ask");
+        // The next ordered request confirms the host has processed the release.
+        Tell(g,w=>{ w.Write(HoldWish); w.Write((byte)Item.Count); },"ask");
+        yield return Until(()=>visitor.InHand==Item.Count,3);
+        Assert.AreEqual(Item.Count,visitor.InHand);
+        Assert.AreEqual(tree,visitor.Work,"A late release must not cancel E");
+    }
+
     [UnityTest] public IEnumerator AGuestChopsWhileHeHolds()
     {
         Calm();

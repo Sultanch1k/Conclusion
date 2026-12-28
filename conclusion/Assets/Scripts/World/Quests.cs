@@ -167,7 +167,7 @@ namespace Conclusion.World
         public int DaysFor(Quest q)=>Mathf.Min(Village.maxDays,Village.minDays+q.tier-1);
         public float TrustFor(Quest q)=>Village.gain+Village.gainPerTier*(q.tier-1);
         // What was given before and what can be given now: from the backpack, and from the pantry that stands beside the stall.
-        public int QuestCount(Quest q)=>q.kind!=QuestKind.Goods?q.have:Known(q.target,out var i)?q.have+Bag[i]+(Visiting || !q.Board?0:Store[i]):0;
+        public int QuestCount(Quest q)=>q.kind!=QuestKind.Goods?q.have:Known(q.target,out var i)?q.have+Bag[i]+(StoreAtMarket && q.Board?Store[i]:0):0;
 
         public string TakeQuest(string sender,string id)
         {
@@ -177,7 +177,7 @@ namespace Conclusion.World
         public string FinishQuest(string sender,string id)
         {
             if(Visiting) return AskErrand(sender,id,Errand.Finish);
-            return IsServer && sender==Owner?Finish(Hero,mine,null,AtMarket,Bag,Store,id,out _):Gone;
+            return IsServer && sender==Owner?Finish(Hero,mine,null,AtMarket,Bag,StoreAtMarket?Store:null,id,out _):Gone;
         }
         public bool DropQuest(string sender,string id)
         {

@@ -40,6 +40,23 @@ FOLK={
  'Folk_Guard1':m('Hair_Bowl Moustache_Long Zhupan Sash_Wide Strap',1.02,Hair='3A2A22',Skin='D9966C',ClothA='34507A',ClothB='7C3B2B',Trim='C9A35C',Accent='A8392C'),
  'Folk_Guard2':m('Hair_Swept Moustache Hat_Fur Zhupan Sash_M Bracers',.99,Hair='B98448',Skin='E8B08A',ClothA='7E4A2C',ClothB='34495A',Trim='D8C7A0',Accent='4C7A4A',Fur='5A4636'),
  'Folk_Guard3':m('Hair_Bowl Beard_Full Coat_Sleeveless Sash_Wide Bracers Strap',1.04,Hair='7A4526',Skin='DB9A70',ClothA='5C2F33',ClothB='4B4C54',Accent='C08A3C'),
- 'Folk_Guard4':m('Hair_Short Moustache_Long Hat_Fur Coat_Sleeveless Belt_Leather Pouch',.97,Hair='4A3528',Skin='E3A57C',ClothA='3F6B5C',ClothB='6A4A36',Accent='D2A24E',Fur='7A4A2C')}
+ 'Folk_Guard4':m('Hair_Short Moustache_Long Hat_Fur Coat_Sleeveless Belt_Leather Pouch',.97,Hair='4A3528',Skin='E3A57C',ClothA='3F6B5C',ClothB='6A4A36',Accent='D2A24E',Fur='7A4A2C'),
+ # The town over the river (block 32): the steward of the owner, the reeve, the keeper of stores, traders, gunsmiths and four haiduks in blue of one cut.
+ 'Folk_Steward':m('Hair_Short Moustache_Long Hat_Fur Zhupan Sash_Wide',1.03,Hair='8A8178',Skin='E3B392',Linen='F4EEDF',ClothA='4A2F52',ClothB='3A2A30',Trim='D9B25F',Accent='B9A06A',Fur='2E2A2A',Leather='3E2A20'),
+ 'Folk_Reeve':m('Hair_Bowl Beard_Full Zhupan Belt_Leather Pouch',1.01,Hair='6E5F55',Skin='E0A783',Linen='F0E6CF',ClothA='6A3A24',ClothB='3C3A44',Trim='D8C7A0',Accent='2F5D50',Leather='4A3024'),
+ 'Folk_Stores':m('Hair_Short Moustache Coat_Sleeveless Belt_Leather Pouch Strap',.99,Hair='B98448',Skin='EDB48E',Linen='EFE8D8',ClothA='5E6B6E',ClothB='4B3A34',Accent='A8392C',Leather='5C3A25'),
+ 'Folk_Trader':m('Hair_Bowl Moustache Hat_Fur Zhupan Sash_M Pouch',1.0,Hair='4A3528',Skin='E8B08A',Linen='F4EEDF',ClothA='2F6470',ClothB='6A4A36',Trim='E8DEC4',Accent='C08A3C',Fur='8E6A44'),
+ 'Folk_TraderWife':w('Kersetka Beads Ribbon',.95,Hair='C99A4E',Skin='F6C6A4',Linen='F4EEDF',ClothA='34507A',ClothC='8E2A2C',Trim='E6D49A',Accent='D2A24E',Bead='D9B25F'),
+ 'Folk_Gunner':m('Hair_Short Beard_Full Coat_Sleeveless Belt_Leather Bracers',1.03,Hair='A9A39A',Skin='D9966C',Linen='CFC3A6',ClothA='4B4C54',ClothB='43403E',Accent='8E5A34',Leather='3E2A20'),
+ 'Folk_GunnerBoy':m('Hair_Swept Belt_Leather Bracers',.92,Hair='7A4526',Skin='F0BE98',Linen='E6DCC2',ClothA='7C5A3A',ClothB='4F5E3A',Accent='C08A3C'),
+ 'Folk_Haiduk1':m('Hair_Bowl Moustache_Long Hat_Fur Zhupan Sash_Wide Strap',1.04,Hair='4A3528',Skin='D9A078',ClothA='2F4A78',ClothB='3C3A44',Trim='E8DEC4',Accent='A8392C',Fur='3A2E28'),
+ 'Folk_Haiduk2':m('Hair_Short Moustache Hat_Fur Zhupan Sash_M Strap',1.0,Hair='B98448',Skin='E8B08A',ClothA='2F4A78',ClothB='4B3A34',Trim='E8DEC4',Accent='A8392C',Fur='5A4636'),
+ 'Folk_Haiduk3':m('Hair_Swept Moustache_Long Hat_Fur Zhupan Sash_M Pouch',1.01,Hair='7A4526',Skin='E3A57C',ClothA='34507A',ClothB='43403E',Trim='E8DEC4',Accent='8E2A2C',Fur='4A3528'),
+ 'Folk_Haiduk4':m('Hair_Bowl Beard_Full Hat_Fur Zhupan Belt_Leather Strap',.98,Hair='3A2A22',Skin='DB9A70',ClothA='34507A',ClothB='5A4636',Trim='E8DEC4',Accent='B23A34',Fur='6E5F55'),
+ # They come only on market days: a potter, a beekeeper, a weaver and a carter with salt.
+ 'Folk_Potter':m('Hair_Short Beard_Full Belt_Leather Bracers',1.0,Hair='8A8178',Skin='D9966C',Linen='DCCDB0',ClothA='8A5A3C',ClothB='5A4636',Accent='C46F42'),
+ 'Folk_Beekeeper':m('Hair_Bowl Beard_Full Coat_Sleeveless Sash_M',.97,Hair='A9A39A',Skin='E0A783',Linen='F0E6CF',ClothA='7E7040',ClothB='4B4A3C',Accent='DDB43E'),
+ 'Folk_Weaver':w('Kersetka Beads',.98,Hair='6E4A34',Skin='EDB48E',Linen='F4EEDF',ClothA='4F6B3E',ClothC='6A2F44',Trim='E6D49A',Accent='C6402F',Bead='A8392C'),
+ 'Folk_Carter':m('Hair_Bowl Moustache_Long Hat_Fur Belt_Leather Strap Pouch',1.02,Hair='4A3528',Skin='C98A5E',Linen='CFC3A6',ClothA='6E6A5E',ClothB='4A4238',Accent='8E5A34',Fur='4A3A2C')}
 if __name__=='__main__':
     p=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out','kin.json'); json.dump({**KIN,**FOLK},open(p,'w'),indent=1); print(p,len(KIN),len(FOLK))

@@ -65,7 +65,7 @@ namespace Conclusion.World
 
         internal string ServeHew(Visitor v,string place)
         {
-            if(place=="") { Halt(v); return null; }
+            if(place=="") { if(v.Hews) Halt(v); return null; }
             if(v.Fighter.Helpless) return "Ви поранені";
             if(v.Fighter.Airborne) return null;
             var s=SiteNamed(place);

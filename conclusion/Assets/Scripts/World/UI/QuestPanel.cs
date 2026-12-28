@@ -9,9 +9,15 @@ namespace Conclusion.World
 
         static string QuestTitle(Quest q)=>q.kind==QuestKind.Letter?"Віднести лист:  "+q.target:q.kind==QuestKind.Hunt?(q.Band?"Розігнати ватагу":q.Bear?"Уполювати ведмедя":q.Wolf?(q.need>1?"Уполювати вовків":"Уполювати вовка"):q.need>1?"Уполювати кабанів":"Уполювати кабана"):
             "Привезти:  "+(System.Enum.TryParse<Item>(q.target,out var i)?Labels.Name(i):q.target);
-        static string QuestCause(Quest q)=>q.kind==QuestKind.Letter?"Віддайте лист у руки й принесіть відповідь.":q.Band?"Розбійники засіли коло шляху й грабують подорожніх.":!q.Board?ArmyCause(q):q.kind==QuestKind.Hunt?q.Far?(q.Bear?"Ведмідь не пускає людей до далекого лісу.":q.Wolf?"Зграя тримається біля дороги, подорожні бояться йти.":"Кабани внадилися до поля одного з поселенців."):
+        string QuestCause(Quest q)=>q.kind==QuestKind.Letter?"Віддайте лист у руки й принесіть відповідь.":q.Band?"Розбійники засіли коло шляху й грабують подорожніх.":!q.Board?host.SideOf(q)==Side.Crown?TownCause(q):ArmyCause(q):q.kind==QuestKind.Hunt?q.Far?(q.Bear?"Ведмідь не пускає людей до далекого лісу.":q.Wolf?"Зграя тримається біля дороги, подорожні бояться йти.":"Кабани внадилися до поля одного з поселенців."):
             (q.Bear?"Ведмідь оселився за хутором, і ніхто не зважується підійти.":q.Wolf?"Вовки ходять довкола хутора, люди бояться йти до лісу.":"Кабани внадилися до засіяних полів."):
             "У крамниці цього майже не лишилося, а люди питають.";
+        static string TownCause(Quest q)=>q.kind==QuestKind.Hunt?q.Bear?"Ведмідь тримає дорогу, і вози з крамом стоять.":q.Wolf?"Зграя ходить за валом, худобу бояться виганяти.":"Кабани риють міські городи.":
+            System.Enum.TryParse<Item>(q.target,out var i)?i switch
+            {
+                Item.Food or Item.Grain=>"Гайдукам і челяді треба харчів.", Item.Board or Item.Stone=>"Вал і частокіл просять ремонту.", Item.Leather=>"Потрібні ремені й чоботи для сторожі.",
+                Item.Powder=>"Порох у замку відсирів.", Item.Arrow=>"На валу бракує стріл.", Item.Ingot=>"Зброяреві нема з чого кувати.", _=>"Замкові це потрібно."
+            }:"";
         static string ArmyCause(Quest q)=>q.kind==QuestKind.Hunt?q.Bear?"Ведмідь перейняв дорогу військовим роз’їздам.":q.Wolf?"Зграя лякає коней, і табун доводиться стерегти всю ніч.":"Кабани топчуть попас, де стоять військові коні.":
             System.Enum.TryParse<Item>(q.target,out var i)?i switch
             {
@@ -73,7 +79,7 @@ namespace Conclusion.World
                 }
                 var side=card.Box("quest-side",true);
                 if(q.taken) side.Text($"{Mathf.Min(host.QuestCount(q),q.need)} / {q.need}","number quest-count");
-                if(!q.Board) side.Text(ready?"Доповідайте в таборі":"","note quest-trust");
+                if(!q.Board) side.Text(ready?host.SideOf(q)==Side.Crown?"Доповідайте в Мостищі":"Доповідайте в таборі":"","note quest-trust");
                 var go=!q.Board?null:Push(side,"action strong",()=>
                 {
                     int coins=host.RewardFor(q);

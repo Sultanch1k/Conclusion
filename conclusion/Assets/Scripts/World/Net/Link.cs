@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=19, Most=4;
+        public const int Protocol=20, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -30,8 +30,8 @@ namespace Conclusion.World
         public static string News;
         public static int Revision { get; private set; }
 
-        [Serializable] sealed class Card { public int protocol; public string id, name; }
-        sealed class Member { public ulong client; public int slot; public string id, name; public float asked, calm, told; public string purse, kin, folk; public float heard, met; public int board=-1; public Visitor who; }
+        [Serializable] sealed class Card { public int protocol; public string id, name; public byte side; }
+        sealed class Member { public ulong client; public int slot; public string id, name; public Side side; public float asked, calm, told; public string purse, kin, folk; public float heard, met; public int board=-1; public Visitor who; }
 
         Stage stage;
         NetworkManager net;
@@ -44,6 +44,8 @@ namespace Conclusion.World
         string server;
 
         public static string PlayerName { get => Told("-name") ?? PlayerPrefs.GetString("player.name","Гість"); set => PlayerPrefs.SetString("player.name",Clean(value)); }
+        // The country he chooses when he comes into somebody else's world for the first time.
+        public static Side PlayerSide { get => (Told("-side") is {} told?told=="crown":PlayerPrefs.GetInt("player.side",0)==1)?Side.Crown:Side.Host; set => PlayerPrefs.SetInt("player.side",(int)value); }
         public static string PlayerId
         {
             get
@@ -80,7 +82,7 @@ namespace Conclusion.World
             l.wire=g.AddComponent<UnityTransport>();
             l.net=g.AddComponent<NetworkManager>();
             l.net.NetworkConfig=new NetworkConfig{NetworkTransport=l.wire,EnableSceneManagement=false,ForceSamePrefabs=false,ConnectionApproval=true,
-                ConnectionData=Encoding.UTF8.GetBytes(JsonUtility.ToJson(new Card{protocol=Protocol,id=PlayerId,name=PlayerName}))};
+                ConnectionData=Encoding.UTF8.GetBytes(JsonUtility.ToJson(new Card{protocol=Protocol,id=PlayerId,name=PlayerName,side=(byte)PlayerSide}))};
             l.wire.ConnectTimeoutMS=1000;
             l.wire.MaxConnectAttempts=8;
             g.SetActive(true);
@@ -92,7 +94,7 @@ namespace Conclusion.World
         public static string Serve(HamletServer host,string name,string listen="0.0.0.0",ushort port=Port,int seats=Dedicated.Seats) => Begin(host,false,Clean(name),listen,port,seats);
         static string Begin(HamletServer host,bool plays,string name,string listen,ushort port,int seats)
         {
-            if(Current || !host || !host.IsServer || plays && !host.Hosted) return "Зараз не вийде";
+            if(Current || !host || !host.IsServer || host.Choosing || plays && !host.Hosted) return "Зараз не вийде";
             var l=Make();
             l.host=host;
             l.seats=seats;
@@ -197,7 +199,7 @@ namespace Conclusion.World
             members.RemoveAll(m=>!m.who && Time.unscaledTime-m.asked>15);
             Card card=null;
             try { if(ask.Payload!=null && ask.Payload.Length is >0 and <=512) card=JsonUtility.FromJson<Card>(Encoding.UTF8.GetString(ask.Payload)); } catch(ArgumentException) { }
-            answer.Reason=card==null || string.IsNullOrEmpty(card.id) || card.id.Length>64?Strange:
+            answer.Reason=card==null || string.IsNullOrEmpty(card.id) || card.id.Length>64 || card.id==HamletServer.Owner || card.side>(byte)Side.Crown?Strange:
                 card.protocol!=Protocol?Other:
                 server==null && card.id==PlayerId || members.Exists(m=>m.id==card.id)?Twice:
                 members.Count>=seats?Full:"";
@@ -205,14 +207,14 @@ namespace Conclusion.World
             if(!answer.Approved) return;
             int slot=1;
             while(members.Exists(m=>m.slot==slot)) slot++;
-            members.Add(new Member{client=ask.ClientNetworkId,slot=slot,id=card.id,name=Clean(card.name),asked=Time.unscaledTime});
+            members.Add(new Member{client=ask.ClientNetworkId,slot=slot,id=card.id,name=Clean(card.name),side=(Side)card.side,asked=Time.unscaledTime});
         }
 
         void Arrive(ulong client)
         {
             var m=members.Find(x=>x.client==client);
             if(m==null || !host) return;
-            m.who=host.Admit(m.id,m.name,m.slot);
+            m.who=host.Admit(m.id,m.name,m.slot,m.side);
             var at=m.who.transform.position;
             Send("world",client,w=>
             {

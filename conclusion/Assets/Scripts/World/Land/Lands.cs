@@ -6,9 +6,10 @@ namespace Conclusion.World
     // The country around the hamlet: how far it goes, how high the ground is and what the places are called.
     public sealed class Lands : MonoBehaviour
     {
-        [Serializable] public sealed class Place { public string name; public Vector2 at; public float radius=20; [Tooltip("Shown on the map")] public bool chart=true; }
+        [Serializable] public sealed class Place { public string name; public Vector2 at; public float radius=20; [Tooltip("Shown on the map")] public bool chart=true; public Side side; }
         // A free clearing where one homestead fits.
         [Serializable] public sealed class Lot { public string name; public Vector2 at, half, gate, inward;
+            [Tooltip("Whose land it is. His subjects settle here")] public Side side;
             // Inside the fence line, and farther than this from it.
             public bool Holds(Vector3 p,float edge=0)=>Mathf.Abs(p.x-at.x)<=half.x-edge && Mathf.Abs(p.z-at.y)<=half.y-edge;
         }

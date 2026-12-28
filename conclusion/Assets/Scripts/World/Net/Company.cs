@@ -121,10 +121,12 @@ namespace Conclusion.World
         }
 
         // Free ground beside the hero. On a server newcomers meet by the pantry. A person fits between any two of them.
-        internal Vector3 Doorstep()
+        // Whoever belongs to the other side of the river arrives in its town.
+        internal Vector3 Doorstep(Side side=Side.Host)
         {
-            var c=Hosted?player.transform.position:Pantry.access.position;
-            for(float far=Hosted?1.6f:.1f;far<6;far+=1.1f) for(int a=0;a<360;a+=45)
+            bool beside=Hosted && side==MySide;
+            var c=beside?player.transform.position:side==Side.Crown && square?square.position:Pantry.access.position;
+            for(float far=beside?1.6f:.1f;far<6;far+=1.1f) for(int a=0;a<360;a+=45)
             {
                 var p=c+Quaternion.Euler(0,player.transform.eulerAngles.y+a,0)*Vector3.right*far;
                 if(NavMesh.SamplePosition(p,out var hit,.4f,NavMesh.AllAreas) && !Company.Exists(m=>m.who && (m.who.position-hit.position).sqrMagnitude<2.2f) && !Physics.CheckCapsule(hit.position+Vector3.up*.5f,hit.position+Vector3.up*1.6f,.35f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) return hit.position;

@@ -55,6 +55,11 @@ namespace Conclusion.World
             InitQuests();
             InitFolk();
             if(saved!=null) Restore(saved);
+            else if(Chosen!=null) Arrive(Chosen);
+            // A new world of a player asks first who he is and where he lives.
+            else Choosing=Asks && files!=null && !locked;
+            Chosen=null;
+            foreach(var r in family) if(r.Lot<0) r.Household=HouseholdOf(-1);
             // Before the relatives, because they look for their beds at once.
             Furnish();
             for(int i=0;i<family.Length;i++)
@@ -71,7 +76,7 @@ namespace Conclusion.World
 
         public void MoveIntent(string sender,Vector3 direction,bool run)
         {
-            if(!Active || sender!=Owner || float.IsInfinity(direction.sqrMagnitude) || float.IsNaN(direction.sqrMagnitude)) return;
+            if(!Active || Choosing || sender!=Owner || float.IsInfinity(direction.sqrMagnitude) || float.IsNaN(direction.sqrMagnitude)) return;
             direction.y=0;
             input=Vector3.ClampMagnitude(direction,1);
             running=run;
@@ -79,7 +84,7 @@ namespace Conclusion.World
 
         public bool JumpIntent(string sender)
         {
-            if(!Active || sender!=Owner || Helpless || !legs.Jump(jumpHeight,gravity)) return false;
+            if(!Active || Choosing || sender!=Owner || Helpless || !legs.Jump(jumpHeight,gravity)) return false;
             StopWork();
             nursing=null;
             StandUp(Hero);
@@ -90,7 +95,7 @@ namespace Conclusion.World
         {
             if(Active) Adorn();
             if(Visiting) { Stroll(Time.deltaTime); return; }
-            if(!IsServer || scheduler==null) return;
+            if(!IsServer || scheduler==null || Choosing) return;
             float dt=Time.deltaTime;
             if(Helpless) input=Vector3.zero;
             if(input!=Vector3.zero) { nursing=null; StandUp(Hero); }
@@ -208,9 +213,10 @@ namespace Conclusion.World
             }
             // Beside a work place E means the work, not an exchange with a neighbour who works there too.
             if(!Work) foreach(var c in Company) if(c.who) Consider(c.who,c.who.position,IsFallen(c.who)?.9f:-1.2f);
-            foreach(var n in folk) if(n) Consider(n.transform,n.Within(player.transform.position),-.4f);
+            foreach(var n in folk) if(n && n.isActiveAndEnabled) Consider(n.transform,n.Within(player.transform.position),-.4f);
             foreach(var b in Packs) if(b.Free || Mine(b)) Consider(b.transform,b.transform.position,b.Free?0:.4f);
-            if(Visiting)
+            // Whoever lives on a lot has nothing to do with the stores and the beds of others.
+            if(Visiting || HomeLot>=0)
             {
                 foreach(var r in family) if(r.gameObject.activeSelf && (IsFallen(r.transform) || Ours(r.Lot))) Consider(r.transform,r.transform.position,IsFallen(r.transform)?.9f:0);
                 foreach(var s in sites) if(s==trader || s==office || s.Product!=Item.Count && s.units>0 || s.kind==SiteKind.Seat || s.Lot>=0 && Ours(s.Lot)) AtWork(s);
@@ -255,7 +261,7 @@ namespace Conclusion.World
             if(s.Product!=Item.Count || s.kind==SiteKind.Field) return BeginWork(s);
             return s.kind switch
             {
-                SiteKind.Pantry=>"Комора • "+s.units+" порцій",
+                SiteKind.Pantry=>(s.Lot<0?"Комора • ":"Скриня • ")+s.units+" порцій",
                 SiteKind.Bed or SiteKind.Seat=>Settle(Hero,s),
                 SiteKind.Oven=>"Піч • відкрийте ремесло [C]",
                 SiteKind.Bench=>"Майстерня • теслярський верстат",

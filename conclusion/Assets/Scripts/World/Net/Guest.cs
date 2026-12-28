@@ -29,6 +29,8 @@ namespace Conclusion.World
         public float keen;
         public Regard[] regards={};
         public StudyData study=new();
+        // Whose subject he is, see Side.
+        public byte side;
     }
 
     // The guest's own things as they are sent to him.
@@ -61,17 +63,19 @@ namespace Conclusion.World
         // Answers are a little late, so the host allows one more step than on his own screen.
         const float Late=.6f;
 
-        internal Visitor Admit(string id,string name,int slot)
+        internal Visitor Admit(string id,string name,int slot,Side side=Side.Host)
         {
             int at=absent.FindIndex(g=>g.id==id);
             var past=at<0?null:absent[at];
             if(at>=0) absent.RemoveAt(at);
-            var v=Welcome(slot,past!=null && past.look>=0?past.look:FreshLook(id),past!=null?past.at:Doorstep(),true).GetComponent<Visitor>();
+            var v=Welcome(slot,past!=null && past.look>=0?past.look:FreshLook(id),past!=null?past.at:Doorstep(side),true).GetComponent<Visitor>();
             v.Id=id;
             v.Name=name;
             v.Slot=slot;
             v.Key=KeyOf(id);
             v.Bag=new Stock(farm.bag,farm.stack,true);
+            // Whoever comes back is who he was. Only an oath changes that.
+            v.Fighter.Side=past!=null?(Side)past.side:side;
             if(past==null)
             {
                 v.Bag.Add(Item.Axe,1);
@@ -145,7 +149,7 @@ namespace Conclusion.World
         }
         static GuestData PackSelf(Visitor v)=>new(){id=v.Id,name=v.Name,at=v.transform.position,hand=v.InHand==Item.Count?"":v.InHand.ToString(),
             bag=List(i=>v.Bag[i]),skills=Pack(v.Skills),trade=v.Trade[0],health=v.Health,
-            worn=v.Fighter.wears,armour=v.Fighter.ArmourLeft,load=v.Fighter.Load,look=v.Look,fresh=v.Fighter.Fresh,freshGain=v.Fighter.FreshGain,full=v.Fighter.Full,keen=v.Fighter.Keen,study=v.Study.Copy()};
+            worn=v.Fighter.wears,armour=v.Fighter.ArmourLeft,load=v.Fighter.Load,look=v.Look,fresh=v.Fighter.Fresh,freshGain=v.Fighter.FreshGain,full=v.Fighter.Full,keen=v.Fighter.Keen,study=v.Study.Copy(),side=(byte)v.Fighter.Side};
         GuestData[] CaptureGuests()
         {
             var all=new List<GuestData>(absent);
@@ -161,6 +165,7 @@ namespace Conclusion.World
             d.guests=Array.Empty<GuestData>();
             d.bag=d.store=Array.Empty<Amount>();
             d.hero=new HeroData{at=d.hero.at,health=100};
+            d.home=0;
             d.quests=Array.Empty<Quest>();
             d.asked=Array.Empty<Asked>();
             d.reputation=-1;
@@ -233,7 +238,7 @@ namespace Conclusion.World
             if(s.Lot>=0 && !Holds(v,s)) return "Це садиба гравця "+(EstateAt(s.Lot)?.Name ?? "");
             if(s.Lot>=0)
                 return s.Plot!=null?Till(v,s):s.kind switch { SiteKind.Bed or SiteKind.Seat=>Settle(v.Fighter,s), SiteKind.Pantry=>"Ваша скриня", _=>"Ваша майстерня" };
-            if(s.Product==Item.Count) return Hosted?"Це належить господарю":"Це належить громаді";
+            if(s.Product==Item.Count) return Hosted && HomeLot<0?"Це належить господарю":"Це належить громаді";
             if(v.Work==s) { Halt(v); return "Роботу призупинено"; }
             Halt(v);
             StandUp(v.Fighter);
@@ -316,6 +321,7 @@ namespace Conclusion.World
             if(p.hurts>Hero.Harmed) { Drawing=false; Hero.lastHarm=Time.time; }
             Hero.Harmed=p.hurts;
             Hero.wears=p.own.worn;
+            if(p.own.side<=(byte)Side.Crown) Hero.Side=(Side)p.own.side;
             Hero.ArmourLeft=p.own.armour;
             if(Mathf.Abs(Hero.Load-p.own.load)>.3f) Hero.Load=p.own.load;
             if(p.faint!=(int)Hero.faint) Hero.Next((Faint)Mathf.Clamp(p.faint,0,3));

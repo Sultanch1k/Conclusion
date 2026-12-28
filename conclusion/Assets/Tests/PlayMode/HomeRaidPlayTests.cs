@@ -109,17 +109,19 @@ public class HomeRaidPlayTests : WirePlay
         Assert.False(host.Raiding);
     }
 
-    [UnityTest] public IEnumerator EveryLotCanBeReached()
+    [UnityTest] public IEnumerator EveryLotCanBeReached()=>ReachLots(0,8);
+    [UnityTest] public IEnumerator TheLastTwoLotsCanBeReached()=>ReachLots(8,2);
+    IEnumerator ReachLots(int first,int count)
     {
         Link.Close();
         yield return Until(()=>!GameObject.Find("Link"),5);
         Assert.IsNull(Link.Serve(host,"Край","127.0.0.1",Port,8));
-        var names=Enumerable.Range(0,8).Select(i=>"g"+i).ToArray();
-        var all=names.Select(n=>Guest(n)).ToArray();
-        for(int i=0;i<8;i++) yield return Home(all[i],names[i],i);
+        var names=Enumerable.Range(first,count).Select(i=>"g"+i).ToArray();
+        var all=names.Select((n,i)=>Guest(n,side:host.land.lots[first+i].side)).ToArray();
+        for(int i=0;i<count;i++) yield return Home(all[i],names[i],first+i);
         host.hunt.helpRange=0;
         // The masters stand at home, so the band has to come from where they do not see it.
-        for(int lot=0;lot<8;lot++)
+        for(int lot=first;lot<first+count;lot++)
         {
             Assert.True(host.StartRaid(3,-1,lot),"lot "+lot);
             var come=robbers.Where(r=>r.gameObject.activeSelf).ToArray();

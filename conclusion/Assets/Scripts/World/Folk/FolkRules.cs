@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Conclusion.World
 {
     // What a craftsman can do for a visitor besides selling a thing.
-    public enum Favour { Goods, Sharpen, Mend, Supper, Cure, Brew, Teach, Writ }
+    public enum Favour { Goods, Sharpen, Mend, Supper, Cure, Brew, Teach, Writ, Citizen, Oath }
 
     [Serializable] public sealed class Service
     {
@@ -41,6 +41,7 @@ namespace Conclusion.World
         [Tooltip("Hours of work")] public float opens=7, closes=18;
         [Tooltip("People stop here and tell what they have seen")] public bool news;
         [Tooltip("Lives in the camp of the army, not by the well")] public bool army;
+        [Tooltip("Whose land it is")] public Side side;
         public Office office=new();
         public Service[] services={};
         public Want[] wants={};

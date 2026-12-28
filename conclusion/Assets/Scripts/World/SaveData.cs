@@ -40,6 +40,8 @@ namespace Conclusion.World
         public EstateData[] estates={};
         // The first furniture is given once, older worlds get it too.
         public bool furnished;
+        // The number of the lot where the host lives plus one. Zero is the old yard, as in older files.
+        public int home;
         // The settlement by the well. No homes means the file is older than it.
         public FolkData folk=new();
 
@@ -51,7 +53,7 @@ namespace Conclusion.World
             bool ok=Good(seconds) && seconds>=0 && Good(pace) && hero!=null && market!=null && craft!=null &&
                 bag!=null && store!=null && plots!=null && sites!=null && family!=null && animals!=null && quests!=null && asked!=null && buildings!=null && crafts!=null && guests!=null && packs!=null && estates!=null && folk!=null;
             if(!ok) return "Файл пошкоджено";
-            ok=Near(hero.at) && Good(hero.turn) && Good(hero.yaw) && Good(hero.pitch) && Share(hero.health) && Good(hero.downFor) && Good(hero.load) && hero.armour>0 && hero.armour<=1 && Worth(hero.fresh,hero.freshGain,hero.full) && Worth(hero.keen,0,0) && Fine(folk) && Fine(hero.skills) &&
+            ok=Near(hero.at) && Good(hero.turn) && Good(hero.yaw) && Good(hero.pitch) && Share(hero.health) && Good(hero.downFor) && Good(hero.load) && hero.armour>0 && hero.armour<=1 && Worth(hero.fresh,hero.freshGain,hero.full) && Worth(hero.keen,0,0) && hero.side<=(byte)Side.Crown && home>=0 && Fine(folk) && Fine(hero.skills) &&
                 Fine(bag) && Fine(store) && Fine(market.goods) && Fine(market.bought) && Fine(market.sold) && Fine(market.aim) && Fine(market.taken) && Good(market.looked) && market.homes>=0 && market.trip!=null && Good(market.trip.back) && market.trip.cash>=0 && Fine(market.trip.goods) && market.cash>=0 && market.experience>=0 &&
                 Good(craft.started) && Good(craft.finish) &&
                 Array.TrueForAll(plots,p=>(uint)p.stage<=(uint)Phase.Harvesting && Good(p.ripeAt) && Good(p.labour) && p.labour>=0 && Good(p.remainder) && p.remainder>=0 && p.seedYield>=0) &&
@@ -59,7 +61,7 @@ namespace Conclusion.World
                 Array.TrueForAll(family,f=>Near(f.at) && Good(f.turn) && Share(f.satiety) && Share(f.energy) && Share(f.health) && Share(f.social) && Good(f.lastTalk) && Near(f.post) && Fine(f.skills) && Fine(f) && Good(f.learnLeft) && f.learnLeft>=0 && f.estate>=0 && f.look>=0) &&
                 Array.TrueForAll(buildings,b=>!string.IsNullOrEmpty(b.id) && Near(b.at) && Good(b.turn) && Good(b.started) && Good(b.done) && Good(b.strength) && b.estate>=0) &&
                 Array.TrueForAll(estates,e=>e!=null && e.lot>=0 && e.owner!=null && e.name!=null && Fine(e.store) && Fine(e.raid)) &&
-                Array.TrueForAll(guests,g=>g!=null && !string.IsNullOrEmpty(g.id) && Near(g.at) && Fine(g.bag) && Fine(g.skills) && g.trade>=0 && Good(g.health) && g.health<=100 && Good(g.reputation) && g.reputation<=100 && g.quests!=null && Array.TrueForAll(g.quests,q=>q!=null && q.Good()) && g.armour>0 && g.armour<=1 && g.load>=0 && g.load<=1 && Worth(g.fresh,g.freshGain,g.full) && Worth(g.keen,0,0) && Fine(g.regards) && g.study!=null && g.study.Good()) &&
+                Array.TrueForAll(guests,g=>g!=null && !string.IsNullOrEmpty(g.id) && Near(g.at) && Fine(g.bag) && Fine(g.skills) && g.trade>=0 && Good(g.health) && g.health<=100 && Good(g.reputation) && g.reputation<=100 && g.quests!=null && Array.TrueForAll(g.quests,q=>q!=null && q.Good()) && g.armour>0 && g.armour<=1 && g.load>=0 && g.load<=1 && Worth(g.fresh,g.freshGain,g.full) && Worth(g.keen,0,0) && g.side<=(byte)Side.Crown && Fine(g.regards) && g.study!=null && g.study.Good()) &&
                 Array.TrueForAll(packs,p=>p!=null && !string.IsNullOrEmpty(p.id) && p.owner!=null && Near(p.at) && Fine(p.goods) && Good(p.until) && p.wear>0 && p.wear<=1) &&
                 Array.TrueForAll(crafts,c=>c!=null && Good(c.started) && Good(c.finish)) && built>=0 &&
                 Array.TrueForAll(quests,q=>q!=null && q.Good()) && study!=null && study.Good() && Fine(raid) && Good(reputation) && reputation<=100 && Good(nextEvent) &&
@@ -95,6 +97,8 @@ namespace Conclusion.World
         public SkillData skills=new();
         // Real seconds of rest and of a good dinner that are left.
         public float fresh, freshGain, full, keen;
+        // Whose subject he is, see Side. Older files know only the first one.
+        public byte side;
     }
     [Serializable] public sealed class MarketData { public int cash, experience, day; public Amount[] goods={}, bought={}, sold={};
         // Demand and the cart, added later in version 1. Era 0 is a merchant from before that.

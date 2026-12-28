@@ -193,6 +193,13 @@ Label { padding: 0; margin: 0; }
 .arrival { position: absolute; left: 0; right: 0; top: 132px; -unity-text-align: middle-center; font-size: 34px; color: rgb(255,248,228); text-shadow: 0 2px 6px rgba(20,34,34,.85); opacity: 0; translate: 0 -10px; transition: opacity .5s, translate .5s; }
 .arrival.shown { opacity: 1; translate: 0 0; }
 
+/* ---------------------------------------------------------------- the first question */
+.begin { margin-left: 18px; } .begin-name { width: 104px; } .begin .entry { flex-shrink: 1; } .begin-acts { flex-shrink: 0; margin-top: 10px; } .begin-acts .action { height: 52px; border-radius: 26px; }
+.country { flex-direction: column; align-items: stretch; -unity-text-align: upper-left; white-space: normal; margin: 0 0 9px 0; padding: 10px 14px; } .country:hover { background-color: rgba(214,190,142,.42); }
+.country.on { border-color: rgb(63,158,156); background-color: rgba(63,158,156,.16); } .country .note { white-space: normal; margin-top: 3px; } .country-name { font-size: 21px; margin-left: 8px; }
+.pin { font-size: 15px; padding: 3px 9px; border-radius: 12px; border-width: 2px; border-color: rgb(142,59,46); color: rgb(142,59,46); background-color: rgb(252,244,224); } .pin:hover { background-color: rgb(255,232,166); }
+.pin.on { background-color: rgb(247,196,96); color: rgb(60,36,18); border-color: rgb(60,36,18); font-size: 17px; } .pin.shut { opacity: .5; border-width: 0; } .place-name.far { opacity: .75; font-size: 12px; }
+
 /* ---------------------------------------------------------------- the house */
 .boons { position: absolute; left: 22px; bottom: 240px; flex-direction: row; } .boon { flex-direction: row; align-items: center; height: 38px; padding: 0 14px 0 8px; margin-right: 10px; border-radius: 19px; background-color: rgba(30,66,68,.88); } .boon-text { font-size: 16px; color: rgb(252,244,224); margin-left: 5px; }
 .tabs { margin-bottom: 10px; } .tab { margin-left: 0; margin-right: 10px; min-width: 130px; } .tab.on { background-color: rgb(47,115,118); color: rgb(252,244,224); }

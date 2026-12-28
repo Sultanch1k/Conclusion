@@ -14,7 +14,22 @@ namespace Conclusion.World
         float arrivalUntil;
         bool atEnd;
 
-        static string Side(Vector2 way)=>Lands.Side(way);
+        static string Compass(Vector2 way)=>Lands.Side(way);
+
+        // The names of two lots side by side would lie on each other: one goes up and the other down.
+        void Lift(VisualElement name,int lot)
+        {
+            if(lot<0) return;
+            Vector2 Of(int i) { var at=host.land.lots[i].at; return host.land.OnChart(new Vector3(at.x,0,at.y)); }
+            var mine=Of(lot);
+            float up=0;
+            for(int i=0;i<host.land.lots.Length;i++)
+            {
+                var gap=(Of(i)-mine)*Paper;
+                if(i!=lot && Mathf.Abs(gap.x)<104 && Mathf.Abs(gap.y)<34) up+=(34-Mathf.Abs(gap.y))/2*(gap.y<0 || gap.y==0 && i<lot?1:-1);
+            }
+            name.style.top=name.style.top.value.value-up;
+        }
 
         void DrawMap()
         {
@@ -30,9 +45,10 @@ namespace Conclusion.World
                 if(!p.chart) continue;
                 int lot=Array.FindIndex(land.lots,x=>x.name==p.name);
                 var e=host.EstateAt(lot);
-                bool own=host.Visiting && lot>=0 && host.Ours(lot);
+                bool own=lot>=0 && host.Ours(lot);
                 var l=paper.Text(e==null?p.name:p.name+"\n"+(own?"Ви":e.Name),"place-name"+(lot<0?"":own?" home":e==null?" lot":" taken"));
                 Set(l,new Vector3(p.at.x,0,p.at.y));
+                Lift(l,lot);
                 // Names at the rim stay on the paper.
                 l.RegisterCallback<GeometryChangedEvent>(_=>{ float w=l.layout.width/2+6; l.style.left=Mathf.Clamp(land.OnChart(new Vector3(p.at.x,0,p.at.y)).x*Paper,w,Paper-w); });
             }
@@ -50,7 +66,7 @@ namespace Conclusion.World
             var near=new Label[6];
             for(int i=0;i<near.Length;i++) near[i]=info.Text("","note near");
             info.Box("grow",true);
-            info.Text(!host.Visiting?"Червоним обведено ділянки. На вільних оселяються гравці, які приходять у ваш світ.":!host.Settled?"Червоним обведено ділянки. Станьте на вільну й натисніть E, щоб оселитися.":"На вашій ділянці можна будувати, майструвати й сіяти.","note");
+            info.Text(host.HomeLot<0 && !host.Visiting?"Червоним обведено ділянки. На вільних оселяються гравці, які приходять у ваш світ.":!host.Settled?"Червоним обведено ділянки. Станьте на вільну у своїй країні й натисніть E, щоб оселитися. За річкою на схід земля Речі Посполитої.":"На вашій ділянці можна будувати, майструвати й сіяти.","note");
 
             var folk=host.Household;
             var kin=Array.ConvertAll(folk,_=>Mark("kin"));
@@ -94,16 +110,16 @@ namespace Conclusion.World
                 if(host.Raiding) Set(fire,host.Hearth(host.RaidLot).transform.position);
                 var place=land.At(man);
                 here.Set(place?.name ?? "Відкритий край");
-                bool settled=host.Visiting && host.Settled;
-                var back=(settled?land.lots[host.MyLot].at:Vector2.zero)-new Vector2(man.x,man.z);
+                bool settled=host.Abode>=0;
+                var back=(settled?land.lots[host.Abode].at:Vector2.zero)-new Vector2(man.x,man.z);
                 float home=back.magnitude;
-                way.Set(settled && host.Ours(land.LotAt(man)) || !host.Visiting && home<30?"Ви вдома":$"До {(settled?"вашої садиби":"хутора")} {Mathf.RoundToInt(home/10)*10} м, на {Side(back)}");
+                way.Set(settled && host.Ours(land.LotAt(man)) || !settled && !host.Visiting && home<30?"Ви вдома":$"До {(settled?"вашої садиби":"хутора")} {Mathf.RoundToInt(home/10)*10} м, на {Compass(back)}");
                 sorted.Sort((a,b)=>Gap(a).CompareTo(Gap(b)));
                 for(int i=0,k=0;i<sorted.Count && k<near.Length;i++)
                 {
                     if(sorted[i]==place) continue;
                     var to=sorted[i].at-new Vector2(man.x,man.z);
-                    near[k++].Set($"{sorted[i].name}  {Mathf.RoundToInt(to.magnitude/10)*10} м, {Side(to)}");
+                    near[k++].Set($"{sorted[i].name}  {Mathf.RoundToInt(to.magnitude/10)*10} м, {Compass(to)}");
                 }
                 float Gap(Lands.Place p)=>(p.at-new Vector2(man.x,man.z)).sqrMagnitude;
             }
@@ -121,7 +137,7 @@ namespace Conclusion.World
                 bool first=entered==null && Time.timeSinceLevelLoad<5;
                 entered=place;
                 var e=place==null?null:host.EstateAt(Array.FindIndex(host.land.lots,l=>l.name==place.name));
-                if(place!=null && !first) { arrival.Set(e==null?place.name:host.Visiting && host.Ours(e.Lot)?"Ваша садиба":place.name+"  •  "+e.Name); arrivalUntil=Time.unscaledTime+3.2f; }
+                if(place!=null && !first) { arrival.Set(e==null?place.side==Side.Crown?place.name+"  •  "+Labels.Name(place.side):place.name:host.Ours(e.Lot)?"Ваша садиба":place.name+"  •  "+e.Name); arrivalUntil=Time.unscaledTime+3.2f; }
             }
             arrival.EnableInClassList("shown",Time.unscaledTime<arrivalUntil && !Busy);
             var man=host.player.transform.position;

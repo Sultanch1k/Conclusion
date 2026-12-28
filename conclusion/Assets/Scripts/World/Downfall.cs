@@ -155,7 +155,7 @@ namespace Conclusion.World
 
         // ------------------------------------------------------------ who helps
         // Whose family it is. A guest without land is looked after by the people of the old yard.
-        int HouseOf(Plight p)=>p.kin?p.kin.Lot:p.guest && EstateOf(p.guest) is {} e?e.Lot:-1;
+        internal int HouseOf(Plight p)=>p.kin?p.kin.Lot:p.guest?EstateOf(p.guest)?.Lot ?? -1:HomeLot;
         bool Able(Relative r,Plight p)=>r.Plight!=p && !r.Plight.Down && r.State.Health>0 && r.Agent.isOnNavMesh &&
             (r.Lot==HouseOf(p) || Vector3.Distance(r.transform.position,p.who.position)<Homes.neighbours) &&
             (r.State.ActivityMode!=NPCActivityMode.Sleeping || Vector3.Distance(r.transform.position,p.who.position)<Defeat.wakeRange);
@@ -230,7 +230,7 @@ namespace Conclusion.World
         void Lifted(Plight p)
         {
             // Thanks go to the head of the family, if it was he who came.
-            bool mine=p.kin && (p.kin.Lot<0?nursing==p:Visitors.Exists(v=>v.Nursing==p && v.Key==p.kin.Household));
+            bool mine=p.kin && (p.kin.Household==Owner?nursing==p:Visitors.Exists(v=>v.Nursing==p && v.Key==p.kin.Household));
             string by=p.helper && p.helper.Tending==p.who?p.helper.Name:null;
             Rise(p,hunt.reviveHealth);
             if(!p.kin && !p.guest) { Report("Вас підняли. Поїжте або перепочиньте"); return; }
@@ -242,7 +242,7 @@ namespace Conclusion.World
         // ------------------------------------------------------------ defeat
         // Whoever fell together with him shares the defeat. Those who stayed away lose nothing.
         // Relatives have no backpack of their own yet, everything they gather is already in the pantry.
-        void Lose(Fighter f)
+        internal void Lose(Fighter f)
         {
             if(nursing==f.Plight) nursing=null;
             foreach(var v in Visitors) if(v.Nursing==f.Plight) v.Nursing=null;
@@ -271,11 +271,12 @@ namespace Conclusion.World
             float torn=f.Bag[Item.Armour]>0?f.ArmourLeft:1;
             if(Leave(f.Bag,f.Key,f.Name,at) is {} lost && lost.Goods[Item.Armour]>0) lost.Wear=Mathf.Min(lost.Wear,torn);
             f.ArmourLeft=1;
-            var home=EstateOf(f.guest);
-            f.bed=Bed(f.Key,home?.Lot ?? -1);
+            int home=f.guest is null?HomeLot:EstateOf(f.guest)?.Lot ?? -1;
+            // Nobody carries a stranger over the river. In the town he comes to himself on the square. The master of the old yard keeps his bed whatever he has sworn.
+            var ground=f.guest && home<0 && f.Side==Side.Crown?square:null;
+            f.bed=ground?null:Bed(f.Key,home);
             if(f.bed && !f.bed.TryReserve(f.Key,Act.Sleep,out _)) f.bed=null;
-            var door=home==null?null:Array.Find(sites,s=>s.kind==SiteKind.Pantry && s.Lot==home.Lot);
-            Place(f.Body,(f.bed?f.bed:door?door:Pantry).access.position);
+            Place(f.Body,ground?ground.position:(f.bed?f.bed:Hearth(home)).access.position);
             Rise(p,Defeat.bedHealth);
             p.State=Life.Recovering;
         }

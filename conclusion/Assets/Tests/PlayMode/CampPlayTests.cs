@@ -31,7 +31,7 @@ public class CampPlayTests : WirePlay
     {
         for(int i=0;i<600 && Mathf.Abs(Mathf.DeltaAngle(Clock*15,h*15))>1.3f;i++) host.Advance(300);
         Stand(new Vector3(300,0,300));
-        yield return Until(()=>host.folk.All(n=>!n.Seen && n.At==n.Planned(host.Seconds)),5);
+        yield return Until(()=>host.folk.All(n=>!n.isActiveAndEnabled || !n.Seen && n.At==n.Planned(host.Seconds)),5);
     }
     IEnumerator Visit(string who)
     {

@@ -43,7 +43,7 @@ namespace Conclusion.World
         {
             if(!facing) return;
             var body=host.player.transform;
-            if(Vector3.Distance(body.position,facing.transform.position)>host.farm.folk.reach+2.5f) { Show(Panel.None); return; }
+            if(!facing.isActiveAndEnabled || Vector3.Distance(body.position,facing.transform.position)>host.farm.folk.reach+2.5f) { Show(Panel.None); return; }
             facing.Attend(body);
             // The host lets him go when he hears nothing for a minute.
             if(host.Visiting && Time.time>greetAgain) { greetAgain=Time.time+20; host.Speak(Me,Parley.Greet,facing); }
@@ -71,7 +71,7 @@ namespace Conclusion.World
             var trust=top.Box("trust folk-trust",true);
             trust.Text(RegardWord(opinion),"name");
             trust.Bar("green").Fill(opinion/100);
-            if(HamletServer.Leads(h)) trust.Text($"Довіра війська {host.ArmyTrust:0}","note dark");
+            if(HamletServer.Leads(h)) trust.Text($"Довіра {(Town(h)?"Мостища":"війська")} {host.CreditOf(h.Rule.side):0}","note dark");
             trust.Text(off>0?$"Приязнь {opinion:0}, знижка {Mathf.RoundToInt(off*100)}%":$"Приязнь {opinion:0} зі 100","note dark");
             Purse(top);
 
@@ -80,11 +80,18 @@ namespace Conclusion.World
             if(h.Rule.news) Push(acts,"action strong",()=>host.Speak(Me,Parley.News,n),"Що чути в околиці?");
             var hours=acts.Text("","note gap");
             hours.Show(h.Rule.services.Length>0);
-            live.Add(()=>hours.Set(h.Rule.army?host.Works(h)?$"Приймає до {h.Rule.closes:0}:00":$"Приймає з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00":host.Works(h)?$"Працюють до {h.Rule.closes:0}:00":$"Зараз відпочивають. Працюють з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00"));
+            live.Add(()=>hours.Set(h.Rule.army || HamletServer.Leads(h)?host.Works(h)?$"Приймає до {h.Rule.closes:0}:00":$"Приймає з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00":host.Works(h)?$"Працюють до {h.Rule.closes:0}:00":$"Зараз відпочивають. Працюють з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00"));
+
+            if(Town(h))
+            {
+                float toll=host.Toll(h);
+                string gate=toll>0?$"Мито для чужих {Mathf.RoundToInt(toll*100)}%, його вже враховано":host.MySide==Side.Crown?"Ви підданий цієї держави, мита немає":host.IsCitizen?"Ви в міській книзі, мита немає":"Сьогодні вільний торг, мита немає";
+                acts.Text((host.Fair?"Сьогодні торг, платять краще.  ":"")+gate,toll>0?"note gap alert":"note gap gain");
+            }
 
             var scroll=page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll folk-scroll");
             if(HamletServer.Leads(h)) { DrawCharge(scroll,n,h); DrawRank(scroll,n,h); }
-            if(h.Rule.services.Length>0) scroll.Text(h.Rule.army?"Що тут можна отримати":"Що тут роблять","subtitle spaced");
+            if(h.Rule.services.Length>0) scroll.Text(h.Rule.army || HamletServer.Leads(h)?"Що тут можна отримати":"Що тут роблять","subtitle spaced");
             var list=scroll.Box("folk-list",true);
             for(int i=0;i<h.Rule.services.Length;i++)
             {
@@ -110,13 +117,18 @@ namespace Conclusion.World
                 Part(Item.Coin,host.PriceOf(h,s));
                 if(s.daily>0) cost.Text($"сьогодні ще {Mathf.Max(0,s.daily-h.Sold(i))}","note gap");
                 var side=card.Box("folk-side",true);
+                float sworn=-10;
+                bool oath=s.kind==Favour.Oath;
+                // An oath is asked for twice.
                 var go=Push(side,"action strong",()=>
                 {
+                    if(oath && Time.unscaledTime-sworn>4) { sworn=Time.unscaledTime; return; }
                     bool ok=host.Speak(Me,Parley.Serve,n,at);
                     Sound(ok?s.coins>0?kit.sounds.coins:kit.sounds.done:kit.sounds.error);
-                },s.kind==Favour.Writ?"Отримати":s.kind==Favour.Teach?"Повчитися":s.kind==Favour.Goods?s.a>0?"Замовити":"Купити":"Попросити");
+                },oath?"Присягнути":s.kind==Favour.Citizen?"Записатися":s.kind==Favour.Writ?"Отримати":s.kind==Favour.Teach?"Повчитися":s.kind==Favour.Goods?s.a>0?"Замовити":"Купити":"Попросити");
                 var why=side.Text("","note folk-why");
                 float again=0;
+                if(oath) live.Add(()=>go.text=Time.unscaledTime-sworn<4?"Точно?":"Присягнути");
                 live.Add(()=>
                 {
                     if(Time.unscaledTime<again) return;
@@ -128,7 +140,7 @@ namespace Conclusion.World
                 });
             }
 
-            if(h.Rule.wants.Length>0) scroll.Text(h.Rule.army?"Що купує військо":"Що їм самим потрібно. Платять краще за купця","subtitle spaced");
+            if(h.Rule.wants.Length>0) scroll.Text(Town(h) && HamletServer.Leads(h)?"Що купує замок":h.Rule.army?"Що купує військо":"Що їм самим потрібно. Платять краще за купця","subtitle spaced");
             var needs=scroll.Box("folk-list",true);
             for(int i=0;i<h.Rule.wants.Length;i++)
             {
@@ -138,14 +150,14 @@ namespace Conclusion.World
                 var card=needs.Box("section row folk-card",true);
                 card.Icon(kit.Of(w.item),"icon-l");
                 var body=card.Box("grow folk-body",true);
-                body.Text(Labels.Name(w.item),"name");
-                var bar=body.Bar(h.Has(w.item)<w.use?"red":"gold");
                 int price=host.PayFor(h,w);
-                bar.Fill(h.Has(w.item)/(float)host.Hold(h,w));
-                body.Text($"У них {h.Has(w.item)} з {host.Hold(h,w)}, у вас {mine}","note");
-                var pay=card.Box("row folk-pay",true);
+                var pay=body.Box("row",true);
+                pay.Text(Labels.Name(w.item),"name grow");
                 pay.Icon(kit.Of(Item.Coin),"icon-s");
                 pay.Text(price+" за штуку","number");
+                var bar=body.Bar(h.Has(w.item)<w.use?"red":"gold");
+                bar.Fill(h.Has(w.item)/(float)host.Hold(h,w));
+                body.Text($"У них {h.Has(w.item)} з {host.Hold(h,w)}, у вас {mine}","note");
                 var side=card.Box("folk-side",true);
                 void Give(int count,string classes,string text)
                 {
@@ -156,8 +168,8 @@ namespace Conclusion.World
                     },text);
                     b.SetEnabled(n1>0);
                 }
-                if(n1>1) Give(n1,"action strong",$"Віддати {n1} за {n1*price}");
-                Give(1,n1>1?"action":"action strong",room==0?"Досить":$"Віддати 1 за {price}");
+                if(n1>1) Give(n1,"action strong",$"Віддати {n1} за {host.EarnedFor(h,w,n1)}");
+                Give(1,n1>1?"action":"action strong",room==0?"Досить":$"Віддати 1 за {host.EarnedFor(h,w,1)}");
                 if(price>w.pay) side.Text("сьогодні дорожче","note folk-why gain");
             }
         }
@@ -173,7 +185,7 @@ namespace Conclusion.World
             {
                 card.Icon(kit.Of("a_Quest"),"icon-l");
                 float word=host.WordFor(h), need=h.Rule.office.trust;
-                card.Box("grow folk-body",true).Text(word<need?$"Дає справи лише тим, кому вірять писар і обозний. Їхня довіра до вас {word:0} з {need:0}":"Зараз нічого не просить. Загляньте пізніше","note");
+                card.Box("grow folk-body",true).Text(word<need?$"Дає справи лише тим, кому вірять {(Town(h)?"війт і шафар":"писар і обозний")}. Їхня довіра до вас {word:0} з {need:0}":"Зараз нічого не просить. Загляньте пізніше","note");
                 return;
             }
             int have=Mathf.Min(host.QuestCount(q),q.need);
@@ -208,11 +220,13 @@ namespace Conclusion.World
             Act(Parley.Account,"action strong",some && !ready?"Здати частину":"Доповісти",ready || some,ready?kit.sounds.coins:kit.sounds.done);
         }
 
+        static bool Town(FolkHouse h)=>h.Rule.side==Side.Crown;
+
         int FolkSign()
         {
             var sign=new HashCode();
             sign.Add(host.FolkRevision);
-            if(facing && host.HomeOf(facing) is {} h) { sign.Add(Mathf.RoundToInt(host.OpinionOf(h)*10)); sign.Add(host.Works(h)); sign.Add(h.Rule.id); sign.Add(host.OfferOf(h)?.id); sign.Add(host.ChargeOf(h)?.id); sign.Add(Mathf.RoundToInt(host.WordFor(h))); sign.Add(host.HasWrit); }
+            if(facing && host.HomeOf(facing) is {} h) { sign.Add(Mathf.RoundToInt(host.OpinionOf(h)*10)); sign.Add(host.Works(h)); sign.Add(h.Rule.id); sign.Add(host.OfferOf(h)?.id); sign.Add(host.ChargeOf(h)?.id); sign.Add(Mathf.RoundToInt(host.WordFor(h))); sign.Add(host.HasWrit); sign.Add(host.Toll(h)); sign.Add(host.Fair); sign.Add(host.MySide); sign.Add(host.IsCitizen); }
             sign.Add(Mathf.CeilToInt(host.Hero.Health/5)); sign.Add(host.Hero.Keen>0); sign.Add(host.Hero.Full>0);
             return sign.ToHashCode();
         }

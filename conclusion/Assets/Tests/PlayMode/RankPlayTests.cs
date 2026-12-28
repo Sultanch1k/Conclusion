@@ -30,7 +30,7 @@ public class RankPlayTests : WirePlay
     {
         for(int i=0;i<600 && Mathf.Abs(Mathf.DeltaAngle(Clock*15,h*15))>1.3f;i++) host.Advance(300);
         Stand(new Vector3(300,0,300));
-        yield return Until(()=>host.folk.All(n=>!n.Seen && n.At==n.Planned(host.Seconds)),5);
+        yield return Until(()=>host.folk.All(n=>!n.isActiveAndEnabled || !n.Seen && n.At==n.Planned(host.Seconds)),5);
     }
     IEnumerator Visit(string who)
     {
@@ -60,7 +60,11 @@ public class RankPlayTests : WirePlay
     [UnityTest] public IEnumerator AtFirstTheMenOfTheCampServe()
     {
         yield return Hour(10);
-        Assert.AreEqual(3,host.Ranks.Length);
+        Assert.AreEqual(3,Rules.list.Count(k=>host.SideOf(k)==Side.Host));
+        Assert.AreEqual(3,Rules.list.Count(k=>host.SideOf(k)==Side.Crown));
+        CollectionAssert.AreEquivalent(Rules.list.Select(k=>k.id),host.Ranks.Select(n=>n.id));
+        Assert.AreEqual(2,host.townRoad.Length);
+        CollectionAssert.AllItemsAreNotNull(host.townRoad);
         foreach(var k in Rules.list)
         {
             var n=host.NewsOf(k);
@@ -240,7 +244,7 @@ public class RankPlayTests : WirePlay
         Assert.AreEqual(want.pay,host.PayFor(home,want));
         host.Order("Steward",want.item.ToString());
         Assert.AreEqual(Mathf.CeilToInt(want.pay*Rules.dear),host.PayFor(home,want)); Assert.AreEqual(want.full*Rules.more,host.Hold(home,want));
-        foreach(var h in host.Houses.Where(h=>!HamletServer.Leads(h))) foreach(var w in h.Rule.wants) Assert.AreEqual(w.pay,host.PayFor(h,w),"The village pays as before");
+        foreach(var h in host.Houses.Where(h=>h.Rule.side==Side.Host && !HamletServer.Leads(h))) foreach(var w in h.Rule.wants) Assert.AreEqual(w.pay,host.PayFor(h,w),"The village pays as before");
         yield return Visit(Stores);
         var bag=host.Hero.Bag;
         foreach(var i in Enumerable.Range(0,(int)Item.Count).Select(i=>(Item)i)) bag.Take(i,bag[i]);

@@ -18,7 +18,7 @@ namespace Conclusion.World
     public sealed partial class HamletServer
     {
         // A side without a visitor is the host himself.
-        sealed class Side
+        sealed class Half
         {
             public Visitor who;
             public readonly int[] offer=new int[(int)Item.Count];
@@ -26,10 +26,10 @@ namespace Conclusion.World
         }
         sealed class Deal
         {
-            public Side a, b;
+            public Half a, b;
             public int revision=1;
-            public Side Of(Visitor v)=>a.who==v?a:b.who==v?b:null;
-            public Side Other(Side s)=>s==a?b:a;
+            public Half Of(Visitor v)=>a.who==v?a:b.who==v?b:null;
+            public Half Other(Half s)=>s==a?b:a;
             // Whoever changes the offer takes both agreements back.
             public void Changed() { revision++; a.agreed=b.agreed=false; }
         }
@@ -52,7 +52,7 @@ namespace Conclusion.World
             if(old!=null && old.Of(to)!=null) { old.Of(from).here=true; return null; }
             if(old!=null) Break(old,from);
             if(DealOf(to)!=null) return NameOf(to)+" уже міняється з кимось";
-            deals.Add(new Deal{a=new Side{who=from,here=true},b=new Side{who=to}});
+            deals.Add(new Deal{a=new Half{who=from,here=true},b=new Half{who=to}});
             Say(to,NameOf(from)+" пропонує обмін. Підійдіть і натисніть E");
             return null;
         }
@@ -136,9 +136,9 @@ namespace Conclusion.World
         {
             var d=DealOf(v);
             if(d==null) return new DealView();
-            Side me=d.Of(v), other=d.Other(me);
+            Half me=d.Of(v), other=d.Other(me);
             // A promise larger than the backpack is shown as what is really there.
-            Amount[] Shown(Side s)=>List(i=>Math.Min(s.offer[(int)i],BagOf(s.who)[i]));
+            Amount[] Shown(Half s)=>List(i=>Math.Min(s.offer[(int)i],BagOf(s.who)[i]));
             return new DealView{revision=d.revision,with=NameOf(other.who),joined=me.here,mine=me.agreed,theirs=other.agreed,give=Shown(me),get=Shown(other)};
         }
 

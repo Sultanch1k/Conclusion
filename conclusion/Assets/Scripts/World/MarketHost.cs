@@ -21,7 +21,7 @@ namespace Conclusion.World
             if(Visiting && AtMarket && Link.Current) { Link.Current.AskTrade(index,buy,quantity,revision); return null; }
             if(!IsServer || sender!=Owner || !AtMarket) return "Підійдіть до прилавка";
             int sum=Market.Quote(index,buy,quantity);
-            string error=Market.Exchange(Bag,warehouse?Store:Bag,index,buy,quantity,revision);
+            string error=Market.Exchange(Bag,warehouse && StoreAtMarket?Store:Bag,index,buy,quantity,revision);
             if(error==null)
             {
                 HasTraded=true;

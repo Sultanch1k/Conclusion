@@ -19,6 +19,8 @@ namespace Conclusion.World
         internal bool Gone=>!Mine && !guest;
         internal string Key=>Mine?HamletServer.Owner:guest.Key;
         internal string Name=>Mine?Link.PlayerName:guest.Name;
+        // Whose subject he is.
+        public Side Side { get; internal set; }
         public CharacterController Body=>Mine?host.player:guest.Body;
         public Transform At=>Body.transform;
         public Vector3 Place=>At.position;

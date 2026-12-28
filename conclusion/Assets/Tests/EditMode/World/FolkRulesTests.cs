@@ -9,8 +9,15 @@ public class FolkRulesTests
 {
     static FarmConfig Farm=>AssetDatabase.LoadAssetAtPath<FarmConfig>("Assets/Configs/QuickFarm.asset");
     static FolkRules Rules=>Farm.folk;
-    // The five families and the four doors of the camp.
-    static Homefolk[] Homes=>Farm.folk.homes.Concat(Farm.camp.homes).ToArray();
+    // The five families, the four doors of the camp and the six of the town.
+    static Homefolk[] Homes=>Farm.folk.homes.Concat(Farm.camp.homes).Concat(Farm.sides.homes).ToArray();
+
+    // A tool that saves the settings writes all the rules into them, and later changes of the code are not heard.
+    [Test] public void TheNumbersComeFromTheCode()
+    {
+        void Same(object of,object fresh)=>Assert.AreEqual(JsonUtility.ToJson(fresh),JsonUtility.ToJson(of),of.GetType().Name);
+        Same(Farm.folk,new FolkRules()); Same(Farm.camp,new CampRules()); Same(Farm.ranks,new RankRules()); Same(Farm.sides,new SideRules());
+    }
 
     // What a family sells for coins it never buys back dearer, not even from its best friend.
     [Test] public void NobodyLivesOffOneDoorstep()
@@ -25,11 +32,26 @@ public class FolkRulesTests
                 }
     }
 
+    // Nor from one door of the town to the next, not even on a market day when the castle looks for just that.
+    [Test] public void NobodyLivesOffTheSquare()
+    {
+        var town=Farm.sides.homes;
+        foreach(var s in town.SelectMany(h=>h.services).Where(s=>s.gives!=Item.Count && s.a==0 && s.b==0))
+            foreach(var h in town) foreach(var w in h.wants.Where(w=>w.item==s.gives))
+            {
+                int friend=Mathf.CeilToInt(s.coins*(1-Rules.cheapMost)-.001f);
+                float most=w.pay*Farm.sides.dear*(h.office!=null?Farm.ranks.dear:1);
+                Assert.GreaterOrEqual(friend,Mathf.CeilToInt(most-.001f)*s.n,$"{s.name} to {h.name}");
+            }
+        CollectionAssert.IsSubsetOf(Farm.sides.fairs,Enumerable.Range(0,7));
+        Assert.That(Farm.sides.toll*Farm.sides.heavy,Is.LessThan(.5f));
+    }
+
     [Test] public void EveryTradeIsComplete()
     {
         var rules=Rules;
-        Assert.AreEqual(5,rules.homes.Length); Assert.AreEqual(4,Farm.camp.homes.Length);
-        Assert.AreEqual(9,Homes.Select(h=>h.id).Distinct().Count());
+        Assert.AreEqual(5,rules.homes.Length); Assert.AreEqual(4,Farm.camp.homes.Length); Assert.AreEqual(6,Farm.sides.homes.Length);
+        Assert.AreEqual(15,Homes.Select(h=>h.id).Distinct().Count());
         foreach(var h in Homes)
         {
             Assert.Less(h.opens,h.closes,h.name);
@@ -39,8 +61,8 @@ public class FolkRulesTests
             foreach(var s in h.services)
             {
                 if(s.kind==Favour.Goods) Assert.AreNotEqual(Item.Count,s.gives,s.name);
-                // Only healing and a writ are not paid for, and a writ has to be earned.
-                Assert.IsTrue(s.coins>0 || s.a>0 || s.kind==Favour.Cure || s.kind==Favour.Writ && s.trust>Rules.start,s.name);
+                // Only healing, a writ and an oath are not paid for, and the last two have to be earned.
+                Assert.IsTrue(s.coins>0 || s.a>0 || s.kind==Favour.Cure || s.kind is Favour.Writ or Favour.Oath && s.trust>Rules.start,s.name);
                 Assert.LessOrEqual(s.trust,100,s.name);
                 // Whatever they use up themselves they also ask for, or it would run out for good.
                 if(s.uses!=Item.Count) Assert.IsTrue(h.wants.Any(w=>w.item==s.uses),$"{h.name}: {s.name}");

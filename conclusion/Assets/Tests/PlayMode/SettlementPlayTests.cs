@@ -16,9 +16,9 @@ public class SettlementPlayTests : WirePlay
     const string Owner=HamletServer.Owner;
     FolkRules Rules=>host.farm.folk;
     Neighbour Who(string n)=>host.NeighbourNamed(n);
-    // The army in its camp has tests of its own.
-    Neighbour[] People=>host.folk.Where(n=>!host.HomeOf(n).Rule.army).ToArray();
-    FolkHouse[] Homes=>host.Houses.Where(h=>!h.Rule.army).ToArray();
+    // The army in its camp and the town over the river have tests of their own.
+    Neighbour[] People=>host.folk.Where(n=>host.HomeOf(n).Rule is {army:false,side:Side.Host}).ToArray();
+    FolkHouse[] Homes=>host.Houses.Where(h=>h.Rule is {army:false,side:Side.Host}).ToArray();
     static bool Ours(Component c) { for(var t=c.transform;t;t=t.parent) if(t.name=="Krynychne") return true; return false; }
     FolkHouse Of(string id)=>host.Houses.First(h=>h.Rule.id==id);
     int Service(string home,string id)=>Array.FindIndex(Of(home).Rule.services,s=>s.id==id);
@@ -37,8 +37,8 @@ public class SettlementPlayTests : WirePlay
     {
         for(int i=0;i<600 && Mathf.Abs(Mathf.DeltaAngle(Clock*15,h*15))>1.3f;i++) host.Advance(300);
         Stand(new Vector3(300,0,300));
-        yield return Until(()=>host.folk.All(n=>!n.Seen && n.At==n.Planned(host.Seconds)),5);
-        foreach(var n in host.folk) Assert.AreEqual(n.Planned(host.Seconds),n.At,n.called);
+        yield return Until(()=>host.folk.All(n=>!n.isActiveAndEnabled || !n.Seen && n.At==n.Planned(host.Seconds)),5);
+        foreach(var n in host.folk) if(n.isActiveAndEnabled) Assert.AreEqual(n.Planned(host.Seconds),n.At,n.called);
     }
     IEnumerator Visit(string who)
     {
@@ -283,7 +283,8 @@ public class SettlementPlayTests : WirePlay
         }
         // Their houses are open for a visitor, but nobody builds in them.
         var homes=House.All.Where(h=>h.Lot==House.Foreign).ToArray();
-        Assert.AreEqual(5,homes.Length);
+        Assert.AreEqual(5,homes.Count(Ours),"Village");
+        Assert.AreEqual(6,homes.Count(h=>!Ours(h)),"Town");
         foreach(var h in homes)
         {
             Stand(h.transform.TransformPoint(new Vector3(0,0,-4.6f)));

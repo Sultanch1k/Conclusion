@@ -32,14 +32,14 @@ namespace Conclusion.World
             void Tab(string name,bool room) { Push(modes,"action tab"+(indoors==room?" on":""),()=>{ indoors=room; asked=true; drawn=0; },name); }
             Tab("Надворі",false);
             Tab("У хаті",true);
-            bool housed=!host.Visiting || host.CountOf("House")>0;
+            bool housed=!host.HasChest || host.CountOf("House")>0;
             if(indoors)
             {
-                int cosy=host.Comfort(host.Visiting?host.MyLot:-1);
+                int cosy=host.Comfort(host.Abode);
                 if(!housed) page.Text("Спершу збудуйте хату на вкладці «Надворі».","note dark");
                 else page.Text($"{HamletServer.ComfortName(cosy)}  •  затишок {cosy} зі 100  •  відпочинок удома дає праці +{Mathf.RoundToInt(host.FreshGain(cosy)*100)}%. Посидьте на лаві або полежте в ліжку, пообідайте за столом.","note dark");
             }
-            else page.Text(host.Visiting?"Матеріали беруться зі скрині. Будувати можна на своїй ділянці. Споруда росте сама, поки ви зайняті іншим.":"Матеріали беруться з комори. Споруда росте сама, поки ви зайняті іншим.","note dark");
+            else page.Text(host.HasChest?"Матеріали беруться зі скрині. Будувати можна на своїй ділянці. Споруда росте сама, поки ви зайняті іншим.":"Матеріали беруться з комори. Споруда росте сама, поки ви зайняті іншим.","note dark");
             var grid=page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll").Box("builds",true);
             // In a room its own furniture comes first.
             var list=new List<Buildable>(host.farm.build.list);
@@ -52,14 +52,14 @@ namespace Conclusion.World
                 var b=one;
                 var card=Push(grid,"section build-card",()=>
                 {
-                    if(!host.CanPay(b)) { host.Report(host.Visiting?"У скрині бракує матеріалів":"У коморі бракує матеріалів"); Sound(kit.sounds.error); return; }
+                    if(!host.CanPay(b)) { host.Report(host.HasChest?"У скрині бракує матеріалів":"У коморі бракує матеріалів"); Sound(kit.sounds.error); return; }
                     Begin(b);
                 });
                 card.EnableInClassList("poor",!host.CanPay(b));
                 card.Icon(kit.Of(b.icon),"build-icon");
                 var t=card.Box("grow",true);
                 t.Text(b.name,"subtitle");
-                t.Text((host.Visiting && b.kind==SiteKind.Bed && b.station?"Тут ви отямитеся після поразки":b.note)+(b.comfort>0?"  •  затишок +"+b.comfort:""),"note");
+                t.Text((host.HasChest && b.kind==SiteKind.Bed && b.station?"Тут ви отямитеся після поразки":b.note)+(b.comfort>0?"  •  затишок +"+b.comfort:""),"note");
                 var pay=t.Box("row build-pay",true);
                 void Cost(Item i,int n)
                 {
@@ -111,7 +111,7 @@ namespace Conclusion.World
             plan=b;
             turned=Mathf.Round(player.yaw/90)*90;
             model=new GameObject("Plan");
-            Building.Model(b,model.transform);
+            Building.Model(b,model.transform,host.SideOf(host.Abode));
             skins=model.GetComponentsInChildren<Renderer>();
             foreach(var s in skins) s.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         }
@@ -204,7 +204,7 @@ namespace Conclusion.World
                 if(!click || !best) return;
                 var no=host.Demolish(Me,best);
                 Sound(no==null?kit.sounds.item:kit.sounds.error);
-                if(no!=null || !host.Visiting) host.Report(no??"Розібрано  •  матеріали в коморі");
+                if(no!=null || !host.Visiting) host.Report(no??"Розібрано  •  матеріали "+InStore);
                 if(!CanTakeDown) EndPlan();
                 return;
             }

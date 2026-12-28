@@ -151,7 +151,7 @@ namespace Conclusion.World
         internal bool Night { get { double h=(Seconds/3600+8)%24; return h<5 || h>=21; } }
         // Keeps wild animals in step with relatives when the calendar runs faster.
         internal float Stride => Mathf.Clamp(Mathf.Sqrt(Speed/farm.normal),1,2);
-        public bool InYard(Vector3 p) => yard.Contains(new Vector2(p.x,p.z)) || village.Contains(new Vector2(p.x,p.z)) || camp.Contains(new Vector2(p.x,p.z));
+        public bool InYard(Vector3 p) => yard.Contains(new Vector2(p.x,p.z)) || village.Contains(new Vector2(p.x,p.z)) || camp.Contains(new Vector2(p.x,p.z)) || town.Contains(new Vector2(p.x,p.z));
 
         void InitHunt()
         {

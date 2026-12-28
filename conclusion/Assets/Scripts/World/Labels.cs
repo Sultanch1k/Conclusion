@@ -12,6 +12,9 @@ namespace Conclusion.World
         public static string Note(Item i)=>(uint)i<notes.Length ? notes[(int)i] : "";
         static readonly string[] skills={"Землеробство","Видобуток","Виживання","Ремесло","Ближній бій","Стрільба"};
         public static string Name(Skill s)=>skills[(int)s];
+        public static string Name(Side s)=>s==Side.Crown?"Річ Посполита":"Військо Запорозьке";
+        static readonly string[] week={"понеділок","вівторок","середа","четвер","п’ятниця","субота","неділя"};
+        public static string Weekday(int n)=>week[(n%7+7)%7];
         public static string Name(Course c)=>c switch
         {
             Course.Tactics=>"Тактика", Course.Supply=>"Постачання", Course.Administration=>"Адміністрація", Course.Diplomacy=>"Дипломатія", Course.Trade=>"Торгівля", _=>"Фінанси"

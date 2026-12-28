@@ -46,7 +46,7 @@ public class WorldPlayTests
     {
         yield return null;
         Assert.GreaterOrEqual(land.half,200);
-        Assert.AreEqual(8,land.lots.Length);
+        Assert.AreEqual(10,land.lots.Length);
         Assert.NotNull(land.chart);
         Assert.AreEqual(land.places.Length,land.places.Select(p=>p.name).Distinct().Count(),"Every name once");
         Assert.True(NavMesh.SamplePosition(host.player.transform.position,out var home,2,NavMesh.AllAreas));

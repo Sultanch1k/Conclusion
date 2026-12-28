@@ -31,7 +31,7 @@ namespace Conclusion.World
         void InitFarm()
         {
             Market=new LocalMarket(marketConfig,farm);
-            Store=new Stock(farm.warehouse,farm.stack);
+            common=Store=new Stock(farm.warehouse,farm.stack);
             Bag=new Stock(farm.bag,farm.stack,true);
             Store.Add(Item.Food,Pantry.units);
             Store.Add(Item.Wood,farm.wood);
@@ -136,6 +136,7 @@ namespace Conclusion.World
             if(!IsServer || !Work) return;
             Work.Release(Owner,Act.Work);
             Work=null;
+            hews=false;
         }
 
         string BeginWork(WorldSite s)
@@ -150,7 +151,7 @@ namespace Conclusion.World
             if(s.Plot!=null && !s.Plot.Begin(sow,Store))
             {
                 s.Release(Owner,Act.Work);
-                return "Потрібне насіння на складі";
+                return s.Lot<0?"Потрібне насіння на складі":"У скрині бракує насіння";
             }
             Work=s;
 
@@ -166,7 +167,7 @@ namespace Conclusion.World
         public double Rate(WorldSite s,Relative r=null)
         {
             // The families of the players come with their own axes.
-            return RateOf(s,r?r.Skills:hero,r?r.Context.Age:16,r?r.State:null,r && r.Lot>=0 || Bag[Item.Axe]+Store[Item.Axe]>0)*MoodPace(r)*KinPace(r);
+            return RateOf(s,r?r.Skills:hero,r?r.Context.Age:16,r?r.State:null,r && (r.Lot>=0 || HomeLot>=0) || Bag[Item.Axe]+Store[Item.Axe]>0)*MoodPace(r)*KinPace(r);
         }
         double RateOf(WorldSite s,Worker skills,int age,NPCNeedsState state,bool axe)
         {
@@ -246,7 +247,7 @@ namespace Conclusion.World
             {
                 var stage=s.Plot.Stage;
                 s.Refresh(Seconds,farm);
-                if(stage==Phase.Growing && s.Plot.Stage==Phase.Ready) Report("Урожай достиг • час жнив");
+                if(stage==Phase.Growing && s.Plot.Stage==Phase.Ready) Herald(-1,"Урожай достиг • час жнив");
             }
             foreach(var s in Croplands())
             {

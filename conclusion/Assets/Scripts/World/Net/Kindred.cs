@@ -46,7 +46,7 @@ namespace Conclusion.World
         int ownSeen;
 
         internal static string KeyOf(string player)=>"guest-"+player;
-        string HouseholdOf(int lot)=>lot<0?Owner:KeyOf(EstateAt(lot)?.Owner);
+        string HouseholdOf(int lot)=>lot==HomeLot?Owner:lot<0?Commons:KeyOf(EstateAt(lot)?.Owner);
         // The store where a household eats and where its people come back to.
         public WorldSite Hearth(int lot)=>lot<0?Pantry:Array.Find(sites,s=>s.kind==SiteKind.Pantry && s.Lot==lot) ?? Pantry;
         public WorldSite[] FieldsOf(int lot)
@@ -57,7 +57,7 @@ namespace Conclusion.World
             return list.ToArray();
         }
         // The player these people listen to. Null while he is away.
-        internal Fighter LeaderOf(Relative r)=>Visiting?Ours(r.Lot)?Hero:null:r.Lot<0?Hosted?Hero:null:Fighters.Find(f=>f.guest && f.Key==r.Household);
+        internal Fighter LeaderOf(Relative r)=>Visiting?Ours(r.Lot)?Hero:null:r.Household==Owner?Hosted?Hero:null:Fighters.Find(f=>f.guest && f.Key==r.Household);
         internal bool Present(Relative r,float range)=>LeaderOf(r) is {} f && Vector3.Distance(f.Place,r.transform.position)<=range;
         public string FamilyOf(Relative r)=>EstateAt(r.Lot)?.Name;
 
@@ -163,7 +163,8 @@ namespace Conclusion.World
                 at.y=0;
                 bool inside=true;
                 for(int x=-1;x<=1;x+=2) for(int z=-1;z<=1;z+=2) inside&=l.Holds(at+way*new Vector3(half.x*x,0,half.z*z),.5f);
-                var door=at+way*Vector3.back*b.access;
+                // Before the door of a house, not under its roof.
+                var door=at+way*Vector3.back*(b.look.GetComponent<House>()?half.z+.9f:b.access);
                 if(!inside || !l.Holds(door,.5f) || Physics.CheckBox(at+Vector3.up*(half.y+.15f),new Vector3(half.x+.45f,half.y,half.z+.45f),way,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) continue;
                 if(buildings.Exists(x=>Building.Over(at,way,b.size+new Vector3(.9f,0,.9f),x) || x.Rule.station && (x.Closest(door)-door).sqrMagnitude<.3f)) continue;
                 if(Array.Exists(sites,s=>s.Lot==lot && Blocks(s.access.position)) || buildings.Exists(x=>x.Lot==lot && x.Site && Blocks(x.Site.access.position))) continue;

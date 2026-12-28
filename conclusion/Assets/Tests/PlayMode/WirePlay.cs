@@ -44,7 +44,7 @@ public abstract class WirePlay
     }
     protected static IEnumerator Until(Func<bool> done,float seconds) { for(float end=Time.realtimeSinceStartup+seconds;!done() && Time.realtimeSinceStartup<end;) yield return null; }
 
-    protected NetworkManager Guest(string id,int protocol=Link.Protocol)
+    protected NetworkManager Guest(string id,int protocol=Link.Protocol,Side side=Side.Host)
     {
         var g=new GameObject("Bare guest "+id);
         g.SetActive(false);
@@ -53,7 +53,7 @@ public abstract class WirePlay
         wire.SetConnectionData(true,"127.0.0.1",Port);
         var n=g.AddComponent<NetworkManager>();
         n.NetworkConfig=new NetworkConfig{NetworkTransport=wire,EnableSceneManagement=false,ForceSamePrefabs=false,ConnectionApproval=true,
-            ConnectionData=Encoding.UTF8.GetBytes($"{{\"protocol\":{protocol},\"id\":\"{id}\",\"name\":\"{id}\"}}")};
+            ConnectionData=Encoding.UTF8.GetBytes($"{{\"protocol\":{protocol},\"id\":\"{id}\",\"name\":\"{id}\",\"side\":{(int)side}}}")};
         g.SetActive(true);
         guests.Add(n);
         Assert.True(n.StartClient());

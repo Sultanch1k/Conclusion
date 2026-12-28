@@ -26,7 +26,7 @@ namespace Conclusion.World
         [Tooltip("For a letter: a fixed part and something for the way")] public int letter=25;
         public float perMetre=.25f;
         [Tooltip("For every tier of a hunt and of a fight with a band")] public int beast=80, band=110;
-        [Header("Bands")] [Tooltip("Where a band may sit")] public Vector2[] hideouts={new(-132,-30),new(60,-124),new(-112,-88),new(26,-186),new(-60,158),new(172,58)};
+        [Header("Bands")] [Tooltip("Where a band may sit")] public Vector2[] hideouts={new(-132,-30),new(60,-124),new(-112,-88),new(26,-186),new(-60,158),new(196,96)};
         [Tooltip("It is there when somebody who looks for it is this near, and gone when everybody is this far")] public float wake=80, sleep=130;
         [Tooltip("How near a man may come before they rise")] public float notice=14;
         [Header("A writ of protection")] [Tooltip("The share of raids that is left for its owner")] public float writ=.5f;
@@ -36,7 +36,8 @@ namespace Conclusion.World
             new(){id="Hetman",name="У гетьмана",place="Намет гетьмана",opens=7,closes=21,army=true,office=new Office{to="гетьмана",trust=35,goods=new[]{Item.Food,Item.Powder},beasts=true,bands=true},
                 services=new Service[]
                 {
-                    new(){id="Writ",name="Охоронний універсал",note="Лист із печаткою. Розбійники вдвічі рідше йдуть до вашого двору",kind=Favour.Writ,icon="a_Orders",trust=60}
+                    new(){id="Writ",name="Охоронний універсал",note="Лист із печаткою. Розбійники вдвічі рідше йдуть до вашого двору",kind=Favour.Writ,icon="a_Orders",trust=60},
+                    new(){id="Oath",name="Присягнути Війську Запорозькому",note="Ви станете підданим гетьмана. Посади в Мостищі закриються, а там це запам’ятають надовго",kind=Favour.Oath,icon="a_Guard",trust=50}
                 },
                 talk=new[]{"Військо тримається на хлібі, поросі й слові. Слово найдорожче.","Хто допоміг моїм людям, того я пам’ятаю.","Сьогодні стоїмо тут, а завтра як Бог дасть.","Говоріть коротко, гінці чекають."}},
             new(){id="Scribe",name="У писаря",place="Намет писаря",opens=7,closes=21,army=true,news=true,office=new Office{to="писаря",letters=true},
@@ -67,23 +68,26 @@ namespace Conclusion.World
         Ties TiesOf(Errands e)=>e==mine?ties:Visitors.Find(v=>v.Errands==e)?.Ties;
 
         // How the army trusts a visitor: the mean of its leaders, or of the others when one of them asks about him.
-        float Credit(Ties t,FolkHouse but=null)
+        float Credit(Ties t,Side side,FolkHouse but=null)
         {
             float sum=0;
             int n=0;
             foreach(var h in houses)
             {
-                if(!Leads(h) || h==but) continue;
+                if(!Leads(h) || h==but || h.Rule.side!=side) continue;
                 sum+=t.regards.TryGetValue(h.Rule.id,out var r)?r.opinion:Folk.start;
                 n++;
             }
             return n==0?0:sum/n;
         }
-        public float ArmyTrust=>Credit(ties);
-        public float WordFor(FolkHouse h)=>Credit(ties,h);
+        public float ArmyTrust=>CreditOf(Side.Host);
+        public float CreditOf(Side side)=>Credit(ties,side);
+        public float WordFor(FolkHouse h)=>Credit(ties,h.Rule.side,h);
         public bool HasWrit=>Writ(ties);
-        static bool Writ(Ties t)=>t!=null && t.regards.TryGetValue("Hetman",out var r) && r.writ;
-        internal float Boldness(int lot)=>Writ(lot<0?ties:Visitors.Find(v=>v.Key==HouseholdOf(lot))?.Ties)?Camp.writ:1;
+        static bool Writ(Ties t)=>t!=null && (t.regards.TryGetValue(Chief(Side.Host),out var r) && r.writ || t.regards.TryGetValue(Chief(Side.Crown),out r) && r.writ);
+        // The household of the first man of each side.
+        static string Chief(Side side)=>side==Side.Crown?"Castle":"Hetman";
+        internal float Boldness(int lot)=>Writ(TiesOf(HouseholdOf(lot)))?Camp.writ:1;
 
         // ------------------------------------------------------------ what a leader has for one visitor
         // For the player at this computer: what he has promised to this leader, and what he is asked for.
@@ -104,7 +108,7 @@ namespace Conclusion.World
         }
 
         // A task whose leader or addressee is not in this world any more cannot be reported to anybody.
-        bool Somebodys(Quest q)=>q.Board || Leads(HouseNamed(q.by)) && (q.kind!=QuestKind.Letter || Addressee(q.target,out _));
+        bool Somebodys(Quest q)=>!(q.Band && town.Contains(new Vector2(q.at.x,q.at.z))) && (q.Board || Leads(HouseNamed(q.by)) && (q.kind!=QuestKind.Letter || Addressee(q.target,out _)));
         // An offer nobody has answered is over after some hours.
         void Forget()
         {
@@ -136,13 +140,13 @@ namespace Conclusion.World
                 if(old.until>Seconds && (old.kind!=QuestKind.Hunt || !Sought(old.Key))) return old;
                 t.offers.Remove(h.Rule.id);
             }
-            if(r.served>=Camp.daily || Credit(t,h)<o.trust) return null;
+            if(r.served>=Camp.daily || Credit(t,h.Rule.side,h)<o.trust) return null;
             var dice=new System.Random(unchecked(worldSeed*31+Neighbour.Mix(h.Rule.id+f.Key,FolkDays,r.done*8+r.served)));
             int most=Mathf.Clamp(1+Mathf.FloorToInt(r.opinion/Village.trustStep),1,Village.tiers.Length);
             var kinds=new List<List<Quest>>();
             void Kind(List<Quest> list) { list.RemoveAll(q=>e.taken.Exists(x=>x.Key==q.Key) || q.kind==QuestKind.Hunt && Sought(q.Key)); if(list.Count>0) kinds.Add(list); }
             if(o.goods.Length>0) Kind(Supplies(o,1+dice.Next(most)));
-            if(o.letters) Kind(Post(f));
+            if(o.letters) Kind(Post(f,h));
             if(o.beasts)
             {
                 var list=new List<Quest>();
@@ -185,7 +189,7 @@ namespace Conclusion.World
             var s=called==Merchant?trader:called==Clerk?office:null;
             return s?s.access:null;
         }
-        List<Quest> Post(Fighter f)
+        List<Quest> Post(Fighter f,FolkHouse from)
         {
             var list=new List<Quest>();
             void To(string called)
@@ -195,12 +199,14 @@ namespace Conclusion.World
                 float way=Vector3.Distance(f.Place,to.position);
                 list.Add(new Quest{kind=QuestKind.Letter,target=called,need=1,tier=way>120?2:1,at=to.position,reward=Camp.letter+Mathf.RoundToInt(way*Camp.perMetre)});
             }
-            foreach(var n in folk) if(n && HomeOf(n) is {} h && !h.Rule.army) To(n.called);
+            // To the people around him, and over the river to everybody but soldiers.
+            foreach(var n in folk) if(n && !n.passing && HomeOf(n) is {} h && h!=from && !h.Rule.army && (h.Rule.side!=from.Rule.side || !Leads(h))) To(n.called);
             To(Merchant);
             To(Clerk);
             return list;
         }
-        static readonly string[] thanks={"Від писаря? Зараз відпишу. Ось, тримайте.","Дякую, що донесли. Скажіть, що зробимо.","Лист із табору? Почекайте хвилину, я відповім.","Новини не найгірші. Відповідь у вас, не загубіть."};
+        static readonly string[] thanks={"Від писаря? Зараз відпишу. Ось, тримайте.","Дякую, що донесли. Скажіть, що зробимо.","Лист із табору? Почекайте хвилину, я відповім.","Новини не найгірші. Відповідь у вас, не загубіть."},
+            thanksTown={"Від війта? Зараз відпишу. Ось, тримайте.","Дякую, що донесли. Скажіть, що зробимо.","Лист із Мостища? Почекайте хвилину, я відповім.","Новини не найгірші. Відповідь у вас, не загубіть."};
         // Whoever comes up to the right person hands the letter over.
         bool Deliver()
         {
@@ -218,7 +224,7 @@ namespace Conclusion.World
                     {
                         n.Attend(f.At,4);
                         n.SpeakUntil=Time.time+3;
-                        TiesOf(e).Hear(n.called,thanks[Neighbour.Mix(n.called,FolkDays,1)%thanks.Length]);
+                        TiesOf(e).Hear(n.called,(HouseNamed(q.by)?.Rule.side==Side.Crown?thanksTown:thanks)[Neighbour.Mix(n.called,FolkDays,1)%thanks.Length]);
                     }
                     Say(who,$"Лист передано  •  {q.target} дає відповідь для {AskerOf(q)}");
                     Deed(f,Course.Diplomacy,1);
@@ -324,11 +330,12 @@ namespace Conclusion.World
             var o=h.Rule.office;
             if(e.taken.Find(x=>x.by==h.Rule.id) is {} q)
                 return hello+" "+(Fulfilled(f,q)?"Бачу, справу зроблено. Доповідайте.":q.kind==QuestKind.Letter?"Лист іще у вас? Там на нього чекають.":"Чекаю на добрі вісті.");
-            if(Credit(t,h)<o.trust && Sent(f,t,h)==null) return hello+" Я про вас іще мало чув. Хай спершу писар і обозний скажуть за вас добре слово.";
+            bool crown=h.Rule.side==Side.Crown;
+            if(Credit(t,h.Rule.side,h)<o.trust && Sent(f,t,h)==null) return $"{hello} Я про вас іще мало чув. Хай спершу {(crown?"війт і шафар":"писар і обозний")} скажуть за вас добре слово.";
             if(Offer(f,t,e,r,h) is not {} ask) return hello+" "+(r.served>=Camp.daily?"На сьогодні справ досить. Приходьте завтра.":h.Rule.talk[t.tale%h.Rule.talk.Length]);
             if(ask.Passed) return $"{hello} {RankOf(h).name} {ask.from} шукає людину для справи. Візьметеся?";
-            return hello+" "+(ask.kind==QuestKind.Letter?"Маю лист, а гінці всі в дорозі. Віднесете?":ask.kind==QuestKind.Goods?"Війську потрібні припаси. Виручите?":
-                ask.Band?"Коло шляху засіла ватага. Людей послати не можу. Візьметеся?":ask.Bear?"Ведмідь перейняв дорогу нашим роз’їздам. Впораєтеся?":"Звір лякає наших коней. Допоможете?");
+            return hello+" "+(ask.kind==QuestKind.Letter?"Маю лист, а гінці всі в дорозі. Віднесете?":ask.kind==QuestKind.Goods?crown?"Замкові потрібні припаси. Виручите?":"Війську потрібні припаси. Виручите?":
+                ask.Band?"Коло шляху засіла ватага. Людей послати не можу. Візьметеся?":ask.Bear?crown?"Ведмідь тримає дорогу, і вози стоять. Впораєтеся?":"Ведмідь перейняв дорогу нашим роз’їздам. Впораєтеся?":crown?"Звір підходить до самих пасовищ. Допоможете?":"Звір лякає наших коней. Допоможете?");
         }
         string TakeOn(Fighter f,Ties t,Errands e,FolkHouse h,out bool ok)
         {

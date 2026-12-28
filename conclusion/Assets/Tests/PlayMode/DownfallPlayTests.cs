@@ -39,6 +39,36 @@ public class DownfallPlayTests
     static IEnumerator Until(Func<bool> done,float seconds,string what) { for(float end=Time.time+seconds;!done();) { Assert.Less(Time.time,end,what); yield return null; } }
     int[] Sum() => Enumerable.Range(0,(int)Item.Count).Select(i=>host.Bag[(Item)i]+host.Packs.Sum(b=>b.Goods[(Item)i])).ToArray();
 
+    [UnityTest] public IEnumerator SettledHostGetsHelpFromHisOwnFamilyAcrossTheRiver()
+    {
+        int lot=Array.FindIndex(host.land.lots,l=>l.side==Side.Crown);
+        Assert.GreaterOrEqual(lot,0);
+        HamletServer.Chosen=new Beginning{side=Side.Crown,lot=lot};
+        yield return Open();
+        Assert.AreEqual(lot,host.HomeLot);
+        Stand(new Vector3(-110,0,-80));
+        var own=host.family.Where(r=>r.Lot==lot).ToArray();
+        Assert.AreEqual(2,own.Length);
+        Assert.True(own.All(r=>Vector3.Distance(r.transform.position,host.player.transform.position)>host.farm.home.neighbours));
+        host.Harm(1000,null);
+        Assert.True(host.Downed);
+        yield return null;
+        yield return null;
+        Assert.True(own.Any(r=>host.Charge(r)==host.Self),"His relatives come even beyond the neighbours' range");
+    }
+
+    [UnityTest] public IEnumerator OldYardOwnerKeepsHisHomeAfterAnOath()
+    {
+        Assert.AreEqual(-1,host.HomeLot);
+        host.Hero.Side=Side.Crown;
+        Stand(host.square.position);
+        foreach(var r in host.family) Strike(r);
+        host.Harm(1000,null);
+        Assert.True(host.Downed);
+        yield return Until(()=>!host.Downed,host.hunt.defeat.hopeless+5,"back at home");
+        Assert.Less(Vector3.Distance(host.player.transform.position,host.Hearth(-1).access.position),30,"An oath does not move the old yard");
+    }
+
     [UnityTest] public IEnumerator TheHeroLiftsAFallenRelative()
     {
         Relative r=Man("Остап"), other=Man("Оксана");

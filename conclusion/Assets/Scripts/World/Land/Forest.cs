@@ -62,7 +62,7 @@ namespace Conclusion.World
 
         int CellOf(Vector3 p)=>Mathf.Clamp((int)((p.x+side/2)/Cell),0,wide-1)+wide*Mathf.Clamp((int)((p.z+side/2)/Cell),0,wide-1);
 
-        // The number of a tree is its place in the file, so it is the same on every computer.
+        // The number of a tree is its place in the file, so it is the same on every computer. A tree of no size is one that had to give way: only its number is left.
         void Load()
         {
             if(trees.Length>0) return;
@@ -105,7 +105,7 @@ namespace Conclusion.World
             {
                 var t=trees[i];
                 var k=kinds[t.kind];
-                if(k.trunk<=0) continue;
+                if(k.trunk<=0 || t.size<=0) continue;
                 int c=CellOf(t.at);
                 if(!parts.TryGetValue(c,out var g))
                 {
@@ -137,7 +137,7 @@ namespace Conclusion.World
         double aged=double.NegativeInfinity;
         public int Felled=>cut.Count;
         public bool Gone(int id)=>cut.ContainsKey(id);
-        public Kind Of(int id) { Load(); return (uint)id<(uint)trees.Length?kinds[trees[spot[id]].kind]:null; }
+        public Kind Of(int id) { Load(); return (uint)id<(uint)trees.Length && trees[spot[id]].size>0?kinds[trees[spot[id]].kind]:null; }
         public Vector3 Place(int id)=>trees[spot[id]].at;
         public float Girth(int id) { var t=trees[spot[id]]; return (kinds[t.kind].trunk>0?kinds[t.kind].trunk:.45f)*t.size; }
 
@@ -149,7 +149,7 @@ namespace Conclusion.World
             foreach(int i in Around(at,reach+2))
             {
                 var t=trees[i];
-                if(kinds[t.kind].units<=0 || cut.ContainsKey(t.id)) continue;
+                if(t.size<=0 || kinds[t.kind].units<=0 || cut.ContainsKey(t.id)) continue;
                 float d=Vector2.Distance(new(t.at.x,t.at.z),new(at.x,at.z))-Girth(t.id);
                 if(d>=reach) continue;
                 reach=d;
@@ -163,7 +163,7 @@ namespace Conclusion.World
             foreach(int i in Around(home,range))
             {
                 var t=trees[i];
-                if(kinds[t.kind].units>0 && kinds[t.kind].gives==what && !cut.ContainsKey(t.id) && (t.at-home).sqrMagnitude<=range*range) into.Add(t.id);
+                if(t.size>0 && kinds[t.kind].units>0 && kinds[t.kind].gives==what && !cut.ContainsKey(t.id) && (t.at-home).sqrMagnitude<=range*range) into.Add(t.id);
             }
         }
         IEnumerable<int> Around(Vector3 at,float range)
@@ -286,6 +286,7 @@ namespace Conclusion.World
                 if(gap>shade*.75f && !GeometryUtility.TestPlanesAABB(sight,new Bounds(middle,new Vector3(Cell+6,40,Cell+6)))) continue;
                 for(int i=first[c];i<first[c+1];i++)
                 {
+                    if(trees[i].size<=0) continue;
                     int kind=drawn[i];
                     var k=kinds[kind];
                     float d=(trees[i].at-eye).sqrMagnitude;

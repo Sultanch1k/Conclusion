@@ -17,6 +17,7 @@ namespace Conclusion.World
         public int a, b;
         [Tooltip("Game hours of building at the pace of 1")] public float hours;
         public GameObject look;
+        [Tooltip("How the same building looks in the country over the river, with the same walls and doors")] public GameObject across;
         public float scale=1;
         [Tooltip("Turn and shift of the model inside the footprint")] public float turn;
         public Vector3 shift;
@@ -75,7 +76,7 @@ namespace Conclusion.World
             Started=from;
             DoneAt=until;
             Strength=rule.strength;
-            look=Model(rule,transform).transform;
+            look=Model(rule,transform,server.SideOf(lot)).transform;
             House=look.GetComponent<House>();
             var box=body=gameObject.AddComponent<BoxCollider>();
             box.size=rule.size;
@@ -153,9 +154,9 @@ namespace Conclusion.World
             return (transform.position,Quaternion.LookRotation(way));
         }
 
-        internal static GameObject Model(Buildable rule,Transform parent)
+        internal static GameObject Model(Buildable rule,Transform parent,Side custom=Side.Host)
         {
-            var g=Instantiate(rule.look,parent);
+            var g=Instantiate(custom==Side.Crown && rule.across?rule.across:rule.look,parent);
             g.transform.localPosition=rule.shift;
             g.transform.localRotation=Quaternion.Euler(0,rule.turn,0);
             g.transform.localScale=Vector3.one*rule.scale;
@@ -212,7 +213,7 @@ namespace Conclusion.World
         public int CountOf(string id)=>buildings.FindAll(x=>x.Rule.id==id && Ours(x.Lot)).Count;
         int CountOf(Buildable b,int lot)=>buildings.FindAll(x=>x.Lot==lot && x.Rule.id==b.id).Count;
         // What this player may put up on his land.
-        public bool Offers(Buildable b)=>!b.gift && (!b.lotOnly || Visiting);
+        public bool Offers(Buildable b)=>!b.gift && (!b.lotOnly || Visiting || HomeLot>=0);
 
         // A fence section catches the free end of its neighbour, furniture the wall.
         public Vector3 Snap(Buildable b,Vector3 at,float turn)

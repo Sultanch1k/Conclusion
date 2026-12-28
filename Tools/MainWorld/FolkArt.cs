@@ -431,9 +431,9 @@ public static partial class FolkArt
         return g;
     }
 
-    static Transform Home(string id,float x,float z,float yaw,bool mirror)
+    static Transform Home(string id,float x,float z,float yaw,bool mirror,string look="House")
     {
-        var g=Put("House",x,z,yaw);
+        var g=Put(look,x,z,yaw);
         g.name="House "+id;
         var h=g.GetComponent<House>();
         h.standing=true;
@@ -690,6 +690,7 @@ public static partial class FolkArt
         NavMesh.SamplePosition(Rest(-16,70),out var from,2,NavMesh.AllAreas);
         // The search for a way gives up after some 230 m, so the camp is measured from its own gate, and the gate from the settlement.
         bool camp=NavMesh.SamplePosition(Rest(11,-73),out var gate,2,NavMesh.AllAreas);
+        bool town=NavMesh.SamplePosition(Rest(138,43),out var street,2,NavMesh.AllAreas) && place && place.name=="Mostyshche";
         var path=new NavMeshPath();
         int bad=0, all=0;
         void Try(string name,Vector3 p,float spread)
@@ -697,8 +698,8 @@ public static partial class FolkArt
             all++;
             bool on=NavMesh.SamplePosition(p,out var hit,spread,NavMesh.AllAreas);
             float off=on?new Vector2(hit.position.x-p.x,hit.position.z-p.z).magnitude:9;
-            bool way=on && NavMesh.CalculatePath(camp && p.z<-40 && !name.StartsWith("Gate")?gate.position:from.position,hit.position,NavMesh.AllAreas,path) && path.status==NavMeshPathStatus.PathComplete;
-            if(way && off<(name=="Anvil"?1.2f:.33f)) return;
+            bool way=on && NavMesh.CalculatePath(town && p.x>110?street.position:camp && p.z<-40 && !name.StartsWith("Gate")?gate.position:from.position,hit.position,NavMesh.AllAreas,path) && path.status==NavMeshPathStatus.PathComplete;
+            if(way && off<(name.EndsWith("nvil")?1.2f:.33f)) return;
             bad++;
             Debug.Log($"ART bad spot {name} {p:F2} off {off:F2} path {path.status}");
         }

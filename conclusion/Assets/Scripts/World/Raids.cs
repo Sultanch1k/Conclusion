@@ -68,9 +68,10 @@ namespace Conclusion.World
         }
         void Foresee(int lot,RaidData d)
         {
-            var master=lot<0?null:Visitors.Find(v=>v.Key==HouseholdOf(lot));
-            // While the master of a homestead is away, nobody robs it.
-            if(lot>=0 && !master) { d.at=-1; return; }
+            string whose=HouseholdOf(lot);
+            var master=whose==Owner?Hosted?Hero:null:Visitors.Find(v=>v.Key==whose)?.Fighter;
+            // While the master of a homestead is away, nobody robs it. The old yard has peace too when the host lives elsewhere.
+            if(lot<0?Hosted && HomeLot>=0:master==null) { d.at=-1; return; }
             if(Days!=d.day)
             {
                 d.day=Days;
@@ -86,7 +87,7 @@ namespace Conclusion.World
                 }
             }
             if(d.at>=0 && Seconds>=d.at && Guarded(Place(lot))) { Repel(lot,d); return; }
-            if(d.at>=0 && Seconds>=d.at && !(master?master.Fighter.Helpless:Helpless)) StartRaid(Raids.size+d.seen/Mathf.Max(1,Raids.growsAfter),-1,lot);
+            if(d.at>=0 && Seconds>=d.at && !(master?.Helpless ?? false)) StartRaid(Raids.size+d.seen/Mathf.Max(1,Raids.growsAfter),-1,lot);
         }
 
         // For looking at a raid in the editor without waiting for the fourth day.
@@ -119,7 +120,7 @@ namespace Conclusion.World
             RaidLot=lot;
             d.seen++;
             fallen=lost=0;
-            if(lot<0) Alarms++;
+            if(lot<0 || Ours(lot)) Alarms++;
             ApplyPace();
             Cry(lot<0?"Розбійники йдуть до двору  •  бережіть комору":"Розбійники йдуть до вашої садиби  •  бережіть скриню",$"Розбійники йдуть до садиби гравця {EstateAt(lot)?.Name}  •  можна допомогти");
             return true;
@@ -219,7 +220,7 @@ namespace Conclusion.World
         internal bool Outnumbers(Bandit b)
         {
             int ours=0, theirs=0;
-            foreach(var f in Fighters) if(!f.Helpless && (f==Hero && RaidLot<0 && Raiding || Vector3.Distance(f.Place,b.transform.position)<30)) ours++;
+            foreach(var f in Fighters) if(!f.Helpless && (f==Hero && Raiding && Ours(RaidLot) || Vector3.Distance(f.Place,b.transform.position)<30)) ours++;
             foreach(var r in family) if(r.Defending && !r.Spirit.Flees) ours++;
             foreach(var x in robbers) if(x.Alive && x.gameObject.activeSelf && x.Doing!=Bandit.Plan.Leave) theirs++;
             return ours>theirs;

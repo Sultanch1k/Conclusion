@@ -7,9 +7,11 @@ namespace Conclusion.World
     // Service in the army: how one gets there, what it asks and what it can do.
     public sealed partial class GameHud
     {
-        static string RankIcon(Rank k)=>k.decree switch { Decree.Watch=>"a_Guard", Decree.Cargo=>"a_Orders", _=>"a_Bag" };
-        static string Might(Rank k)=>k.decree switch
+        static string RankIcon(Rank k)=>k.decree switch { Decree.Watch=>"a_Guard", Decree.Cargo=>"a_Orders", Decree.Toll=>"a_Market", _=>"a_Bag" };
+        string Might(Rank k)=>k.decree switch
         {
+            Decree.Watch when host.SideOf(k)==Side.Crown=>"Щодня вирішує, що стережуть гайдуки: шлях до Мостища чи чиюсь садибу",
+            Decree.Toll=>"Щодня встановлює мито для чужих і має від нього п’яту частину", Decree.Purchase when host.SideOf(k)==Side.Crown=>"Щодня вирішує, за що замок платить дорожче",
             Decree.Watch=>"Щодня вирішує, що стереже дозор: шлях, хутір чи чиюсь садибу", Decree.Cargo=>"Щодня пише до міста, що має привезти віз Микити", _=>"Щодня вирішує, за що військо платить дорожче"
         };
         static string Signed(float v)=>v<0?"−"+Mathf.RoundToInt(-v):"+"+Mathf.RoundToInt(v);
@@ -23,7 +25,7 @@ namespace Conclusion.World
             if(d==null) return;
             host.Ties.Regards.TryGetValue(k.home,out var r);
             var rules=host.farm.ranks;
-            into.Text(d.mine?"Ваша служба":"Служба при таборі","subtitle spaced");
+            into.Text(d.mine?"Ваша служба":Town(h)?"Служба в Мостищі":"Служба при таборі","subtitle spaced");
             var card=into.Box("section rank"+(d.mine?" mine":""),true);
             var top=card.Box("row",true);
             top.Icon(kit.Of(RankIcon(k)),"icon-l");
@@ -64,10 +66,10 @@ namespace Conclusion.World
                     p.Text(how,"note");
                 }
                 Part("Уміння",m.skill,$"{Mathf.RoundToInt(m.skill/rules.skill)} з {rules.skillMost}: свідоцтво й справи");
-                Part("Довіра війська",m.trust,"усі три керівники");
+                Part(Town(h)?"Довіра містечка":"Довіра війська",m.trust,"усі три керівники");
                 Part("Приязнь",m.regard,"до вас "+h.Rule.office.to);
                 Part("Служба",m.terms,"відслужені строки");
-                Part("Слово гетьмана",m.ally,m.ally>0?"гетьман за вас":$"з приязні {rules.allied:0}");
+                Part(Town(h)?"Слово урядника":"Слово гетьмана",m.ally,m.ally>0?Town(h)?"урядник за вас":"гетьман за вас":$"з приязні {rules.allied:0}");
                 if(m.scandals>0) Part("Звільнення",-m.scandals,"про це пам’ятають");
                 float most=Mathf.Max(60,Mathf.Max(m.Total,d.rival));
                 var duel=card.Box("row rank-duel",true);
@@ -111,9 +113,11 @@ namespace Conclusion.World
             card.Text(d.chosen?"Наказ на сьогодні дано. Новий можна дати на світанку":"Дайте наказ на сьогодні","name rank-ask");
             card.Text(k.decree switch
             {
+                Decree.Watch when Town(host.HomeOf(n))=>"Діє до світанку. Коли шлях під вартою, зранку кожна родина містечка має свій крам",
+                Decree.Toll=>"Діє до світанку. П’ята частина зібраного мита піде до вашої платні",
                 Decree.Watch=>"Діє до світанку. Віз повертається близько 15:00: він дійде цілим, коли дозор тоді на шляху",
                 Decree.Cargo=>"Віз вирушає о 5:00 і повертається близько 15:00. За дорогу платить військо",
-                _=>"Діє до світанку. Зайве лишиться в обозі"
+                _=>Town(host.HomeOf(n))?"Діє до світанку. Зайве лишиться в коморі":"Діє до світанку. Зайве лишиться в обозі"
             },"note");
             var list=card.Box("row rank-choices",true);
             var choices=host.Choices(k);
@@ -131,15 +135,18 @@ namespace Conclusion.World
         void DrawDecrees(VisualElement into)
         {
             if(host.Ranks.Length==0) return;
+            foreach(var land in new[]{Side.Host,Side.Crown})
+            {
             var box=into.Box("section quest-others",true);
-            box.Text("Накази військового табору на сьогодні","subtitle");
+            box.Text(land==Side.Crown?"Накази в Мостищі на сьогодні":"Накази військового табору на сьогодні","subtitle");
             foreach(var d in host.Ranks)
             {
-                if(Array.Find(host.farm.ranks.list,x=>x.id==d.id) is not {} k) continue;
+                if(Array.Find(host.farm.ranks.list,x=>x.id==d.id) is not {} k || host.SideOf(k)!=land) continue;
                 var line=box.Box("row",true);
                 line.Icon(kit.Of(RankIcon(k)),"icon-s");
                 line.Text(host.DecreeLine(k,d.pick),"note dark grow gap");
                 line.Text(d.mine?"ваш наказ":k.name+(d.player?" гравець ":" ")+d.name,"note");
+            }
             }
         }
     }

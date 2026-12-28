@@ -19,6 +19,7 @@ namespace Conclusion.World
         [Tooltip("The household in FarmConfig, folk")] public string home;
         public string called, craft;
         public bool feminine;
+        [Tooltip("Comes only on market days. Nobody writes letters to him")] public bool passing;
         [Tooltip("In the order of the day")] public Stint[] day={};
         [Tooltip("His place in the patrol")] public int beat;
         [Tooltip("Things for the hands while he works")] public Grip[] tools={};
@@ -89,6 +90,9 @@ namespace Conclusion.World
         }
         // Only the one he talks to can end the talk.
         internal void Release(Transform who) { if(listensTo==who) listenUntil=0; }
+
+        // A trader who has left has neither a name in the air nor ears.
+        void OnDisable() { Seen=false; listenUntil=0; }
 
         void Update()
         {

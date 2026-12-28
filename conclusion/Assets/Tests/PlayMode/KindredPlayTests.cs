@@ -55,7 +55,7 @@ public class KindredPlayTests : WirePlay
 
     [UnityTest] public IEnumerator TwoRelativesComeWithEverySettler()
     {
-        NetworkManager a=Guest("anna"), b=Guest("borys");
+        NetworkManager a=Guest("anna"), b=Guest("borys",side:host.land.lots[5].side);
         var before=host.Household;
         yield return Home(a,"anna",0);
         yield return Home(b,"borys",5);
@@ -164,7 +164,7 @@ public class KindredPlayTests : WirePlay
     [UnityTest] public IEnumerator TheyWorkEatAndSleepAtHome()
     {
         Arrive(20,60);
-        var a=Guest("anna");
+        var a=Guest("anna",side:host.land.lots[6].side);
         yield return Home(a,"anna",6);
         var home=host.EstateOf(Man("anna"));
         var man=Of(6).Single(r=>!r.feminine);
@@ -283,7 +283,7 @@ public class KindredPlayTests : WirePlay
         yield return Until(()=>!GameObject.Find("Link"),5);
         Assert.IsNull(Link.Serve(host,"Край","127.0.0.1",Port,8));
         var names=new[]{"g0","g1","g2","g3","g4","g5","g6","g7"};
-        var all=names.Select(n=>Guest(n)).ToArray();
+        var all=names.Select((n,i)=>Guest(n,side:host.land.lots[i].side)).ToArray();
         for(int i=0;i<all.Length;i++) yield return Home(all[i],names[i],i);
         Assert.AreEqual(18,host.family.Length);
         Assert.AreEqual(18,host.family.Select(r=>r.Name).Distinct().Count());
@@ -325,7 +325,7 @@ public class KindredPlayTests : WirePlay
         SaveFiles.Folder=folder=Path.Combine(Path.GetTempPath(),"conclusion-play-"+Guid.NewGuid().ToString("N"));
         SaveFiles.Automatic=true;
         yield return Reopen();
-        var a=Guest("anna");
+        var a=Guest("anna",side:host.land.lots[7].side);
         yield return Home(a,"anna",7);
         var r=Of(7)[1];
         Put(Man("anna"),r.transform.position+Vector3.right*2);

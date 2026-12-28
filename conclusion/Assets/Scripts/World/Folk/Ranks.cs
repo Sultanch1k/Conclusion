@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Conclusion.World
 {
     // What the holder of a rank decides once a day for the whole land.
-    public enum Decree { Watch, Purchase, Cargo }
+    public enum Decree { Watch, Purchase, Cargo, Toll }
 
     // A place in the service of a leader. A man of the camp holds it until a player earns it.
     [Serializable] public sealed class Rank
@@ -30,11 +30,11 @@ namespace Conclusion.World
         [Tooltip("Game hours a leader thinks, so that others can ask too")] public float thinks=1;
         [Header("Service")] [Tooltip("Days with a deed that make a whole term")] public int days=3;
         public int bonus=60;
-        [Tooltip("Game hours in the world before a day without a deed counts")] public float hours=3;
+        [Tooltip("Game hours in the world before a day without a deed counts. A whole day is twenty real minutes")] public float hours=8;
         [Tooltip("Warnings in a row that end the service")] public int warnings=3;
         [Tooltip("Below this regard every day brings a warning")] public float low=25;
-        [Tooltip("Days of the world without the holder after which the place is given away")] public float away=36;
-        [Tooltip("The same while somebody else asks for it")] public float waits=12;
+        [Tooltip("Days of the world without the holder after which the place is given away: three real days of a server that never rests")] public float away=216;
+        [Tooltip("The same while somebody else asks for it: one real day")] public float waits=72;
         [Header("What the decree of the day does")] [Tooltip("The army pays so many times more, and takes so many times more")] public float dear=1.5f;
         public int more=2;
         [Tooltip("An errand passed on to somebody else pays more")] public float passed=1.25f;
@@ -45,7 +45,11 @@ namespace Conclusion.World
         {
             new(){id="Otaman",name="Наказний отаман",address="пане отамане",home="Hetman",man="Данило",courses=new[]{Course.Tactics},decree=Decree.Watch,pay=60},
             new(){id="Penman",name="Помічник писаря",address="пане помічнику",home="Scribe",man="Семен",courses=new[]{Course.Diplomacy,Course.Administration},decree=Decree.Cargo,pay=45},
-            new(){id="Steward",name="Помічник обозного",address="пане помічнику",home="Quarter",man="Яків",courses=new[]{Course.Supply,Course.Finance},decree=Decree.Purchase,pay=45}
+            new(){id="Steward",name="Помічник обозного",address="пане помічнику",home="Quarter",man="Яків",courses=new[]{Course.Supply,Course.Finance},decree=Decree.Purchase,pay=45},
+            // Over the river. Docs/Research/commonwealth-1648.md.
+            new(){id="Sergeant",name="Десятник гайдуків",address="пане десятнику",home="Castle",man="Стефан",courses=new[]{Course.Tactics},decree=Decree.Watch,pay=60},
+            new(){id="Councillor",name="Райця",address="пане райце",home="Reeve",man="Томаш",courses=new[]{Course.Trade,Course.Administration},decree=Decree.Toll,pay=40},
+            new(){id="Aide",name="Помічник шафара",address="пане помічнику",home="Stores",man="Лесько",courses=new[]{Course.Supply,Course.Finance},decree=Decree.Purchase,pay=45}
         };
     }
 
@@ -61,6 +65,8 @@ namespace Conclusion.World
         public bool did, chosen;
         // Game seconds the holder was in the world today, and since he was last seen.
         public double here, away;
+        // What the strangers have paid at the gate and the holder has not been given yet.
+        public float till;
         // Nothing or one errand for somebody else.
         public Quest[] order={};
         public Plea[] pleas={};
@@ -90,6 +96,7 @@ namespace Conclusion.World
         readonly List<RankData> ranks=new();
         RankNews[] rankNews=Array.Empty<RankNews>();
         (int,int) rankNewsAt=(-1,-1);
+        public Side SideOf(Rank k)=>HouseNamed(k?.home)?.Rule.side ?? Side.Host;
         public Rank RankOf(FolkHouse h)=>h==null?null:Array.Find(Duty.list,k=>k.home==h.Rule.id);
         Rank Named(string id)=>Array.Find(Duty.list,k=>k.id==id);
         RankData Now(Rank k)=>ranks.Find(d=>d.id==k.id);
@@ -151,10 +158,20 @@ namespace Conclusion.World
             d.served=d.strikes=0;
             d.did=false;
             d.here=d.away=0;
+            d.till=0;
+        }
+        // Whatever ends the service, the part of the toll he has earned waits for him.
+        void Reckon(RankData d,Rank k)
+        {
+            if(d.holder=="" || d.till<1 || RegardOf(d.holder,k.home) is not {} r) return;
+            int coins=Mathf.FloorToInt(d.till);
+            r.owed+=coins;
+            d.till-=coins;
         }
         // The man of the camp steps in.
         void Deputize(RankData d,Rank k)
         {
+            Reckon(d,k);
             d.holder="";
             d.name=k.man;
             Anew(d);
@@ -173,23 +190,26 @@ namespace Conclusion.World
             var r=regards(k.home);
             float all=0;
             int leaders=0;
-            foreach(var h in houses) if(Leads(h)) { leaders++; all+=regards(h.Rule.id)?.opinion ?? Folk.start; }
+            var side=SideOf(k);
+            foreach(var h in houses) if(Leads(h) && h.Rule.side==side) { leaders++; all+=regards(h.Rule.id)?.opinion ?? Folk.start; }
             int papers=Array.FindAll(k.courses,c=>Has(s,c)).Length, skill=Mathf.Min(Duty.skillMost,papers+(r==null?0:r.done/Mathf.Max(1,Duty.errands)));
             // Nobody is kept out for his birth or faith in this version, so the historical share is always one.
             return new Merit(Duty.skill*skill,Duty.trust*all/Mathf.Max(1,leaders),Duty.regard*(r?.opinion ?? Folk.start),Duty.term*(r?.terms ?? 0),
-                regards("Hetman") is {} chief && chief.opinion>=Duty.allied?Duty.ally:0,Duty.scandal*(r?.scandals ?? 0));
+                regards(Chief(side)) is {} chief && chief.opinion>=Duty.allied?Duty.ally:0,Duty.scandal*(r?.scandals ?? 0));
         }
         public Merit MeritOf(Rank k)=>MeritOf(k,ties,study);
         // What a man still lacks before he may ask. Null when the leader will hear him.
-        string Unfit(Rank k,Ties t,StudyData s,bool serves)
+        string Unfit(Fighter f,Rank k,Ties t,StudyData s,bool serves)
         {
+            // LOGIC 11.2, who may be chosen at all: only a subject of that side.
+            if(f.Side!=SideOf(k)) return "Лише для підданих:  "+Labels.Name(SideOf(k));
             if(!Array.Exists(k.courses,c=>Has(s,c))) return "Потрібне свідоцтво:  "+Papers(k);
             if((t.regards.TryGetValue(k.home,out var r)?r.opinion:Folk.start)<Duty.asks) return $"Потрібна приязнь {Duty.asks:0}";
             return serves?"Ви вже на службі. Спершу складіть посаду":null;
         }
         public static string Papers(Rank k)=>string.Join(" або ",Array.ConvertAll(k.courses,c=>Labels.Name(c).ToLower()));
         public bool HasPaperFor(Rank k)=>Array.Exists(k.courses,Passed);
-        public string Unfit(Rank k)=>Unfit(k,ties,study,MyRank!=null);
+        public string Unfit(Rank k)=>Unfit(Hero,k,ties,study,MyRank!=null);
 
         string Plead(Fighter f,Ties t,Rank k,out bool ok)
         {
@@ -197,7 +217,7 @@ namespace Conclusion.World
             var d=Now(k);
             var s=StudyOf(f);
             if(Held(f)==d) return "Ця посада вже ваша";
-            if(Unfit(k,t,s,Held(f)!=null) is {} no) return no;
+            if(Unfit(f,k,t,s,Held(f)!=null) is {} no) return no;
             if(Array.Exists(d.pleas,p=>p.who==f.Key)) return "Ваше прохання вже чекає";
             // One wish at a time: a new plea takes back the older one.
             foreach(var x in ranks) x.pleas=Array.FindAll(x.pleas,p=>p.who!=f.Key);
@@ -227,6 +247,7 @@ namespace Conclusion.World
             if(list.Count>1 && list[1].score>had) { rival=list[1].name; near=list[1].score; }
             if(won)
             {
+                Reckon(d,k);
                 d.holder=best.who;
                 d.name=best.name;
                 d.score=best.score;
@@ -276,7 +297,7 @@ namespace Conclusion.World
             var g=absent.Find(x=>KeyOf(x.id)==who);
             return g?.regards==null?null:Array.Find(g.regards,r=>r.home==home);
         }
-        Regard RegardOf(string who,string home)=>TiesOf(who) is {} t?RegardOf(t,home):Absent(who,home);
+        internal Regard RegardOf(string who,string home)=>TiesOf(who) is {} t?RegardOf(t,home):Absent(who,home);
         bool Present(string who)=>who==Owner?Hosted:Visitors.Exists(v=>v.Key==who);
 
         // The score is counted anew before every decision.
@@ -327,6 +348,7 @@ namespace Conclusion.World
             if(r==null) return;
             bool idle=!d.did && d.here>=Duty.hours*3600, cold=r.opinion<Duty.low;
             Refresh(d,k);
+            Reckon(d,k);
             if(d.did)
             {
                 if(Earn(r,k,ended)) d.served++;
@@ -438,12 +460,19 @@ namespace Conclusion.World
             switch(k.decree)
             {
                 case Decree.Watch:
-                    list.Add(Road);
-                    list.Add(Yard);
-                    foreach(var e in estates) list.Add("lot"+e.Lot);
+                    // Each side guards its own land.
+                    var side=SideOf(k);
+                    list.Add(side==Side.Crown?Bridge:Road);
+                    if(side==Side.Host) list.Add(Yard);
+                    foreach(var e in estates) if(SideOf(e.Lot)==side) list.Add("lot"+e.Lot);
                     break;
                 case Decree.Purchase:
                     if(HouseNamed(k.home) is {} h) foreach(var w in h.Rule.wants) list.Add(w.item.ToString());
+                    break;
+                case Decree.Toll:
+                    list.Add(Usual);
+                    list.Add(Free);
+                    list.Add(Heavy);
                     break;
                 default:
                     foreach(var g in marketConfig.goods) list.Add(g.item.ToString());
@@ -453,24 +482,36 @@ namespace Conclusion.World
         }
         public string NameOf(Rank k,string pick)
         {
+            if(k.decree==Decree.Toll) return pick==Free?"Вільний торг":pick==Heavy?"Подвійне мито":"Звичайне мито";
             if(k.decree!=Decree.Watch) return Known(pick,out var i)?Labels.Name(i):"";
-            return pick==Road?"Шлях":pick==Yard?"Хутір":LotIn(pick) is >=0 and var lot && EstateAt(lot) is {} e?"Садиба: "+e.Name:"Чиста ділянка";
+            return pick==Road?"Шлях":pick==Bridge?"Шлях до Мостища":pick==Yard?"Хутір":LotIn(pick) is >=0 and var lot && EstateAt(lot) is {} e?"Садиба: "+e.Name:"Чиста ділянка";
         }
         // One line for everybody.
         public string DecreeLine(Rank k,string pick)=>k.decree switch
         {
+            Decree.Watch when SideOf(k)==Side.Crown=>pick==Bridge?"Гайдуки стережуть шлях, крам до Мостища дійде цілим":"Гайдуки стережуть садибу"+(LotIn(pick) is >=0 and var far && EstateAt(far) is {} x?" гравця "+x.Name:""),
             Decree.Watch=>pick==Road?"Дозор стереже шлях, віз Микити дійде цілим":pick==Yard?"Дозор стереже хутір":"Дозор стереже садибу"+(LotIn(pick) is >=0 and var lot && EstateAt(lot) is {} e?" гравця "+e.Name:""),
-            Decree.Purchase=>$"Військо скуповує: {NameOf(k,pick).ToLower()}. Платить у {Duty.dear:0.#} раза більше",
+            Decree.Toll=>pick==Free?"У Мостищі вільний торг, чужі мита не платять":pick==Heavy?$"У Мостищі подвійне мито для чужих, {Mathf.RoundToInt(Border.toll*Border.heavy*100)}%":$"У Мостищі звичайне мито для чужих, {Mathf.RoundToInt(Border.toll*100)}%",
+            Decree.Purchase=>$"{(SideOf(k)==Side.Crown?"Замок":"Військо")} скуповує: {NameOf(k,pick).ToLower()}. Платить у {Duty.dear:0.#} раза більше",
             _=>$"Микиту просять завтра привезти: {NameOf(k,pick).ToLower()}"
         };
         static int LotIn(string pick)=>pick!=null && pick.StartsWith("lot") && int.TryParse(pick.Substring(3),out int n)?n:-1;
-        string Pick(Decree what) { foreach(var n in Ranks) if(Named(n.id) is {} k && k.decree==what) return n.pick; return ""; }
-        public bool Guarded(string place)=>Pick(Decree.Watch)==place;
+        string Pick(Decree what,Side side=Side.Host) { foreach(var n in Ranks) if(Named(n.id) is {} k && k.decree==what && SideOf(k)==side) return n.pick; return ""; }
+        public bool Guarded(string place)=>Pick(Decree.Watch)==place || Pick(Decree.Watch,Side.Crown)==place;
         static string Place(int lot)=>lot<0?Yard:"lot"+lot;
-        public Item Coveted=>Known(Pick(Decree.Purchase),out var i)?i:Item.Count;
+        public Item Coveted(Side side)=>Known(Pick(Decree.Purchase,side),out var i)?i:Item.Count;
+        bool Sought(FolkHouse h,Want w)=>Leads(h) && w.item==Coveted(h.Rule.side);
+        bool Trades(FolkHouse h)=>h.Rule.side==Side.Crown && Fair;
         // The army pays more today for what its steward looks for.
-        public int PayFor(FolkHouse h,Want w)=>Leads(h) && w.item==Coveted?Mathf.CeilToInt(w.pay*Duty.dear):w.pay;
-        public int Hold(FolkHouse h,Want w)=>Leads(h) && w.item==Coveted?w.full*Duty.more:w.full;
+        public int PayFor(FolkHouse h,Want w)
+        {
+            float more=(Sought(h,w)?Duty.dear:1)*(Trades(h)?Border.dear:1);
+            return more>1?Mathf.CeilToInt(w.pay*more-.001f):w.pay;
+        }
+        public int Hold(FolkHouse h,Want w)=>Mathf.RoundToInt(w.full*(Sought(h,w)?Duty.more:1)*(Trades(h)?Border.more:1));
+        // What is left of a sum after the gate has had its part.
+        static int Net(int coins,float toll)=>toll<=0?coins:Mathf.Max(1,Mathf.FloorToInt(coins*(1-toll)+.001f));
+        public int EarnedFor(FolkHouse h,Want w,int n)=>Net(n*PayFor(h,w),Toll(h));
         // Before the cart leaves the merchant reads the letter once more.
         void Instruct()
         {
@@ -484,7 +525,9 @@ namespace Conclusion.World
         {
             var dice=new System.Random(unchecked(worldSeed*13+FolkDays*7919+Neighbour.Mix(k.id,0,0)));
             var list=Choices(k);
-            if(k.decree==Decree.Watch) return dice.NextDouble()<Duty.road || list.Count<2?Road:list[1+dice.Next(list.Count-1)];
+            if(k.decree==Decree.Watch) return dice.NextDouble()<Duty.road || list.Count<2?list[0]:list[1+dice.Next(list.Count-1)];
+            // On a market day guests are worth more than their toll.
+            if(k.decree==Decree.Toll) return dice.NextDouble() is var luck && luck<(Fair?.5:.15)?Free:luck>.88?Heavy:Usual;
             string best=list.Count>0?list[0]:"";
             float least=float.MaxValue;
             foreach(var x in list)
@@ -529,9 +572,14 @@ namespace Conclusion.World
 
         // Where the patrol stands today. The same on every computer.
         [Tooltip("Two places at the road, two at the old yard and two at every lot")] public Standing[] watch=Array.Empty<Standing>();
+        [Tooltip("Two places at the road to the town")] public Standing[] townRoad=Array.Empty<Standing>();
         internal Standing Beat(int man)
         {
-            var pick=Pick(Decree.Watch);
+            // Men 2 and 3 are the haiduks.
+            bool far=man>1;
+            if(far) man-=2;
+            var pick=Pick(Decree.Watch,far?Side.Crown:Side.Host);
+            if(far && LotIn(pick)<0) return (uint)man<(uint)townRoad.Length?townRoad[man]:null;
             int at=(pick==Yard?1:LotIn(pick) is >=0 and var lot?2+lot:0)*2+man;
             return (uint)at<(uint)watch.Length && watch[at]?watch[at]:watch.Length>man?watch[man]:null;
         }
@@ -557,7 +605,7 @@ namespace Conclusion.World
         internal static bool Fine(RankData[] list)
         {
             static bool Good(double v)=>!double.IsNaN(v) && !double.IsInfinity(v);
-            return list!=null && Array.TrueForAll(list,d=>d!=null && !string.IsNullOrEmpty(d.id) && d.holder!=null && d.name!=null && d.pick!=null && d.served>=0 && d.strikes>=0 && d.tenure>=0 && Good(d.score) && Good(d.here) && Good(d.away) &&
+            return list!=null && Array.TrueForAll(list,d=>d!=null && !string.IsNullOrEmpty(d.id) && d.holder!=null && d.name!=null && d.pick!=null && d.served>=0 && d.strikes>=0 && d.tenure>=0 && Good(d.score) && Good(d.here) && Good(d.away) && Good(d.till) && d.till>=0 &&
                 d.order!=null && d.order.Length<=1 && Array.TrueForAll(d.order,q=>q!=null && q.Good()) && d.pleas!=null && Array.TrueForAll(d.pleas,p=>p!=null && !string.IsNullOrEmpty(p.who) && p.name!=null && Good(p.score) && Good(p.at)));
         }
         void Own(RankNews[] list)

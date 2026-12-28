@@ -20,7 +20,7 @@ public class MapTests
         Assert.AreEqual(2, sites.Count(s => s.kind == SiteKind.Field));
         var houses = Object.FindObjectsByType<House>();
         Assert.AreEqual(1, houses.Count(h => h.standing && h.whose == -1), "Beds are the first furniture of this house");
-        Assert.AreEqual(5, houses.Count(h => h.standing && h.whose == House.Foreign), "The families of the settlement");
+        Assert.AreEqual(11, houses.Count(h => h.standing && h.whose == House.Foreign), "Five families of the settlement and six of the town");
         Assert.AreEqual(20, sites.Single(s => s.kind == SiteKind.Pantry).units);
         Assert.True(sites.Any(s => s.kind == SiteKind.Berries));
         Assert.True(sites.Any(s => s.kind == SiteKind.Timber));
@@ -42,12 +42,12 @@ public class MapTests
     [Test] public void NobodyWalksThroughTrees()
     {
         var woods = Object.FindAnyObjectByType<Forest>();
-        Assert.NotNull(woods.Of(0)); // reads the plan of the forest
+        woods.Near(Vector3.zero, 1); // reads the plan of the forest
         int trees = 0, open = 0;
         for (int id = 0; id < woods.Count; id += 5)
         {
             var at = woods.Place(id);
-            if (woods.Of(id).trunk <= 0 || woods.Of(id).tall < 2 || Mathf.Max(Mathf.Abs(at.x),Mathf.Abs(at.z)) > 190) continue;
+            if (woods.Of(id) == null || woods.Of(id).trunk <= 0 || woods.Of(id).tall < 2 || Mathf.Max(Mathf.Abs(at.x),Mathf.Abs(at.z)) > 190) continue;
             trees++;
             if (NavMesh.SamplePosition(at, out _, .12f, NavMesh.AllAreas)) open++;
         }

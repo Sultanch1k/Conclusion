@@ -133,6 +133,7 @@ MonoBehaviour:
       b: 30
       hours: 10
       look: {fileID: 3147365756266147903, guid: 0f0349f171b0bf647b0bd468c2bf6c8e, type: 3}
+      across: {fileID: 4999418881646450236, guid: a8d562b5eeefbac479bef1e5c67c4c18, type: 3}
       scale: 1
       turn: 0
       shift: {x: 0, y: 0, z: 0.68}

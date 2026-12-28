@@ -17,7 +17,7 @@ namespace Conclusion.World
         public UiKit kit { get; private set; }
         public UIDocument Document { get; private set; }
         public AudioSource source;
-        public enum Panel { None, Bag, Craft, Orders, Market, Quests, Build, Settings, Study, Together, Deal, Map, Folk }
+        public enum Panel { None, Bag, Craft, Orders, Market, Quests, Build, Settings, Study, Together, Deal, Map, Folk, Begin }
         public Panel Shown { get; private set; }
         public bool Busy => Shown!=Panel.None;
         const string Me=HamletServer.Owner;
@@ -56,6 +56,7 @@ namespace Conclusion.World
         {
             if(!host || !host.Active || !host.Pantry || host.family[0].State==null || host.IsServer && host.family[0].Brain==null) return;
             if(!ready) Build();
+            if(host.Choosing && Shown is not (Panel.Begin or Panel.Together)) Show(Panel.Begin);
             RefreshHud();
             RefreshMenu();
             WatchDeal();
@@ -272,7 +273,7 @@ namespace Conclusion.World
             if(s.Product!=Item.Count) return Labels.Resource(s)+"  ("+s.units+")";
             return s.kind switch
             {
-                SiteKind.Merchant=>"Торгувати", SiteKind.Office=>"Говорити з писарем", SiteKind.Pantry=>host.Visiting?"Відкрити скриню":"Відкрити комору", SiteKind.Bed=>host.Hero.Seat==s?"Підвестися":"Лягти відпочити", SiteKind.Seat=>host.Hero.Seat==s?"Підвестися":host.Dines(s)?"Пообідати за столом":"Сісти відпочити", SiteKind.Bench=>"Майструвати", SiteKind.Oven=>"Пекти хліб",
+                SiteKind.Merchant=>"Торгувати", SiteKind.Office=>"Говорити з писарем", SiteKind.Pantry=>s.Lot>=0?"Відкрити скриню":"Відкрити комору", SiteKind.Bed=>host.Hero.Seat==s?"Підвестися":"Лягти відпочити", SiteKind.Seat=>host.Hero.Seat==s?"Підвестися":host.Dines(s)?"Пообідати за столом":"Сісти відпочити", SiteKind.Bench=>"Майструвати", SiteKind.Oven=>"Пекти хліб",
                 SiteKind.Field=>s.Plot.Stage switch
                 {
                     Phase.Empty or Phase.Sowing=>"Сіяти", Phase.Growing=>"Достигне за "+host.Eta(s.Plot.RipeAt-host.Seconds), _=>"Жати"
@@ -283,31 +284,40 @@ namespace Conclusion.World
 
         string Goal()
         {
-            if(host.Visiting && host.Raiding && host.Ours(host.RaidLot))
+            if(host.Abode>=0 && host.RaidOn(host.Abode))
             {
-                float way=Vector3.Distance(host.Hearth(host.MyLot).access.position,host.player.transform.position);
+                float way=Vector3.Distance(host.Hearth(host.Abode).access.position,host.player.transform.position);
                 return way<25?"Захистіть свою скриню від розбійників":$"На вашу садибу напали. До неї {Mathf.RoundToInt(way/5)*5} м";
             }
             if(host.Packs.Exists(host.Mine)) return "Поверніться по речі на місце поразки";
             if(host.Visiting && host.ReadyForExam) return "Складіть іспит у писаря Луки";
             if(host.Visiting) foreach(var q in host.Quests) if(q.taken) return QuestGoal(q);
             if(host.Visiting && host.Studying is {} course) return host.Learned<1 && host.Deeds<host.DeedsOf(course)?$"Наука: {Labels.Deed(course)}, {host.Deeds} з {host.DeedsOf(course)}":"Послухайте урок у писаря Луки";
-            if(host.Visiting && !host.Settled) return host.Estates.Count<(host.land?host.land.lots.Length:0)?"Знайдіть вільну ділянку на карті й оселіться":"Збирайте, торгуйте, допомагайте друзям";
+            bool crown=host.MySide==Side.Crown && host.town.width>0;
+            if(host.Visiting && !host.Settled) return FreeLot()?"Знайдіть вільну ділянку на карті й оселіться":"Збирайте, торгуйте, допомагайте друзям";
             if(host.Visiting) return host.CountOf("Field")==0?"Розорайте поле на своїй землі":host.CountOf("House")==0?"Збудуйте хату на своїй землі":host.HasSold?"Ваша садиба росте. Будуйте, сійте, майструйте":"Зберіть щось у лісі й продайте Микиті";
-            if(host.RaidOn(-1)) return "Захистіть комору від розбійників";
+            if(host.HomeLot<0 && host.RaidOn(-1)) return "Захистіть комору від розбійників";
             if(host.ReadyForExam) return "Складіть іспит у писаря Луки";
             foreach(var q in host.Quests) if(q.taken) return QuestGoal(q);
             if(host.Studying is {} science) return host.Learned<1 && host.Deeds<host.DeedsOf(science)?$"Наука: {Labels.Deed(science)}, {host.Deeds} з {host.DeedsOf(science)}":"Послухайте урок у писаря Луки";
-            if(!host.HasSold) return "Продайте деревину купцеві Микиті";
+            var fields=host.FieldsOf(host.HomeLot);
+            if(host.HomeLot<0 && !host.HasSold) return "Продайте деревину купцеві Микиті";
             if(!host.HasGathered) return "Зберіть будь-який ресурс самі";
-            if(Array.TrueForAll(host.Fields,f=>f.Plot.Stage==Phase.Empty)) return "Засійте поле за дорогою";
-            if(Array.Exists(host.Fields,f=>f.Plot.Stage is Phase.Ready or Phase.Harvesting)) return "Пшениця достигла, час жати";
-            if(host.folk.Length>0 && !host.MetFolk) return "Завітайте до слободи Криничне, там живуть майстри";
-            if(host.folk.Length>0 && !host.MetArmy) return "У таборі на півдні стоїть військо. Поговоріть із писарем";
+            if(fields.Length>0 && Array.TrueForAll(fields,f=>f.Plot.Stage==Phase.Empty)) return host.HomeLot<0?"Засійте поле за дорогою":"Засійте своє поле, насіння у скрині";
+            if(crown && !host.MetTown) return "Завітайте до містечка Мостище, там торг і служба";
+            if(Array.Exists(fields,f=>f.Plot.Stage is Phase.Ready or Phase.Harvesting)) return "Пшениця достигла, час жати";
+            if(!crown && host.folk.Length>0 && !host.MetFolk) return "Завітайте до слободи Криничне, там живуть майстри";
+            if(!crown && host.folk.Length>0 && !host.MetArmy) return "У таборі на півдні стоїть військо. Поговоріть із писарем";
             if(host.hunt && !host.HasHunted) return "Візьміть лук у руки й уполюйте козулю чи кабана";
             if(host.Hero.Fresh<=0) return "Відпочиньте вдома: праця піде швидше";
-            if(host.Comfort(-1)<40) return "Обставте хату:  B, вкладка «У хаті»";
+            if(host.Comfort(host.Abode)<40) return "Обставте хату:  B, вкладка «У хаті»";
             return "Садиба живе. Розвивайте господарство";
+        }
+
+        bool FreeLot()
+        {
+            if(host.land) for(int i=0;i<host.land.lots.Length;i++) if(host.Allows(host.MySide,i)) return true;
+            return false;
         }
 
         void RefreshHud()
@@ -315,7 +325,7 @@ namespace Conclusion.World
             WatchEstate();
             int minutes=(int)(host.Seconds/60)+480, hour=minutes/60%24;
             clock.Set($"{hour:00}:{minutes%60:00}");
-            date.Set("День "+(minutes/1440+1));
+            date.Set("День "+(minutes/1440+1)+", "+Labels.Weekday(host.Weekday));
             bool night=hour<5 || hour>=21;
             clockIcon.style.backgroundImage=kit.Of(night?"a_Sleep":"a_Sun");
             float[] speeds={host.farm.normal,host.farm.fast,host.farm.faster};
@@ -530,10 +540,10 @@ namespace Conclusion.World
                         var gate=host.land.Rest(new Vector3(host.land.lots[i].gate.x,0,host.land.lots[i].gate.y));
                         var e=host.EstateAt(i);
                         float to=Vector3.Distance(gate,host.player.transform.position);
-                        if(e!=null && host.RaidOn(i) && to<160) { Put(gate+Vector3.up*2.5f,$"Напад  •  {(host.Visiting && host.Ours(i)?"ваша садиба":e.Name)}  {Mathf.RoundToInt(to)} м","goal"); continue; }
+                        if(e!=null && host.RaidOn(i) && to<160) { Put(gate+Vector3.up*2.5f,$"Напад  •  {(host.Ours(i)?"ваша садиба":e.Name)}  {Mathf.RoundToInt(to)} м","goal"); continue; }
                         if(to>45) continue;
-                        if(e!=null) Put(gate+Vector3.up*2.5f,host.Visiting && host.Ours(i)?"Ваша садиба":"Садиба  •  "+e.Name,"place");
-                        else if(host.Visiting && !host.Settled) Put(gate+Vector3.up*2.5f,"Вільна ділянка  •  "+host.land.lots[i].name,"goal");
+                        if(e!=null) Put(gate+Vector3.up*2.5f,host.Ours(i)?"Ваша садиба":"Садиба  •  "+e.Name,"place");
+                        else if(host.Visiting && !host.Settled) Put(gate+Vector3.up*2.5f,host.Allows(host.MySide,i)?"Вільна ділянка  •  "+host.land.lots[i].name:"Земля для підданих:  "+Labels.Name(host.SideOf(i)),host.Allows(host.MySide,i)?"goal":"place");
                     }
                 if(Keyboard.current?.tabKey.isPressed==true)
                     foreach(var s in host.sites)
@@ -554,7 +564,8 @@ namespace Conclusion.World
         // ------------------------------------------------------------ input
         public void Keys(Keyboard k)
         {
-            if(!ready || PlanKeys(k)) return;
+            if(ready && host.Choosing && Shown==Panel.Together && k.escapeKey.wasPressedThisFrame) Show(Panel.Begin);
+            if(!ready || host.Choosing || PlanKeys(k)) return;
             if(Typing && !k.escapeKey.wasPressedThisFrame) return;
             if(k.iKey.wasPressedThisFrame) Toggle(Panel.Bag);
             if(k.mKey.wasPressedThisFrame) Toggle(Panel.Market);

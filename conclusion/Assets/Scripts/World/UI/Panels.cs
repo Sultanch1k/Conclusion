@@ -12,7 +12,7 @@ namespace Conclusion.World
     {
         VisualElement shade, window, page, ghost;
         Label windowTitle;
-        VisualElement windowIcon;
+        VisualElement windowIcon, windowClose;
         // Redraw only when what is shown has changed, so hovering and dragging stay calm.
         int drawn;
         readonly List<Action> live=new();
@@ -25,7 +25,7 @@ namespace Conclusion.World
             var head=window.Box("row head",true);
             windowIcon=head.Icon(null,"icon-l");
             windowTitle=head.Text("","title");
-            Push(head,"close",()=>Toggle(Shown),"×",kit.sounds.close);
+            windowClose=Push(head,"close",()=>Toggle(Shown),"×",kit.sounds.close);
             page=window.Box("page",true);
             shade.Show(false);
             ghost=root.Box("ghost",true);
@@ -35,6 +35,10 @@ namespace Conclusion.World
         void Show(Panel p)
         {
             if(p==Panel.Folk && !facing) p=Panel.None;
+            // Nothing else happens before the first question is answered.
+            if(host.Choosing && p!=Panel.Together) p=Panel.Begin;
+            // Whoever goes back to the choice does not want to be led away by a late answer.
+            if(p==Panel.Begin && Link.State==Link.Stage.Joining) Link.Close();
             if(p!=Panel.None) CloseMenu(false);
             if(Shown==Panel.Deal && p!=Panel.Deal) host.DealQuit(Me);
             if(Shown==Panel.Folk && p!=Panel.Folk) LeaveFolk();
@@ -48,8 +52,9 @@ namespace Conclusion.World
             drawn=0;
             if(p==Panel.None) return;
             var tab=Array.Find(tabs,t=>t.panel==p);
-            windowIcon.style.backgroundImage=p==Panel.Folk?kit.Of("a_Talk"):kit.Of(p==Panel.Study?"a_Orders":p is Panel.Together or Panel.Deal?"a_Talk":tab.icon);
-            windowTitle.Set(p switch { Panel.Folk=>host.HomeOf(facing)?.Rule.place ?? "", Panel.Bag=>"Запаси", Panel.Craft=>"Ремесло", Panel.Orders=>"Родина", Panel.Market=>"Крамниця Микити", Panel.Quests=>"Доручення", Panel.Build=>"Будівництво", Panel.Study=>"Наука в писаря", Panel.Together=>"Спільна гра", Panel.Deal=>"Обмін", Panel.Map=>"Карта околиць", _=>"Меню" });
+            windowIcon.style.backgroundImage=p==Panel.Folk?kit.Of("a_Talk"):kit.Of(p==Panel.Begin?"a_Map":p==Panel.Study?"a_Orders":p is Panel.Together or Panel.Deal?"a_Talk":tab.icon);
+            windowTitle.Set(p switch { Panel.Folk=>host.HomeOf(facing)?.Rule.place ?? "", Panel.Bag=>"Запаси", Panel.Craft=>"Ремесло", Panel.Orders=>"Родина", Panel.Market=>"Крамниця Микити", Panel.Quests=>"Доручення", Panel.Build=>"Будівництво", Panel.Study=>"Наука в писаря", Panel.Together=>"Спільна гра", Panel.Deal=>"Обмін", Panel.Map=>"Карта околиць", Panel.Begin=>"Осінь 1648 року. Де ваш дім?", _=>"Меню" });
+            windowClose.Show(p!=Panel.Begin);
             window.EnableInClassList("window-small",p is Panel.Settings or Panel.Together);
             window.AddToClassList("folded");
             window.schedule.Execute(()=>window.RemoveFromClassList("folded")).StartingIn(16);
@@ -92,6 +97,7 @@ namespace Conclusion.World
                     case Panel.Map: DrawMap(); break;
                     case Panel.Folk: DrawFolk(); break;
                     case Panel.Settings: DrawSettings(); break;
+                    case Panel.Begin: DrawBegin(); break;
                 }
                 var again=page.Q<ScrollView>();
                 if(again!=null && kept!=Vector2.zero) again.schedule.Execute(()=>again.scrollOffset=kept);
@@ -119,12 +125,12 @@ namespace Conclusion.World
         };
         static bool Kept(Item i)=>HamletServer.Kept(i);
         // At home it is the pantry, on a lot of his own a player has a chest.
-        string InStore=>host.Visiting?"у скрині":"у коморі";
+        string InStore=>host.HasChest?"у скрині":"у коморі";
 
         // Moves as many as fit, up to the wanted number.
         int Carry(Item i,bool deposit,int wanted)
         {
-            if(!AtChest) { host.Report(host.Visiting?"Підійдіть до своєї скрині":"Для обміну підійдіть до скрині біля комори"); Sound(kit.sounds.error); return 0; }
+            if(!AtChest) { host.Report(host.HasChest?"Підійдіть до своєї скрині":"Для обміну підійдіть до скрині біля комори"); Sound(kit.sounds.error); return 0; }
             var target=deposit?host.Store:host.Bag;
             int n=Mathf.Min(wanted,(deposit?host.Bag:host.Store)[i]);
             while(n>0 && !target.Fits(i,n)) n--;
@@ -137,17 +143,17 @@ namespace Conclusion.World
         void DrawBag()
         {
             var columns=page.Box("row columns",true);
-            bagZone=Side(columns,true);
-            storeZone=host.Settled?Side(columns,false):null;
+            bagZone=Half(columns,true);
+            storeZone=host.Settled?Half(columns,false):null;
             Details(page.Box("details",true));
         }
 
-        VisualElement Side(VisualElement parent,bool bag)
+        VisualElement Half(VisualElement parent,bool bag)
         {
             var stock=bag?host.Bag:host.Store;
             var side=parent.Box(bag?"section bag-side":"section store-side");
             var head=side.Box("row section-head",true);
-            head.Text(bag?"Наплічник":host.Visiting?"Ваша скриня":"Комора","subtitle");
+            head.Text(bag?"Наплічник":host.HasChest?"Ваша скриня":"Комора","subtitle");
             head.Text(stock.Used+" / "+stock.Capacity,"note count");
             var bar=side.Bar(stock.Used>=stock.Capacity?"red":"teal","bar thin");
             bar.Fill(stock.Used/(float)stock.Capacity);
@@ -198,7 +204,7 @@ namespace Conclusion.World
                     for(int i=0;i<(int)Item.Count;i++)
                         if(!Kept((Item)i) && host.Bag[(Item)i]>0) { int n=Carry((Item)i,true,int.MaxValue); if(n==0) break; moved+=n; }
                     if(moved>0) host.Report("До комори складено: "+moved);
-                },host.Visiting?"Скласти здобич до скрині":"Скласти здобич до комори");
+                },host.HasChest?"Скласти здобич до скрині":"Скласти здобич до комори");
                 bool any=false;
                 for(int i=0;i<(int)Item.Count;i++) any|=!Kept((Item)i) && host.Bag[(Item)i]>0;
                 put.SetEnabled(AtChest && any);
@@ -295,7 +301,7 @@ namespace Conclusion.World
             var stock=chosenInBag?host.Bag:host.Store;
             if(chosen==Item.Count || stock[chosen]==0)
             {
-                box.Text(!host.Settled?"Виберіть річ, щоб узяти її в руки. Ваші речі чекатимуть у цьому світі, коли ви повернетеся.":host.Visiting && !AtChest?"Перегляд доступний звідусіль. Щоб переносити речі, підійдіть до своєї скрині.":host.Visiting?"Перетягніть предмет між наплічником і скринею. Подвійне натискання переносить увесь стос, права кнопка миші лише одну одиницю.":AtChest?"Перетягніть предмет між наплічником і коморою. Подвійне натискання переносить увесь стос, права кнопка миші лише одну одиницю."
+                box.Text(!host.Settled?"Виберіть річ, щоб узяти її в руки. Ваші речі чекатимуть у цьому світі, коли ви повернетеся.":host.HasChest && !AtChest?"Перегляд доступний звідусіль. Щоб переносити речі, підійдіть до своєї скрині.":host.HasChest?"Перетягніть предмет між наплічником і скринею. Подвійне натискання переносить увесь стос, права кнопка миші лише одну одиницю.":AtChest?"Перетягніть предмет між наплічником і коморою. Подвійне натискання переносить увесь стос, права кнопка миші лише одну одиницю."
                     :"Перегляд доступний звідусіль. Щоб переносити речі, підійдіть до скрині біля комори.","note details-hint");
                 return;
             }
@@ -321,7 +327,7 @@ namespace Conclusion.World
                 if(n>1) Push(acts,"action sell",()=>Throw(chosen,n),"Викинути ×"+n);
             }
             if(!host.Settled) return;
-            string verb=!chosenInBag?"До наплічника":host.Visiting?"До скрині":"До комори";
+            string verb=!chosenInBag?"До наплічника":host.HasChest?"До скрині":"До комори";
             int all=stock[chosen];
             var one=Push(acts,"action",()=>Carry(chosen,chosenInBag,1),verb+" ×1");
             var many=Push(acts,chosenInBag?"action":"action strong",()=>Carry(chosen,chosenInBag,all),verb+" ×"+all);
@@ -354,7 +360,7 @@ namespace Conclusion.World
             words.Text((bread?"Хліб":Labels.Name(c.product))+(c.count>1?"  ×"+c.count:""),"title");
             words.Text(Labels.Note(c.product),"note");
             words.Text("Час:  "+host.Eta(c.hours*3600/host.CraftPace),"note");
-            info.Text(host.Visiting?"Потрібно зі скрині":"Потрібно з комори","subtitle spaced");
+            info.Text(host.HasChest?"Потрібно зі скрині":"Потрібно з комори","subtitle spaced");
             var needs=info.Box("row needs",true);
             void Need(Item i,int n)
             {
@@ -385,7 +391,7 @@ namespace Conclusion.World
                     bar.Fill((float)((host.Seconds-shop.Started)/(shop.Finish-shop.Started)));
                     status.Set(host.Seconds>=shop.Finish?"Звільніть місце "+InStore:"Готується: "+Labels.Name(shop.Current.product)+"  "+host.Eta(shop.Finish-host.Seconds));
                 }
-                else status.Set(!here?(bread?"Підійдіть до печі, щоб пекти":"Підійдіть до верстата, щоб майструвати"):host.Store.CanMake(c)?"Усе готово до роботи":(host.Visiting?"У скрині":"У коморі")+" бракує матеріалів");
+                else status.Set(!here?(bread?"Підійдіть до печі, щоб пекти":"Підійдіть до верстата, щоб майструвати"):host.Store.CanMake(c)?"Усе готово до роботи":(host.HasChest?"У скрині":"У коморі")+" бракує матеріалів");
             });
         }
 
@@ -499,7 +505,7 @@ namespace Conclusion.World
         void DrawMarket()
         {
             var market=host.Market;
-            warehouse&=!host.Visiting;
+            warehouse&=host.StoreAtMarket;
             var stock=warehouse?host.Store:host.Bag;
             var top=page.Box("row market-top",true);
             top.Icon(kit.Of("p_Mykyta"),"portrait");
@@ -507,7 +513,7 @@ namespace Conclusion.World
             var purse=top.Box("grow",true);
             purse.Text($"У купця {market.Cash} монет, ваша навичка торгівлі {market.Skill} із 5","note");
             purse.Text(Business(market),"note");
-            if(!host.Visiting)
+            if(host.StoreAtMarket)
             {
                 Push(top,"chip"+(warehouse?"":" on"),()=>warehouse=false,"Наплічник");
                 Push(top,"chip"+(warehouse?" on":""),()=>warehouse=true,"Комора");

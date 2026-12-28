@@ -64,7 +64,7 @@ namespace Conclusion.World
         bool WriteNow()
         {
             nextSave=Time.unscaledTime+autosaveSeconds;
-            if(files==null || locked || leaving || scheduler==null) return false;
+            if(files==null || locked || leaving || Choosing || scheduler==null) return false;
             try
             {
                 files.Write(Capture());
@@ -127,12 +127,12 @@ namespace Conclusion.World
         {
             var view=player.GetComponent<PlayerView>();
             var d=new SaveData{saveVersion=SaveData.Current,worldId=worldId,timestamp=DateTime.UtcNow.ToString("o"),seed=worldSeed,seconds=Seconds,pace=multiplier,
-                bag=List(i=>Bag[i]),store=List(i=>Store[i]+Stolen(i)),raid=raid,study=study,market=Market.Capture(),
+                bag=List(i=>Bag[i]),store=List(i=>common[i]+Stolen(i)),home=HomeLot+1,raid=raid,study=study,market=Market.Capture(),
                 plots=CapturePlots(),estates=CaptureEstates(),
                 sites=CaptureSites(true),
                 animals=Array.ConvertAll(wild,p=>p.Capture(p.name+" "+Array.IndexOf(wild,p))),
                 hero=new HeroData{at=player.transform.position,turn=player.transform.eulerAngles.y,yaw=view?view.yaw:0,pitch=view?view.pitch:19,
-                    health=Health,downed=Downed,downFor=DownFor,hand=InHand==Item.Count?"":InHand.ToString(),skills=Pack(hero),worn=Hero.wears,armour=Hero.ArmourLeft,load=Load,fresh=Hero.Fresh,freshGain=Hero.FreshGain,full=Hero.Full,keen=Hero.Keen,
+                    health=Health,downed=Downed,downFor=DownFor,hand=InHand==Item.Count?"":InHand.ToString(),skills=Pack(hero),worn=Hero.wears,armour=Hero.ArmourLeft,load=Load,fresh=Hero.Fresh,freshGain=Hero.FreshGain,full=Hero.Full,keen=Hero.Keen,side=(byte)Hero.Side,
                     gathered=HasGathered,traded=HasTraded,sold=HasSold,hunted=HasHunted}};
             CaptureQuests(d);
             CaptureBuildings(d);
@@ -167,12 +167,17 @@ namespace Conclusion.World
             multiplier=Array.Exists(new[]{farm.normal,farm.fast,farm.faster},v=>v==d.pace)?d.pace:farm.normal;
             furnished=d.furnished;
             RestoreEstates(d.estates);
+            if(!Visiting && EstateAt(d.home-1) is {} home && home.Owner==Owner)
+            {
+                HomeLot=d.home-1;
+                Store=home.Store;
+            }
             RestoreBuildings(d);
             FillEstates(d.estates);
             study=Revive(d.study);
             Apply(Hero);
             Fill(Bag,d.bag);
-            Fill(Store,d.store);
+            Fill(common,d.store);
             Market.Restore(d.market);
             RestoreCrafts(d);
             RestorePlots(d.plots);
@@ -203,6 +208,7 @@ namespace Conclusion.World
             Hero.FreshGain=h.freshGain;
             Hero.Full=h.full;
             Hero.Keen=h.keen;
+            Hero.Side=(Side)h.side;
             if(hunt) Hero.graceUntil=Time.time+hunt.graceSeconds;
         }
 
