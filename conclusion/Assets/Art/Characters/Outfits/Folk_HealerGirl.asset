@@ -59,3 +59,4 @@ MonoBehaviour:
   - surface: Eye
     material: {fileID: 2100000, guid: 4ac3765e90e932641a48628c1506e723, type: 2}
   scale: 0.86
+  manner: {fileID: 0}

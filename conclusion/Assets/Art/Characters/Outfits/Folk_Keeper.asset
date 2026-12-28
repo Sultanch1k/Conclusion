@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: Folk_Keeper
   m_EditorClassIdentifier: Conclusion.World::Conclusion.World.CharacterOutfit
   parts:
-  - Head_F
-  - Hair_Plait
+  - Head_W
+  - Hair_Crown
   - Kersetka
   - Beads
-  - Ribbon
+  - Earrings
   - Hands_F
-  - Shirt_F
+  - Shirt_W
   - Skirt
   - Sash_F
   - Boots_F
@@ -53,11 +53,12 @@ MonoBehaviour:
   - surface: Bead
     material: {fileID: 2100000, guid: 03eca78d27f88f94d85747bc4c0a2b7e, type: 2}
   - surface: Lips
-    material: {fileID: 2100000, guid: b6b858c90b8695449981bc6b4f107632, type: 2}
+    material: {fileID: 2100000, guid: 79033721e42732548a8dee504272ac54, type: 2}
   - surface: Wood
     material: {fileID: 2100000, guid: b4cce004077d4074a827ae8f1a833a80, type: 2}
   - surface: Metal
     material: {fileID: 2100000, guid: 710c87284a0046443a57509a217697ae, type: 2}
   - surface: Eye
-    material: {fileID: 2100000, guid: 4ac3765e90e932641a48628c1506e723, type: 2}
+    material: {fileID: 2100000, guid: 36374886379e17449bd46d052288ea0b, type: 2}
   scale: 0.96
+  manner: {fileID: 22100000, guid: d4d964b7277a34d45a971cf99e3762d5, type: 2}

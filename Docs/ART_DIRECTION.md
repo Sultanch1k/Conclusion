@@ -26,6 +26,12 @@ Stylized Low-Poly 3D / Soft Stylized Cartoon 3D. Повноцінне 3D, окр
 - Образ зберігається в `CharacterOutfit` (Assets/Art/Characters/Outfits): список частин, матеріали поверхонь, масштаб. `CharacterVisual.Apply` міняє вигляд і не торкається NPCNeeds, NPCBrain, наказів та інвентарю.
 - Анімації спільні (Humanoid): Idle, Walk, Run, Chop, Gather, Reap, Sleep, Trade, Jump, Talk, а також Hold і Carry для рук. Дрібні предмети тримають у кулаку, важкі двома руками, `HandView` показує модель. `VillagerPose` лише читає стан симуляції.
 
+- Дорослі жінки мають власні частини з `Tools/Characters/charm.py`: Head_W, Hair_Maiden, Hair_Braids, Hair_Crown, Hair_Loose, Hair_Veiled, Namitka, Shirt_W, Earrings (слот Ears). Вони лежать у Charm.fbx і висять на тих самих кістках. Дівчатка й учні лишаються на Head_F.
+- Приваба йде від обличчя, очей, волосся, вишивки й постави. Вбрання закрите, без оголення.
+- Манеру стояти, ходити й говорити задає поле `manner` в `CharacterOutfit` (Woman.overrideController: IdleW, WalkW, RunW, TalkW).
+
+Щоб додати частину до Charm.fbx: описати її в charm.py, додати до NEW, виконати `villager.py -- charm`, потім у копії `CharmArt.Build`. Знімки без збірки робить `Stills.Women`.
+
 Щоб додати одяг: описати частину в Tools/Characters/parts.py, перевірити `villager.py -- preview Hero`, виконати `villager.py -- export`, замінити FBX і додати частину до `wardrobe` префаба Villager.
 
 ## Матеріали

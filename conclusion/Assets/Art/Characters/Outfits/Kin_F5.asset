@@ -13,12 +13,13 @@ MonoBehaviour:
   m_Name: Kin_F5
   m_EditorClassIdentifier: Conclusion.World::Conclusion.World.CharacterOutfit
   parts:
-  - Head_F
-  - Hair_Plait
+  - Head_W
+  - Hair_Veiled
+  - Namitka
   - Kersetka
   - Beads
   - Hands_F
-  - Shirt_F
+  - Shirt_W
   - Skirt
   - Sash_F
   - Boots_F
@@ -52,11 +53,12 @@ MonoBehaviour:
   - surface: Bead
     material: {fileID: 2100000, guid: eaf1cb1c1338dd44baf1ac6627681f2d, type: 2}
   - surface: Lips
-    material: {fileID: 2100000, guid: b6b858c90b8695449981bc6b4f107632, type: 2}
+    material: {fileID: 2100000, guid: bff1228f77e23274dbcd661c909cff5a, type: 2}
   - surface: Wood
     material: {fileID: 2100000, guid: b4cce004077d4074a827ae8f1a833a80, type: 2}
   - surface: Metal
     material: {fileID: 2100000, guid: 710c87284a0046443a57509a217697ae, type: 2}
   - surface: Eye
-    material: {fileID: 2100000, guid: 4ac3765e90e932641a48628c1506e723, type: 2}
+    material: {fileID: 2100000, guid: 560f28442ae2c8d438c648813ec8f84f, type: 2}
   scale: 0.93
+  manner: {fileID: 22100000, guid: d4d964b7277a34d45a971cf99e3762d5, type: 2}

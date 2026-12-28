@@ -60,5 +60,6 @@ MonoBehaviour:
   - surface: Metal
     material: {fileID: 2100000, guid: 710c87284a0046443a57509a217697ae, type: 2}
   - surface: Eye
-    material: {fileID: 2100000, guid: 4ac3765e90e932641a48628c1506e723, type: 2}
+    material: {fileID: 2100000, guid: 560f28442ae2c8d438c648813ec8f84f, type: 2}
   scale: 0.98
+  manner: {fileID: 0}

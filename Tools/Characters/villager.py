@@ -1,7 +1,7 @@
 """blender -b --factory-startup -P villager.py -- [preview names|export]"""
 import bpy,sys,os,math,numpy as np
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from sdf import *; import parts as P
+from sdf import *; import parts as P,charm
 A=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else ['preview']
 OUT='D:/CONCLUSION/Checks/Shots/'
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
@@ -24,6 +24,18 @@ def eye(path):
     c=c*(1-.38*st(.05,.75,y))[...,None]
     im=np.ones((n,n,4),np.float32); im[...,:3]=np.clip(c,0,1)
     i=bpy.data.images.new('VillagerEye',n,n); i.pixels[:]=im.ravel(); i.filepath_raw=path; i.file_format='PNG'; i.save(); return i
+def iris(path,tone):
+    # A larger, calmer iris with a dark rim, light pooled at the bottom and two highlights. One picture per eye colour.
+    n=256; y,x=np.mgrid[0:n,0:n]/(n-1)*2-1; r=np.hypot(x,y); st=lambda a,b,t:np.clip((t-a)/(b-a),0,1)
+    c=np.ones((n,n,3))*V(.97,.95,.93); a=np.arctan2(y,x); T=V(*[int(tone[i:i+2],16)/255 for i in(0,2,4)])
+    I=T*(1.35-.85*st(-.55,.45,y))[...,None]*(1+.07*np.sin(a*23)*st(.25,.5,r))[...,None]+.10*st(.0,.6,-y)[...,None]*(1-st(.35,.62,r))[...,None]
+    m=(1-st(.665,.705,r))[...,None]; I=I*(1-.72*st(.52,.68,r))[...,None]; c=c*(1-m)+I*m
+    m=(1-st(.30,.37,r))[...,None]; c=c*(1-m)+V(.045,.035,.045)*m
+    m=(1-st(.115,.15,np.hypot(x+.22,y-.20)))[...,None]; c=c*(1-m)+m
+    m=.55*(1-st(.045,.09,np.hypot(x-.20,y+.24)))[...,None]; c=c*(1-m)+m
+    c=c*(1-.34*st(.18,.62,y))[...,None]
+    im=np.ones((n,n,4),np.float32); im[...,:3]=np.clip(c,0,1)
+    i=bpy.data.images.new(os.path.basename(path),n,n); i.pixels[:]=im.ravel(); i.filepath_raw=path; i.file_format='PNG'; i.save(); return i
 TEX='D:/CONCLUSION/Tools/Characters/out/'; os.makedirs(TEX,exist_ok=True)
 RAMP,EYE=ramp(TEX+'VillagerRamp.png'),eye(TEX+'VillagerEye.png')
 
@@ -133,7 +145,7 @@ if A[0]=='preview':
         for m in list(bpy.data.materials): bpy.data.materials.remove(m)
         for x in list(bpy.data.objects): bpy.data.objects.remove(x)
         for m in MATS: material(m,hexc({**dict(Wood='8A5F3A',Metal='99A2A6'),**o['colors']}[m]),RAMP)
-        material('Eye',(1,1,1,1),EYE,.25)
+        material('Eye',(1,1,1,1),iris(TEX+'Iris_'+o['colors']['Iris']+'.png',o['colors']['Iris']) if 'Iris' in o['colors'] else EYE,.25)
         gloss()
         obs=[build(q) for q in o['parts'].split()+(A[1:].index(n)<1)*['Tool_Axe']]
         stage(obs,{'full':((.9,-4.3,1.35),(0,0,.95),60),'face':((.28,-1.25,1.68),(0,0,1.62),70),'back':((-1.6,3.9,1.5),(0,0,.95),60)},'b-'+n+'-')
@@ -252,6 +264,24 @@ TRADES=[('Forge',1.2,forge),('Scrape',1.7,scrape)]
 def read(t):
     k=max(0,s_(t,1,.30)-.6)/.4; return {**SI,'lean':11+.8*s_(t,2),'armR':17+5*k,'armL':17,'elbowR':90+7*k,'elbowL':90,'outR':-12-9*k,'outL':-12,'rollR':14*k,'rollL':0,'turnR':-25,'turnL':-25,'wristR':6*k,'wristL':0,'nod':17+1.5*s_(t,2,.1),'look':5*s_(t,1,.05)}
 STUDY=[('Read',6,read)]
+# A lighter manner for grown women: the weight on one leg, folded hands, a narrow step. The same motions, so any figure may wear it.
+IW=dict(legL=-2,kneeL=2,legR=7,kneeR=17,wideL=1.5,wideR=2.5,footR=6,hipYaw=5,z=-.006)
+def idle_w(t):
+    k=max(0,s_(t,1,-.18)-.35)/.65; k=k*k*(3-2*k)   # now and then a hand goes up to the hair
+    a=dict(armL=10,elbowL=62,outL=11,rollL=52,turnL=34,wristL=10,armR=13,elbowR=66,outR=11,rollR=54,turnR=34,wristR=10); b=dict(armR=64,elbowR=132,outR=30,rollR=8,turnR=14,wristR=18)
+    c={q:v*(1-k)+b.get(q,v)*k for q,v in a.items()}
+    return {**IW,**c,'x':.020+.006*s_(t),'hipRoll':-3.6-.8*s_(t),'side':3.4+.6*s_(t),'lean':-1.5+1.1*s_(t,3),'twist':-4+2*s_(t),'shrugL':1.0*s_(t,3),'shrugR':1.0*s_(t,3),'look':8*s_(t,1,.1),'nod':2+2*s_(t,2,.1),'tilt':-4.5+2.5*s_(t,1,.3)}
+def step_w(sw,kn,arm,lean,bob,el,duty,run=0):
+    g=gait(sw,kn,arm,lean,bob,el,duty)
+    def f(t):
+        c=g(t); c.update(hipRoll=(4.2 if not run else 2.6)*s_(t,1,.25),hipYaw=6.5*s_(t),side=(-2.6 if not run else -1.4)*s_(t,1,.25),tilt=1.4*s_(t,1,.25),x=.010*s_(t,1,.25))
+        for s in 'LR': c['wide'+s]=.2; c['out'+s]=9 if not run else 12; c['turn'+s]=-14
+        return c
+    return f
+def talk_w(t):
+    a,b=max(0,s_(t))**.7,max(0,s_(t,1,.42))**.7; i=idle_w(0.)
+    return {**i,'lean':-1+1.2*s_(t,2),'armR':13+16*a,'elbowR':66+22*a+6*s_(t,3)*a,'outR':11+4*a,'rollR':54-42*a,'turnR':34-54*a,'armL':10+14*b,'elbowL':62+20*b,'outL':11+3*b,'rollL':52-36*b,'turnL':34-48*b,'nod':2+3.5*s_(t,2),'tilt':-3+6*s_(t,1,.2),'look':6*s_(t)}
+WOMAN=[('IdleW',8,idle_w),('WalkW',1.0,step_w(23,42,17,1,.015,24,.10)),('RunW',.64,step_w(37,78,34,9,.032,70,.02,1)),('TalkW',3.2,talk_w)]
 BLOWS=[('Hew',.52,hew),('Slash',.52,slash),('Back',.52,back),('Punch',.46,punch)]
 CLIPS=[('Idle',4,idle),('Walk',1.0,gait(25,46,24,3,.018,16,.10)),('Run',.64,gait(40,82,42,13,.034,74,.02)),('Chop',1.25,chop),('Gather',2.4,gather),('Reap',1.7,reap),('Sleep',4,sleep),('Trade',5,trade),('Jump',.66,jump),('Talk',3.2,talk),('Hold',4,hold),('Carry',4,carry)]
 
@@ -266,11 +296,11 @@ if A[0]=='export' or A[0]=='poses':
 if A[0]=='poses':
     who=A[1]; o_=P.OUTFITS[who]
     for m in MATS: material(m,hexc({**dict(Wood='8A5F3A',Metal='99A2A6'),**o_['colors']}[m]),RAMP)
-    material('Eye',(1,1,1,1),EYE,.25)
+    material('Eye',(1,1,1,1),iris(TEX+'Iris_'+o_['colors']['Iris']+'.png',o_['colors']['Iris']) if 'Iris' in o_['colors'] else EYE,.25)
     gloss(); tool={'Chop':'Tool_Axe','Reap':'Tool_Sickle','Hew':'Tool_Axe','Slash':'Tool_Axe','Back':'Tool_Axe','Forge':'Tool_Axe'}
     o,obs=assemble(o_['parts'].split()+['Tool_Axe','Tool_Sickle'],(1.,)); first=True
     for spec in A[2:]:
-        n,t=spec.split(':'); c=next(c for c in CLIPS+BLOWS+SITS+TRADES+STUDY if c[0]==n)
+        n,t=spec.split(':'); c=next(c for c in CLIPS+BLOWS+SITS+TRADES+STUDY+WOMAN if c[0]==n)
         if n not in bpy.data.actions: clip(o,*c)
         o.animation_data.action=bpy.data.actions[n]; o.animation_data.action_slot=bpy.data.actions[n].slots[0]
         bpy.context.scene.frame_set(round(float(t)*c[1]*30))
@@ -292,6 +322,17 @@ if A[0] in('sits','trades','study'):
     if bpy.context.mode!='OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
     for b in o.pose.bones: b.rotation_quaternion=(1,0,0,0); b.location=(0,0,0)
     bpy.ops.export_scene.fbx(filepath=TEX+dict(sits='Sits.fbx',trades='Trades.fbx',study='Study.fbx')[A[0]],object_types={'ARMATURE'},add_leaf_bones=False,apply_scale_options='FBX_SCALE_ALL',bake_anim=True,bake_anim_use_all_actions=True,bake_anim_use_nla_strips=False,bake_anim_simplify_factor=.1,use_armature_deform_only=True,path_mode='STRIP')
+def EXPORT(path):
+    bpy.ops.export_scene.fbx(filepath=path,object_types={'ARMATURE','MESH'},add_leaf_bones=False,apply_scale_options='FBX_SCALE_ALL',mesh_smooth_type='OFF',bake_anim=True,bake_anim_use_all_actions=True,bake_anim_use_nla_strips=False,bake_anim_simplify_factor=.2,use_armature_deform_only=True,path_mode='STRIP')
+if A[0]=='charm':
+    # Only what is new: the parts of charm.py on the same bones and the four moves. Villager.fbx itself is not touched.
+    for m in MATS+['Eye']: bpy.data.materials.new(m)
+    o,obs=assemble(charm.NEW); bpy.context.scene.render.fps=30
+    for c in WOMAN: clip(o,*c)
+    if bpy.context.mode!='OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
+    for b in o.pose.bones: b.rotation_quaternion=(1,0,0,0); b.location=(0,0,0)
+    EXPORT(TEX+'Charm.fbx')
+    import json; json.dump({n:P.PARTS[n]['slot'] for n in charm.NEW},open(TEX+'charm.json','w'),indent=1)
 if A[0]=='export':
     for m in MATS+['Eye']: bpy.data.materials.new(m)
     o,obs=assemble(list(P.PARTS))

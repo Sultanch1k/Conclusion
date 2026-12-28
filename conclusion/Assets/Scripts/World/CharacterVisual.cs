@@ -30,6 +30,7 @@ namespace Conclusion.World
             if(!look) return;
             outfit=look;
             transform.localScale=Vector3.one*look.scale;
+            if(look.manner && TryGetComponent(out Animator moves) && moves.runtimeAnimatorController!=look.manner) moves.runtimeAnimatorController=look.manner;
             var near=new List<Renderer>();
             var far=new List<Renderer>();
             foreach(var p in wardrobe)
@@ -54,7 +55,7 @@ namespace Conclusion.World
         // Clothes of one look with the face of another, so that armour does not make everybody the same man.
         public CharacterOutfit Dress(CharacterOutfit person,CharacterOutfit clothes)
         {
-            static bool Face(WearPart p)=>p.slot is WearSlot.Head or WearSlot.Hair or WearSlot.Beard or WearSlot.Hat;
+            static bool Face(WearPart p)=>p.slot is WearSlot.Head or WearSlot.Hair or WearSlot.Beard or WearSlot.Hat or WearSlot.Ears;
             var parts=new List<string>();
             var own=new HashSet<string>();
             foreach(var p in wardrobe)
@@ -67,6 +68,7 @@ namespace Conclusion.World
             look.name=clothes.name;
             look.parts=parts.ToArray();
             look.scale=person.scale;
+            look.manner=person.manner;
             look.dyes=Array.ConvertAll(clothes.dyes,d=>own.Contains(d.surface) && person.Find(d.surface) is {} m?new Dye{surface=d.surface,material=m}:d);
             return look;
         }

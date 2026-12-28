@@ -198,12 +198,13 @@ for n,subs in ICONS.items():
     for o in obs: bpy.data.objects.remove(o)
 if not only or 'portraits' in only or any(n.startswith('p_') for n in only):
     import kin
+    P.OUTFITS['Oksana']=dict(parts=kin.WOMEN['Oksana']['parts'],scale=.93,colors={**P.OUTFITS['Oksana']['colors'],**kin.WOMEN['Oksana']['colors']})
     for n,o in {**P.OUTFITS,**({**kin.KIN,**kin.FOLK} if any(x.startswith(('p_Kin','p_Folk')) for x in only) else {})}.items():
         if only and 'portraits' not in only and 'p_'+n not in only: continue
         for m in MATS+['Eye']:
             if m in bpy.data.materials: bpy.data.materials.remove(bpy.data.materials[m])
         for m in MATS: material(m,hexc({**dict(Wood='8A5F3A',Metal='99A2A6'),**o['colors']}[m]),RAMP)
-        material('Eye',(1,1,1,1),EYE,.25); gloss()
+        material('Eye',(1,1,1,1),iris(TEX+'Iris_'+o['colors']['Iris']+'.png',o['colors']['Iris']) if 'Iris' in o['colors'] else EYE,.25); gloss()
         obs=[build(q) for q in o['parts'].split()]
         shot(IC+'p_'+n+'.png',(-.42,-1.9,1.66),(0,0,1.635 if n!='Mykyta' else 1.665),256,None,128)
         for b in obs: bpy.data.objects.remove(b)

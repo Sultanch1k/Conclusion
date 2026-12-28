@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Conclusion.World
 {
-    public enum WearSlot { Head, Hair, Beard, Hat, Hands, Shirt, Coat, Belt, Bag, Neck, Legs, Feet, Tool, Strap, Wrists }
+    public enum WearSlot { Head, Hair, Beard, Hat, Hands, Shirt, Coat, Belt, Bag, Neck, Legs, Feet, Tool, Strap, Wrists, Ears }
 
     [Serializable]
     public struct Dye
@@ -20,6 +20,7 @@ namespace Conclusion.World
         public string[] parts;
         public Dye[] dyes;
         [Range(.8f,1.15f)] public float scale=1;
+        [Tooltip("How this person stands, walks and talks. Empty: as everybody does")] public RuntimeAnimatorController manner;
 
         public Material Find(string surface)
         {
