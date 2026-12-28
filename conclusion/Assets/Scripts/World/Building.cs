@@ -380,9 +380,9 @@ namespace Conclusion.World
                 if(room.Fits(at,rotation,b.size,b.flat) is {} tight) return tight;
             }
             else if(b.spot==Spot.Room) return "Це ставлять у хаті";
-            if(who.lot<0) { if(!farm.build.land.Contains(new Vector2(at.x,at.z))) return "Тут не рівно"; }
-            else for(int x=-1;x<=1;x+=2) for(int z=-1;z<=1;z+=2)
-                if(!land.lots[who.lot].Holds(at+rotation*new Vector3(half.x*x,0,half.z*z),.2f)) return "Це вже не ваша земля";
+            bool mine=true;
+            for(int x=-1;x<=1;x+=2) for(int z=-1;z<=1;z+=2) mine&=Within(who.lot,at+rotation*new Vector3(half.x*x,0,half.z*z),.2f);
+            if(!mine && (who.lot>=0 || !farm.build.land.Contains(new Vector2(at.x,at.z)))) return who.lot<0?"Тут не рівно":"Це вже не ваша земля";
             int n=b.flat?0:Physics.OverlapBoxNonAlloc(at+Vector3.up*(half.y+.15f),new Vector3(half.x-.04f,half.y,half.z-.02f),hits,rotation,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
             for(int i=0;i<n;i++)
             {
@@ -521,7 +521,7 @@ namespace Conclusion.World
             foreach(var id in step.takes) Absorb(b,id);
             BuildRevision++;
             Physics.SyncTransforms();
-            Herald(b.Lot,"Перебудовано  •  "+b.Name);
+            Herald(b.Lot,"Перебудовано  •  "+b.Name+(b.Rule.id==HouseId && FieldRoom(b.Lot)>LandsOf(b.Lot).Length?". Тепер можна взяти ще одну вільну ділянку":""));
             SaveSoon();
         }
 
@@ -749,17 +749,18 @@ namespace Conclusion.World
         void RestoreBuildings(SaveData d)
         {
             built=d.built;
-            foreach(var x in d.buildings)
-            {
+            foreach(var x in d.buildings) Reraise(x);
+            Physics.SyncTransforms();
+        }
+        void Reraise(BuildData x)
+        {
                 var rule=Array.Find(farm.build.list,r=>r.id==x.kind);
-                if(rule==null || !rule.look || x.estate>0 && EstateAt(x.estate-1)==null) continue;
+                if(rule==null || !rule.look || x.estate>0 && EstateAt(x.estate-1)==null) return;
                 var b=Put(rule,x.id,x.at,x.turn,x.started,x.done,x.estate-1,x.level,x.planned);
                 b.Owe(Owed(x));
                 if(b.Fence) b.Strength=Mathf.Clamp(x.strength,1,rule.strength);
                 if(x.ready) Open(b);
                 if(x.ready && b.Next!=null) b.Begin(x.upFrom,x.upTo);
-            }
-            Physics.SyncTransforms();
         }
         void RestoreCrafts(SaveData d)
         {

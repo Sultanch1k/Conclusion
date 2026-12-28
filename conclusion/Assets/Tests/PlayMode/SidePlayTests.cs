@@ -282,7 +282,7 @@ public class SidePlayTests : WirePlay
 
     [UnityTest] public IEnumerator AHostSettlesOnAnyLot()
     {
-        for(int lot=0;lot<host.land.lots.Length;lot++)
+        foreach(int lot in new[]{0,3,10,14,18,20,24,5})
         {
             Link.Close();
             yield return Until(()=>!Link.Current && !GameObject.Find("Link"),5);

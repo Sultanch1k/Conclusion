@@ -45,7 +45,9 @@ public class WoodPlayTests : WirePlay
             }
             int trees=All(SiteKind.Timber,home.position,60).Length, bushes=All(SiteKind.Berries,home.position,60).Length, near=All(SiteKind.Berries,home.position,130).Length, rocks=All(SiteKind.Stone,home.position,130).Length;
             Debug.Log($"WOOD {lot.name}: trees {trees}, bushes {bushes} and {near}, boulders {rocks}");
-            Assert.AreEqual(40,Reached(SiteKind.Timber,60,40),lot.name);
+            // The steppe of the khan has less wood.
+            int least=lot.side==Side.Khan?15:40;
+            Assert.AreEqual(least,Reached(SiteKind.Timber,60,least),lot.name);
             Assert.GreaterOrEqual(Reached(SiteKind.Berries,130,8),8,lot.name);
             Assert.GreaterOrEqual(Reached(SiteKind.Stone,130,2),2,lot.name);
         }

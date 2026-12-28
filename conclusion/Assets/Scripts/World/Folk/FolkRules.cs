@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Conclusion.World
 {
     // What a craftsman can do for a visitor besides selling a thing.
-    public enum Favour { Goods, Sharpen, Mend, Supper, Cure, Brew, Teach, Writ, Citizen, Oath, Fix, Dice }
+    public enum Favour { Goods, Sharpen, Mend, Supper, Cure, Brew, Teach, Writ, Citizen, Oath, Fix, Dice, Move }
 
     [Serializable] public sealed class Service
     {

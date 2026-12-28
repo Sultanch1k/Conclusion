@@ -272,7 +272,7 @@ namespace Conclusion.World
             return trust*Duty.trust>=regard*Duty.regard?"Найбільше бракує довіри інших керівників":$"Найбільше бракує приязні {OfficeOf(k)}";
         }
         string OfficeOf(Rank k)=>HouseNamed(k.home)?.Rule.office.to ?? "";
-        Ties TiesOf(string who)=>who==Owner?ties:Visitors.Find(v=>v.Key==who)?.Ties;
+        internal Ties TiesOf(string who)=>who==Owner?ties:Visitors.Find(v=>v.Key==who)?.Ties;
 
         // To everybody but one.
         void Proclaim(string but,string text)

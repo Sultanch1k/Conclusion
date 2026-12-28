@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
@@ -6,7 +7,7 @@ using Conclusion.AI;
 
 namespace Conclusion.World
 {
-    [Serializable] public sealed class EstateData { public int lot; public string owner="", name=""; public Amount[] store={}; public RaidData raid=new(); public string[] rungs={}; }
+    [Serializable] public sealed class EstateData { public int lot; public string owner="", name=""; public Amount[] store={}; public RaidData raid=new(); public string[] rungs={}; public int[] fields={}; }
     [Serializable] public struct Gift { public Item item; public int n; }
     [Serializable] public sealed class EstateRules
     {
@@ -25,6 +26,8 @@ namespace Conclusion.World
         internal RaidData Raid=new();
         // What this homestead has reached, see LadderRules.
         internal string[] Rungs=Array.Empty<string>();
+        // More land of the same homestead, a piece for every improvement of the house. What stands there belongs to the home lot.
+        internal int[] Fields=Array.Empty<int>();
     }
 
     // Homesteads of the guests. The one from the scene stays with the host, or with the community on a server.
@@ -40,6 +43,34 @@ namespace Conclusion.World
         public bool Settled=>!Visiting || MyLot>=0;
 
         public Estate EstateAt(int lot)=>lot<0?null:estates.Find(e=>e.Lot==lot);
+        // ------------------------------------------------------------ more land
+        // The fields of the old yard.
+        int[] outland=Array.Empty<int>();
+        public int[] LandsOf(int home)=>home<0?home==-1?outland:Array.Empty<int>():EstateAt(home)?.Fields ?? Array.Empty<int>();
+        // Whose land it is: the home lot of the owner, or Nowhere while it is free.
+        public int HolderOf(int lot)=>EstateAt(lot)!=null?lot:Array.IndexOf(outland,lot)>=0?-1:estates.Find(e=>Array.IndexOf(e.Fields,lot)>=0)?.Lot ?? Nowhere;
+        public bool Taken(int lot)=>HolderOf(lot)!=Nowhere;
+        public int FieldRoom(int home)=>Mathf.Max(0,HouseLevel(home)-1);
+        internal bool Within(int home,Vector3 p,float edge=0)=>home>=0 && land.lots[home].Holds(p,edge) || land && Array.Exists(LandsOf(home),i=>land.lots[i].Holds(p,edge));
+        public string FieldRefuses(int home,int lot)
+        {
+            if(!land || home<-1 || (uint)lot>=(uint)land.lots.Length) return "Тут не вийде";
+            if(Taken(lot)) return "Тут уже є господар";
+            if(land.lots[lot].side!=SideOf(home)) return "Ця земля для підданих:  "+Labels.Name(SideOf(lot));
+            return LandsOf(home).Length>=FieldRoom(home)?"Ще одну ділянку дає краща хата":null;
+        }
+        string Claim(Fighter man,int home,int lot)
+        {
+            if(man.Helpless) return "Ви поранені";
+            if(FieldRefuses(home,lot) is {} no) return no;
+            if(!land.lots[lot].Holds(man.Place)) return "Станьте на вільну ділянку";
+            int[] more=LandsOf(home).Append(lot).ToArray();
+            if(home<0) outland=more; else EstateAt(home).Fields=more;
+            EstateRevision++; BuildRevision++;
+            SaveSoon();
+            return $"Ділянка тепер ваша:  {land.lots[lot].name}. Скриня одна на всю землю";
+        }
+
         internal Estate EstateOf(Visitor v)=>v?estates.Find(e=>e.Owner==v.Id):null;
         bool Holds(Visitor v,WorldSite s)=>s && s.Lot>=0 && EstateAt(s.Lot) is {} e && e.Owner==v.Id;
         public bool Ours(int lot)=>Visiting?MyLot>=0 && lot==MyLot:lot<0?HomeLot<0:lot==HomeLot;
@@ -72,24 +103,28 @@ namespace Conclusion.World
         {
             get
             {
-                if(!Visiting || MyLot>=0 || !land) return -1;
+                if(!land || Choosing) return -1;
                 int lot=land.LotAt(player.transform.position);
-                return Allows(MySide,lot)?lot:-1;
+                if(lot<0) return -1;
+                return (Settled?FieldRefuses(Here.lot,lot)==null:Allows(MySide,lot))?lot:-1;
             }
         }
         public string Settle(string sender)
         {
             int lot=Offered;
-            if(sender!=Owner || lot<0 || !Link.Current) return "Тут не можна оселитися";
+            if(sender!=Owner || lot<0) return "Тут не можна оселитися";
+            if(!Visiting) { if(FieldRefuses(HomeLot,lot) is {} no) return no; Report(Claim(Hero,HomeLot,lot)); return null; }
+            if(!Link.Current) return "Тут не можна оселитися";
             Link.Current.AskSettle(lot);
             return null;
         }
         internal string ServeSettle(Visitor v,int lot)
         {
             if(v.Fighter.Helpless) return "Ви поранені";
-            if(EstateOf(v)!=null) return "У вас уже є садиба";
+            if(EstateOf(v) is {} mine) return Claim(v.Fighter,mine.Lot,lot);
             if(!land || (uint)lot>=(uint)land.lots.Length || !land.lots[lot].Holds(v.transform.position)) return "Станьте на вільну ділянку";
             if(EstateAt(lot) is {} other) return "Тут уже живе "+other.Name;
+            if(Taken(lot)) return "Тут уже є господар";
             if(!Allows(v.Fighter.Side,lot)) return "Ця земля для підданих:  "+Labels.Name(SideOf(lot));
             var e=Found(lot,v.Id,v.Name);
             // The first days are quiet.
@@ -258,13 +293,19 @@ namespace Conclusion.World
         }
 
         // ------------------------------------------------------------ keeping
-        EstateData[] CaptureEstates(bool open=true)=>estates.ConvertAll(e=>new EstateData{lot=e.Lot,name=e.Name,owner=open?e.Owner:"",store=open?List(i=>e.Store[i]+Stolen(i,e.Lot)):Array.Empty<Amount>(),raid=open?e.Raid:new(),rungs=open?e.Rungs:Array.Empty<string>()}).ToArray();
+        EstateData[] CaptureEstates(bool open=true)=>(outland.Length==0?Array.Empty<EstateData>():new[]{new EstateData{lot=-1,fields=outland}}).Concat(estates.ConvertAll(e=>new EstateData{lot=e.Lot,name=e.Name,owner=open?e.Owner:"",store=open?List(i=>e.Store[i]+Stolen(i,e.Lot)):Array.Empty<Amount>(),raid=open?e.Raid:new(),rungs=open?e.Rungs:Array.Empty<string>(),fields=e.Fields})).ToArray();
         // Before the buildings, because they stand on somebody's land.
         void RestoreEstates(EstateData[] list)
         {
             estates.Clear();
             EstateRevision++;
-            foreach(var d in list) if(land && d.lot<land.lots.Length && EstateAt(d.lot)==null) Found(d.lot,d.owner,d.name);
+            outland=Array.Empty<int>();
+            foreach(var d in list)
+            {
+                if(!land || d.lot>=land.lots.Length) continue;
+                var more=Array.FindAll(d.fields ?? Array.Empty<int>(),i=>(uint)i<(uint)land.lots.Length);
+                if(d.lot<0) outland=more; else if(EstateAt(d.lot)==null) Found(d.lot,d.owner,d.name).Fields=more;
+            }
         }
         // After the buildings, because the stores make the chest larger.
         void FillEstates(EstateData[] list)
@@ -301,7 +342,7 @@ namespace Conclusion.World
         }
         void SeeEstates(EstateData[] list)
         {
-            if(list.Length==estates.Count && Array.TrueForAll(list,d=>EstateAt(d.lot)?.Name==d.name)) return;
+            if(Array.FindAll(list,d=>d.lot>=0).Length==estates.Count && Array.TrueForAll(list,d=>(d.lot<0 || EstateAt(d.lot)?.Name==d.name) && LandsOf(d.lot).SequenceEqual(d.fields)) && (outland.Length==0 || Array.Exists(list,d=>d.lot<0))) return;
             RestoreEstates(list);
         }
         void SeeCrafts(CraftData[] list)

@@ -339,7 +339,7 @@ namespace Conclusion.World
             if(p.hurts>Hero.Harmed) { Drawing=false; Hero.lastHarm=Time.time; }
             Hero.Harmed=p.hurts;
             Hero.wears=p.own.worn;
-            if(p.own.side<=(byte)Side.Crown) Hero.Side=(Side)p.own.side;
+            if(p.own.side<=(byte)Side.Khan) Hero.Side=(Side)p.own.side;
             Hero.ArmourLeft=p.own.armour;
             Hero.Tools=p.own.tools;
             if(Mathf.Abs(Hero.Load-p.own.load)>.3f) Hero.Load=p.own.load;

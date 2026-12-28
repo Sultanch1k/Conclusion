@@ -42,6 +42,8 @@ public class HerdPlayTests
         foreach(var l in host.land.lots)
         {
             var home=host.land.Rest(new Vector3(l.at.x,0,l.at.y));
+            // Beyond the old edge live animals of their own that keep to one place.
+            if(System.Array.IndexOf(host.land.lots,l)>=10) { Assert.True(host.wild.Any(p=>!p.wolf && p.gameObject.activeSelf && Far(p.transform.position,home)<170),l.name+" has no game"); continue; }
             foreach(bool deer in new[]{true,false})
                 Assert.True(host.herds.Any(h=>Heads(h)[0].deer==deer && h.glades.Any(g=>Far(new Vector3(g.x,0,g.y),home)<host.hunt.herds.reach)),l.name+(deer?" has no deer":" has no boar"));
             Assert.True(host.herds.Any(h=>Heads(h)[0].deer && h.glades.All(g=>Far(new Vector3(g.x,0,g.y),home)<host.hunt.herds.reach)),l.name+" sees its deer leave for good");

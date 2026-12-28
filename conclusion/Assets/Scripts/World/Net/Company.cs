@@ -216,7 +216,7 @@ namespace Conclusion.World
         {
             SeeEstates(l.estates);
             SeeWoods(l);
-            foreach(var b in buildings.ToArray()) if(!Array.Exists(l.buildings,x=>x.id==b.name)) Remove(b);
+            foreach(var b in buildings.ToArray()) if(!Array.Exists(l.buildings,x=>x.id==b.name && x.estate==b.Lot+1)) Remove(b);
             foreach(var x in l.buildings)
             {
                 var b=buildings.Find(y=>y.name==x.id);

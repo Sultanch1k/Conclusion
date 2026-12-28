@@ -88,8 +88,9 @@ namespace Conclusion.World
                 if(!p.chart) continue;
                 int lot=Array.FindIndex(land.lots,x=>x.name==p.name);
                 var e=host.EstateAt(lot);
-                bool own=lot>=0 && host.Ours(lot);
-                var l=paper.Text(e==null?p.name:p.name+"\n"+(own?"Ви":e.Name),"place-name"+(lot<0?"":own?" home":e==null?" lot":" taken"));
+                bool field=lot>=0 && e==null && host.Taken(lot);
+                bool own=lot>=0 && host.Ours(field?host.HolderOf(lot):lot);
+                var l=paper.Text(field?p.name+"\n"+(own?"Ваше поле":"Зайнято"):e==null?p.name:p.name+"\n"+(own?"Ви":e.Name),"place-name"+(lot<0?"":own?" home":e==null && !field?" lot":" taken"));
                 Set(l,new Vector3(p.at.x,0,p.at.y));
                 Lift(l,lot);
                 // From far away only the great names and one's own.
@@ -198,7 +199,7 @@ namespace Conclusion.World
                 bool settled=host.Abode>=0;
                 var back=(settled?land.lots[host.Abode].at:Vector2.zero)-new Vector2(man.x,man.z);
                 float home=back.magnitude;
-                way.Set(settled && host.Ours(land.LotAt(man)) || !settled && !host.Visiting && home<30?"Ви вдома":$"До {(settled?"вашої садиби":"хутора")} {Mathf.RoundToInt(home/10)*10} м, на {Compass(back)}");
+                way.Set(settled && land.LotAt(man) is var here0 && here0>=0 && host.Taken(here0) && host.Ours(host.HolderOf(here0)) || !settled && !host.Visiting && home<30?"Ви вдома":$"До {(settled?"вашої садиби":"хутора")} {Mathf.RoundToInt(home/10)*10} м, на {Compass(back)}");
                 sorted.Sort((a,b)=>Gap(a).CompareTo(Gap(b)));
                 for(int i=0,k=0;i<sorted.Count && k<near.Length;i++)
                 {

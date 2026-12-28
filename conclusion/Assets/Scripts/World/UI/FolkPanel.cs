@@ -119,17 +119,18 @@ namespace Conclusion.World
                 if(s.daily>0) cost.Text($"сьогодні ще {Mathf.Max(0,s.daily-h.Sold(i))}","note gap");
                 var side=card.Box("folk-side",true);
                 float sworn=-10;
-                bool oath=s.kind==Favour.Oath;
+                bool oath=s.kind is Favour.Oath or Favour.Move;
+                string word=s.kind==Favour.Move?"Переїхати":"Присягнути";
                 // An oath is asked for twice.
                 var go=Push(side,"action strong",()=>
                 {
                     if(oath && Time.unscaledTime-sworn>4) { sworn=Time.unscaledTime; return; }
                     bool ok=host.Speak(Me,Parley.Serve,n,at);
                     Sound(ok?s.coins>0?kit.sounds.coins:kit.sounds.done:kit.sounds.error);
-                },oath?"Присягнути":s.kind==Favour.Citizen?"Записатися":s.kind==Favour.Writ?"Отримати":s.kind==Favour.Teach?"Повчитися":s.kind==Favour.Dice?"Кинути":s.kind==Favour.Goods?s.a>0?"Замовити":"Купити":"Попросити");
+                },oath?word:s.kind==Favour.Citizen?"Записатися":s.kind==Favour.Writ?"Отримати":s.kind==Favour.Teach?"Повчитися":s.kind==Favour.Dice?"Кинути":s.kind==Favour.Goods?s.a>0?"Замовити":"Купити":"Попросити");
                 var why=side.Text("","note folk-why");
                 float again=0;
-                if(oath) live.Add(()=>go.text=Time.unscaledTime-sworn<4?"Точно?":"Присягнути");
+                if(oath) live.Add(()=>go.text=Time.unscaledTime-sworn<4?"Точно?":word);
                 live.Add(()=>
                 {
                     if(Time.unscaledTime<again) return;

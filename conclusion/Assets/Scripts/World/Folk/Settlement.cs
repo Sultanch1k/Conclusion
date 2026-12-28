@@ -145,7 +145,7 @@ namespace Conclusion.World
         int PriceOf(Fighter f,float opinion,Service s,float toll,int tax) { int sum=PriceOf(f,opinion,s,toll); return sum+(Tolled(s)?TaxOn(sum,tax):0); }
         int PriceOf(Fighter f,float opinion,Service s,float toll=0)
         {
-            float coins=s.kind==Favour.Cure?Mathf.Ceil((hunt.health-f.Health)/Folk.curePerCoin):s.coins;
+            float coins=s.kind==Favour.Cure?Mathf.Ceil((hunt.health-f.Health)/Folk.curePerCoin):s.kind==Favour.Move?s.coins*Mathf.Max(1,HouseLevel(HomeOf(f))):s.coins;
             // A stake is a stake, friendship makes it no smaller.
             if(s.kind==Favour.Dice) return s.coins;
             return coins<=0?0:Mathf.Max(1,Mathf.CeilToInt(coins*(1-Discount(opinion))*(1+(Tolled(s)?toll:0))-.001f));
@@ -162,6 +162,7 @@ namespace Conclusion.World
                 case Favour.Writ: if(signed) return "Лист уже у вас"; if(f.Side!=h.Rule.side) return "Лише для підданих:  "+Labels.Name(h.Rule.side); break;
                 case Favour.Citizen: if(f.Side==h.Rule.side) return "Піддані й так не платять мита"; if(signed) return "Вас уже вписано до книги"; break;
                 case Favour.Oath: if(f.Side==h.Rule.side) return "Ви вже присягнули"; break;
+                case Favour.Move: if(MoveRefuses(f,h.Rule.side) is {} stay) return stay; break;
             }
             var bag=f.Bag;
             float toll=Toll(f,t,h);
@@ -228,6 +229,7 @@ namespace Conclusion.World
                 case Favour.Writ: r.writ=true; return s.name+" ваш  •  розбійники обходитимуть двір";
                 case Favour.Citizen: r.writ=true; return h.Rule.side==Side.Crown?"Вас вписано до міської книги  •  мита більше немає":s.name+" ваш папір  •  мита тут більше немає";
                 case Favour.Oath: Swear(f,t,h.Rule.side); return "Присягу складено  •  "+Labels.Name(h.Rule.side);
+                case Favour.Move: return Relocate(f,t,h.Rule.side);
                 case Favour.Teach:
                     Train(f,s.skill,s.xp);
                     return $"Ви багато побачили  •  {Labels.Name(s.skill)}";

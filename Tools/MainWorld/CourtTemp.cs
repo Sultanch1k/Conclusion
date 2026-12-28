@@ -7,10 +7,11 @@ using UnityEngine;
 using UnityEngine.AI;
 using Conclusion.World;
 using Object=UnityEngine.Object;
+using UnityEngine.UIElements;
 public class CourtTemp : MonoBehaviour
 {
     static bool Asked(string s)=>Environment.GetCommandLineArgs().Contains(s);
-    [RuntimeInitializeOnLoadMethod] static void Begin() { if(Asked("-court-tour") || Asked("-wide-tour") || Asked("-tap-tour")) DontDestroyOnLoad(new GameObject("court").AddComponent<CourtTemp>().gameObject); }
+    [RuntimeInitializeOnLoadMethod] static void Begin() { if(Asked("-land-tour") || Asked("-court-tour") || Asked("-wide-tour") || Asked("-tap-tour")) DontDestroyOnLoad(new GameObject("court").AddComponent<CourtTemp>().gameObject); }
     const string Me=HamletServer.Owner;
     const BindingFlags F=BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance|BindingFlags.Static;
     HamletServer host; PlayerView view;
@@ -42,7 +43,7 @@ public class CourtTemp : MonoBehaviour
         host=FindAnyObjectByType<HamletServer>(); view=host.player.GetComponent<PlayerView>();
         host.hunt.raid.firstDay=9999;
         yield return Hour(10);
-        if(Asked("-tap-tour")) yield return Rock(); else if(Asked("-wide-tour")) yield return Wide(); else yield return Royal();
+        if(Asked("-tap-tour")) yield return Rock(); else if(Asked("-land-tour")) yield return Land(); else if(Asked("-wide-tour")) yield return Wide(); else yield return Royal();
         Debug.Log("TOUR done"); Application.Quit();
     }
     IEnumerator Royal()
@@ -101,6 +102,24 @@ public class CourtTemp : MonoBehaviour
         for(float end=Time.time+9;Time.time<end && (host.Rhythm==null || host.Rhythm.Hits<3);) { host.Hew(Me,true); var b=host.Rhythm; if(b!=null) { int way=Rhythm.Way(b.Age); if(way>0 && Mathf.Abs(Rhythm.Place(b.Age)-b.Middle(way))<b.Half*.5f) host.Tap(Me); } yield return null; }
         host.Hew(Me,true); Debug.Log("TOUR rhythm "+(host.Rhythm!=null)); yield return Shot("11-rhythm");
     }
+    IEnumerator Land()
+    {
+        pre="l";
+        int Lot(string name)=>Array.FindIndex(host.land.lots,l=>l.name==name);
+        Vector3 At(int i,float back)=>new(host.land.lots[i].gate.x-host.land.lots[i].inward.x*back,0,host.land.lots[i].gate.y-host.land.lots[i].inward.y*back);
+        float Yaw(int i)=>Mathf.Atan2(host.land.lots[i].inward.x,host.land.lots[i].inward.y)*Mathf.Rad2Deg;
+        foreach(var (n,name) in new[]{("tsar","Дворики"),("khan","Ковилова"),("sich","Вільна"),("host","Тополина"),("crown","Лугова")}) { int i=Lot(name); Put(At(i,9),Yaw(i)); yield return Eye(Yaw(i),12,1.6f); yield return Shot("lot-"+n); }
+        var h=host.Houses.First(x=>x.Rule.id=="Voivode"); var tsar=host.NeighbourNamed("Олексій");
+        Face(tsar.transform.position+tsar.transform.forward*1.6f,tsar.transform.position); yield return Eye(tsar.transform.eulerAngles.y+180,8,2); host.Interact(Me,tsar.transform); yield return new WaitForSeconds(1.5f); yield return Shot("talk");
+        foreach(var s in Object.FindFirstObjectByType<UIDocument>().rootVisualElement.Query<ScrollView>().ToList()) s.scrollOffset=new Vector2(0,9999);
+        yield return new WaitForSeconds(.6f); yield return Shot("talk-end"); view.hud.CloseMenu();
+        var ties=typeof(HamletServer).GetField("ties",F).GetValue(host);
+        Debug.Log("TOUR "+typeof(HamletServer).GetMethod("Relocate",F).Invoke(host,new object[]{host.Hero,ties,Side.Tsar})); yield return new WaitForSeconds(2);
+        int now=host.HomeLot; Put(At(now,8),Yaw(now)); yield return Eye(Yaw(now),14,2.5f); yield return Shot("home");
+        var c=host.land.lots[now].at; yield return Cam(new Vector3(c.x-20,16,c.y-24),new Vector3(c.x,0,c.y),1.5f); yield return Shot("home-above");
+        view.hud.Toggle(GameHud.Panel.Map); yield return new WaitForSeconds(1.5f); yield return Shot("map");
+    }
+
     IEnumerator Wide()
     {
         pre="w";

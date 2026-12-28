@@ -3569,7 +3569,8 @@
 "gateZ": 23.0,
 "inX": 0.0,
 "inZ": 1.0,
-"crown": false
+"crown": false,
+"side": "Host"
 },
 {
 "name": "Заозерна",
@@ -3581,7 +3582,8 @@
 "gateZ": 37.0,
 "inX": 0.0,
 "inZ": 1.0,
-"crown": false
+"crown": false,
+"side": "Host"
 },
 {
 "name": "Діброва",
@@ -3593,7 +3595,8 @@
 "gateZ": -58.0,
 "inX": 1.0,
 "inZ": 0.0,
-"crown": false
+"crown": false,
+"side": "Host"
 },
 {
 "name": "Калинівка",
@@ -3605,7 +3608,8 @@
 "gateZ": -57.0,
 "inX": 0.0,
 "inZ": 1.0,
-"crown": false
+"crown": false,
+"side": "Host"
 },
 {
 "name": "Липовий кут",
@@ -3617,7 +3621,8 @@
 "gateZ": 43.0,
 "inX": 0.0,
 "inZ": 1.0,
-"crown": false
+"crown": false,
+"side": "Host"
 },
 {
 "name": "Зарічна",
@@ -3629,7 +3634,8 @@
 "gateZ": -7.0,
 "inX": 0.0,
 "inZ": -1.0,
-"crown": true
+"crown": true,
+"side": "Crown"
 },
 {
 "name": "Березівка",
@@ -3641,7 +3647,8 @@
 "gateZ": -81.0,
 "inX": 0.0,
 "inZ": -1.0,
-"crown": true
+"crown": true,
+"side": "Crown"
 },
 {
 "name": "Соснова",
@@ -3653,7 +3660,8 @@
 "gateZ": 140.0,
 "inX": 1.0,
 "inZ": 0.0,
-"crown": false
+"crown": false,
+"side": "Host"
 },
 {
 "name": "Займище",
@@ -3665,7 +3673,8 @@
 "gateZ": -82.0,
 "inX": 0.0,
 "inZ": -1.0,
-"crown": true
+"crown": true,
+"side": "Crown"
 },
 {
 "name": "Перевіз",
@@ -3677,7 +3686,229 @@
 "gateZ": -64.0,
 "inX": 0.0,
 "inZ": 1.0,
-"crown": true
+"crown": true,
+"side": "Crown"
+},
+{
+"name": "Дворики",
+"x": 28,
+"z": 262,
+"hx": 17,
+"hz": 15,
+"gateX": 11.0,
+"gateZ": 262.0,
+"inX": 1.0,
+"inZ": 0.0,
+"crown": false,
+"side": "Tsar"
+},
+{
+"name": "Посадська",
+"x": -26,
+"z": 232,
+"hx": 17,
+"hz": 15,
+"gateX": -26.0,
+"gateZ": 247.0,
+"inX": 0.0,
+"inZ": -1.0,
+"crown": false,
+"side": "Tsar"
+},
+{
+"name": "Заруддя",
+"x": 28,
+"z": 220,
+"hx": 17,
+"hz": 15,
+"gateX": 11.0,
+"gateZ": 220.0,
+"inX": 1.0,
+"inZ": 0.0,
+"crown": false,
+"side": "Tsar"
+},
+{
+"name": "Лукашівка",
+"x": -92,
+"z": 274,
+"hx": 17,
+"hz": 15,
+"gateX": -92.0,
+"gateZ": 259.0,
+"inX": 0.0,
+"inZ": 1.0,
+"crown": false,
+"side": "Tsar"
+},
+{
+"name": "Ковилова",
+"x": 52,
+"z": -242,
+"hx": 17,
+"hz": 15,
+"gateX": 35.0,
+"gateZ": -242.0,
+"inX": 1.0,
+"inZ": 0.0,
+"crown": false,
+"side": "Khan"
+},
+{
+"name": "Солончак",
+"x": -14,
+"z": -236,
+"hx": 17,
+"hz": 15,
+"gateX": -14.0,
+"gateZ": -251.0,
+"inX": 0.0,
+"inZ": 1.0,
+"crown": false,
+"side": "Khan"
+},
+{
+"name": "Джерельна",
+"x": 52,
+"z": -200,
+"hx": 17,
+"hz": 15,
+"gateX": 35.0,
+"gateZ": -200.0,
+"inX": 1.0,
+"inZ": 0.0,
+"crown": false,
+"side": "Khan"
+},
+{
+"name": "Кермечик",
+"x": -2,
+"z": -194,
+"hx": 17,
+"hz": 15,
+"gateX": 15.0,
+"gateZ": -194.0,
+"inX": -1.0,
+"inZ": 0.0,
+"crown": false,
+"side": "Khan"
+},
+{
+"name": "Низова",
+"x": -248,
+"z": -14,
+"hx": 17,
+"hz": 15,
+"gateX": -265.0,
+"gateZ": -14.0,
+"inX": 1.0,
+"inZ": 0.0,
+"crown": false,
+"side": "Free"
+},
+{
+"name": "Вільна",
+"x": -248,
+"z": 34,
+"hx": 17,
+"hz": 15,
+"gateX": -248.0,
+"gateZ": 19.0,
+"inX": 0.0,
+"inZ": 1.0,
+"crown": false,
+"side": "Free"
+},
+{
+"name": "Тополина",
+"x": -104,
+"z": 34,
+"hx": 17,
+"hz": 15,
+"gateX": -104.0,
+"gateZ": 19.0,
+"inX": 0.0,
+"inZ": 1.0,
+"crown": false,
+"side": "Host"
+},
+{
+"name": "Боровиця",
+"x": -38,
+"z": 136,
+"hx": 17,
+"hz": 15,
+"gateX": -38.0,
+"gateZ": 121.0,
+"inX": 0.0,
+"inZ": 1.0,
+"crown": false,
+"side": "Host"
+},
+{
+"name": "Верхня",
+"x": -26,
+"z": 178,
+"hx": 17,
+"hz": 15,
+"gateX": -9.0,
+"gateZ": 178.0,
+"inX": -1.0,
+"inZ": 0.0,
+"crown": false,
+"side": "Host"
+},
+{
+"name": "Грушева",
+"x": -170,
+"z": -20,
+"hx": 17,
+"hz": 15,
+"gateX": -170.0,
+"gateZ": -5.0,
+"inX": 0.0,
+"inZ": -1.0,
+"crown": false,
+"side": "Host"
+},
+{
+"name": "Лугова",
+"x": 208,
+"z": -8,
+"hx": 17,
+"hz": 15,
+"gateX": 208.0,
+"gateZ": 7.0,
+"inX": 0.0,
+"inZ": -1.0,
+"crown": false,
+"side": "Crown"
+},
+{
+"name": "Явірна",
+"x": 220,
+"z": -50,
+"hx": 17,
+"hz": 15,
+"gateX": 237.0,
+"gateZ": -50.0,
+"inX": -1.0,
+"inZ": 0.0,
+"crown": false,
+"side": "Crown"
+},
+{
+"name": "Підгірна",
+"x": 220,
+"z": -92,
+"hx": 17,
+"hz": 15,
+"gateX": 237.0,
+"gateZ": -92.0,
+"inX": -1.0,
+"inZ": 0.0,
+"crown": false,
+"side": "Crown"
 }
 ],
 "wide": [

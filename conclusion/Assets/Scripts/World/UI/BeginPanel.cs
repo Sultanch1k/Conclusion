@@ -34,7 +34,7 @@ namespace Conclusion.World
                 Lift(b,lot);
             }
             Pin(-1,"Готовий хутір",Vector2.zero);
-            for(int i=0;i<land.lots.Length;i++) Pin(i,land.lots[i].name,land.lots[i].at);
+            for(int i=0;i<land.lots.Length;i++) if(land.lots[i].side<=Side.Crown) Pin(i,land.lots[i].name,land.lots[i].at);
 
             var side=row.Box("map-info begin",true);
             var called=side.Box("row setting",true);

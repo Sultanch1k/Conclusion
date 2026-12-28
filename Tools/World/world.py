@@ -94,7 +94,14 @@ def beyond(X,Z):
     d=np.full(X.shape,1e3)
     for w in WIDE: d=np.minimum(d,boxed(X,Z,*w['at'],w['hx'],w['hz']))
     return d
-LATER=[('Займище',126,-97,17,15,(126,-76)),('Перевіз',134,-51,15,13,(136,-71))]
+LATER=[('Займище',126,-97,17,15,(126,-76)),('Перевіз',134,-51,15,13,(136,-71)),
+ # Block 42: room for eight players and for the fields of the good houses. Found by Checks/b42/find.py on ground without work places.
+ ('Дворики',28,262,17,15,(3,259)),('Посадська',-26,232,17,15,(-16,257)),('Заруддя',28,220,17,15,(1,225)),('Лукашівка',-92,274,17,15,(-90,250)),
+ ('Ковилова',52,-242,17,15,(28,-244)),('Солончак',-14,-236,17,15,(-9,-261)),('Джерельна',52,-200,17,15,(25,-196)),('Кермечик',-2,-194,17,15,(25,-198)),
+ ('Низова',-248,-14,17,15,(-273,-8)),('Вільна',-248,34,17,15,(-248,12)),
+ ('Тополина',-104,34,17,15,(-112,7)),('Боровиця',-38,136,17,15,(-40,113)),('Верхня',-26,178,17,15,(2,178)),('Грушева',-170,-20,17,15,(-162,5)),
+ ('Лугова',208,-8,17,15,(208,18)),('Явірна',220,-50,17,15,(266,-62)),('Підгірна',220,-92,17,15,(262,-90))]
+WHOSE=dict.fromkeys(('Дворики','Посадська','Заруддя','Лукашівка'),'Tsar')|dict.fromkeys(('Ковилова','Солончак','Джерельна','Кермечик'),'Khan')|dict.fromkeys(('Низова','Вільна'),'Free')|dict.fromkeys(('Зарічна','Березівка','Займище','Перевіз','Лугова','Явірна','Підгірна'),'Crown')
 CROWN=('Зарічна','Березівка','Займище','Перевіз')
 
 # ------------------------------------------------------------------ tools
@@ -263,6 +270,7 @@ with open(os.path.join(HERE,'base-woods.bytes'),'rb') as i_:
     for _ in range(n_): k_,x_,y_,z_,s_,r_=struct.unpack('<Bfffff',i_.read(21)); old_.append((k_,x_,z_,y_,s_,r_))
 a_=np.array([(t[1],t[2]) for t in old_]); f_=fields(a_[:,0],a_[:,1]); w_=wood(a_[:,0],a_[:,1],f_); y_=exact(a_[:,0],a_[:,1]); m_=np.abs(a_).max(1)
 # The ring of hills and woods at the old edge opens. Whatever has to go keeps its number and has no size.
+ALL_=(LATER,NEW); LATER,NEW=LATER[:2],NEW[:2]   # the trees grow as before block 42, so every one keeps its number; the new lots only hide some
 bad_=(m_>OLD-3)&((w_<.30)|(f_['road']<1.6)|(f_['water']<1.4)|(later(a_[:,0],a_[:,1])<1.6))
 old_=[(t[0],t[1],t[2],float(y_[i]) if m_[i]>120 else t[3],0. if bad_[i] else t[4],t[5]) for i,t in enumerate(old_)]
 trees=[]
@@ -291,6 +299,8 @@ for t in trees: # nothing grows into another thing
             for o,ox,oz in cell.get((c[0]+i,c[1]+j),()): bad|=math.hypot(tx-ox,tz-oz)<r+o
     if bad: continue
     cell.setdefault(c,[]).append((r,tx,tz)); kept.append(t)
+LATER,NEW=ALL_; o1_,o2_=np.array([t[1] for t in old_]),np.array([t[2] for t in old_]); gone_=(np.minimum.reduce([boxed(o1_,o2_,*l[1:5]) for l in LATER[2:]])<1.6)|(np.minimum.reduce([along(n[0],o1_,o2_,12.)[0]-1.1 for n in NEW[2:]])<1.4)
+old_=[tuple(t[:4])+(0. if gone_[i] else t[4],)+tuple(t[5:]) for i,t in enumerate(old_)]
 tx_,tz_=np.array([t[1] for t in kept]),np.array([t[2] for t in kept]); away=later(tx_,tz_); lanes=np.minimum.reduce([along(l,tx_,tz_,12.)[0]-1.1 for l in [n[0] for n in NEW]+[curve(l,.8) for _,l in sum([q['lanes'] for q in WIDE],[])]])
 dig=dug(tx_,tz_)
 trees=[tuple(t[:4])+(0. if away[i]<1.6 or lanes[i]<1.4 or dig[i]<.6 else t[4],)+tuple(t[5:]) for i,t in enumerate(kept)]
@@ -352,7 +362,7 @@ for breed,n,(cx,cz) in BEASTS:
 world=dict(half=HALF,rim=RIM,low=LOW,high=HIGH,water=WATER,heightSize=HRES,paintSize=SRES,layers=list(TILES),kinds=KINDS,
  river=[dict(x=round(float(p[0]),2),z=round(float(p[1]),2),half=round(float(h),2)) for p,h in zip(river,half)],lake=dict(x=LAKE[0],z=LAKE[1],rx=LAKE[2]+4,rz=LAKE[3]+4),
  bridge=dict(x=BRIDGE[0],z=BRIDGE[1]),ford=dict(x=FORD[0],z=FORD[1]),blocks=[dict(x=a,z=b,wide=c,long=d,turn=e) for a,b,c,d,e in blocks()],
- lands=[dict(name=n,x=x,z=z,hx=hx,hz=hz,gateX=round(float(q[0]),2),gateZ=round(float(q[1]),2),inX=float(w[0]),inZ=float(w[1]),crown=n in CROWN) for (n,x,z,hx,hz,_),(q,w) in zip(LANDS+LATER,GATES+[n[1:] for n in NEW])],
+ lands=[dict(name=n,x=x,z=z,hx=hx,hz=hz,gateX=round(float(q[0]),2),gateZ=round(float(q[1]),2),inX=float(w[0]),inZ=float(w[1]),crown=n in CROWN,side=WHOSE.get(n,"Host")) for (n,x,z,hx,hz,_),(q,w) in zip(LANDS+LATER,GATES+[n[1:] for n in NEW])],
  wide=[dict(name=w['name'],side=w['side'],x=w['at'][0],z=w['at'][1],hx=w['hx'],hz=w['hz'],gate=w['gate'],houses=[list(h) for h in w['houses']]) for w in WIDE],oldSites=len(BASE['sites']),oldBeasts=len(BASE['beasts']),
  town=dict(wall=TOWN['wall'],mound=TOWN['mound'],houses=TOWN['houses']),
  sites=[dict(kind=k,x=x,z=z,y=round(float(exact(x,z)),3)) for k,x,z in SITES],beasts=beasts,

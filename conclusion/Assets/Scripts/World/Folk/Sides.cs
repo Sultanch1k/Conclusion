@@ -32,7 +32,8 @@ namespace Conclusion.World
                 services=new Service[]
                 {
                     new(){id="Letter",name="Захисний лист",note="Лист із печаткою пана. Розбійники вдвічі рідше йдуть до вашого двору",kind=Favour.Writ,icon="a_Orders",trust=60},
-                    new(){id="Oath",name="Присягнути Речі Посполитій",note="Ви станете підданим цієї держави. Посади в таборі закриються, а там це запам’ятають надовго",kind=Favour.Oath,icon="a_Guard",trust=50}
+                    new(){id="Oath",name="Присягнути Речі Посполитій",note="Ви станете підданим цієї держави. Посади в таборі закриються, а там це запам’ятають надовго",kind=Favour.Oath,icon="a_Guard",trust=50},
+                    new(){id="Move",name="Переїхати на цю землю",note="Дім, люди й речі їдуть із вами на вільну ділянку в Речі Посполитій. Ви станете її підданим",kind=Favour.Move,icon="a_Build",coins=2500,trust=55}
                 },
                 talk=new[]{"Поки перемир’я тримається, люди торгують. Дай Боже, щоб довго.","Пан далеко, а відповідати за все мені.","Замок малий, але брама міцна.","Хто платить мито й не шумить, той нам добрий гість."}},
             new(){id="Reeve",name="У війта",place="Ратуша",side=Side.Crown,opens=8,closes=19,news=true,office=new Office{to="війта",letters=true},
@@ -128,7 +129,8 @@ namespace Conclusion.World
                 services=new Service[]
                 {
                     new(){id="Pishchal",name="Пищаль",note="Важча за мушкет, зате стволи тут рівні. З царського дозволу",gives=Item.Musket,coins=150,daily=1,trust=45},
-                    new(){id="Zelie",name="Порох із льоху",note="Під розписку в книзі",gives=Item.Powder,n=6,coins=40,daily=3,trust=25}
+                    new(){id="Zelie",name="Порох із льоху",note="Під розписку в книзі",gives=Item.Powder,n=6,coins=40,daily=3,trust=25},
+                    new(){id="Move",name="Переїхати на цю землю",note="Дім, люди й речі їдуть із вами на вільну ділянку під Путивлем. Ви станете підданим царя",kind=Favour.Move,icon="a_Build",coins=2500,trust=55}
                 },
                 wants=new[]{new Want(Item.Armour,3,1,70)},
                 talk=new[]{"Хто йде через кордон із товаром, той нам гість. Хто з вогнем, той ні.","Двір мій нині тут, на межі. Звідси видно і степ, і Дніпро.","Слово, дане цареві, важить більше за золото. Золото теж беремо."}},
@@ -171,7 +173,8 @@ namespace Conclusion.World
                 services=new Service[]
                 {
                     new(){id="Kilij",name="Крива шабля",note="Легка, з доброї сталі. З ханських рук її беруть із пошаною",gives=Item.Sabre,coins=88,daily=1,trust=45},
-                    new(){id="Mount",name="Кінь із ханської стайні",note="Степовий, витривалий. Іде за голосом",gives=Item.Horse,coins=4200,daily=1,trust=35}
+                    new(){id="Mount",name="Кінь із ханської стайні",note="Степовий, витривалий. Іде за голосом",gives=Item.Horse,coins=4200,daily=1,trust=35},
+                    new(){id="Move",name="Переїхати на цю землю",note="Дім, люди й речі їдуть із вами на вільну ділянку біля Ор-Капи. Ви станете підданим хана",kind=Favour.Move,icon="a_Build",coins=2500,trust=55}
                 },
                 wants=new[]{new Want(Item.Sabre,4,1,34)},
                 talk=new[]{"Брама ця стоїть, щоб її минали з миром.","Степ бачить усіх. І тих, хто ховається, теж.","Гість посланий Богом. А торг посилає митник."}},
@@ -213,7 +216,8 @@ namespace Conclusion.World
             new(){id="Kosh",name="Двір кошового",place="Двір кошового отамана",side=Side.Free,army=true,opens=7,closes=21,news=true,office=new Office{to="кошового",goods=new[]{Item.Food,Item.Powder,Item.Arrow},beasts=true,bands=true},
                 services=new Service[]
                 {
-                    new(){id="Hop",name="Урок шаблі",note="Козацький бій: крок убік і вниз. Досвід у ближньому бою",kind=Favour.Teach,icon="a_Guard",skill=Skill.Melee,xp=9,coins=22,daily=2}
+                    new(){id="Hop",name="Урок шаблі",note="Козацький бій: крок убік і вниз. Досвід у ближньому бою",kind=Favour.Teach,icon="a_Guard",skill=Skill.Melee,xp=9,coins=22,daily=2},
+                    new(){id="Move",name="Переїхати на цю землю",note="Дім, люди й речі їдуть із вами на вільну ділянку біля Січі. Тут не платять податку",kind=Favour.Move,icon="a_Build",coins=2500,trust=55}
                 },
                 wants=new[]{new Want(Item.Food,40,10,3),new Want(Item.Beer,20,6,6)},
                 talk=new[]{"Тут ні пана, ні хлопа. Є товариство.","Хто прийшов із миром, тому місце біля казана є.","Кошового обирають, кошового й знімають. Так і живемо."}},
@@ -328,9 +332,9 @@ namespace Conclusion.World
         // Everybody settles in his own country while it has room.
         public bool Allows(Side side,int lot)
         {
-            if(!land || (uint)lot>=(uint)land.lots.Length || EstateAt(lot)!=null || side>Side.Crown) return false;
+            if(!land || (uint)lot>=(uint)land.lots.Length || Taken(lot) || side>Side.Khan) return false;
             if(land.lots[lot].side==side) return true;
-            for(int i=0;i<land.lots.Length;i++) if(land.lots[i].side==side && EstateAt(i)==null) return false;
+            for(int i=0;i<land.lots.Length;i++) if(land.lots[i].side==side && !Taken(i)) return false;
             return true;
         }
 
@@ -348,15 +352,116 @@ namespace Conclusion.World
         static bool Abroad(Side s)=>s is Side.Tsar or Side.Khan;
         // The share a stranger leaves at the gate of the town with every deal.
         // Who belongs to the community that governs Krynychne pays less there.
-        float Toll(Fighter f,Ties t,FolkHouse h)=>h.Rule.side==Side.Host && !h.Rule.army?Ruled(f)?-Commune.discount:0:Abroad(h.Rule.side)?Citizen(t,h.Rule.side)?0:Border.toll:h.Rule.side!=Side.Crown || f.Side==Side.Crown || Citizen(t)?0:TollNow;
+        float Toll(Fighter f,Ties t,FolkHouse h)=>h.Rule.side==Side.Host && !h.Rule.army?Ruled(f)?-Commune.discount:0:Abroad(h.Rule.side)?f.Side==h.Rule.side || Citizen(t,h.Rule.side)?0:Border.toll:h.Rule.side!=Side.Crown || f.Side==Side.Crown || Citizen(t)?0:TollNow;
         public float Toll(FolkHouse h)=>Toll(Hero,ties,h);
         public float TollNow=>Pick(Decree.Toll,Side.Crown) switch { Free=>0, Heavy=>Border.toll*Border.heavy, _=>Border.toll };
-        static bool Tolled(Service s)=>s.kind is not (Favour.Dice or Favour.Writ or Favour.Citizen or Favour.Oath);
+        static bool Tolled(Service s)=>s.kind is not (Favour.Dice or Favour.Writ or Favour.Citizen or Favour.Oath or Favour.Move);
         // The councillor has his part of what the strangers pay.
         void Levy(float coins)
         {
             if(coins<=0 || Array.Find(Duty.list,k=>k.decree==Decree.Toll) is not {} k || Now(k) is not {} d || d.holder=="") return;
             d.till+=coins*Border.share;
+        }
+
+        // ------------------------------------------------------------ moving to another country
+        // The house, the people and the store go along. What stands on the other fields has to be brought home before.
+        internal int HomeOf(Fighter f)=>f==Hero?Here.lot:EstateOf(f.guest)?.Lot ?? Nowhere;
+        int FreeLot(Side side)=>land?Array.FindIndex(land.lots,l=>l.side==side && !Taken(Array.IndexOf(land.lots,l))):-1;
+        internal string MoveRefuses(Fighter f,Side side)
+        {
+            int home=HomeOf(f);
+            if(home==Nowhere) return "Спершу оселіться десь";
+            if(SideOf(home)==side) return "Ви вже живете на цій землі";
+            if(f==Hero?MyRealm!=null:RealmOf(f.Key)!=null) return "Спершу вийдіть зі своєї громади";
+            if(FreeLot(side)<0) return "Вільних ділянок тут немає";
+            if(Raiding && RaidLot==home) return "Спершу відбийте напад";
+            foreach(var b in buildings) if(b.Lot==home && b.Rule!=null && Array.Exists(LandsOf(home),i=>land.lots[i].Holds(b.transform.position))) return "Приберіть споруди з додаткових ділянок";
+            foreach(var b in buildings) if(b.Lot==home && b.Improving && home>=0) return "Дочекайтеся кінця перебудови";
+            if(home<0 && !Visiting)
+            {
+                int room=farm.build.estate.chest+StageSlots(StageOf(-1));
+                foreach(var b in buildings) if(Barn(b) || b.Lot==-1 && b.Ready && b.House) room+=b.Slots;
+                if(Store.Used>room) return $"У новій скрині {room} місць, а речей на {Store.Used}. Спершу продайте зайве";
+            }
+            return null;
+        }
+        static bool Barn(Building b)=>b.Lot==-1 && b.Ready && b.Slots>0 && !b.House && !b.Rule.gift;
+        internal string Relocate(Fighter f,Ties t,Side side)
+        {
+            int old=HomeOf(f), lot=FreeLot(side);
+            var e=EstateAt(old);
+            if(old>=0)
+            {
+                var d=new SaveData();
+                CaptureBuildings(d);
+                var plots=CapturePlots();
+                var mine=buildings.FindAll(b=>b.Lot==old);
+                var open=venues.FindAll(v=>v.At && v.At.Lot==old);
+                var places=open.ConvertAll(v=>v.At.name);
+                var crafts=Array.FindAll(d.crafts,c=>Array.Exists(sites,s=>s.Lot==old && s.name==c.place));
+                foreach(var b in mine) Remove(b);
+                Physics.SyncTransforms();
+                e.Lot=lot;
+                e.Fields=Array.Empty<int>();
+                Lands.Lot a=land.lots[old], z=land.lots[lot];
+                float turn=Vector2.Dot(a.inward,z.inward)<-.5f?180:0;
+                foreach(var x in d.buildings)
+                {
+                    if(x.estate!=old+1) continue;
+                    var y=x;
+                    var off=Quaternion.Euler(0,turn,0)*(x.at-new Vector3(a.at.x,x.at.y,a.at.y));
+                    y.at=new Vector3(z.at.x+off.x,x.at.y,z.at.y+off.z);
+                    y.turn=x.turn+turn;
+                    y.estate=lot+1;
+                    Reraise(y);
+                }
+                Physics.SyncTransforms();
+                RestorePlots(Array.FindAll(plots,p=>mine.Exists(b=>b.name==p.id)));
+                if(crafts.Length>0) RestoreCrafts(new SaveData{crafts=crafts});
+                for(int i=0;i<open.Count;i++) open[i].At=buildings.Find(b=>b.name==places[i]);
+                VenueRevision++;
+                if(f==Hero) HomeLot=lot;
+            }
+            else
+            {
+                // The old yard stays with the people who live there. The hero takes what is in its store.
+                int level=HouseLevel(-1)-1;
+                outland=Array.Empty<int>();
+                var goods=Store;
+                HomeLot=lot;
+                e=Found(lot,Owner,Link.PlayerName);
+                e.Raid.last=Days;
+                e.Rungs=yardRungs;
+                e.Store.Grow(StageSlots(StageOf(e.Rungs)));
+                PlaceChest(lot);
+                var rule=Array.Find(farm.build.list,x=>x.id==HouseId);
+                if(rule!=null && Room(lot,rule) is {} place) { var made=Put(rule,rule.id+"-"+(++built),place.at,place.turn,Seconds,Seconds,lot,Mathf.Max(0,level)); Open(made); Physics.SyncTransforms(); Furnish(made.House,lot); }
+                // The barns he has built come along, so there is room for everything.
+                foreach(var b in buildings.FindAll(Barn))
+                {
+                    var kind=b.Rule; int step=b.Level;
+                    if(Room(lot,kind) is not {} spot) continue;
+                    Remove(b);
+                    Open(Put(kind,kind.id+"-"+(++built),spot.at,spot.turn,Seconds,Seconds,lot,step));
+                    Physics.SyncTransforms();
+                }
+                Store=e.Store;
+                for(var i=(Item)0;i<Item.Count;i++) { int n=goods[i]; while(n>0 && !Store.Fits(i,n)) n--; if(n>0) goods.MoveTo(Store,i,n); }
+            }
+            var l=land.lots[lot];
+            foreach(var r in family)
+            {
+                if(old<0 || r.Lot!=old) continue;
+                r.Lot=lot;
+                r.Household=HouseholdOf(lot);
+                r.Brain?.Orders.ConditionsChanged();
+                if(UnityEngine.AI.NavMesh.SamplePosition(land.Rest(new Vector3(l.gate.x+l.inward.x*4,0,l.gate.y+l.inward.y*4)),out var ground,5,UnityEngine.AI.NavMesh.AllAreas)) r.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(ground.position);
+            }
+            MoveIn(lot);
+            if(f.Side!=side) Swear(f,t,side);
+            EstateRevision++; BuildRevision++; KinRevision++;
+            SaveSoon();
+            return $"Переїзд завершено  •  {l.name}, {Labels.Name(side)}. Дім, люди й речі вже там";
         }
 
         // The oath to the other side. Ranks and letters of the old one are over, its leaders do not forget it.

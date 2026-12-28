@@ -462,7 +462,7 @@ namespace Conclusion.World
             promptKey.Set(handy?"Ліва кнопка":roof!=null && free<0?"C":"E");
             if(handy) promptText.Set((handy.kind is SiteKind.Timber or SiteKind.Oak?"Тримайте, щоб рубати:  ":handy.kind==SiteKind.Clay?"Тримайте, щоб копати:  ":"Тримайте, щоб добувати:  ")+Labels.Resource(handy)+"  ("+handy.units+")");
             else if(near) promptText.Set(Hint(near));
-            else if(free>=0) promptText.Set("Оселитися:  "+host.land.lots[free].name);
+            else if(free>=0) promptText.Set((host.Settled?"Взяти ще ділянку:  ":"Оселитися:  ")+host.land.lots[free].name);
             else if(roof!=null) promptText.Set("Майструвати вдома:  "+roof);
 
             if(host.Notice!=lastNotice || host.NoticeUntil>noticeSeen+.5f)
@@ -613,6 +613,8 @@ namespace Conclusion.World
                         if(e!=null && host.RaidOn(i) && to<160) { Put(gate+Vector3.up*2.5f,$"Напад  •  {(host.Ours(i)?"ваша садиба":e.Name)}  {Mathf.RoundToInt(to)} м","goal"); continue; }
                         if(to>45) continue;
                         if(e!=null) Put(gate+Vector3.up*2.5f,host.Ours(i)?"Ваша садиба":"Садиба  •  "+e.Name,"place");
+                        else if(host.HolderOf(i) is var whose && host.Taken(i)) Put(gate+Vector3.up*2.5f,host.Ours(whose)?"Ваше поле":"Поле  •  "+(host.EstateAt(whose)?.Name ?? "Хутір"),"place");
+                        else if(host.Settled) Put(gate+Vector3.up*2.5f,"Вільна ділянка  •  "+(host.SideOf(i)!=host.SideOf(host.Abode)?"переїзд дозволяє правитель":host.FieldRefuses(host.Abode,i) ?? host.land.lots[i].name),"place");
                         else if(host.Visiting && !host.Settled) Put(gate+Vector3.up*2.5f,host.Allows(host.MySide,i)?"Вільна ділянка  •  "+host.land.lots[i].name:"Земля для підданих:  "+Labels.Name(host.SideOf(i)),host.Allows(host.MySide,i)?"goal":"place");
                     }
                 foreach(var b in host.Buildings)

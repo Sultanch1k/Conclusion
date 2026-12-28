@@ -216,6 +216,11 @@ public static partial class FolkArt
             PrefabUtility.RecordPrefabInstancePropertyModifications(movers[i]);
         }
         Debug.Log($"ART stretched to {full}, moved {moved}, most {most:F2}");
+        // Block 42: the lots of the far countries and more of the near ones. The first ten were there before.
+        const int Elder=10;
+        var fresh=world["lands"].Skip(Elder).Select(l=>new Lands.Lot{name=(string)l["name"],at=new Vector2(F(l,"x"),F(l,"z")),half=new Vector2(F(l,"hx"),F(l,"hz")),gate=new Vector2(F(l,"gateX"),F(l,"gateZ")),inward=new Vector2(F(l,"inX"),F(l,"inZ")),side=Enum.Parse<Side>((string)l["side"])}).ToArray();
+        land.lots=land.lots.Take(Elder).Concat(fresh).ToArray();
+        land.places=land.places.Where(p=>fresh.All(l=>l.name!=p.name)).Concat(fresh.Select(l=>new Lands.Place{name=l.name,at=l.at,radius=24,side=l.side is Side.Tsar or Side.Khan?l.side:Side.Host})).ToArray();
         foreach(var p in world["places"])
         {
             string name=(string)p["name"];
@@ -450,11 +455,39 @@ public static partial class FolkArt
         EditorUtility.SetDirty(host);
         Physics.SyncTransforms();
         foreach(var r in top.GetComponentsInChildren<House>()) foreach(var c in Physics.OverlapBox(r.transform.position+Vector3.up*1.6f,new Vector3(3.9f,1.2f,2.6f),r.transform.rotation).Where(c=>!c.transform.IsChildOf(r.transform) && !c.GetComponentInParent<Standing>() && c is not TerrainCollider && !c.transform.parent.parent.name.StartsWith("Room ") && !c.transform.parent.name.StartsWith("Room "))) Debug.Log("ART in the way "+r.name+" "+c.transform.parent.name+"/"+c.name+" "+c.bounds.center);
+        var land=host.land; const int Elder=10; var fresh=land.lots.Skip(Elder).ToArray();
+        var yards=new GameObject("Lots").transform; yards.SetParent(top,false); spots=new GameObject("Watch").transform; spots.SetParent(yards,false);
+        // Posts at the corners and at the gate of every new lot, and nobody wild lives on it.
+        foreach(var l in fresh)
+        {
+            for(int x=-1;x<=1;x+=2) for(int z=-1;z<=1;z+=2) Put("LandPost",l.at.x+l.half.x*x,l.at.y+l.half.y*z,x*40+z*15,1,yards);
+            Put("LandPost",l.gate.x+l.inward.y*2,l.gate.y-l.inward.x*2,0,1.25f,yards); Put("LandPost",l.gate.x-l.inward.y*2,l.gate.y+l.inward.x*2,0,1.25f,yards);
+            foreach(var p in host.wild)
+            {
+                var q=p.transform.position; float dx=q.x-l.at.x, dz=q.z-l.at.y;
+                if(Mathf.Abs(dx)>l.half.x+6 || Mathf.Abs(dz)>l.half.y+6) continue;
+                p.transform.position=Rest(l.at.x+dx,l.at.y+(dz<0?-1:1)*(l.half.y+8)); PrefabUtility.RecordPrefabInstancePropertyModifications(p.transform);
+                Debug.Log("ART moved off "+l.name+": "+p.name);
+            }
+        }
         BuildWorld.Bake(hamlet,Object.FindAnyObjectByType<Forest>());
+        // Two of the patrol at the gate of every lot, in the order of the lots.
+        host.watch=host.watch.Take((2+Elder)*2).ToArray();
+        foreach(var l in fresh)
+        {
+            var inward=new Vector3(l.inward.x,0,l.inward.y); var side=new Vector3(l.inward.y,0,-l.inward.x)*2.9f;
+            var gate=new Vector3(l.gate.x,0,l.gate.y)-inward*1.3f;
+            for(int i=0;i<2;i++)
+            {
+                if(!NavMesh.SamplePosition(land.Rest(gate+(i==0?side:-side)),out var hit,1.2f,NavMesh.AllAreas)) throw new Exception("No ground for the patrol at "+l.name);
+                host.watch=host.watch.Append(FolkArt.Spot($"{l.name} watch {i+1}",Doing.Stand,hit.position,Mathf.Atan2(-inward.x,-inward.z)*Mathf.Rad2Deg)).ToArray();
+            }
+        }
+        if(host.watch.Length!=(2+land.lots.Length)*2 || host.watch.Any(s=>!s)) throw new Exception("The patrol "+host.watch.Length);
 
         // A herd grazes where people can come to it: not in a yard of a king.
         var court=hamlet.Find("Royal court"); int away=0;
-        bool Shutin(Vector2 g) { var l=court.InverseTransformPoint(Rest(g.x,g.y)); return Mathf.Abs(l.x)<26 && l.z>-18 && l.z<46 || havens.Any(r=>r.Contains(g)); }
+        bool Shutin(Vector2 g) { var l=court.InverseTransformPoint(Rest(g.x,g.y)); return Mathf.Abs(l.x)<26 && l.z>-18 && l.z<46 || havens.Any(r=>r.Contains(g)) || fresh.Any(q=>Mathf.Abs(g.x-q.at.x)<q.half.x+8 && Mathf.Abs(g.y-q.at.y)<q.half.y+8); }
         foreach(var h in host.herds) for(int i=0;i<h.glades.Length;i++)
         {
             var g=h.glades[i]; if(!Shutin(g)) continue;
@@ -474,6 +507,7 @@ public static partial class FolkArt
         bool Way(Vector3 a,Vector3 b) { if(!NavMesh.SamplePosition(a,out var p,2,NavMesh.AllAreas) || !NavMesh.SamplePosition(b,out var q,1.4f,NavMesh.AllAreas)) return false; NavMesh.CalculatePath(p.position,q.position,NavMesh.AllAreas,path); return path.status==NavMeshPathStatus.PathComplete; }
         foreach(Transform town in top)
         {
+            if(!town.Find("Spots")) continue;
             var w=wide.Values.OrderBy(q=>Vector2.Distance(new Vector2((float)q["x"],(float)q["z"]),new Vector2(town.Find("Spots").GetChild(0).position.x,town.Find("Spots").GetChild(0).position.z))).First();
             var c=new Vector2((float)w["x"],(float)w["z"]); var g=new Vector2((float)w["gate"][0],(float)w["gate"][1]); var o=g+(g-c).normalized*6; var from=Rest(o.x,o.y);
             foreach(var s in town.GetComponentsInChildren<Standing>()) if(!Way(from,s.transform.position)) { bad++; Debug.Log("ART no way to "+town.name+"/"+s.name+" "+s.transform.position); }

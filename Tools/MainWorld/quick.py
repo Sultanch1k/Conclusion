@@ -2,6 +2,8 @@
 New files are found by themselves. With another root the scripts are taken from there (a staged copy with Scripts, Tests and Editor inside)."""
 import os,re,subprocess,sys,glob
 P='D:/CONCLUSION/SliceCheck'; root=(sys.argv[1] if len(sys.argv)>1 else P+'/Assets').rstrip('/'); E='C:/Program Files/Unity/Hub/Editor/6000.7.1f1/Editor/Data/DotNetSdk/'
+if root in ('SliceCheck','conclusion'): root=f'D:/CONCLUSION/{root}/Assets'
+if not glob.glob(root+'/Scripts/**/*.cs',recursive=True): sys.exit('quick: no scripts under '+root)
 dag=os.path.dirname(max(glob.glob(P+'/Library/Bee/artifacts/*.dag/Conclusion.World.Tests.rsp'),key=os.path.getmtime)); out='D:/CONCLUSION/Checks/quick'; os.makedirs(out,exist_ok=True); bad=0
 asm={}
 for a in glob.glob(P+'/Assets/**/*.asmdef',recursive=True): asm[re.search(r'"name"\s*:\s*"([^"]+)"',open(a,encoding='utf8-sig').read())[1]]=os.path.dirname(a).replace('\\','/')
