@@ -84,7 +84,7 @@ namespace Conclusion.World
             {
                 held=host.InHand is Item.Bow or Item.Musket;
                 works=host.InHand is Item.Sabre or Item.Count || Gear.Heavy(host.InHand);
-                if(host.InHand==Item.Food) host.Eat(me);
+                if(Meals.Is(host.InHand)) host.Eat(me);
                 else if(host.InHand==Item.Rod) { host.Angle(me,true); reels=true; }
                 else host.Tap(me);
             }

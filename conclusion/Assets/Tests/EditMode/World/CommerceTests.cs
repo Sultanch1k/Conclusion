@@ -144,7 +144,8 @@ public class CommerceTests
         int trips=0;
         for(int day=1;day<=30;day++) for(int hour=0;hour<24;hour++) { bool was=market.Away; At(day,hour+.1); if(market.Away && !was) trips++; Assert.GreaterOrEqual(market.Cash,0); }
         Assert.LessOrEqual(trips,30);
-        Assert.Greater(market.Cash,500);
+        // More kinds of goods lie in his store since the gardens, but what he keeps for people is still there.
+        Assert.Greater(market.Cash,rules.trade.reserve);
         Assert.LessOrEqual(market.Goods.Used,market.Goods.Capacity);
     }
 

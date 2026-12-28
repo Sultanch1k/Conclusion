@@ -6,7 +6,9 @@ namespace Conclusion.World
 {
     public enum Parley : byte { Greet, Leave, Talk, News, Serve, Give, Accept, Decline, Account, Plead, Decree, PassOn, Wage, Resign, Enlist, Lead,
         // A family is asked to join, and the ruler is asked for liberties.
-        Sway, Treat, Agree }
+        Sway, Treat, Agree,
+        // Block 43: a letter to a foreign ruler, a word before him, a word in the council.
+        Envoy, Speech, Counsel }
 
     // How one family regards one household.
     [Serializable] public sealed class Regard { public string home=""; public float opinion, deals, goods; public int day=-1; public bool talked;
@@ -16,7 +18,7 @@ namespace Conclusion.World
         public int terms, scandals, owed, paid=-1; public string verdict=""; }
     // A household of craftsmen as it changes: what lies in the house and what was made today.
     [Serializable] public sealed class HomeData { public string id=""; public Amount[] stock={}, sold={}; }
-    [Serializable] public sealed class FolkData { public int day=-1; public HomeData[] homes={}; public Regard[] regards={}; public RankData[] ranks={}; }
+    [Serializable] public sealed class FolkData { public int day=-1; public HomeData[] homes={}; public Regard[] regards={}; public RankData[] ranks={}; public PowersData powers=new(); }
     // The same for the eyes of one guest, with the last words he has heard.
     [Serializable] public sealed class FolkLetter { public FolkData now=new(); public string speaker="", words=""; public int spoken; public Quest[] offers={}; public RankNews[] ranks={}; public StateData[] states={}; public WarLetter war=new(); public RealmNews[] realms={}; public bool fair; public VenueData[] venues={}; }
 
@@ -99,6 +101,7 @@ namespace Conclusion.World
         // Every morning a day of living is gone from the store. Some mornings they have got something themselves.
         void FolkTick()
         {
+            PowersTick();
             int today=FolkDays;
             if(today==folkDay) return;
             // After a long pause a few days are enough to know how they are.
@@ -262,6 +265,7 @@ namespace Conclusion.World
             float warm=Mathf.Min(coins*Folk.perCoin,Folk.goodsMost-r.goods);
             if(warm>0) { r.goods+=warm; Warm(r,warm*Warmth(f)); }
             Deed(f,Course.Supply,n);
+            Did(f,Feat.House,1,houses.IndexOf(h));
             Deed(f,Course.Finance,coins);
             FolkRevision++;
             ok=true;
@@ -394,6 +398,9 @@ namespace Conclusion.World
                     if(!Leads(h)) return false;
                     note=act==Parley.Treat?Treat(f,h,n,t,out ok):Settle(f,h,n,t,index==1,out ok);
                     break;
+                case Parley.Envoy: case Parley.Speech: case Parley.Counsel:
+                    note=Politic(f,t,act,h,n,index,count,out ok);
+                    break;
                 case Parley.Give:
                     if((uint)index>=h.Rule.wants.Length) return false;
                     note=Bring(f,t,r,h,index,count,out ok);
@@ -441,7 +448,7 @@ namespace Conclusion.World
         }
         FolkData CaptureFolk(Ties of)
         {
-            var d=new FolkData{day=folkDay,homes=new HomeData[houses.Count],regards=of==null?Array.Empty<Regard>():Pack(of)};
+            var d=new FolkData{day=folkDay,homes=new HomeData[houses.Count],regards=of==null?Array.Empty<Regard>():Pack(of),powers=PowersFor(of==null || of==ties?null:Visitors.Find(v=>v.Ties==of)?.Key ?? "")};
             for(int i=0;i<houses.Count;i++)
             {
                 var h=houses[i];
@@ -465,6 +472,7 @@ namespace Conclusion.World
                 foreach(var a in x.sold) { int k=Array.FindIndex(h.Rule.services,s=>s.id==a.item); if(k>=0) h.sold[k]=(int)a.n; }
             }
             folkDay=d.day;
+            RestorePowers(d.powers);
             Unpack(d.regards,ties);
             if(!Visiting) RestoreRanks(d.ranks);
             FolkRevision++;

@@ -8,15 +8,17 @@ namespace Conclusion.World
     // The taxes of every land and what its treasury pays for. Whoever keeps them decides here, everybody else can read.
     public sealed partial class GameHud
     {
-        bool taxes;
+        bool taxes, powers;
         // The tax that is on the slider and has not been announced yet.
         readonly Dictionary<string,int> wished=new();
 
         void DrawCountry()
         {
             var bar=page.Box("row tabs",true);
-            Push(bar,"action tab"+(taxes?"":" on"),()=>{ taxes=false; drawn=0; },"Громада");
-            Push(bar,"action tab"+(taxes?" on":""),()=>{ taxes=true; drawn=0; },"Податки й казна");
+            Push(bar,"action tab"+(taxes || powers?"":" on"),()=>{ taxes=powers=false; drawn=0; },"Громада");
+            Push(bar,"action tab"+(taxes && !powers?" on":""),()=>{ taxes=true; powers=false; drawn=0; },"Податки й казна");
+            Push(bar,"action tab"+(powers?" on":""),()=>{ powers=true; drawn=0; },"Держави");
+            if(powers) { DrawPowers(page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll")); return; }
             if(!taxes) { DrawRealm(); return; }
             var rules=host.farm.taxes;
             var scroll=page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll");
@@ -81,7 +83,7 @@ namespace Conclusion.World
         int TaxSign()
         {
             var sign=new HashCode();
-            sign.Add(taxes); sign.Add(host.FolkDays); sign.Add(host.MyRank);
+            sign.Add(taxes); sign.Add(powers); sign.Add(host.FolkRevision); sign.Add(host.FolkDays); sign.Add(host.MyRank);
             foreach(var s in host.States) { sign.Add(s.id); sign.Add(s.tax); sign.Add(host.CoinsOf(s.id)); sign.Add(s.gone); sign.Add(s.day); foreach(int d in s.until) sign.Add(d); }
             return sign.ToHashCode();
         }

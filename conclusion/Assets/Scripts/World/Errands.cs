@@ -177,6 +177,7 @@ namespace Conclusion.World
             }
             coins=pay;
             Deed(f,Course.Finance,pay);
+            Did(f,Feat.Errand);
             e.taken.Remove(q);
             if(asker==null) e.Trust(TrustFor(q));
             else
@@ -212,7 +213,7 @@ namespace Conclusion.World
             foreach(var (who,e) in Parties())
             {
                 if(p.Hands.Count>0 && !p.Hands.Contains(who?who.Key:Owner)) continue;
-                if(p.Hands.Count>0) Deed(who?who.Fighter:Hero,Course.Tactics,1);
+                if(p.Hands.Count>0) { Deed(who?who.Fighter:Hero,Course.Tactics,1); if(p is Bandit or Trooper) Did(who?who.Fighter:Hero,Feat.Bandit); }
                 // A band is counted at its hideout, see Thinned.
                 bool Fits(Quest x)=>x.kind==QuestKind.Hunt && !x.Band && x.target==p.Breed && x.have<x.need;
                 var q=e.taken.Find(x=>x.Far && x.herd==p.herd && Fits(x)) ?? e.taken.Find(x=>!x.Far && Fits(x));

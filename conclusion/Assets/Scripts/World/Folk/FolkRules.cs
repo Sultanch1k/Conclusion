@@ -92,9 +92,10 @@ namespace Conclusion.World
                 {
                     new(){id="Supper",name="Гаряча вечеря",note="Ситі працюють швидше ще чверть години, і рани гояться",kind=Favour.Supper,icon="Food",coins=6,uses=Item.Food},
                     new(){id="Road",name="Харчі в дорогу",note="Хліб, сало й сир на кілька днів",gives=Item.Food,n=5,coins=20,daily=4,uses=Item.Food},
-                    new(){id="Dice",name="Зіграти в кості",note="Двома кубиками, з 18:00 до першої ночі. Більше очок, ніж у шинкаря, і забираєте 20 монет",kind=Favour.Dice,icon="Coin",coins=10,daily=30}
+                    new(){id="Dice",name="Зіграти в кості",note="Двома кубиками, з 18:00 до першої ночі. Більше очок, ніж у шинкаря, і забираєте 20 монет",kind=Favour.Dice,icon="Coin",coins=10,daily=30},
+                    new(){id="Hops",name="Хміль на посадку",note="Два кореневища з власного тину. Не кожному дає",gives=Item.Hops,n=2,coins=30,daily=1,trust=25}
                 },
-                wants=new[]{new Want(Item.Food,24,8,3),new Want(Item.Wood,16,5,3),new Want(Item.Lime,10,2,9)},
+                wants=new[]{new Want(Item.Food,24,8,3),new Want(Item.Wood,16,5,3),new Want(Item.Lime,10,2,9),new Want(Item.Hops,16,4,9),new Want(Item.Onion,16,5,5),new Want(Item.Fish,16,5,6)},
                 talk=new[]{"Хто голодний, той і сердитий. Сідайте до столу.","За цим столом мирилися й старшина, і чумаки.","Увечері тут збирається вся слобода.","Дров на піч іде більше, ніж борошна на хліб."}},
             new(){id="Tanner",name="Кушніри",place="Двір кушніра",opens=7,closes=18,
                 services=new Service[]
@@ -112,9 +113,10 @@ namespace Conclusion.World
                     new(){id="Bread",name="Змолоти й спекти",note="З вашого зерна, хліба виходить більше, ніж удома",gives=Item.Food,n=6,first=Item.Grain,a=10,coins=2,daily=8},
                     new(){id="Seed",name="Добірне насіння",note="Перебирає зерно по одному",gives=Item.Seeds,n=5,first=Item.Grain,a=6,daily=6},
                     new(){id="Grain",name="Мішок зерна",note="З його комори",gives=Item.Grain,n=10,coins=27,daily=3,uses=Item.Grain},
-                    new(){id="Sow",name="Урок сівача",note="Розкаже, коли сіяти й коли чекати. Досвід у землеробстві",kind=Favour.Teach,icon="Grain",skill=Skill.Farming,xp=15,coins=20,daily=1,trust=30}
+                    new(){id="Sow",name="Урок сівача",note="Розкаже, коли сіяти й коли чекати. Досвід у землеробстві",kind=Favour.Teach,icon="Grain",skill=Skill.Farming,xp=15,coins=20,daily=1,trust=30},
+                    new(){id="Onion",name="Цибуля на посадку",note="Гостра, лежить до весни. Садять по три",gives=Item.Onion,n=3,coins=24,daily=3}
                 },
-                wants=new[]{new Want(Item.Grain,40,12,2),new Want(Item.Board,8,2,8),new Want(Item.Oak,6,1,14)},
+                wants=new[]{new Want(Item.Grain,40,12,2),new Want(Item.Board,8,2,8),new Want(Item.Oak,6,1,14),new Want(Item.Compost,12,4,5)},
                 talk=new[]{"Поки вітер дме, жорна не стоять.","Мірошник бачить, хто як сіяв.","Крила скриплять на дощ. Прислухайтеся.","Зерно любить сухе місце й чесну міру."}},
             new(){id="Healer",name="Знахарки",place="Хата знахарки",opens=6,closes=20,
                 services=new Service[]
@@ -123,7 +125,7 @@ namespace Conclusion.World
                     new(){id="Brew",name="Відвар від утоми",note="Бадьорить, наче добрий сон удома",kind=Favour.Brew,icon="a_Berries",coins=7,daily=6},
                     new(){id="Herbs",name="Урок трав",note="Покаже, що збирати й коли. Досвід у виживанні",kind=Favour.Teach,icon="a_Berries",skill=Skill.Survival,xp=15,coins=20,daily=1,trust=30}
                 },
-                wants=new[]{new Want(Item.Sulfur,4,1,10),new Want(Item.Food,8,3,4)},
+                wants=new[]{new Want(Item.Sulfur,4,1,10),new Want(Item.Food,8,3,4),new Want(Item.Bandage,12,3,12),new Want(Item.Hemp,10,3,8)},
                 talk=new[]{"Звіробій від смутку, деревій від крові.","Рану треба спершу промити, а тоді вже шепотіти.","Онука вже знає сорок трав. Я в її роки знала десять.","Не ходіть до лісу голодні. Ліс таке чує."}}
         };
     }

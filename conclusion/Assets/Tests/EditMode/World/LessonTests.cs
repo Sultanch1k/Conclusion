@@ -26,7 +26,7 @@ public class LessonTests
         }
         Assert.AreEqual(All.Length,rules.deeds.Length);
         Assert.LessOrEqual(rules.enough,rules.questions);
-        Assert.AreEqual(1,rules.lesson+rules.practice,.001f,"The lesson and the deed together are enough");
+        Assert.AreEqual(1,rules.lesson+rules.practice+rules.feat+rules.word,.001f,"The lesson, the deed, the trial and a good word together are enough");
     }
 
     [Test] public void APaperIsTheSameOnEveryComputerAndMixesTheAnswers()

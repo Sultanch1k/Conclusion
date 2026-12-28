@@ -47,7 +47,7 @@ namespace Conclusion.World
             top.Icon(kit.Of("p_Luka"),"portrait");
             var who=top.Box("grow study-head",true);
             who.Text("Писар Лука навчає врядуванню","name");
-            who.Text($"Урок, справа, іспит і свідоцтво. Наука засвоюється за {rules.hours:0} ігрових годин, зі справою швидше.","note");
+            who.Text("Урок, справа, випробування, порука й іспит. Саме лише чекання нікого не навчить.","note");
             Purse(top);
             var scroll=page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll study-scroll");
             var grid=scroll.Box("courses",true);
@@ -89,14 +89,16 @@ namespace Conclusion.World
         void Progress(VisualElement into,Course c)
         {
             var bar=into.Bar("teal");
-            var left=into.Text("","note");
-            live.Add(()=>
-            {
-                bar.Fill(host.Learned);
-                left.Set(host.ReadyForExam?"Науку засвоєно. Час складати іспит":host.Learned>=1?"Науку засвоєно. Лишився урок":$"Засвоєно {Mathf.FloorToInt(host.Learned*100)}%, сама собою за {host.Unhurried}");
-            });
+            live.Add(()=>bar.Fill(host.Learned));
+            void Rung(bool done,string text)=>into.Text((done?"✓  ":"○  ")+text,done?"note":"name deed").style.whiteSpace=WhiteSpace.Normal;
             int whole=host.DeedsOf(c);
-            into.Text($"Справа: {Labels.Deed(c)}, {Mathf.Min(host.Deeds,whole)} з {whole}",host.Deeds>=whole?"note":"name deed");
+            var trial=host.TrialOf(c);
+            Rung(host.HeardLesson,"Урок писаря Луки");
+            Rung(host.Deeds>=whole,$"Справа: {Labels.Deed(c)}, {Mathf.Min(host.Deeds,whole)} з {whole}");
+            Rung(host.Feats>=trial.need,$"Випробування: {trial.words}"+(trial.what==Feat.Purse?"":$", {host.Feats} з {trial.need}"));
+            var by=host.VoucherOf(c);
+            Rung(by!=null,by!=null?"Порука: за вас ручаються "+by.ToLower():$"Порука: приязнь {host.farm.courses.voucher:0} в одного з дворів: {host.Vouchers(c)}");
+            if(host.ExamAgain>host.Seconds) { var wait=into.Text("","note"); live.Add(()=>wait.Set("Писар прийме вас знову за "+host.Eta(host.ExamAgain-host.Seconds))); }
         }
 
         // ------------------------------------------------------------ the lesson

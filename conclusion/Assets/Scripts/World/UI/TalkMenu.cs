@@ -56,6 +56,31 @@ namespace Conclusion.World
             Ring(r.Name,People(r),null);
         }
 
+        // An empty field asks what to plant. False when there is nothing to choose and the work simply goes on.
+        bool OpenField(WorldSite s)
+        {
+            if(s.Plot.Stage!=Phase.Empty || s.Lot!=host.HomeLot) return false;
+            if(subject==s.transform) { CloseMenu(); return true; }
+            var list=new List<Choice>();
+            foreach(var c in host.farm.garden.crops)
+            {
+                var crop=c;
+                bool has=host.Bag[c.seed]>=c.sown;
+                list.Add(new(){icon=c.item.ToString(),name=$"{Labels.Name(c.item)}  {host.Bag[c.seed]}/{c.sown}"+(c.item==s.Plot.Last?"  •  земля втомлена":""),act=()=>
+                {
+                    if(!has) { host.Report($"Садять {crop.name}: треба {crop.sown}. Перші {crop.from}"); Sound(kit.sounds.error); return; }
+                    if(host.Sow(Me,s,crop.item) is {} said) host.Report(said);
+                }});
+            }
+            list.Add(new(){icon="Compost",name=s.Plot.Fed?"Вгноєно":$"Угноїти  {host.Bag[Item.Compost]}/{host.farm.garden.compost}",can=()=>!s.Plot.Fed,act=()=>{ if(host.Sow(Me,s,Item.Compost) is {} said) host.Report(said); }});
+            if(Busy) Show(Panel.None);
+            CloseMenu(false);
+            subject=s.transform;
+            Sound(kit.sounds.open);
+            Ring("Що садити",list,null);
+            return true;
+        }
+
         void OpenMerchant()
         {
             if(subject==host.trader.transform) { CloseMenu(); return; }

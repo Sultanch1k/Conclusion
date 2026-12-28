@@ -127,8 +127,8 @@ namespace Conclusion.World
         static readonly Item[] gear={Item.Axe,Item.SteelAxe,Item.Pick,Item.SteelPick,Item.Sickle,Item.Saw,Item.Bow,Item.Sabre,Item.Musket,Item.Armour,Item.Arrow,Item.Bullet,Item.Powder};
         static Shelf ShelfOf(Item i)=>i switch
         {
-            Item.Food or Item.Grain or Item.Seeds=>Shelf.Food,
-            Item.Wood or Item.Stone or Item.Ore or Item.Coal or Item.Hide or Item.Saltpeter or Item.Sulfur or Item.Clay or Item.Oak=>Shelf.Raw, _=>Shelf.Made
+            Item.Food or Item.Grain or Item.Seeds or Item.Fish or Item.Crumbs or (>=Item.BigFish and <=Item.Beet)=>Shelf.Food,
+            Item.Wood or Item.Stone or Item.Ore or Item.Coal or Item.Hide or Item.Saltpeter or Item.Sulfur or Item.Clay or Item.Oak or Item.Hops or Item.Hemp or Item.Compost=>Shelf.Raw, _=>Shelf.Made
         };
         static bool Kept(Item i)=>HamletServer.Kept(i);
         // At home it is the pantry, on a lot of his own a player has a chest.
@@ -204,6 +204,8 @@ namespace Conclusion.World
                 }
             }
             for(int target=bag?stock.Capacity:Mathf.Max(24,(slots+5)/6*6);slots<target;slots++) grid.Box(bag?"slot goods empty":"slot empty",true);
+            if(bag && chosenInBag && host.Bag[chosen]>0 && (Meals.Is(chosen) || chosen==Item.Bandage))
+                Push(side,"action wide",()=>Sound(host.Consume(Me,chosen)?kit.sounds.item:kit.sounds.error),chosen==Item.Bandage?"Перев’язати рани":"З’їсти:  "+Labels.Name(chosen).ToLower());
             if(bag && host.Settled)
             {
                 var put=Push(side,"action wide",()=>
@@ -434,7 +436,7 @@ namespace Conclusion.World
                 if(r.station!=craftAt) continue;
                 var b=Push(list,"recipe"+(count>9?" small":"")+(recipe==i?" on":"")+(host.Bag.CanMake(r)?"":" lacking"),()=>recipe=n);
                 b.Icon(kit.Of(r.product),"recipe-icon");
-                b.Text((r.product==Item.Food?"Хліб":Labels.Name(r.product))+(r.count>1?" ×"+r.count:""),"recipe-name");
+                b.Text((r.product==Item.Food?"Хліб":r.first==Item.BigFish?"З великої риби":r.second==Item.Hops?"Хмільне пиво":Labels.Name(r.product))+(r.count>1?" ×"+r.count:""),"recipe-name");
             }
             if(craftAt==SiteKind.Forge) Repairs(left);
             var c=host.farm.recipes[recipe];
@@ -639,7 +641,7 @@ namespace Conclusion.World
                 int n=i;
                 var plot=crops[i].Plot;
                 var f=fields.Box("section field",true);
-                f.Icon(plot.Stage is Phase.Ready or Phase.Harvesting?kit.Of(Item.Grain):kit.Of("a_Field"),"icon-l");
+                f.Icon(plot.Stage is Phase.Ready or Phase.Harvesting?kit.Of(plot.Crop):kit.Of("a_Field"),"icon-l");
                 var t=f.Box("grow",true);
                 t.Text("Поле "+(i+1),"name");
                 var state=t.Text("","note");
@@ -647,8 +649,8 @@ namespace Conclusion.World
                 live.Add(()=>
                 {
                     bool grows=plot.Stage==Phase.Growing;
-                    state.Set(Labels.PhaseName(plot.Stage)+(grows?"  "+host.Eta(plot.RipeAt-host.Seconds):""));
-                    bar.Fill(grows?1-(float)((plot.RipeAt-host.Seconds)/(host.farm.growHours*3600)):plot.Stage is Phase.Ready or Phase.Harvesting?1:(float)(plot.Labour/plot.Duration));
+                    state.Set((plot.Stage==Phase.Empty?"":Labels.Name(plot.Crop)+"  •  ")+(plot.Fed?"вгноєно  •  ":"")+Labels.PhaseName(plot.Stage)+(grows?"  "+host.Eta(plot.RipeAt-host.Seconds):""));
+                    bar.Fill(grows?1-(float)((plot.RipeAt-host.Seconds)/plot.Grows):plot.Stage is Phase.Ready or Phase.Harvesting?1:(float)(plot.Labour/plot.Duration));
                 });
                 bool reap=plot.Stage is Phase.Ready or Phase.Harvesting;
                 var go=Push(f,"action",()=>

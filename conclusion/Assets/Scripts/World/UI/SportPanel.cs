@@ -91,7 +91,8 @@ namespace Conclusion.World
                 anglerLine=null;
                 tense.Show(false); reeled.parent.Show(false);
                 if(!invites) return;
-                anglerText.Set(byWater?"Ліва кнопка: закинути вудку":"З вудкою підійдіть до річки, озера чи ставка");
+                int bait=host.Bag[Item.Crumbs];
+                anglerText.Set(byWater?bait==0?"Ліва кнопка: закинути. Крихт немає, візьме лише дрібнота":$"Ліва кнопка: закинути  •  R: підгодувати місце ({host.farm.angling.chum} крихт із {bait})":"З вудкою підійдіть до річки, озера чи ставка");
                 anglerNote.Set(host.BestCatch==""?"":"Найбільша риба світу:  "+host.BestCatch);
                 anglerNote.Show(host.BestCatch!="");
                 return;

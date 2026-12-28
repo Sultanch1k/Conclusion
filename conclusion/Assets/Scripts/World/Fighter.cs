@@ -27,6 +27,8 @@ namespace Conclusion.World
         public Vector3 Place=>At.position;
         internal Stock Bag=>Mine?host.Bag:guest.Bag;
         internal Worker Skills=>Mine?host.HeroSkills:guest.Skills;
+        // When the bare hook was last spoken of.
+        internal float Told;
         public Item InHand=>Mine?host.InHand:guest.InHand;
         // The buried silver he digs for and where he stood when he began.
         public Belongings Dig { get; internal set; }

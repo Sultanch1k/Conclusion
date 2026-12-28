@@ -41,7 +41,7 @@ public class AnglePlayTests : WirePlay
         Assert.True(host.Equip(Owner,Item.Rod)); 
         yield return null;
         Assert.True(host.ByWater);
-        var r=host.farm.angling; r.soonest=r.latest=1;
+        var r=host.farm.angling; r.soonest=r.latest=1; host.Bag.Add(Item.Crumbs,20);
         host.Angle(Owner,true); host.Angle(Owner,false);
         Assert.NotNull(host.Line); Assert.AreEqual(Cast.Fly,host.Line.stage);
         yield return new WaitForSeconds(.4f);

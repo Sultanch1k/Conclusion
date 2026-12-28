@@ -44,6 +44,12 @@ namespace Conclusion.World
         // The better axe takes the place of the plain one, and so does the pick.
         Item OnBelt(int i)
         {
+            if(belt[i]==Item.Food)
+            {
+                if(Meals.Is(host.InHand)) return host.InHand;
+                var dish=Meals.Best(host.Bag,host.Hero.Satiety);
+                return dish==Item.Count?Item.Food:dish;
+            }
             if(!Gear.Heavy(belt[i])) return belt[i];
             var best=Gear.Best(host.Bag,Gear.Axe(belt[i])?SiteKind.Timber:SiteKind.Stone);
             return best==Item.Count?belt[i]:best;
@@ -296,7 +302,7 @@ namespace Conclusion.World
                 SiteKind.Merchant=>"Торгувати", SiteKind.Office=>"Говорити з писарем", SiteKind.Shop or SiteKind.Tavern or SiteKind.School=>Welcome(s), SiteKind.Pantry=>s.Lot>=0?"Відкрити скриню":"Відкрити комору", SiteKind.Bed=>host.Hero.Seat==s?"Підвестися":"Лягти відпочити", SiteKind.Seat=>host.Hero.Seat==s?"Підвестися":host.Dines(s)?"Пообідати за столом":"Сісти відпочити", SiteKind.Bench=>"Майструвати", SiteKind.Oven=>"Пекти хліб", SiteKind.Forge=>"Кувати й лагодити", SiteKind.Kiln=>"Випалювати цеглу, вапно й вугілля", SiteKind.Trestle=>"Розпилювати колоди",
                 SiteKind.Field=>s.Plot.Stage switch
                 {
-                    Phase.Empty or Phase.Sowing=>"Сіяти", Phase.Growing=>"Достигне за "+host.Eta(s.Plot.RipeAt-host.Seconds), _=>"Жати"
+                    Phase.Empty=>"Обрати, що садити", Phase.Sowing=>"Сіяти:  "+Labels.Name(s.Plot.Crop).ToLower(), Phase.Growing=>Labels.Name(s.Plot.Crop)+"  •  достигне за "+host.Eta(s.Plot.RipeAt-host.Seconds), _=>"Зібрати:  "+Labels.Name(s.Plot.Crop).ToLower()
                 },
                 _=>"Оглянути"
             };
@@ -317,7 +323,7 @@ namespace Conclusion.World
                 return way<25?"Захистіть свою скриню від розбійників":$"На вашу садибу напали. До неї {Mathf.RoundToInt(way/5)*5} м";
             }
             if(host.Packs.Exists(host.Mine)) return "Поверніться по речі на місце поразки";
-            if(host.Hungry) return host.Bag[Item.Food]>0?"Ви голодні: хліб у руки (3) і клацніть":host.Store[Item.Food]>0?"Ви голодні: візьміть хліб "+InStore:"Ви голодні: спечіть або купіть хліб";
+            if(host.Hungry) return Meals.Count(host.Bag)>0?"Ви голодні: їжу у руки (3) і клацніть":host.Store[Item.Food]>0?"Ви голодні: візьміть хліб "+InStore:"Ви голодні: спечіть або купіть хліб";
             if(host.Visiting && host.ReadyForExam) return "Складіть іспит у писаря Луки";
             if(host.Visiting) foreach(var q in host.Quests) if(q.taken) return QuestGoal(q);
             if(host.Visiting && host.Studying is {} course) return host.Learned<1 && host.Deeds<host.DeedsOf(course)?$"Наука: {Labels.Deed(course)}, {host.Deeds} з {host.DeedsOf(course)}":"Послухайте урок у писаря Луки";
@@ -334,7 +340,7 @@ namespace Conclusion.World
             if(!host.HasGathered) return "Зберіть будь-який ресурс самі";
             if(fields.Length>0 && Array.TrueForAll(fields,f=>f.Plot.Stage==Phase.Empty)) return host.HomeLot<0?"Засійте поле за дорогою":host.Bag[Item.Seeds]==0 && host.Store[Item.Seeds]>0?"Візьміть насіння зі скрині й засійте своє поле":"Засійте своє поле";
             if(crown && !host.MetTown) return "Завітайте до містечка Мостище, там торг і служба";
-            if(Array.Exists(fields,f=>f.Plot.Stage is Phase.Ready or Phase.Harvesting)) return "Пшениця достигла, час жати";
+            if(Array.Exists(fields,f=>f.Plot.Stage is Phase.Ready or Phase.Harvesting)) return "Урожай достиг, час збирати";
             if(!crown && host.folk.Length>0 && !host.MetFolk) return "Завітайте до слободи Криничне, там живуть майстри";
             if(!crown && host.folk.Length>0 && !host.MetArmy) return "У таборі на півдні стоїть військо. Поговоріть із писарем";
             if(host.hunt && !host.HasHunted) return "Візьміть лук у руки й уполюйте козулю чи кабана";
@@ -400,6 +406,7 @@ namespace Conclusion.World
                 beltSlots[i].EnableInClassList("on",held==thing);
                 beltSlots[i].EnableInClassList("none",host.Bag[thing]==0);
                 if(i>2) beltSlots[i].Show(host.Bag[thing]>0);
+                if(belt[i]==Item.Food) beltIcons[i].style.backgroundImage=kit.Of(thing);
                 if(beltWear[i]==null) continue;
                 beltIcons[i].style.backgroundImage=kit.Of(thing);
                 float left=host.Hero.ToolLeft(thing);
@@ -408,7 +415,7 @@ namespace Conclusion.World
                 beltWear[i].EnableInClassList("low",left<host.farm.tools.warn);
             }
             quiver.Set(host.Bag[Item.Arrow].ToString());
-            meals.Set(host.Bag[Item.Food].ToString());
+            meals.Set(Meals.Count(host.Bag).ToString());
             rounds.Set(Mathf.Min(host.Bag[Item.Bullet],host.Bag[Item.Powder]).ToString());
             loadFill.Fill(host.Load);
             loadFill.parent.Show(host.Load<1);
@@ -659,6 +666,7 @@ namespace Conclusion.World
             if(kin.Length>1 && k.f2Key.wasPressedThisFrame) OpenMenu(kin[1]);
             WarKeys(k);
             if(k.qKey.wasPressedThisFrame) SwapHand();
+            if(k.rKey.wasPressedThisFrame && host.InHand==Item.Rod) host.Chum(Me);
             if(k.digit1Key.wasPressedThisFrame) Quick(0);
             if(k.digit2Key.wasPressedThisFrame) Quick(1);
             if(k.digit3Key.wasPressedThisFrame) Quick(2);
@@ -703,6 +711,7 @@ namespace Conclusion.World
             if(t.TryGetComponent<Relative>(out var r)) { OpenMenu(r); return true; }
             if(t.TryGetComponent<Neighbour>(out var n)) { OpenFolk(n); return true; }
             if(!t.TryGetComponent<WorldSite>(out var s)) return false;
+            if(s.Plot!=null) return OpenField(s);
             var p=s.kind switch
             {
                 SiteKind.Merchant=>Panel.Market, SiteKind.Office=>Panel.Study, SiteKind.Pantry=>Panel.Bag, SiteKind.Shop or SiteKind.Tavern or SiteKind.School=>Panel.Venue, _ when s.Shop!=null=>Panel.Craft, _=>Panel.None

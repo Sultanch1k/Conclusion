@@ -41,7 +41,7 @@ namespace Conclusion.World
             Button Act(Parley act,string classes,string text,AudioClip good) => Push(side,classes,()=>Sound(host.Speak(Me,act,n)?good:kit.sounds.error),text);
 
             if(!string.IsNullOrEmpty(r?.verdict)) card.Text(r.verdict,"rank-verdict");
-            if(purse) Push(side,"action",()=>{ taxes=true; Show(Panel.Realm); },"Податки й казна");
+            if(purse) Push(side,"action",()=>{ taxes=true; powers=false; Show(Panel.Realm); },"Податки й казна");
             // What was earned waits for him even when he does not serve any more.
             if(d.mine || r?.owed>0) DrawWage(side,n,r?.owed ?? 0);
             if(d.mine) DrawService(card,side,n,k,d); else
@@ -50,7 +50,9 @@ namespace Conclusion.World
                 if(d.answer<0)
                 {
                     Act(Parley.Plead,"action strong","Проситися",kit.sounds.done).SetEnabled(no==null);
-                    if(no!=null || host.MeritOf(k).Total<=d.rival) side.Text(no ?? $"Поки що сильніший {d.name}","note folk-why");
+                    if(no==null && host.MeritOf(k).Total<=d.rival) side.Text($"Поки що сильніший {d.name}","note folk-why");
+                    else if(no!=null && !no.StartsWith("Ще треба")) side.Text(no,"note folk-why");
+                    foreach(var (done,text) in host.StepsTo(k)) body.Text((done?"✓  ":"○  ")+text,done?"note":"note dark");
                 }
                 else
                 {

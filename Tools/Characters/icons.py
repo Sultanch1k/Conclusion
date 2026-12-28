@@ -2,7 +2,7 @@
 import sys,os; sys.argv=[a for a in sys.argv if a!='none']+['none']
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'villager.py'),encoding='utf-8').read().split("# ================================================================ rig")[0].replace("sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))","sys.path.insert(0,'D:/CONCLUSION/Tools/Characters')"))
 IC='D:/CONCLUSION/Tools/Characters/out/icons/'; os.makedirs(IC,exist_ok=True)
-C=dict(scale='7F9C95',belly='EFE8D2',fin='CF5B38',reed='C9A35C',wood='B07A48',bark='7A5236',cut='E0B983',stone='A7A9A6',ore='B5673F',rock='7E7F80',coal='3A3B42',coal2='565962',leaf='6FA345',seed='C99A4E',grain='EBB84A',steel='B9C3C8',iron='8C979D',string='F1E8D2',red='C6402F',hide='A9764A',fur='E3CDA9',leather='8E5530',dark='4A2F22',brass='E0A93C',lead='6D7480',powder='4B4C54',white='F4F1E8',pale='DDE7EA',yellow='F0CF3E',bread='D08E45',crust='F2C98A',teal='2F7D80',cream='F3E7C9',blue='4E7FB5',night='F2D679',roof='C9743F',pink='E4696B',green='4F8A53',clay='C08B4C',claydark='9A5F38',brick='B9553A',brickpale='D27A54',blued='7E9FBC',pale2='B7D0E2',edge='E3EEF5',glass='A9DDE4',oakbark='5C4131',oakcut='D8A163',acorn='A9702F',jade='3F9C72')
+C=dict(onion='D89B4C',cab='A8CC80',cabd='6C9C56',beet='8E2B4C',soup='E3BB62',borsch='B5382F',hop='A8C45A',cloth='F0E7D4',soil='5D4735',crumb='DDAE66',bigf='8C9B5E',fried='BC7A32',bowl='A5663E',scale='7F9C95',belly='EFE8D2',fin='CF5B38',reed='C9A35C',wood='B07A48',bark='7A5236',cut='E0B983',stone='A7A9A6',ore='B5673F',rock='7E7F80',coal='3A3B42',coal2='565962',leaf='6FA345',seed='C99A4E',grain='EBB84A',steel='B9C3C8',iron='8C979D',string='F1E8D2',red='C6402F',hide='A9764A',fur='E3CDA9',leather='8E5530',dark='4A2F22',brass='E0A93C',lead='6D7480',powder='4B4C54',white='F4F1E8',pale='DDE7EA',yellow='F0CF3E',bread='D08E45',crust='F2C98A',teal='2F7D80',cream='F3E7C9',blue='4E7FB5',night='F2D679',roof='C9743F',pink='E4696B',green='4F8A53',clay='C08B4C',claydark='9A5F38',brick='B9553A',brickpale='D27A54',blued='7E9FBC',pale2='B7D0E2',edge='E3EEF5',glass='A9DDE4',oakbark='5C4131',oakcut='D8A163',acorn='A9702F',jade='3F9C72')
 mt=lambda p,f:bump(f,p)
 rock=lambda c,r,s:bump(ell(c,r),lambda p:.07*np.sin(p[:,0]*3.1+s)*np.sin(p[:,1]*3.7+2*s)*np.sin(p[:,2]*3.3+s)+.035*np.abs(np.sin(p[:,0]*6+s)*np.cos(p[:,2]*5)))
 def rot(f,ax,a):
@@ -100,7 +100,33 @@ ftail=both(lambda p:np.abs(p[:,1])-.035,lambda p:np.maximum(np.maximum(.60-p[:,0
 fins=un(ftail,both(lambda p:np.abs(p[:,1])-.030,lambda p:np.maximum(np.maximum(-p[:,2]+.20,p[:,2]-.62+.55*np.clip(p[:,0]+.28,0,2)),np.maximum(-.34-p[:,0],p[:,0]-.34)),k=.02),both(lambda p:np.abs(p[:,1])-.030,lambda p:np.maximum(np.maximum(p[:,2]+.20,-p[:,2]-.56+.5*np.clip(p[:,0]-.10,0,2)),np.maximum(.02-p[:,0],p[:,0]-.46)),k=.02),rot(ell((-.12,-.215,-.13),(.17,.03,.085)),'y',14),k=0)
 rodl=[(-.92,0,-.98),(-.30,0,-.26),(.36,0,.44),(.90,0,.94)]
 floatb=un(ell((0,0,-.10),(.34,.34,.46)),cone((0,0,-.45),(0,0,-1.0),.10,.045),k=.05)
+# Block 43: the kitchen and the garden.
+bowlb=cut(both(ell((0,0,.02),(.92,.92,.86)),lambda p:p[:,2]-.02,k=.03),ell((0,0,.10),(.80,.80,.74)),k=.02); bowlf=disc((0,0,-.72),.42,.10,2,.03); bowlu=un(bowlb,bowlf,k=.04)
+brim=disc((0,0,-.13),.80,.07,2,.03)
+bigb=lambda p:fbody(p*np.array([.86,.80,.76]))/1.2
+ffried=lambda p:fbody(p-np.array([0,0,.12]))
+onb=un(ell((0,0,-.18),(.66,.66,.56)),cone((0,0,.24),(.03,0,.84),.24,.05),k=.20)
+cabb=bump(ell((0,0,0),(.70,.70,.66)),lambda p:.03*np.sin(np.arctan2(p[:,1],p[:,0])*5+p[:,2]*4))
+cabl=un(*[rot(ell((.52*np.cos(a),-.05+.52*np.sin(a),-.30),(.44,.40,.30)),'z',0) for a in np.linspace(-3.1,3.1,7)[:-1]],k=.05); cabl=cut(cabl,grow(ell((0,0,0),(.70,.70,.66)),-.02),k=.02)
+beetb=un(ell((0,0,-.28),(.54,.54,.50)),cone((0,0,-.66),(.05,0,-1.06),.15,.02),k=.16)
+bstem=[(.0,0,.72),(-.34,.02,.62),(.34,-.02,.62)]
+hopc=lambda x,z,s:un(*[ell((x+s*.24*np.cos(a+i*.5)*(1-.16*i),s*.24*np.sin(a+i*.5)*(1-.16*i),z+s*(.36-.26*i)),(s*.21,s*.21,s*.20)) for i in range(4) for a in np.linspace(0,2*np.pi,6)[:-1]],k=.02)
+hemps=[rot(ell((0,0,.52),(.115,.05,.50)),'y',a) for a in(-78,-50,-25,0,25,50,78)]
+rollb=both(disc((0,0,0),.60,.40),lambda p:-(np.hypot(p[:,0],p[:,2])-.13),k=.02); rolln=un(*[both(lambda p,r=r:np.abs(np.hypot(p[:,0],p[:,2])-r)-.018,lambda p:np.abs(p[:,1]+.40)-.02) for r in(.24,.36,.48)],k=0)
+crbs=[(-.52,-.2,-.52,.20),(-.12,-.35,-.58,.17),(.34,-.25,-.54,.22),(.66,0,-.60,.14),(-.30,.1,-.26,.21),(.12,.0,-.24,.19),(.44,.15,-.24,.15),(-.74,.1,-.62,.13),(.0,.05,.08,.17)]
 ICONS={
+ 'Crumbs':[(un(*[rock((x,y,z),(r*1.15,r,r*.85),i) for i,(x,y,z,r) in enumerate(crbs) if i%3],k=0),'crumb'),(un(*[rock((x,y,z),(r*1.1,r,r*.9),i) for i,(x,y,z,r) in enumerate(crbs) if i%3==0],k=0),'crust')],
+ 'BigFish':[(bigb,'bigf'),(both(grow(bigb,.012),lambda p:p[:,2]+.14+.05*np.sin(p[:,0]*3),k=.02),'belly'),(fins,'red'),(un(ell((-.80,-.175,.09),(.08,.05,.08)),k=0),'cream'),(ell((-.81,-.215,.09),(.045,.02,.045)),'dark'),(un(rot(both(disc((-.10,0,.52),.24,.07,2,.01),lambda p:.0*p[:,0]-1),'y',-8),*[cone((-.10+x,-.02,.54),(-.10+x*1.3,-.02,.80),.075,.02) for x in(-.17,0,.17)],k=.02),'brass')],
+ 'FriedFish':[(disc((0,0,-.50),1.02,.06,2,.04),'cream'),(disc((0,0,-.44),.70,.05,2,.03),'bowl'),(ffried,'fried'),(lambda p:fins(p-np.array([0,0,.12])),'crust'),(un(*[both(grow(ffried,.014),lambda p,x=x:np.abs(p[:,0]-x+.35*p[:,2])-.045,k=.01) for x in(-.34,-.04,.26)],k=0),'crust'),(un(ell((.60,-.55,-.36),(.24,.13,.08)),ell((.40,-.68,-.36),(.20,.11,.08)),k=.02),'leaf')],
+ 'Soup':[(bowlu,'bowl'),(brim,'soup'),(un(ell((-.28,-.25,-.06),(.24,.16,.07)),ell((.28,.12,-.06),(.21,.15,.07)),k=0),'belly'),(un(*[ell((x,y,-.045),(.06,.05,.03)) for x,y in((.02,-.42),(.42,-.28),(-.45,.12),(.05,.10),(-.1,.42))],k=0),'leaf')],
+ 'Borscht':[(bowlu,'jug'),(brim,'borsch'),(un(ell((-.02,-.20,-.05),(.27,.23,.10)),k=0),'cream'),(un(*[ell((x,y,-.045),(.07,.05,.03)) for x,y in((.38,-.36),(.45,.10),(-.46,-.10),(-.28,.32),(.12,.40))],k=0),'leaf')],
+ 'Onion':[(onb,'onion'),(un(*[cone((x*.3,0,.72),(x,y,1.06),.05,.03) for x,y in((-.14,0),(.04,.05),(.20,-.03))],k=.01),'leaf'),(un(*[cone((x*.4,-.02,-.70),(x,-.03,-.92),.03,.012) for x in(-.18,-.06,.06,.18)],k=0),'cream')],
+ 'Cabbage':[(cabb,'cab'),(cabl,'cabd')],
+ 'Beet':[(beetb,'beet'),(un(*[tube([(0,0,.14),(x*.5,y,.42),(x,y,z-.1)],[.06,.05,.04]) for x,y,z in bstem],k=.02),'red'),(un(*[rot(ell((0,-.02,.78),(.20,.07,.32)),'y',a) for a in(-32,0,32)],k=0),'leaf')],
+ 'Hops':[(un(hopc(-.36,-.22,1.0),hopc(.40,-.36,.92),k=0),'hop'),(un(tube([(-.36,0,.30),(-.18,0,.66),(.05,0,.86)],[.04,.04,.04]),tube([(.40,0,.12),(.26,0,.56),(.05,0,.86)],[.04,.04,.04]),rot(ell((.42,0,.70),(.34,.06,.20)),'y',-10),k=.02),'leaf')],
+ 'Hemp':[(un(*[(lambda p,f=f:f(p-np.array([0,0,-.30]))) for f in hemps],k=.01),'leaf'),(tube([(0,0,-.95),(0,0,-.25)],[.055,.05]),'reed')],
+ 'Bandage':[(rollb,'cloth'),(rolln,'hide'),(both(box((.42,-.02,-.60),(.62,.38,.035),.02),lambda p:p[:,0]*0-1),'cloth'),(un(box((.72,-.02,-.56),(.17,.05,.03),.01),box((.72,-.02,-.56),(.05,.17,.03),.01),k=0),'red')],
+ 'Compost':[(un(rock((0,0,-.62),(.90,.66,.30),1),rock((-.10,0,-.32),(.58,.46,.32),2),rock((.02,0,-.05),(.32,.28,.22),4),k=.10),'soil'),(un(*[tube([(x,y,z),(x+dx,y-.06,z+dz)],[.03,.025]) for x,y,z,dx,dz in((-.6,-.50,-.45,.32,.10),(.15,-.55,-.42,.36,-.06),(-.15,-.45,-.15,.30,.12))],k=0),'grain'),(un(rot(ell((.30,-.05,.34),(.24,.06,.13)),'y',-24),rot(ell((-.24,-.05,.36),(.22,.06,.12)),'y',26),k=.03),'leaf')],
  'Fish':[(fbody,'scale'),(both(grow(fbody,.012),lambda p:p[:,2]+.10+.05*np.sin(p[:,0]*3),k=.02),'belly'),(fins,'fin'),(un(ell((-.68,-.150,.075),(.075,.045,.075)),k=0),'cream'),(ell((-.69,-.190,.075),(.042,.02,.042)),'dark')],
  'Rod':[(tube(rodl,[.060,.050,.036,.020]),'reed'),(tube([(-.95,0,-1.01),(-.52,0,-.52)],[.082,.074]),'dark'),(un(*[ell(c,(.052,.052,.052)) for c in((-.30,0,-.26),(.36,0,.44))],k=0),'bark'),(tube([(.90,0,.94),(.98,-.02,.30),(.86,-.03,-.42)],[.014,.013,.013]),'string'),(un(ell((.86,-.03,-.52),(.10,.10,.13)),k=0),'red')],
  'Float':[(floatb,'cream'),(both(grow(floatb,.012),lambda p:-(p[:,2]+.06),k=.01),'red'),(tube([(0,0,.30),(0,0,.98)],[.045,.030]),'dark')],
@@ -207,13 +233,15 @@ for n,subs in ICONS.items():
     e=(-2.2,-6,2.6) if not n.startswith('a_') or n in('a_Retreat','a_Market','a_Bag') else (-1.2,-6,1.0)
     if n in('Wood','Board','Oak') : e=(-3.4,-5,3.2)
     if n=='Oak': e=(1.6,-6,1.9)
-    if n in('Axe','Bow','Sabre','Musket','Arrow','Grain','Hide','Coin','a_Work','Nails','Pick','SteelPick','SteelAxe','Saw','Sickle','Glass','a_Yes','Mead','Comb','Candle','Fish','Rod','Float'): e=(-.8,-6,.9)
+    if n in('Axe','Bow','Sabre','Musket','Arrow','Grain','Hide','Coin','a_Work','Nails','Pick','SteelPick','SteelAxe','Saw','Sickle','Glass','a_Yes','Mead','Comb','Candle','Fish','Rod','Float','BigFish','Onion','Beet','Hops','Hemp','Bandage'): e=(-.8,-6,.9)
     shot(IC+n+'.png',e,(0,0,-.05),160,2.35)
     for o in obs: bpy.data.objects.remove(o)
 if not only or 'portraits' in only or any(n.startswith('p_') for n in only):
     import kin
     P.OUTFITS['Oksana']=dict(parts=kin.WOMEN['Oksana']['parts'],scale=.93,colors={**P.OUTFITS['Oksana']['colors'],**kin.WOMEN['Oksana']['colors']})
-    for n,o in {**P.OUTFITS,**({**kin.KIN,**kin.FOLK} if any(x.startswith(('p_Kin','p_Folk')) for x in only) else {})}.items():
+    import json
+    FAR=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'far.json')))  # looks of the foreign courts, read back from their outfits
+    for n,o in {**P.OUTFITS,**({**kin.KIN,**kin.FOLK,**FAR} if any(x.startswith(('p_Kin','p_Folk')) for x in only) else {})}.items():
         if only and 'portraits' not in only and 'p_'+n not in only: continue
         for m in MATS+['Eye']:
             if m in bpy.data.materials: bpy.data.materials.remove(bpy.data.materials[m])

@@ -40,6 +40,7 @@ namespace Conclusion.World
                     new(){id="Oath",name="Присягнути Війську Запорозькому",note="Ви станете підданим гетьмана. Посади в Мостищі закриються, а там це запам’ятають надовго",kind=Favour.Oath,icon="a_Guard",trust=50},
                     new(){id="Move",name="Переїхати на цю землю",note="Дім, люди й речі їдуть із вами на вільну ділянку Війська Запорозького. Ви станете підданим гетьмана",kind=Favour.Move,icon="a_Build",coins=2500,trust=55}
                 },
+                wants=new[]{new Want(Item.BigFish,2,1,75),new Want(Item.Borscht,30,8,11),new Want(Item.Bandage,20,5,13)},
                 talk=new[]{"Військо тримається на хлібі, поросі й слові. Слово найдорожче.","Хто допоміг моїм людям, того я пам’ятаю.","Сьогодні стоїмо тут, а завтра як Бог дасть.","Говоріть коротко, гінці чекають."}},
             new(){id="Scribe",name="У писаря",place="Намет писаря",opens=7,closes=21,army=true,news=true,office=new Office{to="писаря",letters=true},
                 talk=new[]{"Кожен лист має дійти. Інакше навіщо було писати?","Чорнило сохне швидше, ніж гетьман диктує.","Слово на папері живе довше за того, хто його сказав.","У канцелярії тиша. У таборі її ніколи немає."}},
@@ -89,7 +90,7 @@ namespace Conclusion.World
         // The household of the first man of each side.
         public static string RulerOf(Side side)=>Chief(side);
         static string Chief(Side side)=>side==Side.Crown?"Castle":"Hetman";
-        internal float Boldness(int lot)=>(Writ(TiesOf(HouseholdOf(lot)))?Camp.writ:1)*(1-War.calm*(RealmOf(HouseholdOf(lot)) is {stage:Bond.Free} d?Forts(d):Posts(SideOf(lot))));
+        internal float Boldness(int lot)=>Unrest(SideOf(lot))*(Writ(TiesOf(HouseholdOf(lot)))?Camp.writ:1)*(1-War.calm*(RealmOf(HouseholdOf(lot)) is {stage:Bond.Free} d?Forts(d):Posts(SideOf(lot))));
 
         // ------------------------------------------------------------ what a leader has for one visitor
         // For the player at this computer: what he has promised to this leader, and what he is asked for.

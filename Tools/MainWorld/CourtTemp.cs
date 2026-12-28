@@ -11,7 +11,7 @@ using UnityEngine.UIElements;
 public class CourtTemp : MonoBehaviour
 {
     static bool Asked(string s)=>Environment.GetCommandLineArgs().Contains(s);
-    [RuntimeInitializeOnLoadMethod] static void Begin() { if(Asked("-land-tour") || Asked("-court-tour") || Asked("-wide-tour") || Asked("-tap-tour")) DontDestroyOnLoad(new GameObject("court").AddComponent<CourtTemp>().gameObject); }
+    [RuntimeInitializeOnLoadMethod] static void Begin() { if(Asked("-power-tour") || Asked("-land-tour") || Asked("-court-tour") || Asked("-wide-tour") || Asked("-tap-tour")) DontDestroyOnLoad(new GameObject("court").AddComponent<CourtTemp>().gameObject); }
     const string Me=HamletServer.Owner;
     const BindingFlags F=BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance|BindingFlags.Static;
     HamletServer host; PlayerView view;
@@ -43,7 +43,7 @@ public class CourtTemp : MonoBehaviour
         host=FindAnyObjectByType<HamletServer>(); view=host.player.GetComponent<PlayerView>();
         host.hunt.raid.firstDay=9999;
         yield return Hour(10);
-        if(Asked("-tap-tour")) yield return Rock(); else if(Asked("-land-tour")) yield return Land(); else if(Asked("-wide-tour")) yield return Wide(); else yield return Royal();
+        if(Asked("-power-tour")) yield return Powers(); else if(Asked("-tap-tour")) yield return Rock(); else if(Asked("-land-tour")) yield return Land(); else if(Asked("-wide-tour")) yield return Wide(); else yield return Royal();
         Debug.Log("TOUR done"); Application.Quit();
     }
     IEnumerator Royal()
@@ -101,6 +101,41 @@ public class CourtTemp : MonoBehaviour
         view.enabled=true; Hud(true); Set("yaw",host.player.transform.eulerAngles.y); Set("pitch",18f);
         for(float end=Time.time+9;Time.time<end && (host.Rhythm==null || host.Rhythm.Hits<3);) { host.Hew(Me,true); var b=host.Rhythm; if(b!=null) { int way=Rhythm.Way(b.Age); if(way>0 && Mathf.Abs(Rhythm.Place(b.Age)-b.Middle(way))<b.Half*.5f) host.Tap(Me); } yield return null; }
         host.Hew(Me,true); Debug.Log("TOUR rhythm "+(host.Rhythm!=null)); yield return Shot("11-rhythm");
+    }
+    // Block 43: the crops, the ring of the field, dishes, the powers and an embassy.
+    IEnumerator Powers()
+    {
+        pre="p"; Debug.Log("TOUR begin "+host.Begin(Me,Side.Host,-1)); view.hud.GetType().GetMethod("Show",F,null,new[]{typeof(GameHud.Panel)},null).Invoke(view.hud,new object[]{GameHud.Panel.None}); yield return new WaitForSeconds(1);
+        typeof(Stock).GetMethod("Grow",F).Invoke(host.Bag,new object[]{300});
+        foreach(var i in new[]{Item.Crumbs,Item.BigFish,Item.FriedFish,Item.Soup,Item.Borscht,Item.Onion,Item.Cabbage,Item.Beet,Item.Hops,Item.Hemp,Item.Bandage,Item.Compost,Item.Mead}) Hold(i,8);
+        Hold(Item.Coin,900);
+        var crops=new[]{Item.Onion,Item.Cabbage,Item.Beet,Item.Hops,Item.Hemp,Item.Grain}; int n=0;
+        var f=host.Fields.Where(x=>x.Lot==host.HomeLot).ToArray(); Debug.Log("TOUR fields "+f.Length);
+        foreach(var round in new[]{0,1})
+        {
+            foreach(var s in f) typeof(Plot).GetMethod("Restore",F).Invoke(s.Plot,new object[]{new PlotData{id=s.name,stage=(int)Phase.Ready,crop=(int)crops[n++%6],last=(int)Item.Beet}});
+            var c=f[0].transform.position; if(f.Length>1) c=(c+f[1].transform.position)/2; Put(c+new Vector3(4,0,-5),0); yield return new WaitForSeconds(1.5f);
+            yield return Cam(c+new Vector3(3.4f,2.6f,-4.6f),c+Vector3.up*.3f,1); yield return Shot("crops-"+round);
+        }
+        typeof(Plot).GetMethod("Restore",F).Invoke(f[0].Plot,new object[]{new PlotData{id=f[0].name,stage=0,last=(int)Item.Beet}});
+        Face(f[0].access.position,f[0].transform.position+Vector3.forward*.01f); yield return Eye(0,30,1); view.hud.GetType().GetMethod("OpenField",F).Invoke(view.hud,new object[]{f[0]}); yield return new WaitForSeconds(1); yield return Shot("ring"); view.hud.CloseMenu();
+        view.hud.Toggle(GameHud.Panel.Bag); yield return new WaitForSeconds(1); yield return Shot("bag"); view.hud.Toggle(GameHud.Panel.Bag);
+        for(int i=0;i<60;i++) Go(3600);
+        yield return Hour(10); view.hud.Toggle(GameHud.Panel.Realm); view.hud.GetType().GetField("powers",F).SetValue(view.hud,true); view.hud.GetType().GetField("drawn",F).SetValue(view.hud,0); yield return new WaitForSeconds(1); yield return Shot("powers");
+        foreach(var v in view.hud.Document.rootVisualElement.Query<ScrollView>().ToList()) v.scrollOffset=new Vector2(0,9999);
+        yield return new WaitForSeconds(.5f); yield return Shot("news"); view.hud.Toggle(GameHud.Panel.Realm);
+        IEnumerator Talk(string home,string shot)
+        {
+            var man=host.folk.First(x=>x.home==home); Face(man.transform.position+man.transform.forward*1.6f,man.transform.position); yield return Eye(man.transform.eulerAngles.y+180,8,2);
+            view.hud.GetType().GetMethod("OpenFolk",F).Invoke(view.hud,new object[]{man}); yield return new WaitForSeconds(1);
+            foreach(var v in view.hud.Document.rootVisualElement.Query<ScrollView>().ToList()) v.scrollOffset=new Vector2(0,shot=="council"?760:0);
+            yield return new WaitForSeconds(.6f); yield return Shot(shot);
+        }
+        ((Regard)Call("RegardOf",typeof(HamletServer).GetField("ties",F).GetValue(host),"Hetman")).opinion=70; yield return Talk("Hetman","council");
+        var hetman=host.folk.First(x=>x.home=="Hetman"); Debug.Log("TOUR envoy "+host.Speak(Me,Parley.Envoy,hetman,(int)Side.Tsar)); view.hud.CloseMenu();
+        var tsar=host.folk.First(x=>x.home=="Voivode"); Face(tsar.transform.position+tsar.transform.forward*1.6f,tsar.transform.position); yield return new WaitForSeconds(2); Debug.Log("TOUR gift "+host.Speak(Me,Parley.Speech,tsar,0)); yield return Talk("Voivode","embassy");
+        view.hud.GetType().GetMethod("Show",F,null,new[]{typeof(GameHud.Panel)},null).Invoke(view.hud,new object[]{GameHud.Panel.Study}); yield return new WaitForSeconds(1); yield return Shot("study"); view.hud.CloseMenu();
+        Put(host.office.access.position,0); yield return new WaitForSeconds(1); Debug.Log("TOUR enrol "+host.Attend(Me,Lecture.Enrol,(int)Course.Administration)); view.hud.GetType().GetMethod("Show",F,null,new[]{typeof(GameHud.Panel)},null).Invoke(view.hud,new object[]{GameHud.Panel.Study}); yield return new WaitForSeconds(1); yield return Shot("pupil");
     }
     IEnumerator Land()
     {

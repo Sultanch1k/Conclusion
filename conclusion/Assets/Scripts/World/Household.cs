@@ -230,8 +230,9 @@ namespace Conclusion.World
                 if(s.Plot.Work(Seconds,elapsed,output,rate))
                 {
                     SaveSoon();
+                    if(s.Plot.Stage==Phase.Empty) Did(r?r.Household==Owner?Hosted?Hero:null:Fighters.Find(f=>f.guest && f.Key==r.Household):Hero,Feat.Harvest,1,(int)s.Plot.Last);
                     if(r) Deed(r.Household,Course.Administration,output[Item.Grain]-grain);
-                    Herald(s.Lot,s.Plot.Stage==Phase.Growing?"Поле засіяно":"Жнива завершено • зерно "+(r?s.Lot<0?"на складі":"у скрині":"в наплічнику"));
+                    Herald(s.Lot,s.Plot.Stage==Phase.Growing?"Поле засіяно":Reaped(s.Plot.Last,r?s.Lot<0?"на складі":"у скрині":"в наплічнику"));
                     return Progress.Done;
                 }
                 return s.Plot.Labour>=s.Plot.Duration?Progress.Failed:Progress.Running;

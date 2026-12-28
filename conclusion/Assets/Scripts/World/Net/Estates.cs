@@ -255,7 +255,8 @@ namespace Conclusion.World
             if(s.Plot.Work(Seconds,elapsed,v.Bag,RateOf(s,v.Skills,16,null,ToolFor(s,v.Fighter))))
             {
                 Halt(v);
-                Say(v,s.Plot.Stage==Phase.Growing?"Поле засіяно":"Жнива завершено • зерно в наплічнику");
+                if(s.Plot.Stage==Phase.Empty) Did(v.Fighter,Feat.Harvest,1,(int)s.Plot.Last);
+                Say(v,s.Plot.Stage==Phase.Growing?"Поле засіяно":Reaped(s.Plot.Last,"в наплічнику"));
                 SaveSoon();
             }
             else if(s.Plot.Labour>=s.Plot.Duration) { Halt(v); Say(v,"Звільніть місце в наплічнику"); }

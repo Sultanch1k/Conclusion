@@ -26,7 +26,11 @@ namespace Conclusion.World
         [Tooltip("A certificate is one point of skill, and so are these many errands for the leader")] public int errands=2;
         public int skillMost=5;
         [Tooltip("From here on the hetman himself speaks for a man")] public float allied=60;
-        [Tooltip("The score of the man of the camp, and how far worlds differ in it")] public float rival=43, spread=4;
+        [Tooltip("The score of the man of the camp, and how far worlds differ in it")] [NonSerialized] public float rival=50, spread=4;
+        [Header("Block 43, the ladder to an office")] [Tooltip("Errands done for the leader himself")] [NonSerialized] public int proven=3;
+        [Tooltip("Other houses of the same land that vouch for a man, and the regard with which they do")] [NonSerialized] public int sureties=2;
+        [NonSerialized] public float surety=35;
+        [Tooltip("A feast for the community, paid together with the plea")] [NonSerialized] public int feast=300;
         [Header("How a rank is given")] [Tooltip("The regard of the leader")] public float asks=40;
         [Tooltip("Game hours a leader thinks, so that others can ask too")] public float thinks=1;
         [Header("Service")] [Tooltip("Days with a deed that make a whole term")] public int days=3;
@@ -142,7 +146,7 @@ namespace Conclusion.World
             return first+Duty.thinks*3600;
         }
 
-        void InitRanks()
+        internal void InitRanks()
         {
             ranks.Clear();
             foreach(var k in Duty.list)
@@ -204,10 +208,27 @@ namespace Conclusion.World
         {
             // LOGIC 11.2, who may be chosen at all: only a subject of that side.
             if(f.Side!=SideOf(k)) return "Лише для підданих:  "+Labels.Name(SideOf(k));
-            if(!Array.Exists(k.courses,c=>Has(s,c))) return "Потрібне свідоцтво:  "+Papers(k);
-            if((t.regards.TryGetValue(k.home,out var r)?r.opinion:Folk.start)<Duty.asks) return $"Потрібна приязнь {Duty.asks:0}";
-            return serves?"Ви вже на службі. Спершу складіть посаду":null;
+            if(serves) return "Ви вже на службі. Спершу складіть посаду";
+            foreach(var (done,text) in Rungs(f,k,t,s)) if(!done) return "Ще треба:  "+text;
+            return null;
         }
+        // Block 43. An office is a ladder: every rung can be seen from the ground.
+        List<(bool done,string text)> Rungs(Fighter f,Rank k,Ties t,StudyData s)
+        {
+            t.regards.TryGetValue(k.home,out var r);
+            float opinion=r?.opinion ?? Folk.start;
+            int done=r?.done ?? 0, stand=0;
+            var side=SideOf(k);
+            foreach(var h in houses) if(h.Rule.side==side && h.Rule.id!=k.home && t.regards.TryGetValue(h.Rule.id,out var x) && x.opinion>=Duty.surety) stand++;
+            return new(){
+                (Array.Exists(k.courses,c=>Has(s,c)),"свідоцтво з науки: "+Papers(k)),
+                (done>=Duty.proven,$"доручення для {OfficeOf(k)}: {Mathf.Min(done,Duty.proven)} з {Duty.proven}"),
+                (opinion>=Duty.asks,$"приязнь {OfficeOf(k)}: {Mathf.Min(opinion,Duty.asks):0} з {Duty.asks:0}"),
+                (stand>=Duty.sureties,$"порука інших дворів, де приязнь {Duty.surety:0}: {Mathf.Min(stand,Duty.sureties)} з {Duty.sureties}"),
+                (f.Bag[Item.Coin]>=Duty.feast,$"частування для громади: {Duty.feast} монет із собою")
+            };
+        }
+        public IReadOnlyList<(bool done,string text)> StepsTo(Rank k)=>Rungs(Hero,k,ties,study);
         public static string Papers(Rank k)=>string.Join(" або ",Array.ConvertAll(k.courses,c=>Labels.Name(c).ToLower()));
         public bool HasPaperFor(Rank k)=>Array.Exists(k.courses,Passed);
         public string Unfit(Rank k)=>Unfit(Hero,k,ties,study,MyRank!=null);
@@ -220,6 +241,7 @@ namespace Conclusion.World
             if(Held(f)==d) return "Ця посада вже ваша";
             if(Unfit(f,k,t,s,Held(f)!=null) is {} no) return no;
             if(Array.Exists(d.pleas,p=>p.who==f.Key)) return "Ваше прохання вже чекає";
+            if(Duty.feast>0 && !f.Bag.Take(Item.Coin,Duty.feast)) return $"Потрібно {Duty.feast} монет на частування";
             // One wish at a time: a new plea takes back the older one.
             foreach(var x in ranks) x.pleas=Array.FindAll(x.pleas,p=>p.who!=f.Key);
             Array.Resize(ref d.pleas,d.pleas.Length+1);
@@ -227,7 +249,7 @@ namespace Conclusion.World
             RegardOf(t,k.home).verdict="";
             FolkRevision++;
             ok=true;
-            return d.holder==""?$"Прохання подано  •  {k.name}":"Прохання подано  •  посада зайнята, рішення наприкінці служби";
+            return d.holder==""?$"Громаду почастовано, прохання подано  •  {k.name}":"Прохання подано  •  посада зайнята, рішення наприкінці служби";
         }
         static string CallName(Fighter f)=>f.guest is null?Link.PlayerName:f.guest.Name;
 
@@ -506,7 +528,7 @@ namespace Conclusion.World
         // The army pays more today for what its steward looks for.
         public int PayFor(FolkHouse h,Want w)
         {
-            float more=(Sought(h,w)?Duty.dear:1)*(Trades(h)?Border.dear:1);
+            float more=(Sought(h,w)?Duty.dear:1)*(Trades(h)?Border.dear:1)*(h.Rule.side is Side.Tsar or Side.Khan && WarsOf(h.Rule.side)>0?Politics.dear:1);
             return more>1?Mathf.CeilToInt(w.pay*more-.001f):w.pay;
         }
         public int Hold(FolkHouse h,Want w)=>Mathf.RoundToInt(w.full*(Sought(h,w)?Duty.more:1)*(Trades(h)?Border.more:1));

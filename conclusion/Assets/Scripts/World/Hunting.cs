@@ -205,7 +205,7 @@ namespace Conclusion.World
         {
             if(!Commands(sender)) return false;
             if(!Away) return Eat(Hero);
-            if(Helpless || InHand!=Item.Food) return false;
+            if(Helpless || !Meals.Is(InHand)) return false;
             Away.AskEat();
             return true;
         }
@@ -429,12 +429,20 @@ namespace Conclusion.World
 
         internal bool Eat(Fighter f)
         {
-            if(f.Helpless || f.InHand!=Item.Food) return false;
+            if(f.Helpless || !Meals.Is(f.InHand)) return false;
+            return Eat(f,f.InHand);
+        }
+        // From the hand or straight out of the backpack.
+        internal bool Eat(Fighter f,Item what)
+        {
+            var dish=Meals.Of(what);
+            if(f.Helpless || dish==null) return false;
             if(f.Health>=hunt.health && f.Satiety>=95) { Say(f,"Ви здорові й ситі"); return false; }
-            if(!f.Bag.Take(Item.Food,1)) return false;
-            f.Health=Mathf.Min(hunt.health,f.Health+hunt.mealHealth);
-            Feed(f,Hunger.bread);
-            Say(f,$"Смачно  •  ситість {Mathf.RoundToInt(f.Satiety)} зі 100");
+            if(!f.Bag.Take(what,1)) return false;
+            f.Health=Mathf.Min(hunt.health,f.Health+Mathf.Max(hunt.mealHealth,dish.heals));
+            Feed(f,what==Item.Food?Hunger.bread:dish.sates);
+            if(dish.hearty) f.Full=Mathf.Max(f.Full,Rest.full);
+            Say(f,$"{(dish.hearty?"Наїлися досхочу, праця йде жвавіше":"Смачно")}  •  ситість {Mathf.RoundToInt(f.Satiety)} зі 100");
             SaveSoon();
             return true;
         }

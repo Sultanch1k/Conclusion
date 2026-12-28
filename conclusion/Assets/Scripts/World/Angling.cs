@@ -28,6 +28,10 @@ namespace Conclusion.World
         [Tooltip("Seconds of a tight line before it breaks, and of a loose one before the fish is gone")] public float snap=.5f, slip=1.8f;
         [Tooltip("Seconds of good reeling for a small fish and for a giant")] public float quick=5, slow=14;
         [Tooltip("Every fish from one place makes the next one wait longer. A game hour gives a third of a fish back")] public float shy=.22f;
+        [Tooltip("An empty hook: how much longer the wait is, and the heaviest fish that is fooled by it")] public float bare=2, fooled=1;
+        [Tooltip("Crumbs thrown into the water, real seconds they hold the fish, and what they save of the wait")] public int chum=5;
+        public float holds=240, lure=.75f;
+        [Tooltip("Only a fed place brings the big ones, and from this weight a fish is one for a prince")] public float big=5, bigger=2.5f;
         [Tooltip("Hours of a trade a fish teaches")] public float lesson=.35f;
         public FishKind[] kinds={
             new(){id="Roach",name="Плітка",least=.1f,most=.5f,chance=30},
@@ -58,6 +62,8 @@ namespace Conclusion.World
         // How hard the fish pulls, how tight the line is and what part of the way is left.
         public float power, tension=.45f, left=1;
         public bool holds;
+        // A crumb was on the hook.
+        internal bool baited;
         internal float strain, slack;
         // Known only when it lies on the bank.
         public int kind=-1;
@@ -180,6 +186,8 @@ namespace Conclusion.World
                 if(!MayAngle(f)) return;
                 if(!Shore(f.Place,way,out var at)) { Say(f,"Підійдіть до річки, озера чи ставка"); return; }
                 f.Line=new Angling{at=at,stood=f.Place,seed=UnityEngine.Random.Range(1,100000)};
+                f.Line.baited=f.Bag.Take(Item.Crumbs,1);
+                if(!f.Line.baited && f.Told<Time.time) { f.Told=Time.time+90; Say(f,"Гачок голий  •  візьме лише дрібнота. Розітріть хліб на крихти"); }
                 f.Line.Next(Cast.Fly,Angles.fly);
                 return;
             }
@@ -203,20 +211,44 @@ namespace Conclusion.World
             return k;
         }
         static (int,int) Patch(Vector3 p)=>(Mathf.FloorToInt(p.x/14),Mathf.FloorToInt(p.z/14));
-        float Patience(Vector3 at)=>UnityEngine.Random.Range(Angles.soonest,Angles.latest)*Quiet(at);
+        float Patience(Angling a)=>UnityEngine.Random.Range(Angles.soonest,Angles.latest)*Quiet(a.at)*(a.baited?1:Angles.bare)*(Lured(a.at)?Angles.lure:1);
+
+        // Crumbs in the water. The place remembers them for a while of real time.
+        readonly Dictionary<(int,int),float> chummed=new();
+        bool Lured(Vector3 at)=>chummed.TryGetValue(Patch(at),out var until) && Time.time<until;
+        public void Chum(string sender)
+        {
+            if(!Active || sender!=Owner || Hero.InHand!=Item.Rod) return;
+            if(Visiting) { if(Link.Current) Link.Current.AskChum(player.transform.forward); return; }
+            Report(Chum(Hero,player.transform.forward));
+        }
+        internal string Chum(Fighter f,Vector3 way)
+        {
+            if(!MayAngle(f)) return "Візьміть вудку в руки";
+            var at=f.Line?.at ?? default;
+            if(f.Line==null && !Shore(f.Place,way,out at)) return "Підійдіть до води";
+            if(Lured(at)) return "Це місце вже підгодоване";
+            if(!f.Bag.Take(Item.Crumbs,Angles.chum)) return $"Потрібно {Angles.chum} крихт. Їх розтирають із хліба, ремесло руками";
+            chummed[Patch(at)]=Time.time+Angles.holds;
+            SaveSoon();
+            return $"Місце підгодоване на {Mathf.RoundToInt(Angles.holds/60)} хв  •  сюди підійде й велика риба";
+        }
 
         // Which one it is, and how heavy. The big ones are rare.
         void Choose(Angling a)
         {
             float hour=(float)((Seconds/3600+8)%24), whole=0;
             bool dark=hour is <5 or >=20, still=Still(a.at);
-            float Chance(FishKind k)=>k.chance*(k.still && !still?.3f:1)*(k.night?dark?5:.5f:1);
+            bool fed=a.baited && Lured(a.at);
+            float Chance(FishKind k)=>!a.baited && k.least>Angles.fooled?0:k.chance*(k.still && !still?.3f:1)*(k.night?dark?5:.5f:1)*(fed && k.most>Angles.big?Angles.bigger:1);
             foreach(var k in Angles.kinds) whole+=Chance(k);
             float at=UnityEngine.Random.value*whole;
             int i=0;
             while(i<Angles.kinds.Length-1 && (at-=Chance(Angles.kinds[i]))>0) i++;
             a.kind=i;
-            a.kg=Mathf.Round(Mathf.Lerp(Angles.kinds[i].least,Angles.kinds[i].most,Mathf.Pow(UnityEngine.Random.value,2.4f))*100)/100;
+            var kind=Angles.kinds[i];
+            float most=!a.baited?Mathf.Min(kind.most,Angles.fooled):fed?kind.most:Mathf.Max(kind.least,Mathf.Min(kind.most,Angles.big-.1f));
+            a.kg=Mathf.Round(Mathf.Lerp(kind.least,most,Mathf.Pow(UnityEngine.Random.value,fed?1.7f:2.4f))*100)/100;
         }
 
         void AngleTick(float dt)
@@ -229,10 +261,10 @@ namespace Conclusion.World
                 a.age+=dt;
                 switch(a.stage)
                 {
-                    case Cast.Fly when a.age>=a.until: a.Next(Cast.Wait,Patience(a.at)); break;
+                    case Cast.Fly when a.age>=a.until: a.Next(Cast.Wait,Patience(a)); break;
                     case Cast.Wait when a.age>=a.until: Choose(a); a.Next(Cast.Bite,Angles.bite+f.Spare); break;
                     case Cast.Bite when a.age>=a.until:
-                        a.kind=-1; a.seed=UnityEngine.Random.Range(1,100000); a.Next(Cast.Wait,Patience(a.at)*.8f);
+                        a.kind=-1; a.seed=UnityEngine.Random.Range(1,100000); a.baited=f.Bag.Take(Item.Crumbs,1); a.Next(Cast.Wait,Patience(a)*.8f);
                         Say(f,"Проґавили. Клацайте, щойно поплавець пірне");
                         break;
                     case Cast.Reel:
@@ -254,9 +286,11 @@ namespace Conclusion.World
             float tired=shy.TryGetValue(key,out var s)?Mathf.Max(0,s.n-(float)((Seconds-s.at)/3600/3)):0;
             shy[key]=(tired+1,Seconds);
             a.Next(Cast.Caught,1.9f);
-            int n=AngleRules.Pieces(a.kg);
-            while(n>0 && !f.Bag.Fits(Item.Fish,n)) n--;
-            if(n>0) f.Bag.Add(Item.Fish,n);
+            // One for a prince stays whole.
+            var sort=a.kg>=Angles.big && f.Bag.Fits(Item.BigFish,1)?Item.BigFish:Item.Fish;
+            int n=sort==Item.BigFish?1:AngleRules.Pieces(a.kg);
+            while(n>0 && !f.Bag.Fits(sort,n)) n--;
+            if(n>0) f.Bag.Add(sort,n);
             Train(f,Skill.Survival,Angles.lesson*(1+Mathf.Sqrt(a.kg)*.5f)*farm.xpPerHour);
             bool first=records.Length>0 && a.kg>records[0].kg;
             var mine=Array.Find(records,x=>x.id==f.Key);
@@ -266,7 +300,7 @@ namespace Conclusion.World
             mine.name=f.Name;
             Array.Sort(records,(x,y)=>y.kg.CompareTo(x.kg));
             string what=$"{k.name}  •  {AngleRules.Weight(a.kg)}";
-            Say(f,n==0?what+"  •  наплічник повний, рибу відпустили":what+$"  •  +{n} {Labels.Name(Item.Fish).ToLower()}"+(own && !first?"  •  ваш рекорд":""));
+            Say(f,n==0?what+"  •  наплічник повний, рибу відпустили":what+$"  •  +{n} {Labels.Name(sort).ToLower()}"+(sort==Item.BigFish?"  •  за таку добре заплатять у дворі правителя":"")+(own && !first?"  •  ваш рекорд":""));
             if(first) foreach(var other in Fighters) Say(other,other==f?what+$"  •  +{n}  •  найбільша риба світу!":$"{f.Name}: {what}. Найбільша риба світу!");
             SaveSoon();
         }

@@ -60,7 +60,7 @@ namespace Conclusion.World
             side.Text(beginLot<0?"Готовий хутір":"Ділянка:  "+land.lots[beginLot].name,"subtitle spaced");
             side.Text(beginLot<0?"Хата, два поля, піч, верстат і двоє родичів уже чекають. Ринок просто біля воріт.":"Нова хата з меблями, поле, скриня з припасами й двоє родичів. Далі будуєте самі.","note dark");
             side.Box("grow",true);
-            side.Text("Зараз перемир’я: ходити й торгувати можна по обидва боки річки. Присягу згодом можна змінити.","note");
+            side.Text("Країна у війні, та мирних людей пускають через річку в обидва боки. Присягу згодом можна змінити.","note");
             var acts=side.Box("row begin-acts",true);
             Push(acts,"action",()=>{ Link.PlayerSide=beginSide; Show(Panel.Together); },"До друга");
             Push(acts,"action strong grow",()=>

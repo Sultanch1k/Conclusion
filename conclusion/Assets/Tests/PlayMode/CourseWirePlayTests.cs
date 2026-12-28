@@ -36,7 +36,7 @@ public class CourseWirePlayTests : WirePlay
         Ask(g,Lecture.Heard);
         yield return Until(()=>v.Study.heard,5);
         Assert.Null(host.Studying,"The host learns nothing from it");
-        host.Deed(v.Fighter,Course.Supply,8);
+        Pupil.Master(host,v.Fighter,Course.Supply); host.Advance(30);
         Ask(g,Lecture.Sit);
         yield return Until(()=>v.Study.paper!=0,5);
         var paper=ExamPaper.Of(Course.Supply,v.Study.paper,host.farm.courses.questions);

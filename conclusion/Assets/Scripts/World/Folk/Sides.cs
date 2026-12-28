@@ -35,7 +35,8 @@ namespace Conclusion.World
                     new(){id="Oath",name="Присягнути Речі Посполитій",note="Ви станете підданим цієї держави. Посади в таборі закриються, а там це запам’ятають надовго",kind=Favour.Oath,icon="a_Guard",trust=50},
                     new(){id="Move",name="Переїхати на цю землю",note="Дім, люди й речі їдуть із вами на вільну ділянку в Речі Посполитій. Ви станете її підданим",kind=Favour.Move,icon="a_Build",coins=2500,trust=55}
                 },
-                talk=new[]{"Поки перемир’я тримається, люди торгують. Дай Боже, щоб довго.","Пан далеко, а відповідати за все мені.","Замок малий, але брама міцна.","Хто платить мито й не шумить, той нам добрий гість."}},
+                wants=new[]{new Want(Item.BigFish,3,1,80),new Want(Item.Borscht,16,4,12)},
+                talk=new[]{"Війна війною, а люди торгують. Дай Боже, щоб швидше мир.","Пан далеко, а відповідати за все мені.","Замок малий, але брама міцна.","Хто платить мито й не шумить, той нам добрий гість."}},
             new(){id="Reeve",name="У війта",place="Ратуша",side=Side.Crown,opens=8,closes=19,news=true,office=new Office{to="війта",letters=true},
                 services=new Service[]
                 {
@@ -60,9 +61,10 @@ namespace Conclusion.World
                     new(){id="Seed",name="Насіння з ярмарку",note="Привезене здалеку, чисте",gives=Item.Seeds,n=10,coins=19,daily=3},
                     new(){id="Bow",name="Лук",note="Прийшов із товаром з Поділля",gives=Item.Bow,coins=36,daily=1},
                     new(){id="Glass",name="Віконне скло",note="З гути, перекладене соломою. Без нього кам’яниці не буде",gives=Item.Glass,n=2,coins=34,daily=3},
-                    new(){id="Trade",name="Урок виживання в дорозі",note="Розкаже, як ночувати в полі й не лишитися без воза. Досвід у виживанні",kind=Favour.Teach,icon="a_Berries",skill=Skill.Survival,xp=15,coins=20,daily=1,trust=30}
+                    new(){id="Trade",name="Урок виживання в дорозі",note="Розкаже, як ночувати в полі й не лишитися без воза. Досвід у виживанні",kind=Favour.Teach,icon="a_Berries",skill=Skill.Survival,xp=15,coins=20,daily=1,trust=30},
+                    new(){id="Beet",name="Буряк на посадку",note="Солодкий, темний. Садять по три",gives=Item.Beet,n=3,coins=36,daily=3}
                 },
-                wants=new[]{new Want(Item.Leather,12,3,29),new Want(Item.Saltpeter,12,3,9)},
+                wants=new[]{new Want(Item.Leather,12,3,29),new Want(Item.Saltpeter,12,3,9),new Want(Item.Cabbage,30,8,6),new Want(Item.Beet,30,8,5),new Want(Item.FriedFish,16,5,8)},
                 talk=new[]{"Добрий товар сам себе хвалить, але я допоможу.","На торг їдуть аж із-за трьох річок.","Мито платять усі чужі. Я теж колись платив.","Шкіру беремо завжди. Чоботи зношуються й у мирний час."}},
             new(){id="Gunsmith",name="Зброярі",place="Зброярня",side=Side.Crown,opens=7,closes=18,
                 services=new Service[]
@@ -132,7 +134,7 @@ namespace Conclusion.World
                     new(){id="Zelie",name="Порох із льоху",note="Під розписку в книзі",gives=Item.Powder,n=6,coins=40,daily=3,trust=25},
                     new(){id="Move",name="Переїхати на цю землю",note="Дім, люди й речі їдуть із вами на вільну ділянку під Путивлем. Ви станете підданим царя",kind=Favour.Move,icon="a_Build",coins=2500,trust=55}
                 },
-                wants=new[]{new Want(Item.Armour,3,1,70)},
+                wants=new[]{new Want(Item.Armour,3,1,70),new Want(Item.BigFish,3,1,85),new Want(Item.Borscht,16,4,13)},
                 talk=new[]{"Хто йде через кордон із товаром, той нам гість. Хто з вогнем, той ні.","Двір мій нині тут, на межі. Звідси видно і степ, і Дніпро.","Слово, дане цареві, важить більше за золото. Золото теж беремо."}},
             new(){id="Prikaz",name="Приказна ізба",place="Приказна ізба",side=Side.Tsar,opens=8,closes=19,news=true,office=new Office{to="піддячого",letters=true},
                 services=new Service[]
@@ -176,7 +178,7 @@ namespace Conclusion.World
                     new(){id="Mount",name="Кінь із ханської стайні",note="Степовий, витривалий. Іде за голосом",gives=Item.Horse,coins=4200,daily=1,trust=35},
                     new(){id="Move",name="Переїхати на цю землю",note="Дім, люди й речі їдуть із вами на вільну ділянку біля Ор-Капи. Ви станете підданим хана",kind=Favour.Move,icon="a_Build",coins=2500,trust=55}
                 },
-                wants=new[]{new Want(Item.Sabre,4,1,34)},
+                wants=new[]{new Want(Item.Sabre,4,1,34),new Want(Item.BigFish,3,1,85),new Want(Item.FriedFish,20,5,9)},
                 talk=new[]{"Брама ця стоїть, щоб її минали з миром.","Степ бачить усіх. І тих, хто ховається, теж.","Гість посланий Богом. А торг посилає митник."}},
             new(){id="Customs",name="Митниця",place="Митниця",side=Side.Khan,opens=7,closes=19,news=true,office=new Office{to="митника",goods=new[]{Item.Board,Item.Grain,Item.Hide},letters=true},
                 services=new Service[]
@@ -217,9 +219,10 @@ namespace Conclusion.World
                 services=new Service[]
                 {
                     new(){id="Hop",name="Урок шаблі",note="Козацький бій: крок убік і вниз. Досвід у ближньому бою",kind=Favour.Teach,icon="a_Guard",skill=Skill.Melee,xp=9,coins=22,daily=2},
-                    new(){id="Move",name="Переїхати на цю землю",note="Дім, люди й речі їдуть із вами на вільну ділянку біля Січі. Тут не платять податку",kind=Favour.Move,icon="a_Build",coins=2500,trust=55}
+                    new(){id="Move",name="Переїхати на цю землю",note="Дім, люди й речі їдуть із вами на вільну ділянку біля Січі. Тут не платять податку",kind=Favour.Move,icon="a_Build",coins=2500,trust=55},
+                    new(){id="Hemp",name="Конопляне насіння",note="Із нього на Січі в’ють линви. Дають своїм",gives=Item.Hemp,n=3,coins=44,daily=1,trust=20}
                 },
-                wants=new[]{new Want(Item.Food,40,10,3),new Want(Item.Beer,20,6,6)},
+                wants=new[]{new Want(Item.Food,40,10,3),new Want(Item.Beer,20,6,6),new Want(Item.BigFish,3,1,70),new Want(Item.Soup,24,6,12),new Want(Item.Hemp,24,6,5)},
                 talk=new[]{"Тут ні пана, ні хлопа. Є товариство.","Хто прийшов із миром, тому місце біля казана є.","Кошового обирають, кошового й знімають. Так і живемо."}},
             new(){id="Kurin",name="Товариство куреня",place="Курінь",side=Side.Free,army=true,opens=6,closes=22,
                 services=new Service[]
@@ -242,9 +245,10 @@ namespace Conclusion.World
                 services=new Service[]
                 {
                     new(){id="Honey",name="Монастирський мед",note="З пасіки під скелею",gives=Item.Mead,n=2,coins=22,daily=3},
-                    new(){id="Lore",name="Урок травника",note="Яка трава до рани, яка до сну. Досвід у виживанні",kind=Favour.Teach,icon="a_Berries",skill=Skill.Survival,xp=9,coins=18,daily=2}
+                    new(){id="Lore",name="Урок травника",note="Яка трава до рани, яка до сну. Досвід у виживанні",kind=Favour.Teach,icon="a_Berries",skill=Skill.Survival,xp=9,coins=18,daily=2},
+                    new(){id="Cabbage",name="Капустяна розсада",note="З монастирського городу. Садять по три",gives=Item.Cabbage,n=3,coins=44,daily=3}
                 },
-                wants=new[]{new Want(Item.Candle,40,10,7),new Want(Item.Grain,50,12,4),new Want(Item.Lime,30,6,10)},
+                wants=new[]{new Want(Item.Candle,40,10,7),new Want(Item.Grain,50,12,4),new Want(Item.Lime,30,6,10),new Want(Item.FriedFish,30,8,8),new Want(Item.Cabbage,24,6,6),new Want(Item.Onion,24,6,5)},
                 talk=new[]{"Під горою печери старші за саму обитель.","Дзвін чути аж за річкою, коли вітер зі сходу.","Мир тобі, подорожній. Сідай, відпочинь."}},
             new(){id="Hospice",name="Шпиталь",place="Монастирський шпиталь",side=Side.Free,opens=0,closes=24,
                 services=new Service[]
@@ -252,6 +256,7 @@ namespace Conclusion.World
                     new(){id="Heal",name="Перев’язати рани",note="Лікують усіх, не питаючи, чий ви",kind=Favour.Cure,icon="a_Berries"},
                     new(){id="Broth",name="Гаряча юшка",note="Проста їжа після дороги",kind=Favour.Supper,icon="Food",coins=6,daily=8}
                 },
+                wants=new[]{new Want(Item.Bandage,20,5,14),new Want(Item.Soup,16,5,11)},
                 talk=new[]{"Тихше, там сплять.","Рана любить чисте полотно й терпіння.","Хто б ти не був, лягай і мовчи."}}
         };
     }
@@ -352,7 +357,7 @@ namespace Conclusion.World
         static bool Abroad(Side s)=>s is Side.Tsar or Side.Khan;
         // The share a stranger leaves at the gate of the town with every deal.
         // Who belongs to the community that governs Krynychne pays less there.
-        float Toll(Fighter f,Ties t,FolkHouse h)=>h.Rule.side==Side.Host && !h.Rule.army?Ruled(f)?-Commune.discount:0:Abroad(h.Rule.side)?f.Side==h.Rule.side || Citizen(t,h.Rule.side)?0:Border.toll:h.Rule.side!=Side.Crown || f.Side==Side.Crown || Citizen(t)?0:TollNow;
+        float Toll(Fighter f,Ties t,FolkHouse h)=>h.Rule.side==Side.Host && !h.Rule.army?Ruled(f)?-Commune.discount:0:Abroad(h.Rule.side)?f.Side==h.Rule.side || Citizen(t,h.Rule.side)?0:Border.toll*Gate(f.Side,h.Rule.side):h.Rule.side!=Side.Crown || f.Side==Side.Crown || Citizen(t)?0:TollNow*(PactOf(f.Side,Side.Crown)==Pact.War?1:Gate(f.Side,Side.Crown));
         public float Toll(FolkHouse h)=>Toll(Hero,ties,h);
         public float TollNow=>Pick(Decree.Toll,Side.Crown) switch { Free=>0, Heavy=>Border.toll*Border.heavy, _=>Border.toll };
         static bool Tolled(Service s)=>s.kind is not (Favour.Dice or Favour.Writ or Favour.Citizen or Favour.Oath or Favour.Move);

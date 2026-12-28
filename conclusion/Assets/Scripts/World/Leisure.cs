@@ -137,7 +137,7 @@ namespace Conclusion.World
                     {
                         if(f.Plot==null || !f.Plot.CanWork(sow,store) || !f.CanReserve(r.id,Act.Work,out _)) continue;
                         // Seeds for one more sowing stay in the pantry.
-                        if(sow && f.Plot.Stage==Phase.Empty && store[Item.Seeds]<farm.seedCost*2) continue;
+                        if(sow && f.Plot.Stage==Phase.Empty && f.Plot.Pick(store) is {} c && store[c.seed]<c.sown*2) continue;
                         // With a full larder of corn they do something else, unless they are told to sow.
                         if(sow && f.Plot.Stage==Phase.Empty && store[Item.Grain]>=farm.plenty) continue;
                         if(Reachable(r,f)) return (f,true,sow);

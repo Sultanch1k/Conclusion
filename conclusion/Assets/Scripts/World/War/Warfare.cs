@@ -140,6 +140,7 @@ namespace Conclusion.World
         string Call(Side side,Outpost goal,Fighter by,string realm="")
         {
             if(war.stage!=March.Peace) return "Один похід уже готується";
+            if(realm=="" && side is Side.Host or Side.Crown && PactOf(Side.Host,Side.Crown)!=Pact.War) return "Зараз між гетьманом і королем миру не порушують";
             if(goal==null || PostOf(goal) is var held && held.side==side && held.realm==realm) return "Ця застава й так наша";
             if(Reigns(goal) && !Gathered(side)) return "Спершу візьміть решту застав. До королівського двору йдуть останнім походом";
             war.stage=March.Called;

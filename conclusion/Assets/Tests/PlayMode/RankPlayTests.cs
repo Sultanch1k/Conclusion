@@ -57,8 +57,11 @@ public class RankPlayTests : WirePlay
         Assert.True(News("Penman").mine);
     }
 
+    // The ladder has a test of its own, see PowersPlayTests. Here it is about the service.
+    void Easy() { Rules.proven=Rules.sureties=Rules.feast=0; Rules.rival=43; host.InitRanks(); }
     [UnityTest] public IEnumerator AtFirstTheMenOfTheCampServe()
     {
+        Easy();
         yield return Hour(10);
         Assert.AreEqual(3,Rules.list.Count(k=>host.SideOf(k)==Side.Host));
         Assert.AreEqual(3,Rules.list.Count(k=>host.SideOf(k)==Side.Crown));
@@ -102,6 +105,7 @@ public class RankPlayTests : WirePlay
 
     [UnityTest] public IEnumerator ARankIsEarnedAndEveryRefusalHasAReason()
     {
+        Easy();
         yield return Hour(10);
         yield return Visit(Scribe);
         var man=Who(Scribe); var k=Called("Penman");
@@ -150,6 +154,7 @@ public class RankPlayTests : WirePlay
 
     [UnityTest] public IEnumerator DaysOfServiceArePaidAndIdleOnesAreCounted()
     {
+        Easy();
         yield return Serve();
         var man=Who(Scribe); var r=host.Ties.Regards["Scribe"]; var k=Called("Penman"); var bag=host.Hero.Bag;
         Assert.False(host.Speak(Owner,Parley.Wage,man),"Nothing is earned yet");
@@ -213,6 +218,7 @@ public class RankPlayTests : WirePlay
 
     [UnityTest] public IEnumerator ADecreeChangesTheDayForEverybody()
     {
+        Easy();
         yield return Serve();
         var man=Who(Scribe); var k=Called("Penman"); var market=host.Market;
         var choices=host.Choices(k);
@@ -260,6 +266,7 @@ public class RankPlayTests : WirePlay
 
     [UnityTest] public IEnumerator TheWatchTurnsRobbersAway()
     {
+        Easy();
         yield return Hour(10);
         host.Order("Otaman",HamletServer.Yard);
         var raid=host.Capture().raid;
@@ -282,6 +289,7 @@ public class RankPlayTests : WirePlay
 
     [UnityTest] public IEnumerator TwoWantOneRankAndOneSendsTheOther()
     {
+        Easy();
         yield return Hour(10);
         var g=Guest("ivan");
         yield return Until(()=>host.Company.Count==1 && g.IsConnectedClient,8);

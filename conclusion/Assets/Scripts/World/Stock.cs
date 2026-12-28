@@ -25,7 +25,7 @@ namespace Conclusion.World
         public static bool Tool(Item i) => i is Axe or Bow or Armour or Sabre or Musket or Pick or Saw or Sickle or SteelAxe or SteelPick or Horse or Rod;
         public static bool Shot(Item i) => i is Arrow or Bullet or Powder;
         // Corn lies in sacks: a slot holds five times as much of it.
-        public static int Sack(Item i,int stack) => i is Grain or Seeds?stack*5:stack;
+        public static int Sack(Item i,int stack) => i is Grain or Seeds or Crumbs?stack*5:stack;
         // How many of these lie in the slots. The rest has a place of its own.
         public int Loose(Item i) => !worn?this[i]:Loose(i,this[i]);
         int Loose(Item i,int n) => !worn?n:i==Coin?0:Tool(i)?Math.Max(0,n-1):Shot(i)?Math.Max(0,n-limit):n;

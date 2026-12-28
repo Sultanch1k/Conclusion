@@ -122,6 +122,7 @@ namespace Conclusion.World
                 nursing=null;
                 Report(family.Length>0 && Array.Exists(family,r=>Able(r,p))?"Вас поранено. Родина вже біжить на допомогу":"Вас поранено");
             }
+            if(!p.kin) Broke(p.guest?p.guest.Fighter:Hero);
             if(!Raiding) return;
             foreach(var r in family) if(r.Plight!=p && (r.Lot==RaidLot || r.Defending)) r.Spirit.Shake(hunt.morale.friendFell,hunt.morale);
             foreach(var x in robbers) if(x.Alive) x.Spirit.Lift(hunt.morale.victory);

@@ -94,14 +94,27 @@ namespace Conclusion.World
             if(Plot==null) return;
             Plot.Tick(now);
             if(!crop) return;
-            if(Plot.Stage!=shown)
+            if(Plot.Stage!=shown || Plot.Crop!=grown)
             {
-                shown=Plot.Stage;
+                shown=Plot.Stage; grown=Plot.Crop;
                 crop.gameObject.SetActive(shown is Phase.Growing or Phase.Ready or Phase.Harvesting);
-                crop.GetComponent<Renderer>().sharedMaterial=shown==Phase.Growing?green:ripe;
+                Dress(config);
             }
             if(crop.gameObject.activeSelf)
-                crop.localScale=new Vector3(1,Mathf.Clamp(1-(float)((Plot.RipeAt-now)/(3600*config.growHours)),.12f,1),1);
+                crop.localScale=new Vector3(1,Mathf.Clamp(1-(float)((Plot.RipeAt-now)/Plot.Grows),.12f,1),1);
+        }
+        Mesh corn;
+        Item grown=Item.Count;
+        void Dress(FarmConfig config)
+        {
+            var r=crop.GetComponent<Renderer>();
+            var f=crop.GetComponent<MeshFilter>();
+            if(!f) { r.sharedMaterial=shown==Phase.Growing?green:ripe; return; }
+            if(!corn) corn=f.sharedMesh;
+            var c=config.garden.Of(Plot.Crop);
+            if(c.item==Item.Grain) { f.sharedMesh=corn; r.sharedMaterials=new[]{shown==Phase.Growing?green:ripe}; return; }
+            f.sharedMesh=CropLook.Of(c,shown!=Phase.Growing,corn.bounds);
+            r.sharedMaterials=new[]{CropLook.Dye(green,c.leaf),CropLook.Dye(green,c.fruit)};
         }
 
         internal bool Extract(string who,Stock destination)=>Extract(who,destination,Product);

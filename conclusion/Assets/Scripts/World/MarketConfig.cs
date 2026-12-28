@@ -36,7 +36,10 @@ namespace Conclusion.World
             new Good(Hide,20,4,2,8),new Good(Leather,24,4,4,8),
             new Good(Armour,108,2,1,2),new Good(Bullet,2,15,12,30),
             new Good(Powder,6,5,5,10),new Good(Saltpeter,7,6,4,8),new Good(Sulfur,6,6,4,8),
-            new Good(Sabre,72,2,1,2),new Good(Musket,180,1,1,1),new Good(Horse,3200,2,3,3),new Good(Rod,12,3,2,4),new Good(Fish,4,12,6,14)
+            new Good(Sabre,72,2,1,2),new Good(Musket,180,1,1,1),new Good(Horse,3200,2,3,3),new Good(Rod,12,3,2,4),new Good(Fish,4,12,6,14),
+            // Block 43. The big one is bought here for a third of what a court gives.
+            new Good(BigFish,28,2,0,2),new Good(FriedFish,6,8,4,10),new Good(Soup,9,6,2,8),new Good(Borscht,10,6,2,8),new Good(Onion,3,16,6,20),
+            new Good(Cabbage,4,16,0,20),new Good(Beet,3,16,0,20),new Good(Hops,6,12,0,16),new Good(Hemp,6,12,0,16),new Good(Bandage,9,6,2,8),new Good(Compost,3,8,4,10)
         };
     }
 }

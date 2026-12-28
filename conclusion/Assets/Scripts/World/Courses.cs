@@ -8,20 +8,39 @@ namespace Conclusion.World
     public enum Course { Tactics, Supply, Administration, Diplomacy, Trade, Finance }
     // What a pupil can ask of the clerk.
     public enum Lecture : byte { Enrol, Leave, Heard, Sit, Answer }
+    // Block 43. The trial of a course: something done well once, not much of the same.
+    public enum Feat { Bandit, Errand, Harvest, Embassy, House, Purse }
+    [Serializable] public sealed class Trial
+    {
+        public Feat what;
+        public int need;
+        public string words;
+        [Tooltip("Who may speak for the pupil")] public string[] vouchers={};
+        public Trial(Feat what,int need,string words,params string[] vouchers) { this.what=what; this.need=need; this.words=words; this.vouchers=vouchers; }
+    }
 
     [Serializable]
     public sealed class CourseRules
     {
         [Header("LOGIC 11.1")] public int price=100;
         public float hours=8;
-        [Header("Ours [ТЕСТ]. How much of the way the lesson and the practice are")] public float lesson=.25f;
-        public float practice=.75f;
-        [Tooltip("Questions at the exam and right answers that are enough")] public int questions=5;
-        public int enough=4;
-        [Tooltip("What is left to learn after a failed exam")] public float failed=.25f;
+        [Header("Ours [ТЕСТ]. How much of the way the lesson, the practice, the trial and the word of a respected house are")] public float lesson=.1f;
+        [NonSerialized] public float practice=.4f, feat=.35f, word=.15f;
+        [Tooltip("The regard with which a house speaks for a pupil")] [NonSerialized] public float voucher=35;
+        [NonSerialized] public Trial[] trials={
+            new(Feat.Bandit,4,"здолайте чотирьох розбійників чи вояків, жодного разу не впавши","Guard","Gunsmith","Haiduks","Garrison","Streltsy","Kosh","Hetman"),
+            new(Feat.Errand,3,"виконайте три доручення дворів або громади","Quarter","Stores","Miller","Prikaz","Kurin","Hetman"),
+            new(Feat.Harvest,3,"зберіть урожай трьох різних культур","Scribe","Reeve","Castle","Miller","Abbot","Prikaz"),
+            new(Feat.Embassy,1,"завезіть посольство до чужого правителя","Scribe","Hetman","Castle","Voivode","OrBey","Kosh"),
+            new(Feat.House,5,"продайте товар у п’ять різних дворів","Stall","Bazaar","Merchant","Carter","Beekeeper","Weaver"),
+            new(Feat.Purse,800,"принесіть і покажіть писареві 800 монет, вони лишаться у вас","Quarter","Stores","Customs","Keeper","Stall")
+        };
+        [Tooltip("Game hours before the clerk sees a man again who has failed")] [NonSerialized] public float again=3;
+        [Tooltip("Questions at the exam and right answers that are enough")] [NonSerialized] public int questions=5;
+        [NonSerialized] public int enough=5;
         [Tooltip("Metres from the clerk. Going farther during the exam ends it")] public float room=5;
         [Tooltip("Trust of the village for a certificate")] public float trust=2;
-        [Header("The deed of every course, in the order of the courses")] public int[] deeds={3,8,20,4,80,100};
+        [Header("The deed of every course, in the order of the courses")] [NonSerialized] public int[] deeds={8,30,60,8,400,500};
         [Header("What a finished course gives")] public float damage=.1f;
         public int slots=4;
         public float kin=.1f, warmth=.5f;
@@ -41,6 +60,8 @@ namespace Conclusion.World
         public float known;
         public bool heard;
         public int deeds;
+        // The trial: how much of it, and which houses or crops have been counted already.
+        public int feats, seen;
         // The exam on the table: which one, which question and how many were right. Zero is none.
         public int paper, at, right;
         // The days when the courses were passed, in the same order.
@@ -50,7 +71,7 @@ namespace Conclusion.World
         {
             static bool Names(string[] list)=>list!=null && Array.TrueForAll(list,x=>x!=null);
             return now!=null && Names(passed) && Names(paid) && days!=null && !double.IsNaN(until) && !double.IsInfinity(until) &&
-                known>=0 && known<=1 && deeds>=0 && at>=0 && right>=0 && right<=at;
+                known>=0 && known<=1 && deeds>=0 && feats>=0 && at>=0 && right>=0 && right<=at;
         }
         internal StudyData Copy()=>JsonUtility.FromJson<StudyData>(JsonUtility.ToJson(this));
     }
@@ -109,10 +130,21 @@ namespace Conclusion.World
         public bool HeardLesson=>study.heard;
         public int Deeds=>study.deeds;
         public int DeedsOf(Course c)=>School.deeds[(int)c];
+        public int Feats=>study.feats;
+        public Trial TrialOf(Course c)=>School.trials[(int)c];
+        // The house that speaks for him, or nothing.
+        FolkHouse Voucher(Fighter f,Course c)
+        {
+            FolkHouse best=null; float most=School.voucher;
+            var t=f.guest is null?ties:f.guest.Ties;
+            foreach(var id in School.trials[(int)c].vouchers) if(t.regards.TryGetValue(id,out var r) && r.opinion>=most && HouseNamed(id) is {} h) { best=h; most=r.opinion; }
+            return best;
+        }
+        public string VoucherOf(Course c)=>Voucher(Hero,c)?.Rule.name;
+        public string Vouchers(Course c)=>string.Join(", ",Array.FindAll(Array.ConvertAll(School.trials[(int)c].vouchers,id=>HouseNamed(id)?.Rule.name),x=>x!=null));
+        public double ExamAgain=>study.until;
         public bool ReadyForExam=>Studying!=null && study.known>=1 && study.heard;
         public (int number,int at,int right) Exam=>(study.paper,study.at,study.right);
-        // Real time that is left when nothing is done for it.
-        public string Unhurried=>Eta((1-study.known)*School.hours*3600);
         public int PassedOn(Course c) { int i=Array.IndexOf(study.passed,c.ToString()); return i>=0 && i<study.days.Length?study.days[i]:-1; }
         public bool AtOffice => office && office.isActiveAndEnabled && Vector3.Distance(player.transform.position,office.access.position)<interactionRange && Nearby()==office.transform;
 
@@ -170,13 +202,14 @@ namespace Conclusion.World
                 case Lecture.Heard:
                     if(now==null || s.heard || s.paper!=0) return false;
                     s.heard=true;
-                    if(s.known>=1) note="Урок засвоєно. Можна складати іспит";
-                    else Grow(f,s,School.lesson);
-                    if(s.known<1) note="Урок засвоєно. Тепер справа";
+                    Weigh(f,s);
+                    note=s.known>=1?"Урок засвоєно. Можна складати іспит":"Урок засвоєно. Тепер справа";
                     return Done();
                 case Lecture.Sit:
                     if(now==null || s.paper!=0) return false;
-                    if(s.known<1) { note="Ще рано. Спершу наука, тоді іспит"; return false; }
+                    if(s.until>Seconds) { note="Писар прийме вас знову за "+Eta(s.until-Seconds); return false; }
+                    Weigh(f,s);
+                    if(s.known<1) { note="Ще рано. Спершу справа, випробування й порука, тоді іспит"; return false; }
                     if(!s.heard) { note="Спершу послухайте урок"; return false; }
                     s.paper=1+dice.Next(1000000);
                     s.at=s.right=0;
@@ -201,8 +234,8 @@ namespace Conclusion.World
         readonly System.Random dice=new();
 
         // Time and half learned things are lost, the money is not.
-        static void Forget(StudyData s) { s.now=""; s.until=s.known=0; s.heard=false; s.deeds=s.paper=s.at=s.right=0; }
-        void Failed(StudyData s) { s.paper=s.at=s.right=0; s.heard=false; s.known=1-School.failed; }
+        static void Forget(StudyData s) { s.now=""; s.until=s.known=0; s.heard=false; s.deeds=s.feats=s.seen=s.paper=s.at=s.right=0; }
+        void Failed(StudyData s) { s.paper=s.at=s.right=0; s.heard=false; s.until=Seconds+School.again*3600; }
         void Award(Fighter f,StudyData s,Course c)
         {
             Forget(s);
@@ -228,10 +261,10 @@ namespace Conclusion.World
         // ------------------------------------------------------------ learning goes on while the pupil lives
         void StudyTick(double elapsed)
         {
-            if(Hosted) StudyTick(Hero,study,elapsed*Schooled(HomeLot));
-            foreach(var v in Visitors) StudyTick(v.Fighter,v.Study,elapsed*Schooled(EstateOf(v)?.Lot ?? Nowhere));
+            if(Hosted) StudyTick(Hero,study);
+            foreach(var v in Visitors) StudyTick(v.Fighter,v.Study);
         }
-        void StudyTick(Fighter f,StudyData s,double elapsed)
+        void StudyTick(Fighter f,StudyData s)
         {
             if(Now(s)==null) return;
             if(s.paper!=0)
@@ -243,15 +276,21 @@ namespace Conclusion.World
                 SaveSoon();
                 return;
             }
-            if(s.known<1) Grow(f,s,(float)(elapsed/(School.hours*3600)));
+            if(School.trials[(int)Now(s).Value].what==Feat.Purse && s.feats==0 && f.Bag[Item.Coin]>=School.trials[(int)Now(s).Value].need && office && Vector3.Distance(f.Place,office.access.position)<=School.room)
+                Did(f,Feat.Purse,School.trials[(int)Now(s).Value].need);
+            Weigh(f,s);
         }
-        void Grow(Fighter f,StudyData s,float by)
+        // How far he is. Waiting alone brings nobody to the exam.
+        void Weigh(Fighter f,StudyData s)
         {
-            if(s.known>=1) return;
-            s.known=Mathf.Min(1,s.known+by);
-            if(s.known<1) return;
+            if(Now(s) is not {} c) return;
+            var t=School.trials[(int)c];
+            float before=s.known, know=(s.heard?School.lesson:0)+School.practice*Mathf.Min(1,(float)s.deeds/School.deeds[(int)c])+School.feat*Mathf.Min(1,(float)s.feats/t.need)+(Voucher(f,c)!=null?School.word:0);
+            s.known=know>=.999f?1:know;
+            if(s.known==before) return;
             StudyRevision++;
-            Say(f,s.heard?"Науку засвоєно  •  писар Лука чекає на іспит":"Науку засвоєно  •  лишився урок у писаря Луки");
+            if(s.known<1 || before>=1) return;
+            Say(f,"Науку засвоєно  •  писар Лука чекає на іспит");
             SaveSoon();
         }
 
@@ -261,13 +300,38 @@ namespace Conclusion.World
             if(f==null || f.Gone || n<=0) return;
             var s=StudyOf(f);
             if(Now(s)!=c || s.known>=1) return;
+            // A school of his own makes the practice worth more.
+            n=Mathf.CeilToInt(n*Schooled(LotOf(f)));
             int whole=School.deeds[(int)c], by=Mathf.Min(n,whole-s.deeds);
             if(by<=0) return;
             s.deeds+=by;
             StudyRevision++;
-            Grow(f,s,School.practice*by/whole);
+            Weigh(f,s);
             // Long deeds are told by quarters.
             if(s.known<1 && (whole<=8 || s.deeds*4/whole!=(s.deeds-by)*4/whole)) Say(f,$"{Labels.Name(c)}  •  {Labels.Deed(c)}: {s.deeds} з {whole}");
+        }
+        // A trial counts from the first day, before or after the practice. A mark says which house or crop it was, so that the same one counts once.
+        internal void Did(Fighter f,Feat what,int n=1,int mark=-1)
+        {
+            if(f==null || f.Gone || n<=0) return;
+            var s=StudyOf(f);
+            if(Now(s) is not {} c) return;
+            var t=School.trials[(int)c];
+            if(t.what!=what || s.feats>=t.need) return;
+            if(mark>=0) { int bit=1<<mark%31; if((s.seen&bit)!=0) return; s.seen|=bit; }
+            s.feats=Mathf.Min(t.need,s.feats+n);
+            StudyRevision++;
+            Say(f,s.feats>=t.need?$"{Labels.Name(c)}  •  випробування пройдено":$"{Labels.Name(c)}  •  випробування: {s.feats} з {t.need}");
+            Weigh(f,s);
+            SaveSoon();
+        }
+        // Whoever falls begins the trial of arms anew.
+        internal void Broke(Fighter f)
+        {
+            var s=StudyOf(f);
+            if(Now(s)!=Course.Tactics || s.feats==0 || s.feats>=School.trials[0].need) return;
+            s.feats=0; StudyRevision++;
+            Say(f,"Випробування тактики доведеться почати знову");
         }
         // The same for the master of a family, when he is here.
         void Deed(string household,Course c,int n) => Deed(household==Owner?Hosted?Hero:null:Fighters.Find(f=>f.guest && f.Key==household),c,n);
@@ -286,15 +350,11 @@ namespace Conclusion.World
             s??=new StudyData();
             if(!s.Good()) return new StudyData();
             if(Now(s)==null) Forget(s);
-            else if(s.until>0)
-            {
-                s.known=Mathf.Clamp01(1-(float)((s.until-Seconds)/(School.hours*3600)));
-                s.until=0;
-            }
+            else s.until=Math.Min(s.until,Seconds+School.again*3600);
             return s;
         }
         // In whole hundredths, or a letter would go every moment.
-        static StudyData Rounded(StudyData s) { var d=s.Copy(); d.known=s.known>=1?1:Mathf.Floor(s.known*100)/100; return d; }
+        StudyData Rounded(StudyData s) { var d=s.Copy(); d.known=s.known>=1?1:Mathf.Floor(s.known*100)/100; if(s.until<=Seconds) d.until=0; return d; }
         internal void Own(StudyData s)
         {
             if(s==null || !s.Good()) return;

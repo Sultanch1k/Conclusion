@@ -52,6 +52,8 @@ public class WidePlayTests : WirePlay
     [UnityTest] public IEnumerator EachCountryTakesItsTollUntilItsPaperIsBought()
     {
         yield return Day();
+        // The khan is an ally at the start, and allies pay nothing.
+        Assert.AreEqual(0,host.Toll(Of("Bazaar"))); host.Between(Side.Host,Side.Khan).pact=Pact.None;
         foreach(var (desk,shop,side) in new[]{("Prikaz","Merchant",Side.Tsar),("Customs","Bazaar",Side.Khan)})
         {
             Assert.AreEqual(side,Of(desk).Rule.side);

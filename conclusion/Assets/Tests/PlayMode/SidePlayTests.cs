@@ -199,8 +199,8 @@ public class SidePlayTests : WirePlay
         yield return Until(()=>host.Company.Count==1 && g.IsConnectedClient,8);
         var v=host.Visitors.Find(x=>x.Id=="bohdan");
         var study=host.StudyOf(v.Fighter);
-        study.passed=new[]{"Trade"}; study.days=new[]{0};
-        foreach(var id in new[]{"Castle","Reeve","Stores"}) host.RegardOf(v.Ties,id).opinion=90;
+        study.passed=new[]{"Trade"}; study.days=new[]{0}; v.Bag.Add(Item.Coin,host.farm.ranks.feast);
+        foreach(var id in new[]{"Castle","Reeve","Stores","Stall"}) host.RegardOf(v.Ties,id).opinion=90;
         host.RegardOf(v.Ties,"Reeve").done=9;
         yield return Visit("Сидір");
         HamletServer.Place(v.GetComponent<CharacterController>(),host.player.transform.position+Vector3.up*.05f);

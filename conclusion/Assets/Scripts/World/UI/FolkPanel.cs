@@ -91,6 +91,7 @@ namespace Conclusion.World
 
             var scroll=page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll folk-scroll");
             if(HamletServer.Leads(h)) { DrawMarch(scroll,n,h); DrawLiberty(scroll,n,h); DrawCharge(scroll,n,h); DrawRank(scroll,n,h); }
+            DrawEnvoy(scroll,n,h);
             DrawSway(scroll,n,h);
             if(h.Rule.services.Length>0) scroll.Text(h.Rule.army || HamletServer.Leads(h)?"Що тут можна отримати":"Що тут роблять","subtitle spaced");
             var list=scroll.Box("folk-list",true);

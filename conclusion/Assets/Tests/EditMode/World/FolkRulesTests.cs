@@ -35,6 +35,7 @@ public class FolkRulesTests
     // Nor from one door of the town to the next, not even on a market day when the castle looks for just that.
     [Test] public void NobodyLivesOffTheSquare()
     {
+        var bad=new System.Collections.Generic.List<string>();
         foreach(var land in Farm.sides.homes.GroupBy(h=>h.side))
         {
         var town=land.ToArray();
@@ -43,9 +44,10 @@ public class FolkRulesTests
             {
                 int friend=Mathf.CeilToInt(s.coins*(1-Rules.cheapMost)-.001f);
                 float most=w.pay*Farm.sides.dear*(h.office!=null?Farm.ranks.dear:1);
-                Assert.GreaterOrEqual(friend,Mathf.CeilToInt(most-.001f)*s.n,$"{s.name} to {h.name}");
+                int earns=Mathf.CeilToInt(most-.001f)*s.n; if(friend<earns) bad.Add($"{s.name} to {h.name}: {friend} against {earns}");
             }
         }
+        Assert.IsEmpty(bad,string.Join("; ",bad));
         CollectionAssert.IsSubsetOf(Farm.sides.fairs,Enumerable.Range(0,7));
         Assert.That(Farm.sides.toll*Farm.sides.heavy,Is.LessThan(.5f));
     }

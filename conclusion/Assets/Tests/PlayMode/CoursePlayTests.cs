@@ -59,7 +59,7 @@ public class CoursePlayTests
     {
         Assert.True(Do(Lecture.Enrol,(int)c));
         Assert.True(Do(Lecture.Heard));
-        host.Deed(host.Hero,c,999);
+        Pupil.Master(host,host.Hero,c); host.Advance(30);
         Assert.True(host.ReadyForExam);
         Write(c,5);
         Assert.True(host.Passed(c));
@@ -78,18 +78,20 @@ public class CoursePlayTests
         Assert.False(Do(Lecture.Sit),"Nothing is known yet");
         Assert.True(Do(Lecture.Heard));
         Assert.False(Do(Lecture.Heard),"The same lesson does not count twice");
-        Assert.AreEqual(.25f,host.Learned,.01f);
+        Assert.AreEqual(.1f,host.Learned,.01f);
         // Trade itself is the practice: what is paid and what is earned counts.
         Stand(host.trader.access.position);
         yield return null;
-        host.Bag.Add(Item.Coin,200);
+        host.Bag.Add(Item.Coin,900);
         int wood=Array.FindIndex(host.marketConfig.goods,g=>g.item==Item.Wood);
-        for(int i=0;i<40 && host.Deeds<host.DeedsOf(Course.Trade);i++) Assert.IsNull(host.Trade(Owner,wood,i%2==0,1,host.Market.Revision));
+        for(int i=0;i<6;i++) Assert.IsNull(host.Trade(Owner,wood,i%2==0,1,host.Market.Revision));
+        Assert.Greater(host.Deeds,0);
+        Assert.False(host.ReadyForExam,"There is still a trial"); Pupil.Master(host,host.Hero,Course.Trade); Assert.AreEqual(host.DeedsOf(Course.Trade),host.Deeds); host.Advance(30);
         Assert.True(host.ReadyForExam);
         Assert.False(Do(Lecture.Sit),"The exam is at the clerk's");
         yield return AtTheClerk(50);
         float before=host.Reputation;
-        Write(Course.Trade,4);
+        Write(Course.Trade,5);
         Assert.True(host.Passed(Course.Trade));
         Assert.IsNull(host.Studying);
         Assert.Greater(host.Reputation,before);
@@ -99,15 +101,15 @@ public class CoursePlayTests
         Assert.AreEqual(50,host.Bag[Item.Coin]);
     }
 
-    [UnityTest] public IEnumerator WhoeverIsInNoHurryLearnsInEightHoursAnywhere()
+    [UnityTest] public IEnumerator WaitingAloneBringsNobodyToTheExam()
     {
         yield return AtTheClerk(100);
         Assert.True(Do(Lecture.Enrol,(int)Course.Diplomacy));
         Stand(host.trader.access.position);
-        host.Advance(7.8*3600);
-        Assert.False(host.ReadyForExam);
-        host.Advance(.4*3600);
-        Assert.AreEqual(1,host.Learned);
+        host.Advance(20*3600);
+        Assert.AreEqual(0,host.Learned);
+        Pupil.Master(host,host.Hero,Course.Diplomacy); host.Advance(30);
+        Assert.AreEqual(.9f,host.Learned,.01f);
         Assert.False(host.ReadyForExam,"Nobody passes without the lesson");
         yield return AtTheClerk(0);
         Assert.False(Do(Lecture.Sit));
@@ -124,15 +126,16 @@ public class CoursePlayTests
         Assert.True(Do(Lecture.Heard));
         host.Deed(host.Hero,Course.Supply,5);
         Assert.AreEqual(0,host.Deeds,"A deed of another course");
-        host.Deed(host.Hero,Course.Tactics,3);
+        Pupil.Master(host,host.Hero,Course.Tactics); host.Advance(30);
         Write(Course.Tactics,3);
         Assert.False(host.Passed(Course.Tactics));
         Assert.AreEqual(Course.Tactics,host.Studying);
         Assert.False(host.ReadyForExam);
         // Time alone does not help, the pages do.
-        host.Advance(3*3600);
-        Assert.False(host.ReadyForExam);
+        host.Advance(3600);
         Assert.True(Do(Lecture.Heard));
+        Assert.False(Do(Lecture.Sit),"The clerk lets him wait");
+        host.Advance(2.2*3600);
         Assert.True(host.ReadyForExam);
         // Whoever walks away from the exam has failed it.
         Assert.True(Do(Lecture.Sit));

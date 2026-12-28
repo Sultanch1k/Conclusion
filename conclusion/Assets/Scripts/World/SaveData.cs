@@ -86,7 +86,7 @@ namespace Conclusion.World
         static bool Whole(float[] left)=>left!=null && Array.TrueForAll(left,v=>v>0 && v<=1);
         static bool Good(double v)=>!double.IsNaN(v) && !double.IsInfinity(v);
         static bool Worth(float fresh,float gain,float full)=>fresh>=0 && fresh<=7200 && gain>=0 && gain<=1 && full>=0 && full<=7200;
-        internal static bool Fine(FolkData d)=>d!=null && d.homes!=null && Array.TrueForAll(d.homes,h=>h!=null && h.id!=null && Fine(h.stock) && Fine(h.sold)) && Fine(d.regards) && HamletServer.Fine(d.ranks);
+        internal static bool Fine(FolkData d)=>d!=null && d.homes!=null && (d.powers==null || d.powers.Fine()) && Array.TrueForAll(d.homes,h=>h!=null && h.id!=null && Fine(h.stock) && Fine(h.sold)) && Fine(d.regards) && HamletServer.Fine(d.ranks);
         static bool Fine(Regard[] list)=>list!=null && Array.TrueForAll(list,r=>r!=null && r.home!=null && Share(r.opinion) && Good(r.deals) && r.deals>=0 && Good(r.goods) && r.goods>=0 && r.served>=0 && r.done>=0 && r.terms>=0 && r.scandals>=0 && r.owed>=0);
         static bool Share(float v)=>v>=0 && v<=100;
         static bool Near(Vector3 p)=>Good(p.x) && Good(p.y) && Good(p.z) && p.sqrMagnitude<1e6f;
@@ -125,7 +125,7 @@ namespace Conclusion.World
         public TripData trip=new();
     }
     [Serializable] public sealed class CraftData { public string place, product; public double started, finish; public int left=1; public bool paid; public Amount[] tray={}; }
-    [Serializable] public struct PlotData { public string id; public int stage, seedYield; public double ripeAt, labour, remainder; }
+    [Serializable] public struct PlotData { public string id; public int stage, seedYield, crop, last, plan; public bool fed; public double ripeAt, labour, remainder; }
     [Serializable] public struct BuildData
     {
         public string id, kind;
