@@ -113,22 +113,38 @@ namespace Conclusion.World
             return true;
         }
 
-        public bool Craft(string sender,int index)
+        public const int MostAtOnce=50;
+        // How many pieces the store allows in one order.
+        public int Portions(Recipe r)
+        {
+            int most=MostAtOnce;
+            foreach(var p in FarmConfig.CostOf(r)) if(p.n>0) most=Mathf.Min(most,Store[p.item]/p.n);
+            return most;
+        }
+        public bool Craft(string sender,int index,int n=1)
         {
             if(!Active || sender!=Owner || Helpless || (uint)index>=farm.recipes.Length) return false;
-            if(farm.recipes[index].station==SiteKind.Hands) return MakeByHand(sender,index,1)==null;
+            if(farm.recipes[index].station==SiteKind.Hands) return MakeByHand(sender,index,n)==null;
             var recipe=farm.recipes[index];
             var s=StationFor(recipe.station);
             if(!s || LevelOf(null,Skill.Crafting)<recipe.level) return false;
-            if(!Visiting) return MakeAt(s,recipe);
+            if(!Visiting) return MakeAt(s,recipe,n);
             if(s.Shop.Busy || !Store.CanMake(recipe) || !Link.Current) return false;
-            Link.Current.AskCraft(index);
+            Link.Current.AskCraft(index,Mathf.Clamp(n,1,MostAtOnce));
             return true;
         }
 
-        bool MakeAt(WorldSite s,Recipe recipe)
+        // The workshop finishes what it has in work and begins nothing new.
+        public void QuitCraft(string sender,SiteKind kind)
         {
-            if(!s.Shop.Start(Store,recipe,Seconds,(float)CraftPace)) return false;
+            if(!Active || sender!=Owner || !(StationFor(kind) is {} s) || !s || !s.Shop.Busy) return;
+            s.Shop.LastOne();
+            if(Visiting && Link.Current) Link.Current.AskCraft(Array.IndexOf(farm.recipes,s.Shop.Current),0);
+        }
+
+        bool MakeAt(WorldSite s,Recipe recipe,int n)
+        {
+            if(!s.Shop.Start(Store,recipe,Seconds,(float)CraftPace,Mathf.Clamp(n,1,MostAtOnce))) return false;
             Practice(null,Skill.Crafting,recipe.hours*farm.xpPerHour);
             return true;
         }

@@ -101,7 +101,7 @@ MonoBehaviour:
     more: 1
   bandit:
     name: "\u0420\u043E\u0437\u0431\u0456\u0439\u043D\u0438\u043A"
-    health: 80
+    health: 95
     damage: 18
     interval: 1.2
     reach: 2
@@ -137,7 +137,7 @@ MonoBehaviour:
     hourFrom: 9
     hourTo: 18
     size: 2
-    growsAfter: 2
+    growsAfter: 1
     roads:
     - {x: -52, y: -1}
     - {x: 50, y: 8.5}
@@ -146,7 +146,7 @@ MonoBehaviour:
     warning: 1
     notice: 9
     bowRange: 15
-    pace: 2.3
+    pace: 2
     stealSeconds: 1.6
     staySeconds: 16
     leaveSeconds: 40

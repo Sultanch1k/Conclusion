@@ -132,7 +132,7 @@ namespace Conclusion.World
                 sites=CaptureSites(true),
                 animals=Array.ConvertAll(wild,p=>p.Capture(p.name+" "+Array.IndexOf(wild,p))),
                 hero=new HeroData{at=player.transform.position,turn=player.transform.eulerAngles.y,yaw=view?view.yaw:0,pitch=view?view.pitch:19,
-                    health=Health,downed=Downed,downFor=DownFor,hand=InHand==Item.Count?"":InHand.ToString(),skills=Pack(hero),worn=Hero.wears,armour=Hero.ArmourLeft,load=Load,fresh=Hero.Fresh,freshGain=Hero.FreshGain,full=Hero.Full,keen=Hero.Keen,tools=Hero.Tools,side=(byte)Hero.Side,
+                    health=Health,downed=Downed,downFor=DownFor,hand=InHand==Item.Count?"":InHand.ToString(),skills=Pack(hero),worn=Hero.wears,armour=Hero.ArmourLeft,load=Load,fresh=Hero.Fresh,freshGain=Hero.FreshGain,full=Hero.Full,satiety=Hero.Satiety,keen=Hero.Keen,tools=Hero.Tools,side=(byte)Hero.Side,
                     gathered=HasGathered,traded=HasTraded,sold=HasSold,hunted=HasHunted}};
             CaptureQuests(d);
             CaptureBuildings(d);
@@ -145,7 +145,7 @@ namespace Conclusion.World
             d.venues=CaptureVenues();
             d.war=CaptureWar();
             d.realms=CaptureRealms();
-            if(Shop.Busy) d.craft=new CraftData{product=Shop.Current.product.ToString(),started=Shop.Started,finish=Shop.Finish};
+            if(Shop.Busy) d.craft=new CraftData{product=Shop.Current.product.ToString(),started=Shop.Started,finish=Shop.Finish,left=Shop.Left};
             d.family=Array.ConvertAll(family,Portray);
             return d;
         }
@@ -216,6 +216,7 @@ namespace Conclusion.World
             Hero.Fresh=h.fresh;
             Hero.FreshGain=h.freshGain;
             Hero.Full=h.full;
+            Hero.Satiety=Mathf.Clamp(h.satiety,0,100);
             Hero.Keen=h.keen;
             Hero.Tools=h.tools;
             Hero.Side=(Side)h.side;

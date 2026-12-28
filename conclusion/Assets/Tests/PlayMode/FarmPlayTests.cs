@@ -44,7 +44,7 @@ public class FarmPlayTests
         Assert.AreEqual(0,host.Bag[Item.Stone]);
         host.StopWork();
         host.Interact(Owner,site.transform);
-        host.Advance(901/(host.farm.workPace*host.farm.handPace));
+        host.Advance((1801/host.farm.noTool-900)/(host.farm.workPace*host.farm.handPace)); // bare hands are slower
         Assert.AreEqual(1,host.Bag[Item.Stone]);
         Assert.AreEqual(start-1,site.units);
         Approach(host.Pantry);

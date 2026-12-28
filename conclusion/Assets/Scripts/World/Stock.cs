@@ -98,28 +98,59 @@ namespace Conclusion.World
         public double Finish { get; private set; }
         public double Started { get; private set; }
         public bool Busy { get; private set; }
-        internal bool Start(Stock stock,Recipe r,double now,float pace=1)
+        // Pieces that are still to be made, with the one in work. Every piece is paid for when it is begun.
+        public int Left { get; private set; }
+        // Pieces of this order that are ready, and how many of them came with the last tick.
+        internal int Total, Made;
+        // The order has ended early because there was nothing left to make it from.
+        internal bool Dry;
+        bool waited;
+        internal bool Start(Stock stock,Recipe r,double now,float pace=1,int n=1)
         {
             if(Busy || !stock.Spend(r)) return false;
             Current=r;
             Started=now;
             Finish=now+r.hours*3600/pace;
+            Left=Math.Max(1,n);
+            Total=0;
+            waited=Dry=false;
             Busy=true;
             return true;
         }
-        internal void Restore(Recipe r,double started,double finish)
+        internal void Restore(Recipe r,double started,double finish,int left=1)
         {
+            Left=Math.Max(1,left);
             Current=r;
             Started=started;
             Finish=finish;
             Busy=true;
         }
-        internal void Clear() => Busy=false;
+        internal void Clear() { Busy=false; Left=0; }
+        // The piece in work is finished, no new one is begun.
+        internal void LastOne() => Left=Math.Min(Left,1);
         internal bool Tick(Stock stock,double now)
         {
-            if(!Busy || now<Finish || !stock.Add(Current.product,Current.count)) return false;
-            Busy=false;
-            return true;
+            Made=0;
+            while(Busy && now>=Finish)
+            {
+                if(!stock.Add(Current.product,Current.count)) { waited=true; break; }
+                Made++;
+                Total++;
+                Left--;
+                double span=Finish-Started;
+                if(Left>0 && stock.Spend(Current))
+                {
+                    // The clock may have run far ahead. Time lost on a full chest is not given back.
+                    Started=waited?now:Finish;
+                    Finish=Started+span;
+                    waited=false;
+                    continue;
+                }
+                Dry=Left>0;
+                Left=0;
+                Busy=false;
+            }
+            return Made>0;
         }
     }
 }

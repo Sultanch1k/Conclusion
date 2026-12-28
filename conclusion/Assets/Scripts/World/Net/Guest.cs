@@ -16,7 +16,7 @@ namespace Conclusion.World
         // Added later. Below zero means the file has none of this.
         public float health=-1;
         public bool worn;
-        public float armour=1, load=1;
+        public float armour=1, load=1, satiety=80;
         // How he looks. The same every time he comes.
         public int look=-1;
         // What he has promised to the village. The hours in these tasks are the time that is left.
@@ -101,6 +101,7 @@ namespace Conclusion.World
                 v.Fighter.Fresh=past.fresh;
                 v.Fighter.FreshGain=past.freshGain;
                 v.Fighter.Full=past.full;
+                v.Fighter.Satiety=Mathf.Clamp(past.satiety,0,100);
                 v.Fighter.Keen=past.keen;
                 v.Fighter.Tools=past.tools;
                 Unpack(past.regards,v.Ties);
@@ -153,7 +154,7 @@ namespace Conclusion.World
         }
         static GuestData PackSelf(Visitor v)=>new(){id=v.Id,name=v.Name,at=v.transform.position,hand=v.InHand==Item.Count?"":v.InHand.ToString(),
             bag=List(i=>v.Bag[i]),skills=Pack(v.Skills),trade=v.Trade[0],health=v.Health,
-            worn=v.Fighter.wears,armour=v.Fighter.ArmourLeft,load=v.Fighter.Load,look=v.Look,fresh=v.Fighter.Fresh,freshGain=v.Fighter.FreshGain,full=v.Fighter.Full,keen=v.Fighter.Keen,study=v.Study.Copy(),side=(byte)v.Fighter.Side,tools=v.Fighter.Tools};
+            worn=v.Fighter.wears,armour=v.Fighter.ArmourLeft,load=v.Fighter.Load,look=v.Look,fresh=v.Fighter.Fresh,freshGain=v.Fighter.FreshGain,full=v.Fighter.Full,satiety=v.Fighter.Satiety,keen=v.Fighter.Keen,study=v.Study.Copy(),side=(byte)v.Fighter.Side,tools=v.Fighter.Tools};
         GuestData[] CaptureGuests()
         {
             var all=new List<GuestData>(absent);
@@ -202,6 +203,7 @@ namespace Conclusion.World
             // He counts the seconds himself, a letter only sets him right.
             p.own.fresh=Mathf.Ceil(v.Fighter.Fresh/15)*15;
             p.own.full=Mathf.Ceil(v.Fighter.Full/15)*15;
+            p.own.satiety=Mathf.Ceil(v.Fighter.Satiety/2)*2;
             p.own.keen=Mathf.Ceil(v.Fighter.Keen/15)*15;
             p.own.study=Rounded(v.Study);
             if(v.Nursing!=null) { p.lifts=CallName(v.Nursing); p.liftShare=v.Nursing.Help/hunt.reviveSeconds; }
@@ -346,6 +348,7 @@ namespace Conclusion.World
             Hero.dines=p.dines;
             if(p.own.fresh<=0 || Mathf.Abs(Hero.Fresh-p.own.fresh)>16) Hero.Fresh=p.own.fresh;
             if(p.own.full<=0 || Mathf.Abs(Hero.Full-p.own.full)>16) Hero.Full=p.own.full;
+            if(p.own.satiety<=0 || Mathf.Abs(Hero.Satiety-p.own.satiety)>2.5f) Hero.Satiety=p.own.satiety;
             if(p.own.keen<=0 || Mathf.Abs(Hero.Keen-p.own.keen)>16) Hero.Keen=p.own.keen;
             Hero.FreshGain=p.own.freshGain;
             Self.State=p.life is (int)Life.Downed or (int)Life.Recovering?(Life)p.life:Life.Active;

@@ -47,6 +47,12 @@ namespace Conclusion.World
 
         internal static string KeyOf(string player)=>"guest-"+player;
         string HouseholdOf(int lot)=>lot==HomeLot?Owner:lot<0?Commons:KeyOf(EstateAt(lot)?.Owner);
+        // Whoever leads this household and is here now, or null.
+        Fighter MasterOf(int lot)
+        {
+            var key=HouseholdOf(lot);
+            return key==Owner?Hosted?Hero:null:Visitors.Find(v=>v.Key==key)?.Fighter;
+        }
         // The store where a household eats and where its people come back to.
         public WorldSite Hearth(int lot)=>lot<0?Pantry:Array.Find(sites,s=>s.kind==SiteKind.Pantry && s.Lot==lot) ?? Pantry;
         public WorldSite[] FieldsOf(int lot)

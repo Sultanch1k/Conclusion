@@ -30,7 +30,7 @@ namespace Conclusion.World
         public Species wolf=new(){name="Вовк",health=60,damage=10,interval=1.5f,reach=1.8f,walk=1.4f,run=5.9f,notice=9,leash=17,predator=true,loot=Item.Hide,amount=1};
         public Species bear=new(){name="Ведмідь",health=200,damage=25,interval=2,reach=2.3f,walk=1,run=5.2f,notice=7,leash=15,predator=true,loot=Item.Hide,amount=3,second=Item.Food,more=12};
         [Tooltip("Not in LOGIC, the numbers are ours")] public Species deer=new(){name="Козуля",health=30,interval=2,reach=1.5f,walk=1.2f,run=7.6f,notice=17,leash=30,shy=true,loot=Item.Food,amount=5,second=Item.Hide,more=1};
-        public Species bandit=new(){name="Розбійник",health=80,damage=18,interval=1.2f,reach=2,walk=2.4f,run=4.9f,notice=9,leash=60,predator=true,loot=Item.Coin,amount=10};
+        public Species bandit=new(){name="Розбійник",health=95,damage=18,interval=1.2f,reach=2,walk=2.4f,run=4.9f,notice=9,leash=60,predator=true,loot=Item.Coin,amount=10};
         public MoraleRules morale=new();
         public RaidRules raid=new();
         public DefeatRules defeat=new();

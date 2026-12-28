@@ -313,7 +313,7 @@ public class CraftPlayTests : WirePlay
         foreach(var p in FarmConfig.CostOf(pick)) home.Store.Add(p.item,p.n);
         Put(anna,Of("Forge").Site.access.position);
         yield return null;
-        yield return Wish(w=>{ w.Write(Make); w.Write((byte)Recipe(Item.Pick,SiteKind.Forge)); });
+        yield return Wish(w=>{ w.Write(Make); w.Write((byte)Recipe(Item.Pick,SiteKind.Forge)); w.Write((byte)1); });
         Assert.True(Of("Forge").Site.Shop.Busy);
         Until(()=>home.Store[Item.Pick]==1,"her pick");
         yield return Erect("Storage");

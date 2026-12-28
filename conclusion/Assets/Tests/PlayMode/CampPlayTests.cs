@@ -18,7 +18,7 @@ public class CampPlayTests : WirePlay
     FolkHouse Of(string id)=>host.Houses.First(h=>h.Rule.id==id);
     Neighbour[] People=>host.folk.Where(n=>host.HomeOf(n).Rule.army).ToArray();
     float Clock=>(float)((host.Seconds/3600+8)%24);
-    Bandit[] Robbers=>Object.FindObjectsByType<Bandit>(FindObjectsInactive.Include,FindObjectsSortMode.None);
+    Bandit[] Robbers=>Object.FindObjectsByType<Bandit>(FindObjectsInactive.Include,FindObjectsSortMode.None).Where(b=>b is not Trooper).ToArray();
     static Item[] All=>Enumerable.Range(0,(int)Item.Count).Select(i=>(Item)i).ToArray();
     void Stand(Vector3 at)
     {
@@ -224,9 +224,9 @@ public class CampPlayTests : WirePlay
         Assert.IsNotNull(host.Refuses(home,writ));
         Regarded(host.Ties,home.Rule.services[writ].trust,"Hetman");
         Assert.IsNull(host.Refuses(home,writ));
-        Assert.AreEqual(1,host.Boldness(-1)); Assert.False(host.HasWrit);
+        float bold=host.Boldness(-1); Assert.False(host.HasWrit);
         Assert.True(host.Speak(Owner,Parley.Serve,chief,writ));
-        Assert.True(host.HasWrit); Assert.AreEqual(Camp.writ,host.Boldness(-1));
+        Assert.True(host.HasWrit); Assert.AreEqual(Camp.writ*bold,host.Boldness(-1),.001f);
         Assert.IsNotNull(host.Refuses(home,writ));
         var data=host.Capture();
         Assert.IsNull(data.Problem());

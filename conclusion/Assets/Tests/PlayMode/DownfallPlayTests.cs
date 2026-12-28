@@ -25,7 +25,7 @@ public class DownfallPlayTests
         host=Object.FindAnyObjectByType<HamletServer>();
         host.player.GetComponent<PlayerView>().enabled=false;
         host.hunt=Object.Instantiate(host.hunt);
-        robbers=host.wild.OfType<Bandit>().ToArray();
+        robbers=host.wild.OfType<Bandit>().Where(b=>b is not Trooper).ToArray();
     }
     Relative Man(string id)=>host.family.First(r=>r.id==id);
     void Stand(Vector3 at)

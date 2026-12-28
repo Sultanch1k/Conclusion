@@ -34,7 +34,7 @@ public class HomeRaidPlayTests : WirePlay
         if(robbers==null)
         {
             host.hunt=Object.Instantiate(host.hunt);
-            robbers=host.wild.OfType<Bandit>().ToArray();
+            robbers=host.wild.OfType<Bandit>().Where(b=>b is not Trooper).ToArray();
         }
         yield return Until(()=>Man(id) && g.IsConnectedClient,10);
         Put(Man(id),Middle(lot));

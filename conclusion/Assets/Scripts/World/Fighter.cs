@@ -12,7 +12,7 @@ namespace Conclusion.World
         readonly HamletServer host;
         internal HamletServer Host=>host;
         internal readonly Visitor guest;
-        internal Fighter(HamletServer host,Visitor guest=null) { this.host=host; this.guest=guest; Health=host.hunt?host.hunt.health:100; }
+        internal Fighter(HamletServer host,Visitor guest=null) { this.host=host; this.guest=guest; Health=host.hunt?host.hunt.health:100; Satiety=host.farm?host.farm.comfort.hunger.start:80; }
 
         HuntConfig Rules=>host.hunt;
         bool Mine=>guest is null;
@@ -88,6 +88,8 @@ namespace Conclusion.World
         public float Fresh { get; internal set; }
         public float FreshGain { get; internal set; }
         public float Full { get; internal set; }
+        // From 0, starving, to 100.
+        public float Satiety { get; internal set; }
         // As long as the axe is sharp.
         public float Keen { get; internal set; }
 

@@ -271,6 +271,7 @@ namespace Conclusion.World
             float torn=f.Bag[Item.Armour]>0?f.ArmourLeft:1;
             if(Leave(f.Bag,f.Key,f.Name,at) is {} lost && lost.Goods[Item.Armour]>0) lost.Wear=Mathf.Min(lost.Wear,torn);
             f.ArmourLeft=1;
+            f.Satiety=Mathf.Max(f.Satiety,Hunger.rescued);
             int home=f.guest is null?HomeLot:EstateOf(f.guest)?.Lot ?? -1;
             // Nobody carries a stranger over the river. In the town he comes to himself on the square. The master of the old yard keeps his bed whatever he has sworn.
             var ground=f.guest && home<0 && f.Side==Side.Crown?square:null;

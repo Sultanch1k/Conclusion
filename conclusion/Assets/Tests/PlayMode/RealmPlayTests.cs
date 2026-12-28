@@ -107,7 +107,7 @@ public class RealmPlayTests : WirePlay
         yield return Visit(man);
         Assert.True(host.Speak(Owner,Parley.Treat,man)); Assert.Greater(Mine.price,0); Assert.AreEqual(Bond.Liberty,Mine.offered);
         Assert.True(host.Speak(Owner,Parley.Agree,man,1)); Assert.AreEqual(Bond.Liberty,Mine.stage); Assert.Greater(Mine.tribute,0);
-        Data.guards=4; Data.coins=900;
+        Data.guards=4; Data.coins=2000;
         foreach(var h in host.Houses) host.RegardOf(host.Ties,h.Rule.id).opinion=100;
         Join("Smith","Keeper","Tanner","Miller","Healer","Stall","Gunsmith");
         Dawn();

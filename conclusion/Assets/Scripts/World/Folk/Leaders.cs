@@ -157,7 +157,7 @@ namespace Conclusion.World
                 foreach(var q in list) q.reward=Camp.beast*q.tier+Village.farPay;
                 Kind(list);
             }
-            if(o.bands && robbers.Length>0 && lair==null) Kind(Bands(Mathf.Min(1+dice.Next(most),robbers.Length)));
+            if(o.bands && robbers.Length>0 && lair==null) Kind(Bands(Mathf.Min(1+dice.Next(most),Plain)));
             if(kinds.Count==0) return null;
             var some=kinds[dice.Next(kinds.Count)];
             var chosen=some[dice.Next(some.Count)];
@@ -295,9 +295,13 @@ namespace Conclusion.World
             // Somebody stands there already: they come back from the wood instead of growing out of the ground.
             bool seen=Watched(q.at,Raids.unseen);
             if(Backwoods(q.at) is not {} way) { if(seen) return false; way=q.at; }
-            foreach(var b in robbers)
+            // A large band has a leader, he is one of those who were counted.
+            var men=(Bandit[])robbers.Clone();
+            if(Ataman && q.need>Raids.chiefFrom) Array.Reverse(men); else if(Ataman) Array.Resize(ref men,Plain);
+            foreach(var b in men)
             {
                 if(come>=q.need-q.have) break;
+                b.Grade=Mathf.Clamp(q.need-1,0,Raids.grades);
                 float turn=come*137+q.need*40;
                 var at=q.at+Quaternion.Euler(0,turn,0)*Vector3.forward*(1.6f+.4f*come);
                 if(!NavMesh.SamplePosition(at,out var ground,3,NavMesh.AllAreas)) continue;

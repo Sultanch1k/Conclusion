@@ -273,7 +273,7 @@ namespace Conclusion.World
                 if(b.Lot==house.Lot && b.Ready && b.Rule.id==id && !b.Waits && !b.Improving && (!old || (b.transform.position-house.transform.position).sqrMagnitude<(old.transform.position-house.transform.position).sqrMagnitude)) old=b;
             if(!old) return;
             var room=house.Rooms.Find(s=>s.name==house.name+" "+id);
-            if(room && old.Site && old.Site.Shop is {Busy:true} shop) room.Shop.Restore(shop.Current,shop.Started,shop.Finish);
+            if(room && old.Site && old.Site.Shop is {Busy:true} shop) room.Shop.Restore(shop.Current,shop.Started,shop.Finish,shop.Left);
             Remove(old);
         }
 

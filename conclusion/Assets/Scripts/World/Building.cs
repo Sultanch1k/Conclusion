@@ -710,7 +710,10 @@ namespace Conclusion.World
             {
                 if(s.Shop==null || !s.Shop.Busy || !(StoreOf(s.Lot) is {} store) || !s.Shop.Tick(store,Seconds)) continue;
                 SaveSoon();
-                Herald(s.Lot,"Готово • "+Labels.Name(s.Shop.Current.product)+" ×"+s.Shop.Current.count);
+                // The first piece has taught its master when it was begun.
+                int begun=s.Shop.Made-(s.Shop.Busy?0:1);
+                if(begun>0 && MasterOf(s.Lot) is {Gone:false} master) Train(master,Skill.Crafting,s.Shop.Current.hours*farm.xpPerHour*begun);
+                if(!s.Shop.Busy) Herald(s.Lot,"Готово • "+Labels.Name(s.Shop.Current.product)+" ×"+s.Shop.Current.count*s.Shop.Total+(s.Shop.Dry?"  •  матеріал скінчився":""));
             }
         }
 
@@ -720,7 +723,7 @@ namespace Conclusion.World
             d.buildings=buildings.ConvertAll(b=>new BuildData{id=b.name,kind=b.Rule.id,at=b.transform.position,turn=b.transform.eulerAngles.y,
                 started=b.Started,done=b.DoneAt,ready=b.Ready,strength=b.Strength,estate=b.Lot+1,level=b.Level,upFrom=b.UpFrom,upTo=b.UpTo,planned=b.Planned,owed=Owed(b)}).ToArray();
             var busy=Array.FindAll(sites,s=>s.Shop!=null && s.Shop.Busy);
-            d.crafts=Array.ConvertAll(busy,s=>new CraftData{place=s.name,product=s.Shop.Current.product.ToString(),started=s.Shop.Started,finish=s.Shop.Finish});
+            d.crafts=Array.ConvertAll(busy,s=>new CraftData{place=s.name,product=s.Shop.Current.product.ToString(),started=s.Shop.Started,finish=s.Shop.Finish,left=s.Shop.Left});
         }
         // Before the pantry is filled, because the stores make it larger.
         void RestoreBuildings(SaveData d)
@@ -748,7 +751,7 @@ namespace Conclusion.World
                 if(at<0) continue;
                 var kind=farm.recipes[at].station;
                 if(!s) s=Array.Find(sites,x=>x.kind==kind && x.Lot<0) ?? Array.Find(sites,x=>x.kind==SiteKind.Bench && x.Lot<0);
-                if(s) s.Shop.Restore(farm.recipes[at],c.started,c.finish);
+                if(s) s.Shop.Restore(farm.recipes[at],c.started,c.finish,c.left);
             }
         }
         // Two workshops can make the same thing in their own way. An older file may name a place that does not make it any more.

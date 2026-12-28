@@ -159,7 +159,7 @@ namespace Conclusion.World
             if((uint)item>=(uint)Item.Count || n<=0) return "Такої речі немає";
             return (deposit?v.Bag.MoveTo(store,item,n):store.MoveTo(v.Bag,item,n))?null:"Бракує місця";
         }
-        internal string ServeCraft(Visitor v,int index)
+        internal string ServeCraft(Visitor v,int index,int n)
         {
             if(v.Fighter.Helpless || (uint)index>=(uint)farm.recipes.Length) return "Зараз не вийде";
             var recipe=farm.recipes[index];
@@ -167,8 +167,13 @@ namespace Conclusion.World
             var s=OwnBeside(v,x=>x.kind==kind && !x.Shop.Busy);
             if(!s) s=OwnBeside(v,x=>x.kind==kind);
             if(!s) return "Підійдіть ближче  •  "+Labels.Station(kind).ToLower();
+            if(n==0)
+            {
+                foreach(var x in sites) if(x.kind==kind && x.Shop is {Busy:true} && Holds(v,x) && Beside(v,x,Late)) x.Shop.LastOne();
+                return null;
+            }
             if(Level(v.Fighter,Skill.Crafting)<recipe.level) return $"Потрібне ремесло рівня {recipe.level}";
-            if(!s.Shop.Start(StoreOf(s.Lot),recipe,Seconds,(float)PaceOf(v.Skills,s.Lot))) return s.Shop.Busy?"Майстерня зайнята":"У скрині бракує матеріалів";
+            if(!s.Shop.Start(StoreOf(s.Lot),recipe,Seconds,(float)PaceOf(v.Skills,s.Lot),Mathf.Clamp(n,1,MostAtOnce))) return s.Shop.Busy?"Майстерня зайнята":"У скрині бракує матеріалів";
             Train(v.Fighter,Skill.Crafting,recipe.hours*farm.xpPerHour);
             SaveSoon();
             return null;
@@ -305,7 +310,7 @@ namespace Conclusion.World
                 if(s.Shop==null) continue;
                 var c=Array.Find(list,x=>x.place==s.name);
                 int at=c==null?-1:RecipeOf(c,s);
-                if(at<0) s.Shop.Clear(); else s.Shop.Restore(farm.recipes[at],c.started,c.finish);
+                if(at<0) s.Shop.Clear(); else s.Shop.Restore(farm.recipes[at],c.started,c.finish,c.left);
             }
         }
     }

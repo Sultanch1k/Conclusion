@@ -18,7 +18,8 @@ namespace Conclusion.World
     // Every number is a [ТЕСТ]. What the sources say about free settlements is in Docs/Research/communities-1648.md.
     [Serializable] public sealed class RealmRules
     {
-        [Header("The beginning")] public int price=60;
+        [Header("The beginning")] [Tooltip("Only the wealthy break away. The coins are spent for good")] public int price=1500;
+        [Tooltip("The level of the house of the founder, when he lives on a lot of his own")] public int house=3;
         public int members=8, name=24, most=4;
         [Tooltip("Colours of the banner")] public Color[] colors={new(.16f,.36f,.55f),new(.66f,.17f,.15f),new(.20f,.42f,.22f),new(.80f,.58f,.16f),new(.40f,.20f,.42f),new(.13f,.45f,.47f),new(.76f,.36f,.14f),new(.24f,.24f,.30f)};
         [Tooltip("Where the banner of the old yard stands")] public Vector2 yard=new(-13,-13);
@@ -59,7 +60,7 @@ namespace Conclusion.World
         [Tooltip("So much more, and he asks for less")] public float ample=12;
         [Tooltip("So much less, and he is only sorry")] public float close=12;
         [Tooltip("Chance never weighs more than this")] public float chance=3;
-        [Tooltip("Coins a day for the liberties, and once for the land")] public int tribute=14, tributeLow=7, ransom=300, ransomLow=120;
+        [Tooltip("Coins a day for the liberties, and once for the land")] public int tribute=14, tributeLow=7, ransom=1200, ransomLow=600;
         public float offence=3;
         public int patience=2;
         public Temper[] tempers=

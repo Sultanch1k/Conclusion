@@ -183,6 +183,7 @@ namespace Conclusion.World
             if(Hero.Seat && input!=Vector3.zero) { Hero.Seat=null; roseAt=Time.time; }
             Hero.Fresh=Mathf.Max(0,Hero.Fresh-dt);
             Hero.Full=Mathf.Max(0,Hero.Full-dt);
+            Digest(Hero,dt);
             Hero.Keen=Mathf.Max(0,Hero.Keen-dt);
             if(Hero.Fainting) Hero.faintFor+=dt;
             Lead(Hero,legs,input,running,dt);

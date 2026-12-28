@@ -27,6 +27,9 @@ namespace Conclusion.World
         public Species Kind { get; private set; }
         public Relative Hunter { get; internal set; }
         public bool Alive => Mood!=Mood.Dead;
+        // His health when nobody has touched him, and what can be taken from him.
+        public virtual float Whole=>Kind.health;
+        protected virtual int Pocket=>Kind.amount;
         public virtual Vector3 Heart => transform.position+Vector3.up*(bear?.95f:deer?.80f:wolf?.68f:.62f)*size;
         internal int Arrows;
         float shown=-1;
@@ -75,8 +78,8 @@ namespace Conclusion.World
 
         protected void Restore()
         {
-            Health=Kind.health;
-            Loot=Kind.amount;
+            Health=Whole;
+            Loot=Pocket;
             More=Kind.more;
             Arrows=0;
             Hunter=null;

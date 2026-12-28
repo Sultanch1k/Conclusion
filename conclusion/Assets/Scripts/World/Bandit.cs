@@ -50,6 +50,13 @@ namespace Conclusion.World
     {
         public enum Plan { Come, Rob, Leave, Lurk }
         public Item weapon=Item.Axe;
+        [Tooltip("The leader of the band. He comes only with a strong one")] public bool chief;
+        // How seasoned he is. A rich homestead and a band that has already been beaten bring better men.
+        internal int Grade;
+        internal int Skill=>config.raid.skill+(Grade+1)/2+(chief?Rules.chiefSkill:0);
+        internal float Force=>(1+Rules.tougher*.5f*Grade)*(chief?Rules.chiefBlow:1);
+        public override float Whole=>Kind.health*(1+Rules.tougher*Grade)*(chief?Rules.chiefHealth:1);
+        protected override int Pocket=>(Kind.amount+Rules.richer*Grade)*(chief?3:1);
         public Plan Doing { get; protected set; }
         public Morale Spirit { get; }=new();
         public bool Aiming { get; protected set; }
@@ -61,7 +68,7 @@ namespace Conclusion.World
         internal readonly Dictionary<Item,int> Sack=new();
         internal int Carried { get { int n=0; foreach(var s in Sack) n+=s.Value; return n; } }
         public override string Breed=>"Bandit";
-        public override string Victim=>"розбійника";
+        public override string Victim=>chief?"ватажка":"розбійника";
         public override Vector3 Heart=>transform.position+Vector3.up*1.15f;
         public override float Girth=>.38f;
         float strikeUntil, strike, steal, stay, aimed, left, grudge=-1;
@@ -100,7 +107,7 @@ namespace Conclusion.World
             home=from;
             Restore();
             transform.rotation=Quaternion.LookRotation(Vector3.Scale(to-from,new Vector3(1,0,1)));
-            Spirit.Reset(config.morale.start);
+            Spirit.Reset(Mathf.Min(100,config.morale.start+Rules.heart*Grade+(chief?20:0)));
             Sack.Clear();
             Doing=plan;
             exit=away;
@@ -150,7 +157,7 @@ namespace Conclusion.World
             steal+=dt;
             stay+=dt;
             if(steal>=Rules.stealSeconds) { steal=0; host.Steal(this); }
-            if(Carried>=Rules.sack || stay>Rules.staySeconds) Doing=Plan.Leave;
+            if(Carried>=Rules.sack+Rules.greed*Grade || stay>Rules.staySeconds) Doing=Plan.Leave;
         }
 
         protected void Land(float dt)
@@ -176,7 +183,7 @@ namespace Conclusion.World
             if(!judged) { judged=true; if(host.Outnumbers(this)) Spirit.Shake(config.morale.outnumbered,config.morale); }
             float d=Flat(transform.position,target.position);
             Agent.speed=Kind.run*host.Stride;
-            float pace=Rules.pace*(Spirit.Wavers?2:1);
+            float pace=Mathf.Max(1.2f,Rules.pace-Rules.quicker*Grade)*(Spirit.Wavers?2:1);
             if(weapon==Item.Bow && d>2.6f)
             {
                 Mood=Mood.Attack;
@@ -248,7 +255,7 @@ namespace Conclusion.World
             if(hunter!=null) Hands.Add(hunter.Key);
             if(helper) Hands.Add(helper.Household);
             grudge=Time.time+12;
-            Spirit.Hurt(amount/Kind.health,!Faces(by),config.morale);
+            Spirit.Hurt(amount/Whole,!Faces(by),config.morale);
             if(Health>0) return;
             Health=0;
             Mood=Mood.Dead;

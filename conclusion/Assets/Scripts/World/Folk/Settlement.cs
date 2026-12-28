@@ -168,7 +168,7 @@ namespace Conclusion.World
                 case Favour.Sharpen: if(Array.TrueForAll(Gear.Worn,i=>bag[i]==0)) return "Немає ні сокири, ні кайла"; if(f.Keen>Folk.edge*.8f) return "Лезо ще гостре"; break;
                 case Favour.Fix: if(Dullest(f)==Item.Count) return Array.TrueForAll(Gear.Worn,i=>bag[i]==0)?"Немає ні сокири, ні кайла":"Інструмент цілий"; break;
                 case Favour.Mend: if(bag[Item.Armour]==0) return "Немає броні"; if(f.ArmourLeft>=.999f) return "Броня ціла"; break;
-                case Favour.Supper: if(f.Full>Folk.supper*.8f && f.Health>=hunt.health-1) return "Ви ще ситі"; break;
+                case Favour.Supper: if(f.Full>Folk.supper*.8f && f.Satiety>Hunger.sated && f.Health>=hunt.health-1) return "Ви ще ситі"; break;
                 case Favour.Cure: if(f.Health>=hunt.health-1) return "Ви здорові"; break;
                 case Favour.Teach: if(farm.Level(f.Skills.xp[(int)s.skill])>=Folk.teaches) return "Більше тут навчитися нічого"; break;
                 case Favour.Brew: if(f.FreshGain>=Folk.brewGain && f.Fresh>(f.FreshGain>Folk.brewGain?60:Folk.brew*.8f)) return "Ви ще бадьорі"; break;
@@ -205,6 +205,7 @@ namespace Conclusion.World
                 case Favour.Fix: var tool=Dullest(f); f.Hone(tool,1); return Labels.Name(tool)+"  •  полагоджено";
                 case Favour.Supper:
                     f.Full=Mathf.Max(f.Full,Folk.supper);
+                    Feed(f,100);
                     f.Health=Mathf.Min(hunt.health,f.Health+Folk.supperHealth);
                     return $"Смачного!  Праця +{Mathf.RoundToInt(Rest.fullGain*100)}% на {Mathf.RoundToInt(Folk.supper/60)} хв";
                 case Favour.Cure: f.Health=hunt.health; return "Рани загоєно";

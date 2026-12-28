@@ -31,7 +31,7 @@ public class EstatePlayTests : WirePlay
     }
     IEnumerator Take(NetworkManager g,int lot) => Wish(g,w=>{ w.Write(Settle); w.Write((byte)lot); });
     IEnumerator Shift(NetworkManager g,Item i,bool deposit,int n) => Wish(g,w=>{ w.Write(Move); w.Write((byte)i); w.Write(deposit); w.Write(n); });
-    IEnumerator Make(NetworkManager g,Item product) => Wish(g,w=>{ w.Write(Craft); w.Write((byte)Array.FindIndex(host.farm.recipes,r=>r.product==product)); });
+    IEnumerator Make(NetworkManager g,Item product) => Wish(g,w=>{ w.Write(Craft); w.Write((byte)Array.FindIndex(host.farm.recipes,r=>r.product==product)); w.Write((byte)1); });
     IEnumerator Put(NetworkManager g,string id,Vector3 at,float turn=0) => Wish(g,w=>{ w.Write(Build); w.Write(id); w.Write(at.x); w.Write(at.y); w.Write(at.z); w.Write(turn); });
     IEnumerator Raze(NetworkManager g,string name) => Wish(g,w=>{ w.Write(Demolish); w.Write(name); });
 

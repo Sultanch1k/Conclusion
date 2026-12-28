@@ -21,7 +21,7 @@ public class RaidPlayTests
         host=Object.FindAnyObjectByType<HamletServer>();
         host.player.GetComponent<PlayerView>().enabled=false;
         host.hunt=Object.Instantiate(host.hunt);
-        robbers=host.wild.OfType<Bandit>().ToArray();
+        robbers=host.wild.OfType<Bandit>().Where(b=>b is not Trooper).ToArray();
         // A short way, so that the test does not wait for a walk.
         var p=host.Pantry.access.position;
         Assert.True(NavMesh.SamplePosition(p+Vector3.forward*-6,out var road,3,NavMesh.AllAreas));
@@ -130,7 +130,7 @@ public class RaidPlayTests
             {
                 Assert.True(host.StartRaid(3,k));
                 yield return new WaitForSeconds(1);
-                foreach(var b in robbers) { Assert.Greater(b.Agent.velocity.magnitude,.5f,"road "+k); b.Spirit.Shake(80,host.hunt.morale); }
+                foreach(var b in robbers.Where(b=>b.gameObject.activeSelf)) { Assert.Greater(b.Agent.velocity.magnitude,.5f,"road "+k); b.Spirit.Shake(80,host.hunt.morale); }
                 for(float end=Time.time+12;host.Raiding;) { Assert.Less(Time.time,end,"road "+k); yield return null; }
             }
         }

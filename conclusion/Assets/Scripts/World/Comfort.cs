@@ -18,6 +18,7 @@ namespace Conclusion.World
         [Tooltip("Mood of the relatives in a house of full comfort")] public float mood=15;
         [Tooltip("The calendar at night while everybody who plays sleeps")] public float night=24;
         public float dusk=20, dawn=6;
+        public HungerRules hunger=new();
     }
 
     public sealed partial class HamletServer
@@ -45,14 +46,14 @@ namespace Conclusion.World
         // At home comfort is one's own, in somebody else's house it is his.
         int ComfortAt(WorldSite s)=>House.Around(s.transform.position) is {} h?Comfort(h.Lot):0;
         public float FreshGain(int comfort)=>Rest.gain+Rest.gainMore*comfort/100;
-        internal double Vigour(Fighter f)=>1+(f.Fresh>0?f.FreshGain:0)+(f.Full>0?Rest.fullGain:0);
+        internal double Vigour(Fighter f)=>(1+(f.Fresh>0?f.FreshGain:0)+(f.Full>0?Rest.fullGain:0))*Strength(f);
 
         // ------------------------------------------------------------ sitting and lying
         // Food for a dinner: what is in the backpack first, then the own store.
         Stock Provisions(Fighter f)=>f.Bag[Item.Food]>=Rest.meal?f.Bag:StoreOf(LotOf(f)) is {} s && s[Item.Food]>=Rest.meal?s:null;
         // What E does on this seat now.
         public bool Dines(WorldSite seat)=>Dines(Hero,seat);
-        bool Dines(Fighter f,WorldSite seat)=>seat.TryGetComponent<Building>(out var b) && b.Table && f.Full<Rest.full*.5f && Provisions(f)!=null;
+        bool Dines(Fighter f,WorldSite seat)=>seat.TryGetComponent<Building>(out var b) && b.Table && (f.Full<Rest.full*.5f || f.Satiety<100-Hunger.dinner) && Provisions(f)!=null;
 
         internal string Settle(Fighter f,WorldSite s)
         {
@@ -97,6 +98,7 @@ namespace Conclusion.World
             if(f.Fresh<=0) f.FreshGain=0;
             f.Full=Mathf.Max(0,f.Full-dt);
             f.Keen=Mathf.Max(0,f.Keen-dt);
+            HungerTick(f,dt);
             var s=f.Seat;
             if(!s) return;
             bool bed=s.kind==SiteKind.Bed;
@@ -110,6 +112,7 @@ namespace Conclusion.World
                 if(Provisions(f) is {} food && food.Take(Item.Food,Rest.meal))
                 {
                     f.Full=Rest.full;
+                    Feed(f,Hunger.dinner);
                     f.Health=Mathf.Min(hunt.health,f.Health+hunt.mealHealth);
                     Say(f,$"Ви пообідали  •  праця +{Mathf.RoundToInt(Rest.fullGain*100)}% на {Mathf.RoundToInt(Rest.full/60)} хв");
                     SaveSoon();

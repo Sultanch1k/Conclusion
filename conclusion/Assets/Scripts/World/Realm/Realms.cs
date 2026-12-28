@@ -241,16 +241,20 @@ namespace Conclusion.World
             var clean=new string((text ?? "").Where(ch=>!char.IsControl(ch) && ch is not ('<' or '>')).Take(most).ToArray()).Trim();
             return clean.Length<3?null:clean;
         }
+        // People follow a strong house, not a hut. The old yard has no levels and needs the coins only.
+        string Unready(int lot)=>lot>=0 && HouseLevel(lot)<Commune.house?$"За хатиною люди не підуть. Потрібна {HouseName(Commune.house).ToLower()}, рівень {Commune.house}":null;
+        public string FoundLock=>Unready(Here.lot);
         string Raise(Fighter f,RealmData d,string text,int color)
         {
             if(d!=null) return "Ви вже в громаді";
             int lot=LotOf(f);
             if(lot==Nowhere) return "Спершу оселіться: громаді потрібен двір";
+            if(Unready(lot) is {} poor) return poor;
             if(realms.Count>=Commune.most) return "У цьому краї вже досить громад. Пристаньте до котроїсь";
             if(Named(text,Commune.name) is not {} name) return "Назва має бути довша";
             if(realms.Exists(r=>string.Equals(r.name,name,StringComparison.OrdinalIgnoreCase))) return "Така громада вже є";
             if((uint)color>=(uint)Commune.colors.Length) return null;
-            if(!f.Bag.Take(Item.Coin,Commune.price)) return $"Прапор і книга коштують {Commune.price} монет";
+            if(!f.Bag.Take(Item.Coin,Commune.price)) return $"Прапор, книга й почастунок для краю коштують {Commune.price} монет";
             TakeBack(f);
             d=new RealmData{id="r"+worldSeed+"-"+(int)Seconds+"-"+realms.Count,name=name,color=color,lot=lot,side=f.Side,founded=Days,mates=new[]{new Mate{who=f.Key,name=CallName(f)}}};
             realms.Add(d);

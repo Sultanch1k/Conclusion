@@ -56,7 +56,7 @@ namespace Conclusion.World
             var scroll=page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll");
             var card=scroll.Box("section rank");
             card.Text("Заснувати громаду","subtitle");
-            card.Text("Зберіть довкола себе родини, наповніть казну, візьміть варту. Далі просіть у правителя вольностей, а згодом і вільної землі.","note");
+            card.Text("Зберіть довкола себе родини, наповніть казну, візьміть варту. Відколотися під силу лише заможному двору. Далі просіть у правителя вольностей, а згодом і вільної землі.","note");
             var row=card.Box("row setting",true);
             row.Text("Назва","name setting-name");
             realmName??=RealmTalk.Names[UnityEngine.Random.Range(0,RealmTalk.Names.Length)];
@@ -74,8 +74,9 @@ namespace Conclusion.World
             var act=card.Box("row",true);
             var go=Push(act,"action strong",()=>Rule(RealmAct.Found,realmName,realmColor),$"Заснувати за {rules.price} монет");
             bool home=host.HomeLot>=0 || host.Settled || !host.Visiting;
-            go.SetEnabled(home && host.Bag[Item.Coin]>=rules.price);
-            act.Text(!home?"Спершу оселіться на своїй землі":host.Bag[Item.Coin]<rules.price?$"У вас {host.Bag[Item.Coin]} монет":"Прапор стане коло вашої брами","note gap");
+            string poor=home?host.FoundLock:null;
+            go.SetEnabled(home && poor==null && host.Bag[Item.Coin]>=rules.price);
+            act.Text(!home?"Спершу оселіться на своїй землі":poor!=null?poor:host.Bag[Item.Coin]<rules.price?$"У вас {host.Bag[Item.Coin]} монет":"Прапор стане коло вашої брами","note gap");
 
             if(host.Realms.Length>0) scroll.Text("Громади краю","subtitle spaced");
             foreach(var r in host.Realms) DrawOther(scroll,r);

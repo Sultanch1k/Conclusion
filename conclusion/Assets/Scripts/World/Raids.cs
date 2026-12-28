@@ -16,10 +16,10 @@ namespace Conclusion.World
         [Tooltip("Days of peace after a raid")] public int rest=3;
         public float hourFrom=9, hourTo=18;
         public int size=2;
-        [Tooltip("One more robber after this many raids")] public int growsAfter=2;
+        [Tooltip("One more robber after this many raids")] public int growsAfter=1;
         [Tooltip("Where they come from and run to")] public Vector2[] roads={new(-24,2),new(24,1),new(-3,23),new(3,-24)};
         [Tooltip("Game hours between the choice of the day and the raid on a homestead")] public float warning=1;
-        public float notice=9, bowRange=15, pace=2.3f, stealSeconds=1.6f, staySeconds=16, leaveSeconds=40, bodyHours=1.5f;
+        public float notice=9, bowRange=15, pace=2f, stealSeconds=1.6f, staySeconds=16, leaveSeconds=40, bodyHours=1.5f;
         [Header("Homesteads of the players")]
         [Tooltip("How far from the chest a band appears, metres")] public float afar=45;
         [Tooltip("The family waits at the chest until they are this near to it, metres")] public float meet=17;
@@ -27,6 +27,12 @@ namespace Conclusion.World
         [Tooltip("The alarm is heard this many times farther than a fight with an animal")] public float alarm=1.8f;
         public int sack=12, grab=2;
         public int skill=1;
+        [Header("Stronger bands, the numbers are ours")]
+        [Tooltip("How far the men of a band can grow")] public int grades=4;
+        [Tooltip("For every grade: health, coins, heart, haste between the blows, load")] public float tougher=.2f, heart=6, quicker=.2f;
+        public int richer=6, greed=5;
+        [Tooltip("The leader comes from this grade on")] public int chiefFrom=2, chiefSkill=2;
+        public float chiefHealth=1.7f, chiefBlow=1.25f;
         public Item[] wanted={Item.Food,Item.Hide,Item.Leather,Item.Ingot,Item.Grain,Item.Board,Item.Arrow,Item.Wood};
         [Header("LOGIC 8.3 for close combat, the base is ours")]
         public float meleeBase=70, meleeSkill=6;
@@ -50,7 +56,16 @@ namespace Conclusion.World
         public int Alarms { get; private set; }
         int fallen, lost;
 
-        void InitRaids() => robbers=Array.ConvertAll(Array.FindAll(wild,p=>p is Bandit and not Trooper),p=>(Bandit)p);
+        // The leader stands last. He is not one of the usual number.
+        void InitRaids()
+        {
+            robbers=Array.ConvertAll(Array.FindAll(wild,p=>p is Bandit and not Trooper),p=>(Bandit)p);
+            Array.Sort(Array.ConvertAll(robbers,b=>b.chief?robbers.Length:Array.IndexOf(robbers,b)),robbers);
+        }
+        Bandit Ataman=>robbers.Length>0 && robbers[^1].chief?robbers[^1]:null;
+        int Plain=>robbers.Length-(Ataman?1:0);
+        // Every second visit brings better men, and so does a better house.
+        internal int GradeOf(int lot) { var d=lot<0?raid:EstateAt(lot)?.Raid; return d==null?0:Mathf.Clamp(d.seen/2+Mathf.Max(0,HouseLevel(lot)-1),0,Raids.grades); }
 
         void RaidTick()
         {
@@ -106,13 +121,16 @@ namespace Conclusion.World
             Vector2 from;
             if(lot>=0) { if(Outskirts(goal,road<0?dice.Next(12):road) is {} edge) from=new Vector2(edge.x,edge.z); else return false; }
             else from=Raids.roads[(road<0?dice.Next(Raids.roads.Length):road)%Raids.roads.Length];
-            size=Mathf.Clamp(size,1,robbers.Length);
-            int come=0;
-            for(int i=0;i<size;i++)
+            size=Mathf.Clamp(size,1,Plain);
+            int come=0, grade=GradeOf(lot);
+            bool led=Ataman && grade>=Raids.chiefFrom;
+            for(int i=0;i<size+(led?1:0);i++)
             {
+                var b=i<size?robbers[i]:Ataman;
+                b.Grade=grade;
                 var at=new Vector3(from.x,0,from.y)+Quaternion.Euler(0,i*120,0)*Vector3.forward*(i==0?0:1.4f);
                 if(!NavMesh.SamplePosition(at,out var ground,3,NavMesh.AllAreas)) continue;
-                robbers[i].Raid(ground.position,ground.position,goal);
+                b.Raid(ground.position,ground.position,goal);
                 come++;
             }
             if(come==0) return false;
@@ -170,7 +188,7 @@ namespace Conclusion.World
             var store=StoreOf(RaidLot);
             foreach(var item in Raids.wanted)
             {
-                int n=Mathf.Min(Raids.grab,Mathf.Min(store[item],Raids.sack-b.Carried));
+                int n=Mathf.Min(Raids.grab+b.Grade/2,Mathf.Min(store[item],Raids.sack+Raids.greed*b.Grade-b.Carried));
                 if(n<=0 || !store.Take(item,n)) continue;
                 b.Sack[item]=(b.Sack.TryGetValue(item,out int had)?had:0)+n;
                 Cry($"Розбійник тягне {(RaidLot<0?"з комори":"зі скрині")}:  {Labels.Name(item)} ×{n}");
@@ -193,11 +211,11 @@ namespace Conclusion.World
         {
             fallen++;
             int back=TakeBack(b);
-            foreach(var x in robbers) if(x!=b && x.Alive && x.gameObject.activeSelf) x.Spirit.Shake(hunt.morale.friendFell,hunt.morale);
+            foreach(var x in robbers) if(x!=b && x.Alive && x.gameObject.activeSelf) x.Spirit.Shake(hunt.morale.friendFell*(b.chief?2:1),hunt.morale);
             foreach(var r in family) if(r.Defending) r.Spirit.Lift(hunt.morale.victory);
             Felled(b);
             if(Lurking) { Thinned(); return; }
-            Cry("Розбійника здолано"+(back>0?"  •  награбоване повернуто":""));
+            Cry((b.chief?"Ватажка здолано, ватага губить дух":"Розбійника здолано")+(back>0?"  •  награбоване повернуто":""));
         }
 
         // The nearest person who is a threat to him.
@@ -237,7 +255,7 @@ namespace Conclusion.World
         {
             return Parries(p,LevelOf(by,Skill.Melee));
         }
-        bool Parries(Prey p,int attack)=>p is Bandit && !Lands(attack,Raids.skill);
+        bool Parries(Prey p,int attack)=>p is Bandit b && !Lands(attack,b.Skill);
 
         static bool FromBehind(Transform man,Vector3 from) { from-=man.position; from.y=0; return Vector3.Dot(man.forward,from.normalized)<-.2f; }
 
@@ -245,16 +263,16 @@ namespace Conclusion.World
         {
             if(man.TryGetComponent<Trooper>(out var other))
             {
-                if(!Lands(Raids.skill,War.skill)) return;
+                if(!Lands(b.Skill,War.skill)) return;
                 other.Suffer(hunt.Damage(b.weapon==Item.Sabre?hunt.sabreDamage:b.weapon==Item.Axe?hunt.axeDamage:hunt.fistDamage,War.skill,luck(),!other.Faces(b.transform.position)),b.transform.position);
                 return;
             }
             man.TryGetComponent<Relative>(out var r);
             var f=r?null:FighterAt(man);
-            if(!r && f==null || !Lands(Raids.skill,r?LevelOf(r,Skill.Melee):Level(f,Skill.Melee))) return;
+            if(!r && f==null || !Lands(b.Skill,r?LevelOf(r,Skill.Melee):Level(f,Skill.Melee))) return;
             float weapon=b.weapon==Item.Sabre?hunt.sabreDamage:b.weapon==Item.Axe?hunt.axeDamage:hunt.fistDamage;
             bool behind=FromBehind(man,b.transform.position);
-            Hit(r,f,hunt.Damage(weapon,Raids.skill,luck(),behind),behind);
+            Hit(r,f,hunt.Damage(weapon,b.Skill,luck(),behind)*b.Force,behind);
         }
 
         void Hit(Relative r,Fighter f,float damage,bool behind)
@@ -293,9 +311,9 @@ namespace Conclusion.World
             var from=b.transform.position+Vector3.up*1.4f+b.transform.forward*.6f;
             var goal=man.position+Vector3.up*1.1f;
             bool moving=(other?other.Agent.velocity:r?r.Agent.velocity:f.Body.velocity).sqrMagnitude>1;
-            bool hit=cover>=0 && luck()<hunt.Chance(Raids.skill,d,moving,cover);
+            bool hit=cover>=0 && luck()<hunt.Chance(b.Skill,d,moving,cover);
             bool behind=FromBehind(man,from);
-            float damage=hunt.Damage(hunt.bowDamage,Raids.skill,luck(),behind);
+            float damage=hunt.Damage(hunt.bowDamage,b.Skill,luck(),behind)*b.Force;
             if(!hit) goal=Landing(from,Quaternion.AngleAxis(luck()<.5?-6:6,Vector3.up)*(goal-from).normalized,hunt.range);
             Fly(from,goal,null,()=>
             {

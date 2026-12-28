@@ -66,7 +66,7 @@ namespace Conclusion.World
         {
             var sign=new HashCode();
             for(int i=0;i<(int)Item.Count;i++) { sign.Add(host.Store[(Item)i]); sign.Add(host.Bag[(Item)i]); }
-            sign.Add(host.InHand); sign.Add(AtChest); sign.Add(host.AtMarket); sign.Add(host.Market.Revision); sign.Add(host.Shop.Busy); sign.Add(host.QuestRevision); sign.Add(host.BuildRevision); sign.Add(host.EstateRevision); sign.Add(host.StudyRevision); sign.Add(Link.Revision);
+            sign.Add(host.InHand); sign.Add(AtChest); sign.Add(host.AtMarket); sign.Add(host.Market.Revision); sign.Add(host.Shop.Busy); sign.Add(host.ShopFor(craftAt).Busy); sign.Add(host.ShopFor(craftAt).Left); sign.Add(host.QuestRevision); sign.Add(host.BuildRevision); sign.Add(host.EstateRevision); sign.Add(host.StudyRevision); sign.Add(Link.Revision);
             if(Shown==Panel.Deal) { var d=host.Dealing; sign.Add(d.revision); sign.Add(d.mine); sign.Add(d.theirs); sign.Add(d.with); }
             sign.Add(host.AtOffice); sign.Add(host.Armoured); sign.Add(Mathf.CeilToInt(host.Hero.ArmourLeft*100)); sign.Add(host.Store.Capacity);
             sign.Add(chosen); sign.Add(chosenInBag); sign.Add(shelf); sign.Add(recipe); sign.Add(amount); sign.Add(warehouse); sign.Add(member); sign.Add(nature); foreach(var r in host.family) { sign.Add(r.Nature.Memories.Count); sign.Add(r.Learns); }
@@ -477,12 +477,23 @@ namespace Conclusion.World
                 if(plot!=null) Push(info,"action strong big",()=>PlanFor(plot.id),"Збудувати:  "+plot.name);
                 return;
             }
-            var make=Push(info,"action strong big",()=>
+            var orders=info.Box("row hand-row",true);
+            int most=host.Portions(c);
+            foreach(int n in new[]{1,5,HamletServer.MostAtOnce})
             {
-                if(host.Craft(Me,recipe)) host.Report("Роботу розпочато");
-                else { host.Report("Зараз не вдалося почати"); Sound(kit.sounds.error); }
-            },"Створити");
-            make.SetEnabled(here && able && !host.ShopFor(craftAt).Busy && host.Store.CanMake(c));
+                int k=n;
+                bool all=k==HamletServer.MostAtOnce;
+                var make=Push(orders,"action strong big grow",()=>
+                {
+                    if(host.Craft(Me,recipe,k)) host.Report("Роботу розпочато");
+                    else { host.Report("Зараз не вдалося почати"); Sound(kit.sounds.error); }
+                },all?"Усе"+(most>1?" ×"+most*c.count:""):k==1?"Створити ×"+c.count:"×"+k*c.count);
+                make.SetEnabled(here && able && most>=(k==5?5:1));
+                make.Show(!host.ShopFor(craftAt).Busy);
+            }
+            var quit=Push(orders,"action big",()=>host.QuitCraft(Me,craftAt),"Досить, це остання");
+            quit.Show(host.ShopFor(craftAt).Busy);
+            quit.SetEnabled(here && host.ShopFor(craftAt).Left>1);
             live.Add(()=>
             {
                 var shop=host.ShopFor(craftAt);
@@ -490,7 +501,7 @@ namespace Conclusion.World
                 if(shop.Busy)
                 {
                     bar.Fill((float)((host.Seconds-shop.Started)/(shop.Finish-shop.Started)));
-                    status.Set(host.Seconds>=shop.Finish?"Звільніть місце "+InStore:"Готується: "+Labels.Name(shop.Current.product)+"  "+host.Eta(shop.Finish-host.Seconds));
+                    status.Set(host.Seconds>=shop.Finish?"Звільніть місце "+InStore:"Готується: "+Labels.Name(shop.Current.product)+(shop.Left>1?", лишилося "+shop.Left:"")+"  "+host.Eta(shop.Finish-host.Seconds));
                 }
                 else status.Set(!here?"Підійдіть ближче, щоб працювати:  "+Labels.Station(craftAt).ToLower():!able?"Навички ще замало. Вона росте від будь-якої праці руками":host.Store.CanMake(c)?"Усе готово до роботи":host.HasChest?"У скрині бракує матеріалів":"У коморі бракує матеріалів");
             });

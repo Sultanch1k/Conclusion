@@ -422,7 +422,7 @@ namespace Conclusion.World
                 reach=to.magnitude;
             }
             if(!best) return;
-            if(Parries(best,Level(f,Skill.Melee))) { Say(f,best is Trooper?"Вояк відбив удар":"Розбійник відбив удар"); return; }
+            if(Parries(best,Level(f,Skill.Melee))) { Say(f,best is Trooper?"Вояк відбив удар":best is Bandit {chief:true}?"Ватажок відбив удар":"Розбійник відбив удар"); return; }
             float weapon=Gear.Heavy(f.Swung)?hunt.axeDamage*(Gear.Steel(f.Swung)?Tools.blow:1):f.Swung==Item.Sabre?hunt.sabreDamage:hunt.fistDamage;
             Struck(f,best,hunt.Damage(weapon,Level(f,Skill.Melee),luck(),!best.Faces(f.Place))*Trained(f),Skill.Melee);
         }
@@ -430,10 +430,12 @@ namespace Conclusion.World
         internal bool Eat(Fighter f)
         {
             if(f.Helpless || f.InHand!=Item.Food) return false;
-            if(f.Health>=hunt.health) { Say(f,"Ви здорові й ситі"); return false; }
+            if(f.Health>=hunt.health && f.Satiety>=95) { Say(f,"Ви здорові й ситі"); return false; }
             if(!f.Bag.Take(Item.Food,1)) return false;
             f.Health=Mathf.Min(hunt.health,f.Health+hunt.mealHealth);
-            Say(f,"Смачно  •  здоров’я +"+hunt.mealHealth);
+            Feed(f,Hunger.bread);
+            Say(f,$"Смачно  •  ситість {Mathf.RoundToInt(f.Satiety)} зі 100");
+            SaveSoon();
             return true;
         }
 
@@ -488,7 +490,7 @@ namespace Conclusion.World
                 if(Time.time>=f.strikeAt) Land(f);
                 Handle(f,dt);
                 RestTick(f,dt);
-                if(!f.Helpless && Time.time-f.lastHarm>hunt.mendDelay) f.Health=Mathf.Min(hunt.health,f.Health+hunt.mendPerSecond*dt);
+                if(!f.Helpless && Time.time-f.lastHarm>hunt.mendDelay) f.Health=Mathf.Min(hunt.health,f.Health+hunt.mendPerSecond*(float)Mending(f)*dt);
             }
             NightTick();
             LifeTick(dt);

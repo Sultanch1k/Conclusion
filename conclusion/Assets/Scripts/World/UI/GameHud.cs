@@ -26,7 +26,7 @@ namespace Conclusion.World
             (Panel.Market,"a_Market","Ринок","N"),(Panel.Quests,"a_Quest","Доручення","J"),(Panel.Build,"a_Build","Будова","B"),(Panel.Map,"a_Map","Карта","M"),(Panel.Realm,"a_Flag","Громада","K"),(Panel.Settings,"a_Gear","Меню","Esc")};
 
         VisualElement root, world, chrome, prompt, work, workFill, workIcon, toast, craft, craftFill, craftIcon, clockIcon;
-        VisualElement healthFill, aim, aimFill, pain, veil;
+        VisualElement healthFill, hunger, foodFill, aim, aimFill, pain, veil;
         Label veilText;
         Label aimText;
         Label promptText, promptKey, workText, toastText, clock, date, load, goal, craftText, waiting;
@@ -154,6 +154,7 @@ namespace Conclusion.World
             me.Icon(face?face:kit.Of("p_Hero"),"portrait portrait-big");
             var info=me.Box("grow",true);
             var life=info.Box("row need life",true); life.Icon(kit.Of("a_Heart"),"icon-xs"); healthFill=life.Bar("red"); armour=life.Icon(kit.Of(Item.Armour),"icon-xs");
+            hunger=info.Box("row need life",true); hunger.Icon(kit.Of(Item.Food),"icon-xs"); foodFill=hunger.Bar("gold");
             var pack=info.Box("row pack",true);
             pack.Icon(kit.Of("a_Bag"),"icon-xs"); loadBar=pack.Bar("teal"); load=pack.Text("","note");
             goal=info.Text("","note goal");
@@ -314,6 +315,7 @@ namespace Conclusion.World
                 return way<25?"Захистіть свою скриню від розбійників":$"На вашу садибу напали. До неї {Mathf.RoundToInt(way/5)*5} м";
             }
             if(host.Packs.Exists(host.Mine)) return "Поверніться по речі на місце поразки";
+            if(host.Hungry) return host.Bag[Item.Food]>0?"Ви голодні: хліб у руки (3) і клацніть":host.Store[Item.Food]>0?"Ви голодні: візьміть хліб "+InStore:"Ви голодні: спечіть або купіть хліб";
             if(host.Visiting && host.ReadyForExam) return "Складіть іспит у писаря Луки";
             if(host.Visiting) foreach(var q in host.Quests) if(q.taken) return QuestGoal(q);
             if(host.Visiting && host.Studying is {} course) return host.Learned<1 && host.Deeds<host.DeedsOf(course)?$"Наука: {Labels.Deed(course)}, {host.Deeds} з {host.DeedsOf(course)}":"Послухайте урок у писаря Луки";
@@ -510,6 +512,8 @@ namespace Conclusion.World
         void Life()
         {
             healthFill.Fill(host.HealthShare);
+            foodFill.Fill(host.Hero.Satiety/100);
+            foodFill.EnableInClassList("low",host.Hungry);
             pain.style.opacity=host.Downed?1:Mathf.Clamp01((.45f-host.HealthShare)*1.8f);
             doze=Mathf.MoveTowards(doze,host.Slumbers?.72f:0,Time.unscaledDeltaTime*.8f);
             float dark=Mathf.Max(host.Veil,doze);
@@ -592,7 +596,8 @@ namespace Conclusion.World
                     {
                         if(!p.Alive || !p.gameObject.activeSelf) continue;
                         float off=Vector3.Distance(p.transform.position,host.player.transform.position);
-                        Put(p.transform.position+Vector3.up*2.1f,thief.Doing==Bandit.Plan.Leave?(thief.Carried>0?"Тікає зі здобиччю":"Тікає"):p.Hits>0?$"Розбійник  {Mathf.CeilToInt(p.Health)}{(thief.Spirit.Wavers?"  •  вагається":"")}":$"Розбійник  {Mathf.RoundToInt(off)} м","goal");
+                        string who=thief.chief?"Ватажок":"Розбійник";
+                        Put(p.transform.position+Vector3.up*2.1f,thief.Doing==Bandit.Plan.Leave?(thief.Carried>0?"Тікає зі здобиччю":"Тікає"):p.Hits>0?$"{who}  {Mathf.CeilToInt(p.Health)}{(thief.Spirit.Wavers?"  •  вагається":"")}":off<8?who:$"{who}  {Mathf.RoundToInt(off)} м","goal");
                     }
                     else if(p.Alive && p.gameObject.activeSelf && p.Hits>0 && p.Health<p.Kind.health && Vector3.Distance(p.Heart,eye)<24) Put(p.Heart+Vector3.up*.75f,$"{p.Kind.name}  {Mathf.CeilToInt(p.Health)}","");
                 if(host.trader && !host.HasSold && Vector3.Distance(host.player.transform.position,host.trader.access.position)>3)

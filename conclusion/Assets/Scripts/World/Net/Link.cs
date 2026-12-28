@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=26, Most=4;
+        public const int Protocol=27, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -292,7 +292,7 @@ namespace Conclusion.World
                     Ask.Wear=>host.ServeWear(m.who,r.ReadBoolean()),
                     Ask.Settle=>host.ServeSettle(m.who,r.ReadByte()),
                     Ask.Move=>host.ServeMove(m.who,(Item)r.ReadByte(),r.ReadBoolean(),r.ReadInt32()),
-                    Ask.Craft=>host.ServeCraft(m.who,r.ReadByte()),
+                    Ask.Craft=>host.ServeCraft(m.who,r.ReadByte(),r.ReadByte()),
                     Ask.Handmade=>host.ServeHandmade(m.who,r.ReadByte(),r.ReadByte()),
                     Ask.Build=>host.ServeBuild(m.who,r.ReadString(),Look.Point(r),r.ReadSingle()),
                     Ask.Demolish=>host.ServeDemolish(m.who,r.ReadString()),
@@ -685,7 +685,7 @@ namespace Conclusion.World
         internal void AskSettle(int lot) => Beg(w=>{ w.Write((byte)Ask.Settle); w.Write((byte)lot); });
         internal void AskMove(Item item,bool deposit,int n) => Beg(w=>{ w.Write((byte)Ask.Move); w.Write((byte)item); w.Write(deposit); w.Write(n); });
         internal void AskHandmade(int index,int n) => Beg(w=>{ w.Write((byte)Ask.Handmade); w.Write((byte)index); w.Write((byte)n); });
-        internal void AskCraft(int index) => Beg(w=>{ w.Write((byte)Ask.Craft); w.Write((byte)index); });
+        internal void AskCraft(int index,int n) => Beg(w=>{ w.Write((byte)Ask.Craft); w.Write((byte)index); w.Write((byte)n); });
         internal void AskBuild(string id,Vector3 at,float turn) => Beg(w=>{ w.Write((byte)Ask.Build); w.Write(id); Look.Put(w,at); w.Write(turn); });
         internal void AskDemolish(string name) => Beg(w=>{ w.Write((byte)Ask.Demolish); w.Write(name); });
         internal void AskOrder(string who,string key) => Beg(w=>{ w.Write((byte)Ask.Order); w.Write(who); w.Write(key); });
