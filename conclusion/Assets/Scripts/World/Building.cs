@@ -20,6 +20,8 @@ namespace Conclusion.World
         public float scale=1, turn;
         public Vector3 shift;
         [Tooltip("Added to what the building gave before")] public int slots, comfort;
+        [Tooltip("Buildings of the yard that move into the house with this step")] public string[] takes={};
+        [Tooltip("The house of this lot has to be of this level first. Not asked of the house itself")] public int house;
     }
 
     [Serializable]
@@ -49,6 +51,7 @@ namespace Conclusion.World
         [Tooltip("Shines this far, metres")] public float glow;
         [Tooltip("What it costs besides the two above")] public Price[] more={};
         [Tooltip("How it can be made better, one step after another")] public Upgrade[] steps={};
+        [Tooltip("Opens with a house of this level. Zero needs none")] public int house;
         public bool Movable=>spot!=Spot.Yard;
         public IEnumerable<Price> Cost
         {
@@ -97,6 +100,30 @@ namespace Conclusion.World
         public double UpFrom { get; private set; }
         public double UpTo { get; private set; }
         public bool Improving=>UpTo>0;
+        // Only marked on the ground: people walk over it, and the work begins when everything has been brought.
+        public bool Planned { get; private set; }
+        // What still has to be brought for the building itself or for its next step.
+        readonly List<Price> owed=new();
+        public IReadOnlyList<Price> Owed=>owed;
+        public bool Waits=>Planned || owed.Count>0;
+        // How fast the last one who brought something builds.
+        internal double Pace=1;
+        // Since when somebody stands where the walls are to rise, in real seconds.
+        internal float Blocked=-1, Warned=-100;
+        IEnumerable<Price> Bill=>Planned?Rule.Cost:Next!=null?Next.cost:Array.Empty<Price>();
+        public int Lacks(Item i) { foreach(var p in owed) if(p.item==i) return p.n; return 0; }
+        // What has been brought so far.
+        public IEnumerable<Price> Brought { get { if(Waits) foreach(var p in Bill) { int n=p.n-Lacks(p.item); if(n>0) yield return new Price(p.item,n); } } }
+        public float Share { get { int all=0, left=0; foreach(var p in Bill) all+=p.n; foreach(var p in owed) left+=p.n; return all==0?1:1-left/(float)all; } }
+        internal void Owe(IEnumerable<Price> cost) { owed.Clear(); foreach(var p in cost) if(p.n>0) owed.Add(p); }
+        internal void Bring(Item i,int n)
+        {
+            int at=owed.FindIndex(p=>p.item==i);
+            if(at<0) return;
+            if(owed[at].n<=n) owed.RemoveAt(at); else owed[at]=new Price(i,owed[at].n-n);
+        }
+        // Workshops that moved in with the better walls. Each keeps its own queue.
+        internal readonly List<WorldSite> Rooms=new();
         public Upgrade Next=>Level<Rule.steps.Length?Rule.steps[Level]:null;
         public string Name=>Level>0?Rule.steps[Level-1].name:Rule.name;
         public int Slots { get { int n=Rule.slots; for(int i=0;i<Level;i++) n+=Rule.steps[i].slots; return n; } }
@@ -135,7 +162,7 @@ namespace Conclusion.World
         }
         SoundKit Sounds=>host.player.TryGetComponent<VillagerSound>(out var sound)?sound.kit:null;
 
-        internal void Raise(HamletServer server,Buildable rule,double from,double until,int lot,int level=0)
+        internal void Raise(HamletServer server,Buildable rule,double from,double until,int lot,int level=0,bool planned=false)
         {
             host=server;
             Rule=rule;
@@ -150,25 +177,7 @@ namespace Conclusion.World
             var box=body=gameObject.AddComponent<BoxCollider>();
             box.size=rule.size;
             box.center=Vector3.up*rule.size.y*.5f;
-            box.isTrigger=Field || rule.flat;
-            if(!box.isTrigger)
-            {
-                hole=gameObject.AddComponent<NavMeshObstacle>();
-                hole.shape=NavMeshObstacleShape.Box;
-                hole.center=box.center;
-                hole.size=box.size;
-                hole.carving=true;
-                hole.carvingTimeToStationary=0;
-            }
-            if(Fence)
-            {
-                var link=gameObject.AddComponent<NavMeshLink>();
-                link.startPoint=Vector3.back*.85f;
-                link.endPoint=Vector3.forward*.85f;
-                link.width=rule.size.x*.7f;
-                link.area=Hop;
-                link.bidirectional=true;
-            }
+            box.isTrigger=true;
             if(rule.station)
             {
                 Site=gameObject.AddComponent<WorldSite>();
@@ -180,9 +189,41 @@ namespace Conclusion.World
                 if(Field) Site.Ground=box;
             }
             Dress();
-            if(rule.glow>0) Glow.Kindle(transform,rule.size.y,rule.glow);
+            Planned=planned;
+            if(planned) { look.gameObject.SetActive(false); Markout.Begin(this); }
+            else Rise(from,until);
+        }
+
+        // Everything is here: from now on the place is taken and the work goes on.
+        internal void Rise(double from,double until)
+        {
+            Planned=false;
+            owed.Clear();
+            Started=from;
+            DoneAt=until;
+            look.gameObject.SetActive(true);
+            body.isTrigger=Field || Rule.flat;
+            if(!body.isTrigger)
+            {
+                hole=gameObject.AddComponent<NavMeshObstacle>();
+                hole.shape=NavMeshObstacleShape.Box;
+                hole.center=body.center;
+                hole.size=body.size;
+                hole.carving=true;
+                hole.carvingTimeToStationary=0;
+            }
+            if(Fence)
+            {
+                var link=gameObject.AddComponent<NavMeshLink>();
+                link.startPoint=Vector3.back*.85f;
+                link.endPoint=Vector3.forward*.85f;
+                link.width=Rule.size.x*.7f;
+                link.area=Hop;
+                link.bidirectional=true;
+            }
+            if(Rule.glow>0) Glow.Kindle(transform,Rule.size.y,Rule.glow);
             // Nobody puts a scaffold over a field.
-            if(until>server.Seconds && !Field)
+            if(until>host.Seconds && !Field)
                 Work=Construction.Begin(this,look.gameObject,Sounds);
         }
 
@@ -242,7 +283,7 @@ namespace Conclusion.World
         }
 
         public bool Busy => Site && (Site.Occupant!=null || Site.Shop!=null && Site.Shop.Busy);
-        public float Progress => DoneAt<=Started?1:Mathf.Clamp01((float)((host.Seconds-Started)/(DoneAt-Started)));
+        public float Progress => Planned?0:DoneAt<=Started?1:Mathf.Clamp01((float)((host.Seconds-Started)/(DoneAt-Started)));
         // The picture of the work, gone when the building is ready.
         public Construction Work { get; private set; }
 
@@ -284,8 +325,8 @@ namespace Conclusion.World
         int built;
         static readonly Collider[] hits=new Collider[32];
 
-        public bool CanPay(Buildable b)=>CanPay(b,Store);
-        static bool CanPay(Buildable b,Stock store)=>store!=null && store.Has(b.Cost);
+        // Everything for it is in the backpack. A place can be marked without it.
+        public bool CanPay(Buildable b)=>Bag.Has(b.Cost);
         public int CountOf(Buildable b)=>CountOf(b,Here.lot);
         public int CountOf(string id)=>buildings.FindAll(x=>x.Rule.id==id && Ours(x.Lot)).Count;
         int CountOf(Buildable b,int lot)=>buildings.FindAll(x=>x.Lot==lot && x.Rule.id==b.id).Count;
@@ -327,7 +368,7 @@ namespace Conclusion.World
             var body=who.body;
             if(float.IsNaN(at.sqrMagnitude+turn) || float.IsInfinity(at.sqrMagnitude+turn)) return "Тут не вийде";
             if(!moved && CountOf(b,who.lot)>=b.most) return "Більше таких споруд не потрібно";
-            if(!moved && !CanPay(b,who.store)) return who.lot<0?"У коморі бракує матеріалів":"У скрині бракує матеріалів";
+            if(!moved && Locked(who.lot,b.house) is {} low) return low;
             if(Vector3.Distance(at,body.position)>farm.build.reach+.5f) return "Задалеко від вас";
             var rotation=Quaternion.Euler(0,turn,0);
             var half=b.size*.5f;
@@ -357,6 +398,8 @@ namespace Conclusion.World
                 for(int s=-1;s<=1;s+=2) for(int e=-1;e<=1;e+=2) if((at+arm*s-f.End(e)).sqrMagnitude<.04f) return (f.transform.position-at).sqrMagnitude>.6f;
                 return false;
             }
+            // Marks on the ground can be walked over, but not built over.
+            foreach(var x in buildings) if(x!=moved && x.Planned && !(b.flat ^ x.Rule.flat) && !(b.strength>0 && x.Fence && Touch(x)) && Building.Over(at,rotation,b.size,x)) return "Тут уже розмічено";
             // Nothing else stands among the tables of a tavern.
             if(!b.flat || field) foreach(var x in buildings) if(x!=moved && x.Premises && x.Ready && Building.Over(at,rotation,b.size,x)) return "Місце зайняте";
             foreach(var x in buildings) if(x!=moved && (field || x.Field || b.flat && x.Rule.flat) && Building.Over(at,rotation,b.size,x)) return x.Field?"Тут поле":"Місце зайняте";
@@ -417,19 +460,19 @@ namespace Conclusion.World
                 Link.Current.AskBuild(id,at,turn);
                 return null;
             }
-            var no=Erect(Here,id,at,turn,CraftPace,out var rule);
-            if(no==null) Practice(null,Skill.Crafting,rule.hours*farm.xpPerHour);
-            return no;
+            return Erect(Here,id,at,turn,CraftPace);
         }
-        string Erect(in Party who,string id,Vector3 at,float turn,double pace,out Buildable rule)
+        string Erect(in Party who,string id,Vector3 at,float turn,double pace)
         {
-            rule=Array.Find(farm.build.list,x=>x.id==id);
+            var rule=Array.Find(farm.build.list,x=>x.id==id);
             if(rule==null || !rule.look) return "Зараз не вийде";
             at.y=0;
             var no=CheckPlace(who,rule,at,turn);
             if(no!=null) return no;
-            who.store.Pay(rule.Cost);
-            Put(rule,rule.id+"-"+(++built),at,turn,Seconds,Seconds+rule.hours*3600/pace,who.lot);
+            var b=Put(rule,rule.id+"-"+(++built),at,turn,0,0,who.lot,0,true);
+            b.Owe(rule.Cost);
+            Stack(b,who.man.Bag,pace,int.MaxValue,who.man);
+            if(b.Owed.Count>0) Say(who.man,"Розмічено  •  ще треба:  "+Needed(b));
             SaveSoon();
             return null;
         }
@@ -451,16 +494,18 @@ namespace Conclusion.World
             if(!b || b.Lot!=who.lot || !buildings.Contains(b) || !b.Ready) return "Зараз не вийде";
             if(b.Next is not {} step) return "Краще вже нема куди";
             if(b.Improving) return "Робота вже триває";
+            if(b.Waits) return "Ще треба:  "+Needed(b);
             if(Vector3.Distance(b.Closest(who.body.position),who.body.position)>farm.build.reach+.5f) return "Підійдіть ближче";
-            return who.store==null || !who.store.Has(step.cost)?who.lot<0?"У коморі бракує матеріалів":"У скрині бракує матеріалів":null;
+            if(b.Rule.id!=HouseId && Locked(who.lot,step.house) is {} low) return low;
+            foreach(var id in step.takes) if(!Has(who.lot,id)) return "Ще не збудовано:  "+(Array.Find(farm.build.list,x=>x.id==id)?.name ?? id);
+            return null;
         }
         string Better(in Party who,Building b,Fighter f,double pace)
         {
             if(CheckStep(who,b) is {} no) return no;
-            var step=b.Next;
-            who.store.Pay(step.cost);
-            b.Begin(Seconds,Seconds+step.hours*3600/pace);
-            Train(f,Skill.Crafting,step.hours*farm.xpPerHour);
+            b.Owe(b.Next.cost);
+            Stack(b,f.Bag,pace,int.MaxValue,f);
+            if(b.Owed.Count>0) Say(f,"Перебудову почато  •  ще треба:  "+Needed(b));
             BuildRevision++;
             SaveSoon();
             return null;
@@ -469,8 +514,11 @@ namespace Conclusion.World
         void Finish(Building b)
         {
             int before=b.Slots;
+            var step=b.Next;
             b.Improve(b.Level+1);
             StoreOf(b.Lot)?.Grow(b.Slots-before);
+            Outfit(b);
+            foreach(var id in step.takes) Absorb(b,id);
             BuildRevision++;
             Physics.SyncTransforms();
             Herald(b.Lot,"Перебудовано  •  "+b.Name);
@@ -481,7 +529,7 @@ namespace Conclusion.World
         const string YardHouse="House-yard";
         void Adopt()
         {
-            var rule=Array.Find(farm.build.list,b=>b.id=="House");
+            var rule=Array.Find(farm.build.list,b=>b.id==HouseId);
             if(rule==null || !rule.look || buildings.Exists(b=>b.name==YardHouse)) return;
             House home=null;
             foreach(var h in House.All) if(h && h.standing && h.whose==-1) home=h;
@@ -508,7 +556,7 @@ namespace Conclusion.World
         {
             if(!b || b.Lot!=who.lot || !buildings.Contains(b) || !b.Ready || !b.Rule.Movable) return "Зараз не вийде";
             if(Vector3.Distance(b.Closest(who.body.position),who.body.position)>farm.build.reach+.5f) return "Підійдіть ближче";
-            if(b.Busy || b.Improving) return "Зараз зайнято";
+            if(b.Busy || b.Improving || b.Waits) return "Зараз зайнято";
             at.y=0;
             if(CheckPlace(who,b.Rule,at,turn,b) is {} why) return why;
             b.Shift(at,turn);
@@ -517,14 +565,14 @@ namespace Conclusion.World
             return null;
         }
 
-        Building Put(Buildable rule,string name,Vector3 at,float turn,double from,double until,int lot,int level=0)
+        Building Put(Buildable rule,string name,Vector3 at,float turn,double from,double until,int lot,int level=0,bool planned=false)
         {
             if(name==YardHouse) foreach(var h in new List<House>(House.All)) if(h && h.standing && h.whose==-1) h.gameObject.SetActive(false);
             var g=new GameObject(name);
             g.transform.SetParent(transform,false);
             g.transform.SetPositionAndRotation(at,Quaternion.Euler(0,turn,0));
             var b=g.AddComponent<Building>();
-            b.Raise(this,rule,from,until,lot,level);
+            b.Raise(this,rule,from,until,lot,level,planned);
             buildings.Add(b);
             BuildRevision++;
             return b;
@@ -534,6 +582,7 @@ namespace Conclusion.World
         {
             foreach(var b in buildings.ToArray())
             {
+                if(b.Waits) { if(b.Owed.Count==0) Launch(b); continue; }
                 if(b.Ready && b.Improving && Seconds>=b.UpTo) { Finish(b); continue; }
                 if(b.Ready || Seconds<b.DoneAt) continue;
                 Open(b);
@@ -549,6 +598,7 @@ namespace Conclusion.World
             b.Ready=true;
             b.Inhabit();
             BuildRevision++;
+            Outfit(b);
             // A guest is told how large his store is.
             if(!Visiting) StoreOf(b.Lot)?.Grow(b.Slots);
             if(!b.Site) return;
@@ -584,11 +634,15 @@ namespace Conclusion.World
                 if(Fighters.Exists(f=>b.House.Inside(f.Place)) || Array.Exists(family,r=>b.House.Inside(r.transform.position))) return "У хаті хтось є";
             }
             if(b.Field && b.Site.Plot!=null && b.Site.Plot.Stage!=Phase.Empty) return "Спершу зберіть урожай";
+            foreach(var s in b.Rooms) if(s.Shop.Busy) return "У хаті ще триває робота";
             if(b.Ready && store.Used>store.Capacity-b.Slots) return who.lot<0?"Спершу звільніть комору":"Спершу звільніть скриню";
             int Back(int n)=>Mathf.FloorToInt(n*farm.build.refund);
             var after=store.Copy();
             if(b.Ready) after.Grow(-b.Slots);
-            var paid=new List<Price>(b.Rule.Cost);
+            // What only lies there and waits comes back whole.
+            foreach(var p in b.Brought) if(!after.Add(p.item,p.n)) return who.lot<0?"Комора повна":"Скриня повна";
+            var paid=new List<Price>();
+            if(!b.Planned) paid.AddRange(b.Rule.Cost);
             for(int i=0;i<b.Level;i++) paid.AddRange(b.Rule.steps[i].cost);
             foreach(var p in paid) if(Back(p.n)>0 && !after.Add(p.item,Back(p.n))) return who.lot<0?"Комора повна":"Скриня повна";
             Remove(b);
@@ -602,7 +656,7 @@ namespace Conclusion.World
             buildings.Remove(b);
             BuildRevision++;
             if(b.Ready && !Visiting) StoreOf(b.Lot)?.Grow(-b.Slots);
-            if(b.Site) sites=Array.FindAll(sites,s=>s!=b.Site);
+            if(b.Site || b.Rooms.Count>0) sites=Array.FindAll(sites,s=>s!=b.Site && !b.Rooms.Contains(s));
             b.gameObject.SetActive(false);
             Destroy(b.gameObject);
         }
@@ -614,7 +668,7 @@ namespace Conclusion.World
             float near=float.PositiveInfinity;
             foreach(var b in buildings)
             {
-                if(!b.Fence || !b.Crosses(from,to)) continue;
+                if(!b.Fence || b.Planned || !b.Crosses(from,to)) continue;
                 float d=(b.Closest(from)-from).sqrMagnitude;
                 if(d>=near) continue;
                 near=d;
@@ -635,20 +689,20 @@ namespace Conclusion.World
         // Every bench and oven has its own queue. The one beside the hero comes first, then any busy one.
         // A player without a workshop of his own has an idle one that does not exist.
         static readonly Workshop noShop=new();
-        public Workshop Shop
+        public Workshop Shop=>ShopFor(null);
+        // The queue of one kind of work, or the one that matters most now.
+        public Workshop ShopFor(SiteKind? kind)
         {
-            get
+            if(kind is {} one && StationFor(one) is {} here && here) return here.Shop;
+            Workshop busy=null, any=null;
+            foreach(var s in sites)
             {
-                Workshop busy=null, any=null;
-                foreach(var s in sites)
-                {
-                    if(s.Shop==null || !Ours(s.Lot)) continue;
-                    if(Vector3.Distance(s.access.position,player.transform.position)<interactionRange) return s.Shop;
-                    any??=s.Shop;
-                    if(s.Shop.Busy && (busy==null || s.Shop.Finish<busy.Finish)) busy=s.Shop;
-                }
-                return busy ?? any ?? noShop;
+                if(s.Shop==null || !Ours(s.Lot) || kind!=null && s.kind!=kind) continue;
+                if(kind==null && !s.Inner && s.Away(player.transform.position,out _)<interactionRange) return s.Shop;
+                any??=s.Shop;
+                if(s.Shop.Busy && (busy==null || s.Shop.Finish<busy.Finish)) busy=s.Shop;
             }
+            return busy ?? any ?? noShop;
         }
         void ShopTick()
         {
@@ -664,7 +718,7 @@ namespace Conclusion.World
         {
             d.built=built;
             d.buildings=buildings.ConvertAll(b=>new BuildData{id=b.name,kind=b.Rule.id,at=b.transform.position,turn=b.transform.eulerAngles.y,
-                started=b.Started,done=b.DoneAt,ready=b.Ready,strength=b.Strength,estate=b.Lot+1,level=b.Level,upFrom=b.UpFrom,upTo=b.UpTo}).ToArray();
+                started=b.Started,done=b.DoneAt,ready=b.Ready,strength=b.Strength,estate=b.Lot+1,level=b.Level,upFrom=b.UpFrom,upTo=b.UpTo,planned=b.Planned,owed=Owed(b)}).ToArray();
             var busy=Array.FindAll(sites,s=>s.Shop!=null && s.Shop.Busy);
             d.crafts=Array.ConvertAll(busy,s=>new CraftData{place=s.name,product=s.Shop.Current.product.ToString(),started=s.Shop.Started,finish=s.Shop.Finish});
         }
@@ -676,7 +730,8 @@ namespace Conclusion.World
             {
                 var rule=Array.Find(farm.build.list,r=>r.id==x.kind);
                 if(rule==null || !rule.look || x.estate>0 && EstateAt(x.estate-1)==null) continue;
-                var b=Put(rule,x.id,x.at,x.turn,x.started,x.done,x.estate-1,x.level);
+                var b=Put(rule,x.id,x.at,x.turn,x.started,x.done,x.estate-1,x.level,x.planned);
+                b.Owe(Owed(x));
                 if(b.Fence) b.Strength=Mathf.Clamp(x.strength,1,rule.strength);
                 if(x.ready) Open(b);
                 if(x.ready && b.Next!=null) b.Begin(x.upFrom,x.upTo);

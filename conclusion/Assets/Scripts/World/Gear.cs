@@ -41,9 +41,11 @@ namespace Conclusion.World
         public static string Lacks(SiteKind kind,Item tool)=>kind switch
         {
             SiteKind.Vein when !Pick(tool)=>"Глибоку жилу голіруч не візьмеш  •  потрібне кайло",
-            SiteKind.Oak when tool!=Item.SteelAxe=>"Старий дуб бере лише сталева сокира",
+            SiteKind.Oak when !Axe(tool)=>"Старий дуб голіруч не зрубати  •  потрібна сокира",
             _=>null
         };
+        // An ordinary axe splits an old oak into firewood. Only steel takes the beams out of it whole.
+        public static Item Yield(WorldSite s,Item tool)=>s.kind==SiteKind.Oak && tool!=Item.SteelAxe?Item.Wood:s.Product;
     }
 
     public sealed partial class HamletServer
@@ -60,6 +62,7 @@ namespace Conclusion.World
             return best==Item.Count && s.kind==SiteKind.Timber?Item.Axe:best;
         }
         public Item ToolFor(WorldSite s)=>ToolFor(s,Hero);
+        internal Item Yield(WorldSite s,Fighter f,Relative r=null)=>Gear.Yield(s,ToolFor(s,f,r));
         // What the hero lacks for this place, or null.
         public string Lacks(WorldSite s)=>s?Gear.Lacks(s.kind,ToolFor(s,Hero)):null;
 
@@ -83,7 +86,7 @@ namespace Conclusion.World
         }
 
         // At the own forge: a piece of metal and the tool is like new.
-        public bool AtForge => Array.Exists(sites,s=>s.kind==SiteKind.Forge && Ours(s.Lot) && Vector3.Distance(s.access.position,player.transform.position)<interactionRange);
+        public bool AtForge => StationFor(SiteKind.Forge);
         public bool Dull(Item tool)=>Gear.Heavy(tool) && Bag[tool]>0 && Hero.ToolLeft(tool)<.97f;
         public string Fix(string sender,Item tool)
         {

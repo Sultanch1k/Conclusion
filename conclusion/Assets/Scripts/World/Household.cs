@@ -117,9 +117,9 @@ namespace Conclusion.World
         {
             if(!Active || sender!=Owner || Helpless || (uint)index>=farm.recipes.Length) return false;
             if(farm.recipes[index].station==SiteKind.Hands) return MakeByHand(sender,index,1)==null;
-            var near=Nearby();
             var recipe=farm.recipes[index];
-            if(!near || !near.TryGetComponent<WorldSite>(out var s) || s.kind!=recipe.station || !Ours(s.Lot) || LevelOf(null,Skill.Crafting)<recipe.level) return false;
+            var s=StationFor(recipe.station);
+            if(!s || LevelOf(null,Skill.Crafting)<recipe.level) return false;
             if(!Visiting) return MakeAt(s,recipe);
             if(s.Shop.Busy || !Store.CanMake(recipe) || !Link.Current) return false;
             Link.Current.AskCraft(index);
@@ -193,7 +193,7 @@ namespace Conclusion.World
         }
 
         public float ProgressOf(WorldSite s,Relative r=null) => s.Plot!=null ?
-            (float)(s.Plot.Labour/s.Plot.Duration) : (float)(r?r.Skills:hero).fraction[(int)s.Product];
+            (float)(s.Plot.Labour/s.Plot.Duration) : (float)(r?r.Skills:hero).fraction[(int)Yield(s,Hero,r)];
 
         // Credits earned time only to the current resource. Field work belongs to its plot.
         internal Progress Produce(WorldSite s,Relative r,double elapsed,out string reason)
@@ -219,18 +219,19 @@ namespace Conclusion.World
                 return s.Plot.Labour>=s.Plot.Duration?Progress.Failed:Progress.Running;
             }
             if(Gear.Lacks(s.kind,ToolFor(s,Hero,r)) is {} lacks) { reason=lacks; return Progress.Failed; }
-            if(!output.Fits(s.Product,1)) return Progress.Failed;
+            var gives=Yield(s,Hero,r);
+            if(!output.Fits(gives,1)) return Progress.Failed;
             Practice(r,SkillOf(s.kind),elapsed/3600*farm.xpPerHour);
-            ref double part=ref worker.fraction[(int)s.Product];
+            ref double part=ref worker.fraction[(int)gives];
             part+=rate*elapsed/3600;
             if(part<1-1e-9) return Progress.Running;
-            if(!s.Extract(r?r.id:Owner,output)) return Progress.Failed;
+            if(!s.Extract(r?r.id:Owner,output,gives)) return Progress.Failed;
             part=Math.Max(0,part-1);
             if(r) { r.Collected++; Deed(r.Household,Course.Administration,1); }
             else
             {
                 HasGathered=true;
-                Report("+1  "+Labels.Name(s.Product)+"  •  наплічник");
+                Report("+1  "+Labels.Name(gives)+"  •  наплічник");
                 Blunt(Hero,s.kind);
             }
             return s.units==0?Progress.Done:Progress.Running;
@@ -267,6 +268,7 @@ namespace Conclusion.World
             LadderTick();
             StudyTick(elapsed);
             BookTick();
+            SupplyTick();
             // The last hour of a day belongs to that day.
             RankTick(elapsed);
             FolkTick();

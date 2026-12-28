@@ -240,6 +240,7 @@ namespace Conclusion.World
             if(game) return !game.gameObject.activeSelf || Vector3.Distance(v.transform.position,game.transform.position)>=interactionRange+Late?"Підійдіть ближче":TakeCarcass(v.Fighter,game);
             var pack=Packs.Find(b=>b.name==place);
             if(pack) return Vector3.Distance(v.transform.position,pack.transform.position)<interactionRange+Late?Collect(pack,v.Fighter):"Підійдіть ближче";
+            if(buildings.Find(b=>b.name==place) is {} plan && ByHand(plan)) return ServeSupply(v,place);
             if(!Beside(v,s,Late)) return "Підійдіть ближче";
             // Anybody may have a rest on somebody's bench.
             if(s.kind==SiteKind.Seat) return Settle(v.Fighter,s);
@@ -252,7 +253,7 @@ namespace Conclusion.World
             Halt(v);
             StandUp(v.Fighter);
             v.Nursing=null;
-            if(!v.Bag.Fits(s.Product,1)) return "Немає місця";
+            if(!v.Bag.Fits(Yield(s,v.Fighter),1)) return "Немає місця";
             if(Gear.Lacks(s.kind,ToolFor(s,v.Fighter)) is {} lacks) return lacks;
             if(!s.TryReserve(v.Key,Act.Work,out var reason)) return reason;
             v.Work=s;
@@ -306,7 +307,8 @@ namespace Conclusion.World
             // Whoever has put the axe away does not chop any more.
             if(v.Hews && !Suits(v.InHand,s)) { Halt(v); return; }
             void End(string why) { Halt(v); if(Link.Current) Link.Current.Note(v,why); }
-            if(!v.Bag.Fits(s.Product,1)) { End("Немає місця"); return; }
+            var gives=Yield(s,v.Fighter);
+            if(!v.Bag.Fits(gives,1)) { End("Немає місця"); return; }
             if(Gear.Lacks(s.kind,ToolFor(s,v.Fighter)) is {} lacks) { End(lacks); return; }
             elapsed=Hands(elapsed)*farm.workPace;
             var skill=SkillOf(s.kind);
@@ -314,12 +316,12 @@ namespace Conclusion.World
             v.Skills.xp[(int)skill]+=elapsed/3600*farm.xpPerHour;
             int now=farm.Level(v.Skills.xp[(int)skill]);
             if(now!=before && Link.Current) Link.Current.Note(v,"Ви  •  "+Labels.Name(skill)+": рівень "+now);
-            ref double part=ref v.Skills.fraction[(int)s.Product];
+            ref double part=ref v.Skills.fraction[(int)gives];
             part+=RateOf(s,v.Skills,16,null,ToolFor(s,v.Fighter))*elapsed/3600;
             if(part<1-1e-9) return;
-            if(!s.Extract(v.Key,v.Bag)) { End("Немає місця"); return; }
+            if(!s.Extract(v.Key,v.Bag,gives)) { End("Немає місця"); return; }
             part=Math.Max(0,part-1);
-            if(Link.Current) Link.Current.Note(v,"+1  "+Labels.Name(s.Product)+"  •  наплічник");
+            if(Link.Current) Link.Current.Note(v,"+1  "+Labels.Name(gives)+"  •  наплічник");
             Blunt(v.Fighter,s.kind);
             if(s.units==0) Halt(v);
         }

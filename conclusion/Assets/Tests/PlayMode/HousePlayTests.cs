@@ -32,6 +32,7 @@ public class HousePlayTests : WirePlay
     {
         Assert.IsNull(host.Build(Owner,id,In(x,z),turn),id);
         var b=Of(id);
+        Fill(b);
         for(int i=0;i<200 && !b.Ready;i++) host.Advance(600);
         Assert.True(b.Ready,id);
         return b;
@@ -261,6 +262,7 @@ public class HousePlayTests : WirePlay
         }
         var house=House("House");
         Assert.IsNotNull(house,why);
+        Fill(house);
         for(int i=0;i<200 && !house.Ready;i++) host.Advance(600);
         Assert.True(house.Ready);
         var hall=house.House;
@@ -274,6 +276,7 @@ public class HousePlayTests : WirePlay
         yield return Put(a,"Seat",At(-2,2),0);
         var seat=House("Seat");
         Assert.IsNotNull(seat,note);
+        Fill(seat);
         for(int i=0;i<100 && !seat.Ready;i++) host.Advance(600);
         // Somebody else may sit, but not move the furniture.
         Put(borys,At(-1,0));

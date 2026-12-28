@@ -5,7 +5,7 @@ import os
 _W=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'town.py'),encoding='utf8').read()
 exec(_W.split('\n# ---------------------------------------------------------------- the town hall')[0])
 PR.clear(); LOD.clear()
-for m,c in dict(Brick='B5583A',ClayRaw='C2914F',ClayWet='8C6739',Tile='9C4A35',White='F5F0E2',Daub='C39468',BrickPale='CB7350',BrickDark='95432E',Rock='857F73',Dust='DDB87A',Gravel='8E8576',OreRed='A2603C',Steel='9FB0B8').items():
+for m,c in dict(Brick='B5583A',ClayRaw='C2914F',ClayWet='8C6739',Tile='9C4A35',White='F5F0E2',Daub='C39468',BrickPale='CB7350',BrickDark='95432E',Rock='857F73',Dust='DDB87A',Gravel='8E8576',OreRed='A2603C',Steel='9FB0B8',Copper='5F9F88',Gold='E2B04A').items():
     COLORS[m]=c
     if m not in bpy.data.materials: material(m,hexc(c),RAMP)
 
@@ -16,6 +16,7 @@ def build(name,lod=1.):
     def room(full,p,nn,*a):
         s=_soil(full,p,nn,*a)
         if way: s=np.where(nn[:,way[0]]*way[1]>.6,np.maximum(s,.90),s)
+        if name.startswith('Palace_'): s=.62+.38*s # white walls under wide eaves stay white
         if name=='ClayPit': s=np.where((nn[:,2]>.85)&(np.hypot((p[:,0]+.55)/.70,(p[:,1]-.25)/.44)<1.05),np.maximum(s,.90),s)
         return s
     _made.__globals__['ao']=room
@@ -205,6 +206,67 @@ prop('Stone_Porch',(un(*[tube([(s*1.28,PG,0),(s*1.28,PG,.30),(s*1.28,PG,.36),(s*
  (tiles,'Tile',(-1.85,-4.25,2.5),(1.85,-2.55,3.75),.036,2600),(un(*[ell((.0+.13*np.cos(a),PG-.105,2.95+.13*np.sin(a)),(.050,.012,.050)) for a in np.arange(6)*np.pi/3],ell((0,PG-.108,2.95),(.055,.015,.055)),k=0),'Brick',(-.25,PG-.15,2.75),(.25,PG-.08,3.15),.011,500),
  (stone(un(slab(-1.62,1.62,-4.18,-2.75,-.08,.06,.03),slab(-1.46,1.46,-3.98,-2.75,.0,.10,.03),k=0)),'Rock',(-1.75,-4.3,-.12),(1.75,-2.6,.16),.040,700))
 
+# ---------------------------------------------------------------- the palace: an upper storey, a balcony over the door, a gable and a corner turret
+# The ground floor is the one of the stone house, so the room and the furniture stay as they are. Everything here is gone while the hero is inside.
+UX,UY,U0,U1=4.02,2.72,2.86,5.56; RX,RY=1.80,3.18 # the upper storey and its middle part, which stands a little forward
+def nr(f,lo,hi,m=.16): # a small thing in a large box is asked only near itself
+    lo,hi=np.array(lo,float)-m,np.array(hi,float)+m
+    def g(p):
+        q=np.all((p>lo)&(p<hi),axis=1); o=np.full(len(p),.12)
+        if q.any(): o[q]=np.minimum(f(p[q]),9)
+        return o
+    return g
+at_=lambda f,x,y,z:(lambda p,o=np.array([x,y,z],float):f(p-o))
+aw=lambda x,z,w,h,b,y0,y1:at_(lambda p:np.maximum(arch(w,h,y0,y1)(p),-b-p[:,2]),x,0,z) # an opening with a round head
+def win(x,d,z=4.12,w=.40,h=.42,b=.62): # hole, frame of brick, wood and glass of a window in a wall that looks to -Y
+    fr=minus(aw(x,z,w+.13,h,b+.05,-d-.075,-d+.03),aw(x,z,w,h,b,-9,9)); sill=box((x,-d-.07,z-b-.07),(w+.24,.10,.05),.015); key=box((x,-d-.09,z+h+w+.07),(.075,.075,.12),.015)
+    wood=un(minus(aw(x,z,w,h,b,-d+.02,-d+.08),aw(x,z,w-.055,h,b-.055,-9,9)),box((x,-d+.05,z-.06),(.022,.03,b+.30),.005),*[box((x,-d+.05,z+q),(w-.02,.03,.020),.005) for q in(-.22,.16,.44)],k=0)
+    lo,hi=(x-w-.3,-d-.25,z-b-.2),(x+w+.3,-d+.2,z+h+w+.25)
+    return tuple(nr(f,lo,hi) for f in(aw(x,z,w,h,b,-9,-d+.15),un(fr,sill,key,k=0),wood,aw(x,z,w+.02,h,b,-d+.09,-d+.17)))
+_w=[(0,UY,-2.95),(0,UY,2.95),(0,RY,-1.18),(0,RY,1.18),(180,UY,-2.7),(180,UY,0),(180,UY,2.7),(-90,UX,-1.1),(-90,UX,1.1),(90,UX,-1.1),(90,UX,1.1)]
+W_=[tuple(rot(f,a) for f in win(x,d,w=.27 if d==RY else .40)) for a,d,x in _w]
+bdoor=aw(0,3.70,.50,.52,.80,-9,-RY+.16); bframe=minus(aw(0,3.70,.64,.52,.80,-RY-.08,-RY+.03),aw(0,3.70,.50,.52,.80,-9,9))
+bleaf=un(*[box((s_*.245,-RY+.12,3.72),(.235,.03,.86),.015) for s_ in(-1,1)],*[box((s_*.245,-RY+.085,z),(.16,.02,.24),.03) for s_ in(-1,1) for z in(3.28,3.92)],k=.004)
+body=un(box((0,0,(U0+U1)/2),(UX,UY,(U1-U0)/2),.04),box((0,-(RY+1)/2,(U0+U1)/2),(RX,(RY-1)/2,(U1-U0)/2),.04),k=0)
+belt=lambda z,o,h:un(box((0,0,z),(UX+o,UY+o,h),.015),box((0,-(RY+1)/2,z),(RX+o,(RY-1)/2+o,h),.015),k=0)
+bb=lambda c,h,r_=.012:nr(box(c,h,r_),tuple(np.array(c)-h),tuple(np.array(c)+h))
+dent=un(*[bb((-UX-.05+.30*i,-UY-.06,5.33),(.075,.085,.06),.012) for i in range(28) if abs(-UX-.05+.30*i)>RX],*[bb((-UX+.0+.30*i,UY+.06,5.33),(.075,.085,.06),.012) for i in range(28)],*[bb((s_*(UX+.06),-UY+.1+.30*i,5.33),(.085,.075,.06),.012) for s_ in(-1,1) for i in range(19)],*[bb((-1.65+.30*i,-RY-.06,5.33),(.075,.085,.06),.012) for i in range(12)],k=0)
+uq=un(*[bb((x-sx*(.10 if i%2 else .02),y-sy*(.02 if i%2 else .10),3.10+.215*(i+.5)),((.19 if i%2 else .11),(.11 if i%2 else .19),.098),.018) for x,y,sx,sy in((UX-.06,-UY+.06,1,-1),(-UX+.06,UY-.06,-1,1),(UX-.06,UY-.06,1,1),(-RX+.06,-RY+.06,-1,-1),(RX-.06,-RY+.06,1,-1)) for i in range(10)],k=0)
+def gw(z): # half width of the gable: two waves and a round head
+    z=np.asarray(z); a=1.86-.62*np.clip((z-5.72)/.72,0,1)**.55; b=1.10-.50*np.clip((z-6.62)/.62,0,1)**.6; c=.62*np.sqrt(np.clip(1-((z-7.30)/.52)**2,0,1))
+    return np.where(z<6.50,a,np.where(z<7.30,b,c))
+gab=lambda o,y0,y1,top=7.82:(lambda p:np.maximum(np.maximum((np.abs(p[:,0])-gw(p[:,2]-o)-o)*.62,np.maximum(y0-p[:,1],p[:,1]-y1)),np.maximum(U1-.12-p[:,2],p[:,2]-top-o)))
+eye_=lambda r,y0,y1:(lambda p:np.maximum(np.hypot(p[:,0],p[:,2]-6.42)-r,np.maximum(y0-p[:,1],p[:,1]-y1)))
+TX,TY,TR=-UX+.02,-UY+.02,.98 # the turret grows out of the corner
+def turret(p):
+    r=np.hypot(p[:,0]-TX,p[:,1]-TY); z=p[:,2]; R_=np.where(z<2.95,TR*np.clip((z-1.95)/1.0,.05,1)**.55,TR)
+    return np.maximum((r-R_)*.75,np.maximum(1.98-z,z-6.62))
+def ring(z,o,h): return lambda p:np.maximum(np.abs(np.hypot(p[:,0]-TX,p[:,1]-TY)-TR-o/2+.06)-o/2-.06,np.abs(p[:,2]-z)-h)
+tw=[tuple(at_(rot(f,a),TX,TY,0) for f in win(0,TR-.05,z=5.36,w=.22,h=.26,b=.46)) for a in(-125,-45,35)]
+tl=[tuple(at_(rot(f,a),TX,TY,0) for f in win(0,TR-.05,z=3.75,w=.20,h=.20,b=.34)) for a in(-90,0)]
+tw=tw+tl
+def onion(p):
+    z=p[:,2]; r=np.hypot(p[:,0]-TX,p[:,1]-TY); a=np.arctan2(p[:,1]-TY,p[:,0]-TX)
+    R_=np.interp(z,[6.52,6.62,6.80,7.10,7.45,7.80,8.10,8.35,8.75,9.05],[1.20,1.24,1.02,1.10,1.12,.86,.50,.26,.13,.05])
+    return np.maximum((r-R_-.022*np.abs(np.cos(a*6)))*.6,np.maximum(6.50-z,z-9.05))
+prop('Palace_Roof',(minus(body,*[w[0] for w in W_],bdoor),'White',(-4.1,-3.3,2.8),(4.1,2.8,5.62),.040,7000),
+ (un(*[w[1] for w in W_],bframe,belt(2.95,.09,.07),belt(5.48,.16,.07),dent,uq,k=0),'Brick',(-4.35,-3.5,2.84),(4.35,3.05,5.6),.024,15000),
+ (un(*[w[2] for w in W_],bleaf,k=0),'WoodDark',(-4.1,-3.3,3.0),(4.1,2.8,5.2),.020,6000),(un(*[w[3] for w in W_],k=0),'Glass',(-4.1,-3.3,3.3),(4.1,2.8,5.1),.032,700),
+ (minus(gab(0,-RY,-2.80),eye_(.27,-9,-RY+.12)),'White',(-2.0,-3.3,5.4),(2.0,-2.7,7.95),.030,1600),
+ (un(minus(gab(.085,-RY-.07,-2.74),gab(-.045,-9,9,7.80)),minus(eye_(.38,-RY-.07,-RY+.04),eye_(.27,-9,9)),box((0,-3.0,7.95),(.17,.15,.11),.02),k=0),'Brick',(-2.15,-3.4,5.4),(2.15,-2.6,8.15),.022,3600),(eye_(.29,-RY+.06,-RY+.14),'Glass',(-.35,-3.2,6.0),(.35,-2.9,6.8),.03,80),
+ (roof(UX+.52,UY+.46,5.40,8.62,2.75,'shake',.22),'Tile',*bx(UX+.85,UY+.80,5.0,8.9),.056,10500),(un(cone((-2.78,0,8.65),(2.78,0,8.65),.085),*[ell((s_*2.78,0,8.80),(.13,.13,.18)) for s_ in(-1,1)],k=.03),'Brick',*bx(3.05,.25,8.45,9.1),.026,500),
+ (un(bchim(1.9,1.35,6.2,9.0,.34),bchim(-1.7,1.45,6.2,8.9,.34),k=0),'Brick',(-2.3,.9,6.3),(2.4,1.9,9.2),.036,1100),
+ (minus(turret,*[w[0] for w in tw]),'White',(-5.1,-3.8,1.9),(-2.9,-1.6,6.7),.032,3200),(un(ring(2.95,.13,.07),ring(4.62,.10,.055),ring(6.52,.18,.08),*[w[1] for w in tw],k=0),'Brick',(-5.35,-4.05,2.7),(-2.7,-1.4,6.7),.022,3800),
+ (un(*[w[2] for w in tw],k=0),'WoodDark',(-5.1,-3.8,3.2),(-2.9,-1.6,6.1),.018,700),(un(*[w[3] for w in tw],k=0),'Glass',(-5.1,-3.8,3.2),(-2.9,-1.6,6.1),.028,200),
+ (onion,'Copper',(-5.4,-4.1,6.4),(-2.6,-1.3,9.1),.036,3000),(un(ell((TX,TY,9.12),(.13,.13,.13)),cone((TX,TY,9.0),(TX,TY,9.95),.022),box((TX+.17,TY,9.72),(.17,.010,.10),.004),ell((0,-3.0,8.18),(.12,.12,.14)),k=.01),'Gold',(-4.3,-3.3,8.0),(.3,-2.3,10.0),.018,900))
+PX=(-2.55,-1.22,1.22,2.55); PB=-3.80
+balu=lambda x,y:nr(tube([(x,y,2.93),(x,y,3.02),(x,y,3.14),(x,y,3.28),(x,y,3.42),(x,y,3.50)],[.055,.032,.066,.040,.030,.052]),(x-.07,y-.07,2.92),(x+.07,y+.07,3.52),.08)
+prop('Palace_Porch',(un(*[tube([(x,PB,0),(x,PB,.26),(x,PB,.32),(x,PB,1.95),(x,PB,2.02),(x,PB,2.30)],[.235,.235,.170,.145,.205,.205]) for x in PX],k=.01),'White',(-2.9,-4.1,-.03),(2.9,-3.5,2.4),.026,2800),
+ (un(*[arc(a-.05,b+.05,PB,2.56,.28,0,.15) for a,b in zip(PX[:-1],PX[1:])],*[box((s_*2.55,-3.25,2.48),(.13,.60,.13),.02) for s_ in(-1,1)],box((0,-3.33,2.66),(2.74,.64,.11),.02),k=.01),'White',(-2.9,-4.1,2.1),(2.9,-2.6,2.85),.028,1800),
+ (un(box((0,-3.36,2.83),(2.86,.70,.075),.02),box((0,PB-.02,3.56),(2.70,.075,.045),.02),*[box((s_*2.62,-3.50,3.56),(.075,.34,.045),.02) for s_ in(-1,1)],*[box((s_*x,PB-.02,3.24),(.10,.10,.38),.02) for s_ in(-1,1) for x in(2.62,1.22)],k=0),'Brick',(-3.0,-4.2,2.7),(3.0,-2.6,3.75),.026,2200),
+ (un(*[balu(x,PB-.02) for x in np.concatenate([np.linspace(-2.38,-1.46,5),np.linspace(-.98,.98,9),np.linspace(1.46,2.38,5)])],*[balu(s_*2.62,y) for s_ in(-1,1) for y in(-3.56,-3.34)],k=0),'White',(-2.8,-4.0,2.88),(2.8,-3.2,3.56),.018,5200),
+ (stone(un(slab(-2.92,2.92,-4.28,-2.75,-.08,.06,.03),slab(-2.78,2.78,-4.08,-2.75,.0,.10,.03),k=0)),'Rock',(-3.05,-4.4,-.12),(3.05,-2.6,.16),.044,800))
+
 # ---------------------------------------------------------------- the stone storehouse, 4.9 x 3.6
 SXh,SYh,ST=2.28,1.58,2.42
 brickw=lambda p:(lambda side,u,v:(lambda j:(lambda u2:(lambda i:np.minimum(np.minimum(u2-i,1-u2+i)*.30,np.minimum(v-j,1-v+j)*.135))(np.floor(u2)))(u+.5*(j%2)))(np.floor(v)))(None,np.where(np.abs(p[:,0])/SXh>np.abs(p[:,1])/SYh,p[:,1],p[:,0])/.30,p[:,2]/.135)
@@ -231,14 +293,14 @@ prop('StoneStore',(minus(bump(swall,lambda p:.010*np.sin(p[:,0]*7.1+1)*np.sin(p[
  (un(*[box((x,-1.60,1.75),(.23,.022,.25),.005) for x in(-1.42,1.42)],k=0),'Soot',(-1.7,-1.65,1.45),(1.7,-1.5,2.05),.03,60),(un(*[minus(box((x,-1.60,1.75),(.33,.05,.35),.02),box((x,-1.60,1.75),(.21,.2,.23),.01)) for x in(-1.42,1.42)],box((0,0,2.40),(SXh+.10,SYh+.10,.07),.02),k=0),'Lime',*bx(2.5,1.8,1.35,2.52),.024,1300),
  (roof(2.78,2.10,2.44,3.98,1.40,'shake',.20),'Shingle',*bx(3.05,2.4,2.1,4.25),.036,7500),(un(cone((-1.45,0,3.87),(1.45,0,3.87),.06),*[cone((s*1.43,0,3.82),(s*1.43,0,4.16),.040,.012) for s in(-1,1)],k=.02),'WoodDark',*bx(1.6,.15,3.72,4.25),.022,300),lod=.26)
 
-HOUSES=dict(good=['Good_Front','Good_Back','Good_Left','Good_Right','Good_Roof','Good_Porch'],stone=['Stone_Front','Stone_Back','Stone_Left','Stone_Right','Stone_Roof','Stone_Porch'],adit=['Adit_Front','Adit_Back','Adit_Left','Adit_Right','Adit_Hill','Adit_Gate','Adit_Floor','Adit_Props'],mine=['Adit_FrontLow','Adit_Back','Adit_Left','Adit_RightLow','Adit_Floor','Adit_Props'])
+HOUSES=dict(good=['Good_Front','Good_Back','Good_Left','Good_Right','Good_Roof','Good_Porch'],stone=['Stone_Front','Stone_Back','Stone_Left','Stone_Right','Stone_Roof','Stone_Porch'],palace=['Stone_Front','Stone_Back','Stone_Left','Stone_Right','Palace_Roof','Palace_Porch'],adit=['Adit_Front','Adit_Back','Adit_Left','Adit_Right','Adit_Hill','Adit_Gate','Adit_Floor','Adit_Props'],mine=['Adit_FrontLow','Adit_Back','Adit_Left','Adit_RightLow','Adit_Floor','Adit_Props'])
 def mk(n): b=build(n,1.); b.vertex_groups.clear(); print('PART',n,len(b.data.polygons),[round(x,2) for x in b.dimensions]); return b
 if ARGS and ARGS[0] in HOUSES:
     stage.__globals__['RES']=(1300,850); obs=[mk(n) for n in HOUSES[ARGS[0]]]
     H=max(v.co.z for o in obs for v in o.data.vertices); eye=(H*1.5,-H*2.7,H*1.5) if ARGS[0]!='mine' else (3.5,-11,9.5)
     stage(obs,{'':(eye,(0,0,H*.38),38)},'v-w-'+ARGS[0]); sys.exit()
 if ARGS and ARGS[0]=='icons':
-    want=dict(b_Forge=['Forge'],b_Kiln=['Kiln'],b_Trestle=['Trestle'],b_Wall=['Wall'],b_House2=HOUSES['good'],b_House3=HOUSES['stone'],b_Storage2=['StoneStore'])
+    want=dict(b_Forge=['Forge'],b_Kiln=['Kiln'],b_Trestle=['Trestle'],b_Wall=['Wall'],b_House2=HOUSES['good'],b_House3=HOUSES['stone'],b_House4=HOUSES['palace'],b_Storage2=['StoneStore'])
     sc=bpy.context.scene; sc.render.film_transparent=True; stage.__globals__['RES']=(256,256); stage.__globals__['OUT']=TEX+'icons/'
     for icon,names in want.items():
         if len(ARGS)>1 and icon not in ARGS: continue

@@ -292,12 +292,13 @@ namespace Conclusion.World
             if(r.Reading && r.Learns is {} book) return $"Читає: {Labels.Name(book).ToLower()}, {Mathf.FloorToInt(ReadShare(r)*100)}%";
             if(r.Keeps) return r.Keeps.kind==SiteKind.School?"Веде урок":"Стоїть за прилавком";
             if(r.ActiveSite) return Doing(r.ActiveSite,r);
+            if(r.Doing!=null) return r.Doing;
             if(r.State.ActivityMode==NPCActivityMode.Sleeping)
                 return "Спить  "+Eta((needsConfig.Thresholds.EnergyTarget-r.State.Energy)*3600/needsConfig.EnergySleepRecovery);
             if(r.Brain==null) return "";
             return r.Brain.Current switch
             {
-                Act.Eat=>"Іде їсти", Act.Sleep=>"Іде спати", Act.Work=>r.job==SiteKind.Learn?"Іде читати":"Іде до роботи",
+                Act.Eat=>"Іде їсти", Act.Sleep=>"Іде спати", Act.Work=>r.job==SiteKind.Learn?"Іде читати":r.job==SiteKind.Supply?"Дбає про будову":"Іде до роботи",
                 Act.Guard=>"Охороняє", Act.Escort=>"Іде за вами", Act.Retreat=>"Повертається",
                 Act.Wander=>"Прогулюється", Act.Idle=>"Відпочиває", Act.Inspect=>"Оглядає двір", Act.Socialize=>"Розмовляє",
                 _=>r.Problem??"Вільний час"

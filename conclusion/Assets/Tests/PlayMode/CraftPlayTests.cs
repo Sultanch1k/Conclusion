@@ -40,6 +40,7 @@ public class CraftPlayTests : WirePlay
             if(host.CheckPlace(Rule(id),new Vector3(x,0,z),0)!=null) continue;
             Assert.IsNull(host.Build(Owner,id,new Vector3(x,0,z),0),id);
             var b=host.Buildings.Last();
+            Fill(b);
             Until(()=>b.Ready,id);
             yield return null;
             yield break;
@@ -99,6 +100,7 @@ public class CraftPlayTests : WirePlay
 
     [UnityTest] public IEnumerator ToolsOpenTheGroundAndWearOut()
     {
+        OpenEverything();
         foreach(var i in Gear.Worn) host.Bag.Take(i,host.Bag[i]);
         var pit=host.sites.First(s=>s.kind==SiteKind.Clay);
         var vein=host.sites.First(s=>s.kind==SiteKind.Vein && s.Product==Item.Ore);
@@ -151,6 +153,7 @@ public class CraftPlayTests : WirePlay
 
     [UnityTest] public IEnumerator TheHouseGrowsAroundWhatStandsInIt()
     {
+        OpenEverything();
         yield return Until(()=>host.MyStage==1,2);
         Assert.AreEqual(1,host.MyStage,"The ready homestead has the first step");
         var home=host.Buildings.Single(b=>b.Lot<0 && b.Rule.id=="House");
@@ -160,13 +163,14 @@ public class CraftPlayTests : WirePlay
         Assert.Greater(things,3);
         Stand(In(0,-5));
         yield return null;
-        Assert.IsNotNull(host.Improve(Owner,home),"Nothing to build with");
-        for(int level=1;level<=2;level++)
+        for(int level=1;level<=3;level++)
         {
             Give(home.Next.cost);
             int boards=host.Store[Item.Board];
             int stone=home.Next.comfort;
             Assert.IsNull(host.Improve(Owner,home));
+            Assert.False(home.Improving,"Nothing has been brought yet"); Assert.IsNotNull(host.Improve(Owner,home));
+            Fill(home);
             Assert.True(home.Improving); Assert.AreEqual(level-1,home.Level); Assert.AreEqual(things,Inside(),"People live in it during the work");
             Assert.IsNotNull(host.Improve(Owner,home),"One work at a time");
             Until(()=>home.Level==level,"step "+level);
@@ -186,7 +190,7 @@ public class CraftPlayTests : WirePlay
         yield return Raise("Kiln");
         yield return Until(()=>host.MyStage==2,2);
         Assert.AreEqual(2,host.MyStage,string.Join(" ",host.Stages[1].rungs.Where(r=>!host.Reached(r)).Select(r=>r.key)));
-        Assert.AreEqual(room+host.Stages[1].slots,host.Store.Capacity);
+        Assert.AreEqual(room+host.Stages[1].slots+home.Slots,host.Store.Capacity,"The palace has cellars");
         Assert.Greater(host.CraftPace,pace*1.1);
         yield return Raise("Storage");
         var store=host.Buildings.Last(b=>b.Rule.id=="Storage");
@@ -195,6 +199,7 @@ public class CraftPlayTests : WirePlay
         Stand(store.transform.position-store.transform.forward*3.5f);
         yield return null;
         Assert.IsNull(host.Improve(Owner,store));
+        Fill(store);
         Until(()=>store.Level==1,"the store of brick");
         Assert.AreEqual(before+200,host.Store.Capacity);
 
@@ -202,7 +207,7 @@ public class CraftPlayTests : WirePlay
         int places=host.Store.Capacity;
         yield return Reopen(host.Capture());
         home=host.Buildings.Single(b=>b.Lot<0 && b.Rule.id=="House");
-        Assert.AreEqual(2,home.Level); Assert.AreEqual("Кам’яниця",home.Name);
+        Assert.AreEqual(3,home.Level); Assert.AreEqual("Палац",home.Name);
         Assert.AreEqual(things,Inside()); Assert.AreEqual(2,host.MyStage);
         Assert.AreEqual(places,host.Store.Capacity);
         Assert.AreEqual(1,House.All.Count(h=>h.Lot==-1),"One house, not two");
@@ -260,7 +265,11 @@ public class CraftPlayTests : WirePlay
         }
         Assert.GreaterOrEqual(id,0);
         var oak=host.Nearby();
-        Assert.That(host.Interact(Owner,oak),Does.Contain("сталева"));
+        // An ordinary axe takes only firewood out of it, a steel one whole beams.
+        Assert.AreEqual(Item.Wood,Gear.Yield(oak.GetComponent<WorldSite>(),Item.Axe));
+        host.Bag.Take(Item.Axe,1);
+        Assert.That(host.Interact(Owner,oak),Does.Contain("сокира"));
+        host.Bag.Add(Item.Axe,1);
         host.Bag.Add(Item.SteelAxe,1);
         host.Interact(Owner,oak);
         Assert.IsNotNull(host.Work);
@@ -272,6 +281,7 @@ public class CraftPlayTests : WirePlay
 
     [UnityTest] public IEnumerator AGuestGrowsHisHomesteadTheSameWay()
     {
+        OpenEverything();
         var a=Guest("anna");
         yield return Until(()=>host.Company.Count==1 && a.IsConnectedClient,10);
         var anna=host.Visitors.Find(v=>v.Id=="anna");
@@ -295,6 +305,7 @@ public class CraftPlayTests : WirePlay
                 yield return Wish(w=>{ w.Write(Build); w.Write(id); w.Write(at.x); w.Write(0f); w.Write(at.z); w.Write(0f); });
             }
             Assert.IsNotNull(Of(id),id);
+            Fill(Of(id));
             Until(()=>Of(id).Ready,id);
         }
         yield return Erect("Forge");
@@ -309,6 +320,7 @@ public class CraftPlayTests : WirePlay
         int room=home.Store.Capacity;
         foreach(var p in Of("Storage").Next.cost) home.Store.Add(p.item,p.n);
         yield return Wish(w=>{ w.Write(Better); w.Write(Of("Storage").name); });
+        Fill(Of("Storage"));
         Assert.True(Of("Storage").Improving);
         Until(()=>Of("Storage").Level==1,"her store");
         Assert.AreEqual(room+200,home.Store.Capacity);

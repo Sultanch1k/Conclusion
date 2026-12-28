@@ -43,17 +43,19 @@ public class BuildPlayTests
         return default;
     }
     Building Last=>host.Buildings[host.Buildings.Count-1];
-    void Finish() { var b=Last; for(int i=0;i<200 && !b.Ready;i++) host.Advance(600); Assert.True(b.Ready); }
+    void Finish() { var b=Last; if(b.Waits) host.Stack(b,host.Store,1,int.MaxValue); for(int i=0;i<200 && !b.Ready;i++) host.Advance(600); Assert.True(b.Ready); }
 
     [UnityTest] public IEnumerator AStoreCostsWoodAddsRoomAndGivesHalfBack()
     {
         var rule=Rule("Storage");
-        int wood=host.Store[Item.Wood], room=host.Store.Capacity;
+        host.Bag.Add(Item.Wood,20);
+        int wood=host.Store[Item.Wood], room=host.Store.Capacity, own=host.Bag[Item.Wood];
         var at=Spot(rule);
         Assert.IsNotNull(host.Build("other",rule.id,at,0));
         Assert.IsNotNull(host.Build(Owner,rule.id,at+Vector3.forward*30,0));
         Assert.IsNull(host.Build(Owner,rule.id,at,0));
-        Assert.AreEqual(wood-30,host.Store[Item.Wood]);
+        Assert.AreEqual(wood,host.Store[Item.Wood],"The store pays for nothing by itself");
+        Assert.AreEqual(0,host.Bag[Item.Wood]); Assert.AreEqual(30-own,Last.Lacks(Item.Wood)); Assert.True(Last.Planned);
         Assert.AreEqual(room,host.Store.Capacity,"Only a finished store helps");
         Assert.IsNotNull(host.Build(Owner,rule.id,at,0));
         Finish();
@@ -74,7 +76,7 @@ public class BuildPlayTests
 
     [UnityTest] public IEnumerator PartsComeOneAfterAnotherAndTheModelReplacesThem()
     {
-        host.Store.Add(Item.Wood,60);
+        host.Bag.Add(Item.Wood,60);
         var rule=Rule("Storage");
         Assert.IsNull(host.Build(Owner,rule.id,Spot(rule),0));
         var b=Last;
@@ -111,7 +113,7 @@ public class BuildPlayTests
         Assert.IsNotNull(host.CheckPlace(fence,new Vector3(float.NaN,0,0),0));
         host.Store.Take(Item.Wood,host.Store[Item.Wood]);
         Spot0(out var at);
-        Assert.AreEqual("У коморі бракує матеріалів",host.CheckPlace(fence,at,0));
+        Assert.IsNull(host.CheckPlace(fence,at,0),"A place is marked with empty hands too");
         void Spot0(out Vector3 p) { host.Store.Add(Item.Wood,3); p=Spot(fence); host.Store.Take(Item.Wood,3); }
     }
 
@@ -146,7 +148,7 @@ public class BuildPlayTests
 
     [UnityTest] public IEnumerator PeopleStepOverAFenceAndAnimalsDoNot()
     {
-        host.Store.Add(Item.Wood,200);
+        host.Bag.Add(Item.Wood,120);
         var rule=Rule("Fence");
         // A closed square of eight sections, two on each side.
         var c=Yard();

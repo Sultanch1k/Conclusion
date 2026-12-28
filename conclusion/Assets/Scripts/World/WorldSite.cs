@@ -3,7 +3,7 @@ using Conclusion.AI;
 
 namespace Conclusion.World
 {
-    public enum SiteKind { Pantry, Bed, Berries, Timber, Field, Bench, Stone, Ore, Coal, Snare, Oven, Sulfur, Saltpeter, Merchant, Hunt, Office, Seat, Learn, Forge, Kiln, Trestle, Clay, Oak, Vein, Shop, Tavern, School, Hive, Brew, Hands }
+    public enum SiteKind { Pantry, Bed, Berries, Timber, Field, Bench, Stone, Ore, Coal, Snare, Oven, Sulfur, Saltpeter, Merchant, Hunt, Office, Seat, Learn, Forge, Kiln, Trestle, Clay, Oak, Vein, Shop, Tavern, School, Hive, Brew, Hands, Supply }
     public sealed class WorldSite : MonoBehaviour, INeedStation
     {
         public SiteKind kind;
@@ -23,6 +23,9 @@ namespace Conclusion.World
         public Premises Premises { get; internal set; }
         // The soil of a field somebody has laid out. It is worked from any place on it, not only from the one where relatives stand.
         internal Collider Ground;
+        // A workshop the house has taken in: whoever is under its roof can work there.
+        internal Building Home;
+        public bool Inner=>Home;
         // A tree, a boulder or a bush of the forest: its number there and half of its width. People work from any side of it.
         public int Wild { get; private set; }=-1;
         float girth;
@@ -51,6 +54,12 @@ namespace Conclusion.World
         {
             spot=access.position;
             float far=Vector3.Distance(from,spot);
+            if(Inner)
+            {
+                if(!Home.House || !Home.House.Inside(from,.3f)) return Mathf.Max(far,100);
+                spot=from;
+                return .5f;
+            }
             if(Wild>=0)
             {
                 var side=Vector3.Scale(from-transform.position,new Vector3(1,0,1)).normalized;
@@ -95,9 +104,10 @@ namespace Conclusion.World
                 crop.localScale=new Vector3(1,Mathf.Clamp(1-(float)((Plot.RipeAt-now)/(3600*config.growHours)),.12f,1),1);
         }
 
-        internal bool Extract(string who,Stock destination)
+        internal bool Extract(string who,Stock destination)=>Extract(who,destination,Product);
+        internal bool Extract(string who,Stock destination,Item gives)
         {
-            if(!Holds(who,Act.Work) || !destination.Add(Product,1)) return false;
+            if(!Holds(who,Act.Work) || !destination.Add(gives,1)) return false;
             remaining--;
             if(remaining==0) Show(false);
             if(remaining==0) spent?.Invoke(this);

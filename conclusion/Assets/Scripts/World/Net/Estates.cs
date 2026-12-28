@@ -60,10 +60,11 @@ namespace Conclusion.World
             public readonly Transform body;
             public readonly int lot;
             public readonly Stock store;
-            public Party(Transform body,int lot,Stock store) { this.body=body; this.lot=lot; this.store=store; }
+            public readonly Fighter man;
+            public Party(Fighter man,int lot,Stock store) { this.man=man; body=man.At; this.lot=lot; this.store=store; }
         }
-        Party Here=>new(player.transform,!Visiting?HomeLot:MyLot<0?Nowhere:MyLot,Store);
-        Party PartyOf(Visitor v) { var e=EstateOf(v); return new(v.transform,e?.Lot ?? Nowhere,e?.Store); }
+        Party Here=>new(Hero,!Visiting?HomeLot:MyLot<0?Nowhere:MyLot,Store);
+        Party PartyOf(Visitor v) { var e=EstateOf(v); return new(v.Fighter,e?.Lot ?? Nowhere,e?.Store); }
 
         // ------------------------------------------------------------ settling
         // The free lot under the feet of a guest who has none, or -1.
@@ -163,7 +164,8 @@ namespace Conclusion.World
             if(v.Fighter.Helpless || (uint)index>=(uint)farm.recipes.Length) return "Зараз не вийде";
             var recipe=farm.recipes[index];
             var kind=recipe.station;
-            var s=OwnBeside(v,x=>x.kind==kind);
+            var s=OwnBeside(v,x=>x.kind==kind && !x.Shop.Busy);
+            if(!s) s=OwnBeside(v,x=>x.kind==kind);
             if(!s) return "Підійдіть ближче  •  "+Labels.Station(kind).ToLower();
             if(Level(v.Fighter,Skill.Crafting)<recipe.level) return $"Потрібне ремесло рівня {recipe.level}";
             if(!s.Shop.Start(StoreOf(s.Lot),recipe,Seconds,(float)PaceOf(v.Skills,s.Lot))) return s.Shop.Busy?"Майстерня зайнята":"У скрині бракує матеріалів";
@@ -174,10 +176,10 @@ namespace Conclusion.World
         internal string ServeBuild(Visitor v,string id,Vector3 at,float turn)
         {
             if(v.Fighter.Helpless) return "Ви поранені";
-            var no=Erect(PartyOf(v),id,at,turn,PaceOf(v.Skills,PartyOf(v).lot),out var rule);
-            if(no==null) Train(v.Fighter,Skill.Crafting,rule.hours*farm.xpPerHour);
-            return no;
+            return Erect(PartyOf(v),id,at,turn,PaceOf(v.Skills,PartyOf(v).lot));
         }
+        internal string ServeSupply(Visitor v,string name)
+            => v.Fighter.Helpless?"Ви поранені":Give(PartyOf(v),buildings.Find(x=>x.name==name),PaceOf(v.Skills,PartyOf(v).lot));
         internal string ServeDemolish(Visitor v,string name)
         {
             if(v.Fighter.Helpless) return "Ви поранені";

@@ -209,9 +209,10 @@ public class KindredPlayTests : WirePlay
         Assert.IsNotNull(note,"There is no field yet");
         var where=Middle(3)+new Vector3(9,0,-5);
         Put(Man("anna"),where+Vector3.back*5.5f);
+        Man("anna").Bag.Add(Item.Wood,20);
         yield return null;
         yield return Wish(a,w=>{ w.Write((byte)15); w.Write("Field"); w.Write(where.x); w.Write(where.y); w.Write(where.z); w.Write(0f); });
-        Assert.IsNull(note,note);
+        Assert.That(note,Does.Contain("Усе на місці"));
         var field=host.Buildings.Last(b=>b.Lot==3 && b.Rule.id=="Field");
         for(int i=0;i<300 && !field.Ready;i++) host.Advance(600);
         Assert.AreEqual(1,host.FieldsOf(3).Length);

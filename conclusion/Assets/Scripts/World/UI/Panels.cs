@@ -71,7 +71,7 @@ namespace Conclusion.World
             sign.Add(host.AtOffice); sign.Add(host.Armoured); sign.Add(Mathf.CeilToInt(host.Hero.ArmourLeft*100)); sign.Add(host.Store.Capacity);
             sign.Add(chosen); sign.Add(chosenInBag); sign.Add(shelf); sign.Add(recipe); sign.Add(amount); sign.Add(warehouse); sign.Add(member); sign.Add(nature); foreach(var r in host.family) { sign.Add(r.Nature.Memories.Count); sign.Add(r.Learns); }
             foreach(var f in host.Fields) sign.Add(f.Plot.Stage);
-            sign.Add(Station); sign.Add(craftAt); sign.Add(host.RungCount); sign.Add(host.AtForge); sign.Add(host.Making?.left ?? 0); sign.Add(host.ByTheStash);
+            sign.Add(Station); sign.Add(craftAt); sign.Add(host.RungCount); sign.Add(host.AtForge); sign.Add(House.Within); sign.Add(host.StationFor(craftAt)); sign.Add(host.Making?.left ?? 0); sign.Add(host.ByTheStash);
             foreach(var i in Gear.Worn) sign.Add(Mathf.CeilToInt(host.Hero.ToolLeft(i)*25));
             if(Shown==Panel.Folk) sign.Add(FolkSign());
             if(Shown==Panel.Venue) sign.Add(VenueSign());
@@ -213,6 +213,16 @@ namespace Conclusion.World
                         if(!Kept((Item)i) && host.Bag[(Item)i]>0) { int n=Carry((Item)i,true,int.MaxValue); if(n==0) break; moved+=n; }
                     if(moved>0) host.Report("До комори складено: "+moved);
                 },host.HasChest?"Скласти здобич до скрині":"Скласти здобич до комори");
+                if(host.Pending().Count>0 && AtChest)
+                {
+                    var take=Push(side,"action wide",()=>
+                    {
+                        int n=host.TakeForBuilding(Me);
+                        Sound(n>0?kit.sounds.item:kit.sounds.error);
+                        host.Report(n>0?"Узято на будову: "+n:"У скрині немає того, що треба, або наплічник повний");
+                    },"Узяти, що треба на будову");
+                    take.tooltip="Тільки те, чого бракує розміченим спорудам";
+                }
                 bool any=false;
                 for(int i=0;i<(int)Item.Count;i++) any|=!Kept((Item)i) && host.Bag[(Item)i]>0;
                 put.SetEnabled(AtChest && any);
@@ -411,7 +421,7 @@ namespace Conclusion.World
                 b.Icon(kit.Of(icon),"icon-s");
                 b.Text(Labels.Station(k),"");
             }
-            bool owned=Owns(craftAt), here=Station==craftAt;
+            bool owned=Owns(craftAt), here=craftAt==SiteKind.Hands || host.StationFor(craftAt);
             var columns=page.Box("row columns",true);
             var left=columns.Box("recipe-side",true);
             var list=left.Box("section recipe-list",true).Box("grid",true);
@@ -472,10 +482,10 @@ namespace Conclusion.World
                 if(host.Craft(Me,recipe)) host.Report("Роботу розпочато");
                 else { host.Report("Зараз не вдалося почати"); Sound(kit.sounds.error); }
             },"Створити");
-            make.SetEnabled(here && able && !host.Shop.Busy && host.Store.CanMake(c));
+            make.SetEnabled(here && able && !host.ShopFor(craftAt).Busy && host.Store.CanMake(c));
             live.Add(()=>
             {
-                var shop=host.Shop;
+                var shop=host.ShopFor(craftAt);
                 bar.parent.Show(shop.Busy);
                 if(shop.Busy)
                 {
@@ -585,6 +595,7 @@ namespace Conclusion.World
             foreach(var k in new[]{SiteKind.Shop,SiteKind.Tavern,SiteKind.School})
                 if(host.Owns(k)) { var kind=k; Job(jobs,VenueIcon(kit,k),Labels.Station(k),k.ToString(),()=>r.job==kind); }
             Job(jobs,kit.Of(Item.Bow),"Полювання","Hunt",()=>r.job==SiteKind.Hunt,host.Store[Item.Bow]>0 && host.Store[Item.Arrow]>0);
+            if(host.Pending(r.Lot).Count>0 || r.job==SiteKind.Supply) Job(jobs,kit.Of("a_Build"),"Будова","Supply",()=>r.job==SiteKind.Supply);
             // Books are given on the other page, here he only goes on with one.
             if(r.Learns!=null) Job(jobs,kit.Of("a_Book"),"Читання","Learn",()=>r.job==SiteKind.Learn);
 

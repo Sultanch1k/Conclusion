@@ -68,6 +68,11 @@ namespace Conclusion.World
         internal int LearnTo;
         internal SiteKind? Before;
         public bool Reading { get; internal set; }
+        // Work for a building: what he says he does, what he has in his arms, and the place he bends over.
+        public string Doing { get; internal set; }
+        public Item Carries { get; internal set; }=Item.Count;
+        public Transform Toils { get; internal set; }
+        internal SiteKind Craft;
         // Where a restored guard stood. Used once, when the order is given again.
         internal Vector3? Post;
 

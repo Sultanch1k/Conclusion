@@ -214,11 +214,14 @@ namespace Conclusion.World
             {
                 var b=buildings.Find(y=>y.name==x.id);
                 var rule=Array.Find(farm.build.list,r=>r.id==x.kind);
-                if(!b && rule!=null && rule.look) b=Put(rule,x.id,x.at,x.turn,x.started,x.done,x.estate-1,x.level);
+                if(!b && rule!=null && rule.look) b=Put(rule,x.id,x.at,x.turn,x.started,x.done,x.estate-1,x.level,x.planned);
                 else if(b && ((b.transform.position-x.at).sqrMagnitude>1e-4f || Mathf.Abs(Mathf.DeltaAngle(b.transform.eulerAngles.y,x.turn))>.1f)) { b.Shift(x.at,x.turn); BuildRevision++; }
+                if(b && b.Planned && !x.planned) { b.Rise(x.started,x.done); BuildRevision++; }
+                if(b && SeeOwed(b,x)) BuildRevision++;
                 if(b && x.ready && !b.Ready) Open(b);
                 if(!b || b.Level==x.level && b.UpTo==x.upTo) continue;
                 b.Improve(Mathf.Clamp(x.level,0,b.Rule.steps.Length));
+                if(b.Ready) Outfit(b);
                 b.Begin(x.upFrom,x.upTo);
                 BuildRevision++;
             }

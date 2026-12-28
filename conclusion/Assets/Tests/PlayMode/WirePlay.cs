@@ -42,6 +42,15 @@ public abstract class WirePlay
         Time.timeScale=1;
         yield return null;
     }
+    // Carries everything a marked place asks for out of the store of its household, without the way there and back.
+    protected void Fill(Building b) { host.Stack(b,host.StoreOf(b.Lot),host.CraftPace,int.MaxValue); Assert.AreEqual(0,b.Owed.Count,b.name); }
+    // The levels of the house have tests of their own.
+    protected void OpenEverything()
+    {
+        host.farm=Object.Instantiate(host.farm);
+        foreach(var b in host.Buildings) typeof(Building).GetProperty("Rule").SetValue(b,Array.Find(host.farm.build.list,r=>r.id==b.Rule.id));
+        foreach(var b in host.farm.build.list) { b.house=0; foreach(var s in b.steps) { s.house=0; s.takes=Array.Empty<string>(); } }
+    }
     protected static IEnumerator Until(Func<bool> done,float seconds) { for(float end=Time.realtimeSinceStartup+seconds;!done() && Time.realtimeSinceStartup<end;) yield return null; }
 
     protected NetworkManager Guest(string id,int protocol=Link.Protocol,Side side=Side.Host)

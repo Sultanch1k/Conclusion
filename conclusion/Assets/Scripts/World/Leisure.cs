@@ -152,7 +152,7 @@ namespace Conclusion.World
             }
             return (best,false,false);
         }
-        static bool Reachable(Relative r,WorldSite s)
+        internal static bool Reachable(Relative r,WorldSite s)
         {
             var path=new NavMeshPath();
             return r.Agent.isOnNavMesh && r.Agent.CalculatePath(s.access.position,path) && path.status==NavMeshPathStatus.PathComplete;

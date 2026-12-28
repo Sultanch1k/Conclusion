@@ -40,6 +40,7 @@ public class VenuePlayTests : WirePlay
             if(host.CheckPlace(Rule(id),at,turn) is {} no) { why[no]=why.TryGetValue(no,out int c)?c+1:1; continue; }
             Assert.IsNull(host.Build(Owner,id,at,turn),id);
             var b=host.Buildings.Last();
+            Fill(b);
             Until(()=>b.Ready,id);
             yield return null;
             host.Advance(60);
@@ -58,6 +59,7 @@ public class VenuePlayTests : WirePlay
         HamletServer.Chosen=new Beginning{side=host.land.lots[0].side,lot=0};
         yield return Load();
         Assert.AreEqual(0,host.HomeLot);
+        OpenEverything();
     }
     // The hero himself behind the counter for one day of work.
     IEnumerator Serve(Venue v)
@@ -84,6 +86,7 @@ public class VenuePlayTests : WirePlay
                     Give(v.At.Next.cost);
                     AtDesk(v);
                     Assert.IsNull(host.Improve(Owner,v.At),id+level);
+                    Fill(v.At);
                     Until(()=>v.At.Level==level,id+level);
                     yield return new WaitForSecondsRealtime(.4f);
                 }

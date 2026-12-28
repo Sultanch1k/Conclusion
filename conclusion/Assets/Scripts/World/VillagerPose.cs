@@ -89,6 +89,8 @@ namespace Conclusion.World
             bool down=f!=null && f.Plight.Down || relative && relative.Plight.Down || bandit && !bandit.Alive;
             var tends=relative?relative.Tending:player?player.host.Nursed:visitor && visitor.Nursing!=null?visitor.Nursing.who:null;
             if(tends && speed<.6f) { motion=Motion.Gather; tool=null; }
+            var toils=relative && speed<.6f && !tends && !site?relative.Toils:null;
+            if(toils) { motion=relative.Craft==SiteKind.Forge && relative.Carries==Item.Count?Motion.Forge:relative.Craft is SiteKind.Bench or SiteKind.Hands or SiteKind.Trestle?Motion.Scrape:Motion.Gather; tool=null; }
             if(bandit && bandit.Robbing) { motion=Motion.Gather; tool=null; }
             if(bench && speed<.6f) { motion=f!=null && f.dines?Motion.Dine:relative && relative.Reading?Motion.Read:Motion.Sit; tool=null; }
             else bench=null;
@@ -104,7 +106,7 @@ namespace Conclusion.World
             animator.SetInteger(actId,(int)motion);
             bool swings=!down && (f!=null && f.Striking || relative && relative.Striking || bandit && bandit.Striking);
             bool free=motion is Motion.Move or Motion.Jump;
-            var item=free && f!=null ? f.InHand : free && bandit ? bandit.weapon : free && relative && relative.Quarry ? (relative.Melee?Item.Axe:Item.Bow) : Item.Count;
+            var item=free && f!=null ? f.InHand : free && bandit ? bandit.weapon : free && relative && relative.Quarry ? (relative.Melee?Item.Axe:Item.Bow) : free && relative ? relative.Carries : Item.Count;
             if(Gear.Heavy(item)) tool=Gear.Model(item);
             visual.Hold(tool);
             if(f!=null && armoured)
@@ -153,6 +155,7 @@ namespace Conclusion.World
                 if(d.sqrMagnitude>.01f) facing=Quaternion.LookRotation(d);
             }
             if(tends) gaze=tends;
+            if(toils) gaze=toils;
             if(gaze)
             {
                 var d=gaze.position-transform.position;

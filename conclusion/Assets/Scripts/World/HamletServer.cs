@@ -203,7 +203,7 @@ namespace Conclusion.World
         {
             Transform result=null;
             float best=float.MaxValue;
-            void AtWork(WorldSite s) { float d=s.Away(player.transform.position,out var spot); if(d<interactionRange) Consider(s.transform,spot,Vector3.Distance(spot,player.transform.position)-d); }
+            void AtWork(WorldSite s) { if(s.Inner) return; float d=s.Away(player.transform.position,out var spot); if(d<interactionRange) Consider(s.transform,spot,Vector3.Distance(spot,player.transform.position)-d); }
             void Consider(Transform t,Vector3 p,float favour=0)
             {
                 float distance=Vector3.Distance(p,player.transform.position)-favour;
@@ -222,14 +222,23 @@ namespace Conclusion.World
                 foreach(var r in family) if(r.gameObject.activeSelf && (IsFallen(r.transform) || Ours(r.Lot))) Consider(r.transform,r.transform.position,IsFallen(r.transform)?.9f:0);
                 foreach(var s in sites) if(s==trader || s==office || Keeps(s.kind) || s.Product!=Item.Count && s.units>0 && (s.kind!=SiteKind.Hive || Ours(s.Lot)) || s.kind==SiteKind.Seat || s.Lot>=0 && Ours(s.Lot)) AtWork(s);
                 Game();
+                Marks();
                 Thicket();
                 return result;
             }
             foreach(var r in family) Consider(r.transform,r.transform.position,r.Plight.Down?.9f:0);
             foreach(var s in sites) if(s.Lot<0 || Keeps(s.kind)) AtWork(s);
             Game();
+            Marks();
             Thicket();
             return result;
+            // Places that wait for materials. A house that is lived in calls only where nothing else does.
+            void Marks()
+            {
+                foreach(var b in buildings) if(b.Planned && Ours(b.Lot)) Consider(b.transform,b.Closest(player.transform.position),.3f);
+                if(result) return;
+                foreach(var b in buildings) if(!b.Planned && ByHand(b) && Ours(b.Lot) && Vector3.Distance(b.Closest(player.transform.position),player.transform.position)<1.6f) result=b.transform;
+            }
             // Trees stand everywhere, so they offer themselves only where nothing else does.
             void Thicket()
             {
@@ -258,6 +267,7 @@ namespace Conclusion.World
                 return Talk(sender,r) ? r.Name+" • Розмова" : "Зараз не час для розмови";
             }
             if(requested.TryGetComponent<Neighbour>(out var n)) return n.Name+(n.Asleep?" спить":"");
+            if(requested.TryGetComponent<Building>(out var plan) && ByHand(plan)) return Give(Here,plan,CraftPace) ?? Notice;
             var s=requested.GetComponent<WorldSite>();
             if(s.Product!=Item.Count || s.kind==SiteKind.Field) return BeginWork(s);
             return s.kind switch

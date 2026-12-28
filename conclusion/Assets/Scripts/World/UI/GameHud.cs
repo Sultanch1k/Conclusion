@@ -274,6 +274,11 @@ namespace Conclusion.World
                 foreach(var c in host.Company) if(c.who==t) return "Допомогти підвестися:  "+c.name;
                 return "Допомогти підвестися:  "+(t.TryGetComponent<Relative>(out var hurt)?hurt.Name:"");
             }
+            if(t.TryGetComponent<Building>(out var plan) && plan.Waits && (plan.Planned || plan.House))
+            {
+                foreach(var p in plan.Owed) if(host.Bag[p.item]>0) return "Покласти матеріали:  "+(plan.Planned?plan.Rule.name:plan.Next.name);
+                return (plan.Planned?plan.Rule.name:plan.Next.name)+":  ще треба "+HamletServer.Needed(plan);
+            }
             if(t.TryGetComponent<Belongings>(out var heap)) return heap.Free?"Підібрати:  "+HamletServer.Contents(heap):"Забрати свої речі";
             if(t.TryGetComponent<Prey>(out var game)) return game is Trooper man && host.Ally(man)?"Підняти товариша":game is Bandit?"Обшукати":"Забрати здобич:  "+game.Kind.name;
             foreach(var c in host.Company) if(c.who==t) return "Обмінятися:  "+c.name;
@@ -312,6 +317,7 @@ namespace Conclusion.World
             if(host.Visiting && host.ReadyForExam) return "Складіть іспит у писаря Луки";
             if(host.Visiting) foreach(var q in host.Quests) if(q.taken) return QuestGoal(q);
             if(host.Visiting && host.Studying is {} course) return host.Learned<1 && host.Deeds<host.DeedsOf(course)?$"Наука: {Labels.Deed(course)}, {host.Deeds} з {host.DeedsOf(course)}":"Послухайте урок у писаря Луки";
+            if(host.Settled) foreach(var b in host.Pending()) return $"Принесіть на будову «{(b.Planned?b.Rule.name:b.Next.name)}»:  {HamletServer.Needed(b,2)}";
             bool crown=host.MySide==Side.Crown && host.town.width>0;
             if(host.Visiting && !host.Settled) return FreeLot()?"Знайдіть вільну ділянку на карті й оселіться":"Збирайте, торгуйте, допомагайте друзям";
             if(host.Visiting) return host.CountOf("Field")==0?"Розорайте поле на своїй землі":host.CountOf("House")==0?"Збудуйте хату на своїй землі":!Owns(SiteKind.Bench)?BenchGoal():host.HasSold?Step() ?? "Ваша садиба росте. Будуйте, сійте, майструйте":"Зберіть щось у лісі й продайте Микиті";
@@ -337,7 +343,7 @@ namespace Conclusion.World
         string BenchGoal()
         {
             var plan=Array.Find(host.farm.build.list,b=>b.id=="Bench");
-            foreach(var p in plan.Cost) if(p.item==Item.Board && host.Store[p.item]<p.n) return $"Зробіть дошки руками (C), {host.Store[p.item]} з {p.n}, буде верстат";
+            foreach(var p in plan.Cost) if(p.item==Item.Board && host.Store[p.item]+host.Bag[p.item]<p.n) return $"Зробіть дошки руками (C), {host.Store[p.item]+host.Bag[p.item]} з {p.n}, буде верстат";
             return "Поставте верстат на своїй землі (B)";
         }
         // The next thing the homestead grows by.
@@ -444,14 +450,16 @@ namespace Conclusion.World
             }
             var near=player.Near;
             int free=near?-1:host.Offered;
+            var roof=near?null:Indoors();
             // With the axe in the hand the tree is a matter of the left button.
             var handy=host.Handy(near);
             if(handy==host.Work) handy=null;
-            prompt.Show((near || handy || free>=0) && !Busy && !MenuOpen && !Placing && !host.Drawing && !host.Helpless);
-            promptKey.Set(handy?"Ліва кнопка":"E");
+            prompt.Show((near || handy || free>=0 || roof!=null) && !Busy && !MenuOpen && !Placing && !host.Drawing && !host.Helpless);
+            promptKey.Set(handy?"Ліва кнопка":roof!=null && free<0?"C":"E");
             if(handy) promptText.Set((handy.kind is SiteKind.Timber or SiteKind.Oak?"Тримайте, щоб рубати:  ":handy.kind==SiteKind.Clay?"Тримайте, щоб копати:  ":"Тримайте, щоб добувати:  ")+Labels.Resource(handy)+"  ("+handy.units+")");
             else if(near) promptText.Set(Hint(near));
             else if(free>=0) promptText.Set("Оселитися:  "+host.land.lots[free].name);
+            else if(roof!=null) promptText.Set("Майструвати вдома:  "+roof);
 
             if(host.Notice!=lastNotice || host.NoticeUntil>noticeSeen+.5f)
             {
@@ -465,6 +473,17 @@ namespace Conclusion.World
             noticeSeen=host.NoticeUntil;
             toast.EnableInClassList("shown",Time.unscaledTime<host.NoticeUntil);
             Tags();
+        }
+
+        // What can be made under this roof, or null.
+        string Indoors()
+        {
+            if(!House.Within) return null;
+            var list=host.Indoors();
+            if(list.Count==0) return null;
+            var text="";
+            foreach(var s in list) text+=(text==""?"":", ")+Labels.Station(s.kind).ToLower();
+            return text;
         }
 
         // The purse shines for a moment whenever something comes in or goes out.
@@ -589,6 +608,9 @@ namespace Conclusion.World
                         if(e!=null) Put(gate+Vector3.up*2.5f,host.Ours(i)?"Ваша садиба":"Садиба  •  "+e.Name,"place");
                         else if(host.Visiting && !host.Settled) Put(gate+Vector3.up*2.5f,host.Allows(host.MySide,i)?"Вільна ділянка  •  "+host.land.lots[i].name:"Земля для підданих:  "+Labels.Name(host.SideOf(i)),host.Allows(host.MySide,i)?"goal":"place");
                     }
+                foreach(var b in host.Buildings)
+                    if(b.Waits && (b.Planned || b.House) && host.Ours(b.Lot) && Vector3.Distance(b.Closest(host.player.transform.position),host.player.transform.position)<9)
+                        Put(b.transform.position+Vector3.up*(b.Planned?1.5f:3.1f),(b.Planned?b.Rule.name:b.Next.name)+"  •  "+(b.Owed.Count==0?"усе на місці":HamletServer.Needed(b)),"place");
                 if(Keyboard.current?.tabKey.isPressed==true)
                     foreach(var s in host.sites)
                     {

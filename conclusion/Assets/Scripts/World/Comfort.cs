@@ -34,7 +34,7 @@ namespace Conclusion.World
             foreach(var rule in farm.build.list)
             {
                 if(rule.comfort<=0) continue;
-                int n=buildings.FindAll(b=>b.Lot==lot && b.Ready && b.Rule==rule && House.Around(b.transform.position)).Count;
+                int n=buildings.FindAll(b=>b.Lot==lot && b.Ready && b.Rule.id==rule.id && House.Around(b.transform.position)).Count;
                 sum+=n==0?0:rule.comfort+(n>1?rule.comfort/2:0);
             }
             foreach(var b in buildings) if(b.Lot==lot && b.Ready && b.House) sum+=b.Cosy;

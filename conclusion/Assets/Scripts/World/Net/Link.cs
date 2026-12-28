@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=25, Most=4;
+        public const int Protocol=26, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -266,7 +266,7 @@ namespace Conclusion.World
             });
         }
 
-        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand, Drop, Hew, Shift, Folk, Lecture, Book, Improve, Fix, Counter, Handmade, War, Realm }
+        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand, Drop, Hew, Shift, Folk, Lecture, Book, Improve, Fix, Counter, Handmade, War, Realm, Supply }
         void Answer(ulong client,FastBufferReader data)
         {
             var m=members.Find(x=>x.client==client);
@@ -308,6 +308,7 @@ namespace Conclusion.World
                     Ask.Lecture=>host.ServeLecture(m.who,(Lecture)r.ReadByte(),r.ReadByte()),
                     Ask.Book=>host.ServeBook(m.who,r.ReadString(),r.ReadByte()),
                     Ask.Improve=>host.ServeImprove(m.who,r.ReadString()),
+                    Ask.Supply=>host.ServeSupply(m.who,r.ReadString()),
                     Ask.Counter=>host.ServeCounter(m.who,(Ledger)r.ReadByte(),r.ReadString(),(Item)r.ReadByte(),r.ReadInt32(),r.ReadInt32()),
                     Ask.Fix=>host.ServeFix(m.who,(Item)r.ReadByte()),
                     Ask.War=>host.Command(m.who.Fighter,(WarOrder)r.ReadByte()),
@@ -700,6 +701,7 @@ namespace Conclusion.World
         internal void AskLecture(Lecture what,int arg) => Beg(w=>{ w.Write((byte)Ask.Lecture); w.Write((byte)what); w.Write((byte)arg); });
         internal void AskBook(string who,Skill skill) => Beg(w=>{ w.Write((byte)Ask.Book); w.Write(who); w.Write((byte)skill); });
         internal void AskImprove(string name) => Beg(w=>{ w.Write((byte)Ask.Improve); w.Write(name); });
+        internal void AskSupply(string name) => Beg(w=>{ w.Write((byte)Ask.Supply); w.Write(name); });
         internal void AskCounter(Ledger act,string place,Item item,int n,int price) => Beg(w=>{ w.Write((byte)Ask.Counter); w.Write((byte)act); w.Write(place); w.Write((byte)item); w.Write(n); w.Write(price); });
         internal void AskWar(WarOrder what) => Beg(w=>{ w.Write((byte)Ask.War); w.Write((byte)what); });
         internal void AskRealm(RealmAct what,string text,int a,int b) => Beg(w=>{ w.Write((byte)Ask.Realm); w.Write((byte)what); w.Write(text ?? ""); w.Write(a); w.Write(b); });

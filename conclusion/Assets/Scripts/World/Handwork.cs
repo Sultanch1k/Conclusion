@@ -50,7 +50,7 @@ namespace Conclusion.World
             if(!s) return hews=false;
             hewAgain=Time.time+(Visiting?.6f:.35f);
             if(Lacks(s) is {} lacks) { Report(lacks); hewAgain=Time.time+1.5f; return hews=false; }
-            if(!Bag.Fits(s.Product,1)) { Report("Наплічник повний"); hewAgain=Time.time+1.5f; return hews=false; }
+            if(!Bag.Fits(Yield(s,Hero),1)) { Report("Наплічник повний"); hewAgain=Time.time+1.5f; return hews=false; }
             if(!hews) hewLeast=Time.time+1.1f;
             if(Visiting)
             {
@@ -75,7 +75,7 @@ namespace Conclusion.World
             Halt(v);
             StandUp(v.Fighter);
             v.Nursing=null;
-            if(!v.Bag.Fits(s.Product,1)) return "Наплічник повний";
+            if(!v.Bag.Fits(Yield(s,v.Fighter),1)) return "Наплічник повний";
             if(Gear.Lacks(s.kind,ToolFor(s,v.Fighter)) is {} lacks) return lacks;
             if(!s.TryReserve(v.Key,Act.Work,out var reason)) return reason;
             v.Work=s;

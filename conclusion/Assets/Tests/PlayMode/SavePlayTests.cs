@@ -91,6 +91,7 @@ public class SavePlayTests
             put=host.Build(Owner,"Storage",at,0)==null;
         }
         Assert.True(put);
+        host.Stack(host.Buildings.Last(),host.Store,1,int.MaxValue);
         while(!host.Buildings.All(b=>b.Ready)) host.Advance(600);
         int all=host.Buildings.Count;
         host.Store.Add(Item.Stone,20*(host.Store.Capacity-host.Store.Used));

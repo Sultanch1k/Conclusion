@@ -259,6 +259,9 @@ for tx,tz,r in CAMP['tents']: bare|=np.hypot(x-tx,z-tz)<r+.8
 bare|=dug(x,z)<.5
 sort[bare]=0
 reed=(f['water']<.9)&(f['water']>-1.3)&(FINE(x*.35,z*.35)>.50)&(f['ford']>9)&(f['bridge']>7)&(f['edge']<4); sort[reed]=4
+# the trees by the yards that were set by hand (Tools/MainWorld/Yardwood.cs). Always at the end, so that no number changes
+_yard=os.path.join(os.path.dirname(os.path.abspath(__file__)),'yardwood.txt')
+if os.path.exists(_yard): trees+=[(k,x_,z_,y_,s_,r_) for k,x_,y_,z_,s_,r_ in ([float(v) for v in l.split()] for l in open(_yard) if l.strip())]
 with open(os.path.join(OUT,'woods.bytes'),'wb') as o:
     o.write(struct.pack('<4sIIf',b'WOOD',len(trees),n,FULL))
     for k,tx,tz,ty,s,r in trees: o.write(struct.pack('<Bfffff',int(k),tx,ty,tz,s,r))

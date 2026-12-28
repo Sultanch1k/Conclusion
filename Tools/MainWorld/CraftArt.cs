@@ -84,12 +84,13 @@ public static partial class FolkArt
         Prop("ClayPit",.14f,.008f,B(0,.35f,1.72f,4.2f,.9f,.8f),B(-2.32f,.35f,.15f,.8f,.9f,3),B(2.32f,.35f,.15f,.8f,.9f,3),B(-1.72f,.3f,-1.55f,1.2f,.8f,.7f),B(1.72f,.3f,-1.55f,1.2f,.8f,.7f));
         Room("HouseGood","Good_");
         Room("HouseStone","Stone_");
+        Room("HousePalace","Stone_","Palace_",7.8f);
         Adit();
         Fire("Forge",new Vector3(-.82f,.88f,.62f),new Vector3(-.82f,4.15f,.84f),new Vector3(-.7f,1.35f,.1f));
         Fire("Kiln",new Vector3(0,.42f,-.72f),new Vector3(0,2.35f,0),new Vector3(0,.7f,-1.35f));
         CraftIcons();
         AssetDatabase.SaveAssets();
-        foreach(var n in new[]{"Forge","Kiln","Trestle","Wall","StoneStore","HouseGood","HouseStone"})
+        foreach(var n in new[]{"Forge","Kiln","Trestle","Wall","StoneStore","HouseGood","HouseStone","HousePalace"})
         {
             var p=AssetDatabase.LoadAssetAtPath<GameObject>(Yard+n+".prefab");
             AssetDatabase.TryGetGUIDAndLocalFileIdentifier(p,out string guid,out long id);
@@ -113,7 +114,7 @@ public static partial class FolkArt
         }
         ui.items=list.ToArray();
         EditorUtility.SetDirty(ui);
-        foreach(var n in new[]{"b_Forge","b_Kiln","b_Trestle","b_Wall","b_House2","b_House3","b_Storage2","a_Yes"}) BuildArt.Icon(n);
+        foreach(var n in new[]{"b_Forge","b_Kiln","b_Trestle","b_Wall","b_House2","b_House3","b_House4","b_Storage2","a_Yes"}) BuildArt.Icon(n);
         Debug.Log($"ART icons {ui.items.Length} of {(int)Item.Count}, empty {string.Join(" ",Enumerable.Range(0,ui.items.Length).Where(i=>!ui.items[i]).Select(i=>(Item)i))}");
     }
 

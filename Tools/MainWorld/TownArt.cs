@@ -32,7 +32,8 @@ public static partial class FolkArt
     }
     // The same room, doors and walls as the house of the hamlet, in logs and under shingles.
     static void TownHouse()=>Room("HouseTown","Town_");
-    static void Room(string name,string part)
+    // The crown is the roof and the porch, when they are not of the same kind as the walls.
+    static void Room(string name,string part,string crown=null,float top=0)
     {
         var root=new GameObject(name);
         var h=root.AddComponent<House>();
@@ -49,7 +50,9 @@ public static partial class FolkArt
         Whole("House_Door",hinge);
         h.door=hinge;
         kit=town;
-        h.cover=new[]{Side(part+"Roof").gameObject,Side(part+"Porch").gameObject};
+        crown??=part;
+        if(top>0) h.top=top;
+        h.cover=new[]{Side(crown+"Roof").gameObject,Side(crown+"Porch").gameObject};
         var names=new[]{"Front","Back","Left","Right"};
         h.walls=names.Select(n=>Side(part+n)).ToArray();
         h.stubs=names.Select(n=>Side(part+n+"Low")).ToArray();

@@ -67,7 +67,7 @@ namespace Conclusion.World
                 Array.TrueForAll(plots,p=>(uint)p.stage<=(uint)Phase.Harvesting && Good(p.ripeAt) && Good(p.labour) && p.labour>=0 && Good(p.remainder) && p.remainder>=0 && p.seedYield>=0) &&
                 Array.TrueForAll(sites,s=>s.units>=0 && s.full>=0 && Good(s.restoreAt)) &&
                 Array.TrueForAll(family,f=>Near(f.at) && Good(f.turn) && Share(f.satiety) && Share(f.energy) && Share(f.health) && Share(f.social) && Good(f.lastTalk) && Near(f.post) && Fine(f.skills) && Fine(f) && Good(f.learnLeft) && f.learnLeft>=0 && f.estate>=0 && f.look>=0) &&
-                Array.TrueForAll(buildings,b=>!string.IsNullOrEmpty(b.id) && Near(b.at) && Good(b.turn) && Good(b.started) && Good(b.done) && Good(b.strength) && b.estate>=0 && b.level>=0 && Good(b.upFrom) && Good(b.upTo)) &&
+                Array.TrueForAll(buildings,b=>!string.IsNullOrEmpty(b.id) && Near(b.at) && Good(b.turn) && Good(b.started) && Good(b.done) && Good(b.strength) && b.estate>=0 && b.level>=0 && Good(b.upFrom) && Good(b.upTo) && (b.owed==null || Fine(b.owed))) &&
                 Array.TrueForAll(estates,e=>e!=null && e.lot>=0 && e.owner!=null && e.name!=null && e.rungs!=null && Fine(e.store) && Fine(e.raid)) && rungs!=null && Whole(hero.tools) &&
                 Array.TrueForAll(guests,g=>g!=null && !string.IsNullOrEmpty(g.id) && Whole(g.tools) && Near(g.at) && Fine(g.bag) && Fine(g.skills) && g.trade>=0 && Good(g.health) && g.health<=100 && Good(g.reputation) && g.reputation<=100 && g.quests!=null && Array.TrueForAll(g.quests,q=>q!=null && q.Good()) && g.armour>0 && g.armour<=1 && g.load>=0 && g.load<=1 && Worth(g.fresh,g.freshGain,g.full) && Worth(g.keen,0,0) && g.side<=(byte)Side.Crown && Fine(g.regards) && g.study!=null && g.study.Good()) &&
                 Array.TrueForAll(packs,p=>p!=null && !string.IsNullOrEmpty(p.id) && p.owner!=null && Near(p.at) && Fine(p.goods) && Good(p.until) && p.wear>0 && p.wear<=1) &&
@@ -133,6 +133,9 @@ namespace Conclusion.World
         // How many times it has been made better and the work on the next step.
         public int level;
         public double upFrom, upTo;
+        // Only marked so far, and what has not been brought yet for it or for its next step.
+        public bool planned;
+        public Amount[] owed;
     }
     [Serializable] public struct SiteData { public string id; public int units, full; public double restoreAt; }
     [Serializable] public sealed class PersonData

@@ -52,7 +52,8 @@ namespace Conclusion.World
             if(s.Energy<needsConfig.Thresholds.EnergyUrgent+10) return f?"Втомилася. Хочу прилягти.":"Втомився. Хочу прилягти.";
             if(mood<farm.kin.slowBelow) return "Важко на душі. Руки опускаються.";
             if(s.SocialNeed<30) return "Давно ми не говорили по-людськи.";
-            if(!string.IsNullOrEmpty(r.Problem)) return "Не можу працювати. "+r.Problem+".";
+            if(!string.IsNullOrEmpty(r.Problem) && !(r.job==SiteKind.Supply && r.Problem.StartsWith("Для будови"))) return "Не можу працювати. "+r.Problem+".";
+            if(r.job==SiteKind.Supply) return HomeTalk.Helper(r,Seconds);
             return r.job switch
             {
                 SiteKind.Berries=>"Ягід цього року рясно.", SiteKind.Timber=>"Ліс добрий, рубається легко.",

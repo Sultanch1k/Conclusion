@@ -121,7 +121,7 @@ namespace Conclusion.World
                 new(){icon="a_Talk",name="Розмова",next=()=>new(){Talk("a_Heart","Привітати",Topic.Greet),Talk("a_Talk","Як справи?",Topic.News),Talk("a_Sun","Похвалити",Topic.Praise),
                     new(){icon="a_Quest",name="Подарувати",next=()=>Presents(r)}}},
                 Order("a_Follow","Іди за мною","Follow"),
-                new(){icon="a_Work",name="Робота",next=()=>new(){Order("Wood","Рубати дерево","Timber"),Order("a_Berries","Збирати ягоди","Berries"),Order("Stone","Добувати камінь","Stone"),
+                new(){icon="a_Work",name="Робота",next=()=>new(){Order("a_Build","Допомогти з будовою","Supply",()=>host.Pending(r.Lot).Count>0),Order("Wood","Рубати дерево","Timber"),Order("a_Berries","Збирати ягоди","Berries"),Order("Stone","Добувати камінь","Stone"),
                     Order("Ore","Добувати руду","Ore"),Order("a_Snare","Перевіряти сильця","Snare"),Order("Bow","Полювати","Hunt",()=>host.Store[Item.Bow]>0 && host.Store[Item.Arrow]>0)}},
                 Order("a_Guard","Охороняй тут","Guard"),
                 new(){icon="a_Field",name="Поле",can=()=>host.FieldsOf(r.Lot).Length>0,next=Crops},

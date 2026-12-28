@@ -38,7 +38,7 @@ public class EstatePlayTests : WirePlay
     Visitor Man(string id)=>host.Visitors.Find(v=>v.Id==id);
     Vector3 Middle(int lot)=>new(host.land.lots[lot].at.x,0,host.land.lots[lot].at.y);
     Building Of(int lot,string id)=>host.Buildings.LastOrDefault(b=>b.Lot==lot && b.Rule.id==id);
-    void Finish(Building b) { for(int i=0;i<300 && !b.Ready;i++) host.Advance(600); Assert.True(b.Ready); }
+    void Finish(Building b) { if(b.Waits) Fill(b); for(int i=0;i<300 && !b.Ready;i++) host.Advance(600); Assert.True(b.Ready); }
 
     [UnityTest] public IEnumerator EveryLotHasOneMasterAndEveryMasterOneLot()
     {
@@ -159,11 +159,15 @@ public class EstatePlayTests : WirePlay
         // The chest and the two beds of the family.
         Assert.AreEqual(before+3,host.Buildings.Count,"Nothing more stands");
         Assert.AreEqual(boards,home.Store[Item.Board]);
+        var cost=host.farm.build.list.First(x=>x.id=="Bench").Cost.ToArray();
+        foreach(var p in cost) anna.Bag.Add(p.item,p.n);
         yield return Put(a,"Bench",mid+Vector3.back*4);
-        Assert.IsNull(note,note);
+        Assert.That(note,Does.Contain("Усе на місці"));
         var bench=Of(3,"Bench");
         Assert.True(bench);
-        Assert.AreEqual(boards-30,home.Store[Item.Board]);
+        foreach(var p in cost) Assert.AreEqual(0,anna.Bag[p.item],"It is built out of the backpack");
+        Assert.False(bench.Waits);
+        Assert.AreEqual(boards,home.Store[Item.Board]);
         Assert.AreEqual(hosts,host.Store[Item.Board],"The host pays nothing for others");
         // At the very edge the footprint would lie on the road.
         var l=host.land.lots[3];
@@ -198,7 +202,7 @@ public class EstatePlayTests : WirePlay
         Put(anna,where+Vector3.back*5.5f);
         yield return null;
         yield return Put(a,"Field",where);
-        Assert.IsNull(note,note);
+        Assert.That(note,Does.Contain("ще треба"));
         var field=Of(3,"Field");
         Finish(field);
         Assert.AreEqual(Phase.Empty,field.Site.Plot.Stage);
@@ -284,7 +288,7 @@ public class EstatePlayTests : WirePlay
         Put(anna,mid);
         yield return null;
         yield return Put(a,"Storage",mid+Vector3.right*6);
-        Assert.IsNull(note,note);
+        Assert.That(note,Does.Contain("ще треба"));
         Finish(Of(4,"Storage"));
         int room=home.Store.Capacity;
         Assert.AreEqual(host.farm.build.estate.chest+200,room);

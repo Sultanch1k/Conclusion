@@ -258,6 +258,8 @@ namespace Conclusion.World
             if(h.Rule.side==Side.Crown && Fair && t.tale%3==0) return hello+" Сьогодні торг, беремо більше й платимо краще.";
             // Whoever has been to a shop or a tavern of the player tells him how it was.
             if(t.tale%2==0 && VenueTalk.About(venues,LotOf(f),n,t.tale/2,Seconds) is {} word) return hello+" "+word;
+            // A new roof is seen from far away.
+            if(t.tale%5==1 && HomeTalk.About(HouseLevel(LotOf(f)),t.tale/5) is {} seen) return hello+" "+seen;
             // What hurts comes first: an empty store is on everybody's mind.
             foreach(var w in h.Rule.wants)
                 if(h.Has(w.item)<w.use && (t.tale+w.use)%2==0) return $"{hello} {Labels.Name(w.item)} у нас закінчується. Принесете, заплатимо по {PayFor(h,w)}.";
