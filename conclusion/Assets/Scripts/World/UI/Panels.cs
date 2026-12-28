@@ -67,6 +67,7 @@ namespace Conclusion.World
             foreach(var f in host.Fields) sign.Add(f.Plot.Stage);
             sign.Add(Station);
             if(Shown==Panel.Folk) sign.Add(FolkSign());
+            if(Shown==Panel.Quests) sign.Add(host.FolkRevision);
             if(Shown==Panel.Study) sign.Add(StudySign());
             if(Shown==Panel.Map) { sign.Add(host.Company.Count); sign.Add(host.Packs.Count); }
             int now=sign.ToHashCode()|1;

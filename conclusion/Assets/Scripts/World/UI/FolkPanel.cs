@@ -83,7 +83,7 @@ namespace Conclusion.World
             live.Add(()=>hours.Set(h.Rule.army?host.Works(h)?$"Приймає до {h.Rule.closes:0}:00":$"Приймає з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00":host.Works(h)?$"Працюють до {h.Rule.closes:0}:00":$"Зараз відпочивають. Працюють з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00"));
 
             var scroll=page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll folk-scroll");
-            if(HamletServer.Leads(h)) DrawCharge(scroll,n,h);
+            if(HamletServer.Leads(h)) { DrawCharge(scroll,n,h); DrawRank(scroll,n,h); }
             if(h.Rule.services.Length>0) scroll.Text(h.Rule.army?"Що тут можна отримати":"Що тут роблять","subtitle spaced");
             var list=scroll.Box("folk-list",true);
             for(int i=0;i<h.Rule.services.Length;i++)
@@ -140,11 +140,12 @@ namespace Conclusion.World
                 var body=card.Box("grow folk-body",true);
                 body.Text(Labels.Name(w.item),"name");
                 var bar=body.Bar(h.Has(w.item)<w.use?"red":"gold");
-                bar.Fill(h.Has(w.item)/(float)w.full);
-                body.Text($"У них {h.Has(w.item)} з {w.full}, у вас {mine}","note");
+                int price=host.PayFor(h,w);
+                bar.Fill(h.Has(w.item)/(float)host.Hold(h,w));
+                body.Text($"У них {h.Has(w.item)} з {host.Hold(h,w)}, у вас {mine}","note");
                 var pay=card.Box("row folk-pay",true);
                 pay.Icon(kit.Of(Item.Coin),"icon-s");
-                pay.Text(w.pay+" за штуку","number");
+                pay.Text(price+" за штуку","number");
                 var side=card.Box("folk-side",true);
                 void Give(int count,string classes,string text)
                 {
@@ -155,8 +156,9 @@ namespace Conclusion.World
                     },text);
                     b.SetEnabled(n1>0);
                 }
-                if(n1>1) Give(n1,"action strong",$"Віддати {n1} за {n1*w.pay}");
-                Give(1,n1>1?"action":"action strong",room==0?"Досить":$"Віддати 1 за {w.pay}");
+                if(n1>1) Give(n1,"action strong",$"Віддати {n1} за {n1*price}");
+                Give(1,n1>1?"action":"action strong",room==0?"Досить":$"Віддати 1 за {price}");
+                if(price>w.pay) side.Text("сьогодні дорожче","note folk-why gain");
             }
         }
 
@@ -198,6 +200,8 @@ namespace Conclusion.World
             {
                 Act(Parley.Accept,"action strong","Узятися",true,kit.sounds.done);
                 Act(Parley.Decline,"action","Не зараз",true,kit.sounds.click);
+                // Whoever serves here may send somebody else.
+                if(host.NewsOf(host.RankOf(h)) is {mine:true} rank && host.Company.Count>0) Act(Parley.PassOn,"action",rank.posted?"Наряд уже чекає":"Передати іншому",!rank.posted,kit.sounds.done);
                 return;
             }
             if(q.need>1) side.Text($"{have} / {q.need}","number quest-count");

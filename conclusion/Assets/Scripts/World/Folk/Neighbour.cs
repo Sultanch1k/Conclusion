@@ -5,7 +5,7 @@ using UnityEngine.AI;
 namespace Conclusion.World
 {
     // From this hour on he is at one of these places. Which one depends only on the day, so every computer picks the same.
-    [Serializable] public struct Stint { public float from; public Standing[] spots; }
+    [Serializable] public struct Stint { public float from; public Standing[] spots; [Tooltip("He goes where the patrol is sent")] public bool duty; }
     // A thing in a fist: where it is and how it lies in the space of the hand bone.
     // What is always there he carries while he stands, walks and talks. What sits on the head stays there.
     [Serializable] public struct Grip { public GameObject thing; public VillagerPose.Motion when; public bool left; public Vector3 at; public Quaternion lie; public bool always, head; }
@@ -20,6 +20,7 @@ namespace Conclusion.World
         public string called, craft;
         public bool feminine;
         [Tooltip("In the order of the day")] public Stint[] day={};
+        [Tooltip("His place in the patrol")] public int beat;
         [Tooltip("Things for the hands while he works")] public Grip[] tools={};
 
         const float Patience=1.2f, Slip=1.8f, Lost=60, Listens=.4f;
@@ -42,7 +43,7 @@ namespace Conclusion.World
         }
 
         Neighbour partner;
-        float ask, left, jam, slipUntil;
+        float ask, left, jam, slipUntil, allowed=Lost;
         Transform listensTo;
         float listenUntil;
         public Transform Listener=>listensTo && Time.time<listenUntil?listensTo:null;
@@ -75,6 +76,7 @@ namespace Conclusion.World
             float hour=(float)(hours-today*24.0);
             int at=day.Length-1, when=today-1;
             for(int i=0;i<day.Length && Begins(today,i)<=hour;i++) { at=i; when=today; }
+            if(day[at].duty && host.Beat(beat) is {} post && post) return post;
             var spots=day[at].spots;
             return spots.Length==0?null:spots[Mix(called,when,at*2+1)%spots.Length];
         }
@@ -99,7 +101,7 @@ namespace Conclusion.World
                 float far=host.farm.folk.seen+(Seen?12:0);
                 bool seen=host.Watched(transform.position,far) || host.Watched(next.transform.position,far);
                 if(seen!=Seen) { Seen=seen; if(seen && (!Goal || At)) Arrive(next); }
-                if(next!=Goal && !Listener) { Goal=next; At=null; left=Time.time; }
+                if(next!=Goal && !Listener) { Goal=next; At=null; left=Time.time; allowed=Lost+2*Vector3.Distance(transform.position,next.transform.position)/host.farm.folk.walk; }
                 partner=At && At.act==Doing.Talk && At.rest?Array.Find(host.folk,n=>n && n.At && n.At.transform==At.rest):null;
             }
             if(!Goal) return;
@@ -113,7 +115,7 @@ namespace Conclusion.World
         {
             var to=Goal.transform.position;
             if(!Agent.enabled) Agent.enabled=true;
-            if(!Agent.isOnNavMesh && !Agent.Warp(transform.position) || Time.time-left>Lost) { Arrive(Goal); return; }
+            if(!Agent.isOnNavMesh && !Agent.Warp(transform.position) || Time.time-left>allowed) { Arrive(Goal); return; }
             float pace=Mathf.Max(1,Mathf.Sqrt(host.Speed/host.farm.normal));
             Agent.speed=host.farm.folk.walk*pace;
             Agent.acceleration=12*pace*pace;

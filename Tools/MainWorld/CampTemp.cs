@@ -28,7 +28,7 @@ public class CampTemp : MonoBehaviour
         Debug.Log("TOUR hour "+((host.Seconds/3600+8)%24).ToString("0.0")+" "+string.Join(", ",host.folk.Select(n=>n.called+" "+(n.At?n.At.name:"-")+" "+n.GetComponent<VillagerPose>().Current)));
     }
     IEnumerator Tap(Key k) { InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState(k)); yield return null; yield return null; InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState()); yield return null; yield return null; }
-    Regard Regarded(string home)=>(Regard)typeof(HamletServer).GetMethod("RegardOf",F).Invoke(host,new object[]{host.Ties,home});
+    Regard Regarded(string home)=>(Regard)typeof(HamletServer).GetMethod("RegardOf",F,null,new[]{typeof(Ties),typeof(string)},null).Invoke(host,new object[]{host.Ties,home});
     Neighbour Who(string n)=>host.folk.First(x=>x.called==n);
     IEnumerator Close(string who,float yaw,float far,float high,string shot,float to=1.0f)
     {

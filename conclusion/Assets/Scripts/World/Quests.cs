@@ -43,6 +43,10 @@ namespace Conclusion.World
         public Vector3 at;
         // Added later: the household of the leader who asks. Empty is the board by the stall.
         public string by="";
+        // Added later: the player in the service of that leader who has passed it on to others.
+        public string from="";
+        public int tenure;
+        public bool Passed=>!string.IsNullOrEmpty(from);
         public bool Board=>string.IsNullOrEmpty(by);
         public string Key=>herd>0?kind+target+herd:kind+target;
         public bool Far=>herd>0;

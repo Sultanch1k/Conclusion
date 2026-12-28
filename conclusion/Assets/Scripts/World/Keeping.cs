@@ -112,7 +112,7 @@ namespace Conclusion.World
         {
             foreach(var a in list) if(Known(a.item,out var i)) act(i,a.n);
         }
-        static bool Known(string name,out Item item)
+        public static bool Known(string name,out Item item)
             => Enum.TryParse(name,out item) && Enum.IsDefined(typeof(Item),item) && item!=Item.Count;
         static SkillData Pack(Worker w)=>new(){farming=w.xp[(int)Skill.Farming],mining=w.xp[(int)Skill.Mining],survival=w.xp[(int)Skill.Survival],shooting=w.xp[(int)Skill.Shooting],
             crafting=w.xp[(int)Skill.Crafting],melee=w.xp[(int)Skill.Melee],drill=w.drill,drillDay=w.drillDay,unfinished=List(i=>w.fraction[(int)i])};
@@ -140,6 +140,7 @@ namespace Conclusion.World
             d.guests=CaptureGuests();
             d.packs=CapturePacks();
             d.folk=CaptureFolk(ties);
+            d.folk.ranks=CaptureRanks();
             if(Shop.Busy) d.craft=new CraftData{product=Shop.Current.product.ToString(),started=Shop.Started,finish=Shop.Finish};
             d.family=Array.ConvertAll(family,Portray);
             return d;

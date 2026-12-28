@@ -185,6 +185,7 @@ namespace Conclusion.World
                 Warm(r,TrustOf(q)*Warmth(f));
                 r.done++;
                 FolkRevision++;
+                Serviced(f,asker,q);
             }
             e.done++;
             Repost();

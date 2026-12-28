@@ -37,7 +37,7 @@ public class CampNetTemp : MonoBehaviour
                     foreach(var home in new[]{"Scribe","Quarter"})
                     {
                         var ties=typeof(Visitor).GetField("Ties",F)?.GetValue(v) ?? typeof(Visitor).GetProperty("Ties",F).GetValue(v);
-                        var r=(Regard)typeof(HamletServer).GetMethod("RegardOf",F).Invoke(h,new object[]{ties,home}); r.served=0; r.done++;
+                        var r=(Regard)typeof(HamletServer).GetMethod("RegardOf",F,null,new[]{typeof(Ties),typeof(string)},null).Invoke(h,new object[]{ties,home}); r.served=0; r.done++;
                     }
             }
             if(System.IO.File.Exists(Dir+"hour"))

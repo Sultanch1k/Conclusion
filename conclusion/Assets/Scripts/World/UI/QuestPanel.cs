@@ -95,7 +95,11 @@ namespace Conclusion.World
                 },"Відмовитися");
                 live.Add(()=>drop.text=Time.unscaledTime-pressed<4?(q.Board?"Точно? Репутація −"+host.farm.quests.loss:"Точно? Приязнь −"+host.farm.camp.loss):"Відмовитися");
             }
-            if(host.Promises.Count==0) return;
+            if(host.Promises.Count>0) DrawPromises(list);
+            DrawDecrees(list);
+        }
+        void DrawPromises(VisualElement list)
+        {
             var rest=list.Box("section quest-others",true);
             rest.Text("Хто за що взявся","subtitle");
             foreach(var x in host.Promises)

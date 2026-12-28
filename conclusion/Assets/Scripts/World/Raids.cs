@@ -85,6 +85,7 @@ namespace Conclusion.World
                     if(lot>=0 && d.at>=0 && d.at<Seconds+Raids.warning*3600) { d.at=-1; d.quiet++; }
                 }
             }
+            if(d.at>=0 && Seconds>=d.at && Guarded(Place(lot))) { Repel(lot,d); return; }
             if(d.at>=0 && Seconds>=d.at && !(master?master.Fighter.Helpless:Helpless)) StartRaid(Raids.size+d.seen/Mathf.Max(1,Raids.growsAfter),-1,lot);
         }
 

@@ -489,7 +489,7 @@ namespace Conclusion.World
             }
             if(!Busy)
             {
-                foreach(var (who,name,_) in host.Company) if(who) { bool lies=host.IsFallen(who); Put(who.position+Vector3.up*(lies?1:2.15f),lies?name+"  •  потребує допомоги":name,lies?"goal":"place"); }
+                foreach(var (who,name,slot) in host.Company) if(who) { bool lies=host.IsFallen(who); Put(who.position+Vector3.up*(lies?1:2.15f),lies?name+"  •  потребує допомоги":host.TitleOf(slot) is {} title?name+"  •  "+title:name,lies?"goal":"place"); }
                 foreach(var b in host.Packs) if(host.Mine(b)) Put(b.transform.position+Vector3.up*.95f,"Ваші речі  "+Mathf.RoundToInt(Vector3.Distance(b.transform.position,host.player.transform.position))+" м","goal");
                 foreach(var b in host.Packs) if(b.Free && Vector3.Distance(b.transform.position,host.player.transform.position)<7) Put(b.transform.position+Vector3.up*.8f,HamletServer.Contents(b),"place");
                 var eye=player.view.transform.position;
@@ -512,7 +512,7 @@ namespace Conclusion.World
                     if(!Project(head,out var spot) || folkTags.Exists(o=>Mathf.Abs(o.x-spot.x)<190 && Mathf.Abs(o.y-spot.y)<30)) continue;
                     if(Physics.Linecast(eye,n1.transform.position+Vector3.up*1.5f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) continue;
                     folkTags.Add(spot);
-                    Put(head,n1.called+", "+n1.craft,"");
+                    Put(head,n1.called+", "+(host.TitleOf(n1)?.ToLower()??n1.craft),"");
                 }
                 foreach(var p in host.wild)
                     if(p is Bandit thief)

@@ -192,7 +192,7 @@ namespace Conclusion.World
                     s.at++;
                     if(s.at<paper.Length) return Done();
                     if(s.right<Mathf.Min(School.enough,paper.Length)) { note=$"Іспит не складено: {s.right} з {paper.Length}. Перечитайте урок"; Failed(s); }
-                    else { note=$"Іспит складено: {s.right} з {paper.Length}  •  {Labels.Name(course)}"; Award(f,s,course); }
+                    else { note=$"Іспит складено: {s.right} з {paper.Length}  •  {Labels.Name(course)}"+(Array.Exists(farm.ranks.list,k=>Array.IndexOf(k.courses,course)>=0)?"  •  можна проситися на посаду в таборі":""); Award(f,s,course); }
                     return Done();
             }
             return false;

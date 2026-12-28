@@ -48,12 +48,13 @@ namespace Conclusion.World
             scheduler = new NPCBehaviorScheduler(brainConfig);
             Pantry = System.Array.Find(sites,s=>s.kind==SiteKind.Pantry);
             var saved=OpenSave();
+            // Everything that is rolled for a new world needs its number first.
+            if(saved==null && SaveFiles.Automatic) worldSeed=System.Math.Abs(System.Guid.NewGuid().GetHashCode()%1000000)+1;
             InitFarm();
             InitHunt();
             InitQuests();
             InitFolk();
             if(saved!=null) Restore(saved);
-            else if(SaveFiles.Automatic) worldSeed=System.Math.Abs(System.Guid.NewGuid().GetHashCode()%1000000)+1;
             // Before the relatives, because they look for their beds at once.
             Furnish();
             for(int i=0;i<family.Length;i++)
@@ -87,6 +88,7 @@ namespace Conclusion.World
 
         void Update()
         {
+            if(Active) Adorn();
             if(Visiting) { Stroll(Time.deltaTime); return; }
             if(!IsServer || scheduler==null) return;
             float dt=Time.deltaTime;

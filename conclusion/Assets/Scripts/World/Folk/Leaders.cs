@@ -112,7 +112,7 @@ namespace Conclusion.World
             {
                 var t=who?who.Ties:ties;
                 List<string> old=null;
-                foreach(var o in t.offers) if(Seconds>=o.Value.until) (old??=new()).Add(o.Key);
+                foreach(var o in t.offers) if(Seconds>=o.Value.until || o.Value.Passed && Posted(HouseNamed(o.Key))?.id!=o.Value.id) (old??=new()).Add(o.Key);
                 if(old==null) continue;
                 foreach(var k in old) t.offers.Remove(k);
                 FolkRevision++;
@@ -128,7 +128,10 @@ namespace Conclusion.World
         {
             var o=h.Rule.office;
             if(e.taken.Exists(q=>q.by==h.Rule.id)) return null;
-            if(t.offers.TryGetValue(h.Rule.id,out var old))
+            t.offers.TryGetValue(h.Rule.id,out var old);
+            // Whoever serves here has passed something on: that goes before everything else.
+            if(Sent(f,t,h) is {} sent) return old?.id==sent.id && old.Passed?old:t.offers[h.Rule.id]=sent.Shift(0);
+            if(old!=null)
             {
                 if(old.until>Seconds && (old.kind!=QuestKind.Hunt || !Sought(old.Key))) return old;
                 t.offers.Remove(h.Rule.id);
@@ -321,8 +324,9 @@ namespace Conclusion.World
             var o=h.Rule.office;
             if(e.taken.Find(x=>x.by==h.Rule.id) is {} q)
                 return hello+" "+(Fulfilled(f,q)?"Бачу, справу зроблено. Доповідайте.":q.kind==QuestKind.Letter?"Лист іще у вас? Там на нього чекають.":"Чекаю на добрі вісті.");
-            if(Credit(t,h)<o.trust) return hello+" Я про вас іще мало чув. Хай спершу писар і обозний скажуть за вас добре слово.";
+            if(Credit(t,h)<o.trust && Sent(f,t,h)==null) return hello+" Я про вас іще мало чув. Хай спершу писар і обозний скажуть за вас добре слово.";
             if(Offer(f,t,e,r,h) is not {} ask) return hello+" "+(r.served>=Camp.daily?"На сьогодні справ досить. Приходьте завтра.":h.Rule.talk[t.tale%h.Rule.talk.Length]);
+            if(ask.Passed) return $"{hello} {RankOf(h).name} {ask.from} шукає людину для справи. Візьметеся?";
             return hello+" "+(ask.kind==QuestKind.Letter?"Маю лист, а гінці всі в дорозі. Віднесете?":ask.kind==QuestKind.Goods?"Війську потрібні припаси. Виручите?":
                 ask.Band?"Коло шляху засіла ватага. Людей послати не можу. Візьметеся?":ask.Bear?"Ведмідь перейняв дорогу нашим роз’їздам. Впораєтеся?":"Звір лякає наших коней. Допоможете?");
         }
@@ -332,18 +336,22 @@ namespace Conclusion.World
             if(!t.offers.TryGetValue(h.Rule.id,out var q) || e.taken.Exists(x=>x.by==h.Rule.id)) return Gone;
             var r=RegardOf(t,h.Rule.id);
             t.offers.Remove(h.Rule.id);
-            if(q.until<=Seconds || q.kind==QuestKind.Hunt && Sought(q.Key) || q.Band && lair!=null) return "Цю справу вже залагоджено";
+            if(q.until<=Seconds || q.kind==QuestKind.Hunt && Sought(q.Key) || q.Band && lair!=null || q.Passed && Posted(h)?.id!=q.id) return "Цю справу вже залагоджено";
+            if(q.Passed) Now(RankOf(h)).order=Array.Empty<Quest>();
             r.served++;
             q.taken=true;
             q.until=Seconds+Camp.days*86400;
             e.taken.Add(q);
             Repost();
+            FolkRevision++;
             ok=true;
             return "Доручення прийнято  •  J";
         }
         string Decline(Ties t,FolkHouse h)
         {
-            if(t.offers.Remove(h.Rule.id,out var q) && q.until>Seconds) RegardOf(t,h.Rule.id).served++;
+            if(!t.offers.Remove(h.Rule.id,out var q)) return null;
+            if(q.Passed) t.passed=q.id; else if(q.until>Seconds) RegardOf(t,h.Rule.id).served++;
+            FolkRevision++;
             return null;
         }
         string Account(Fighter f,Ties t,Errands e,FolkHouse h,out bool ok)

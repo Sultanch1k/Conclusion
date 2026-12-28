@@ -72,8 +72,9 @@ public class CampPlayTests : WirePlay
             var spots=People.Select(n=>n.Planned(at)).ToArray();
             for(int i=0;i<spots.Length;i++) for(int j=0;j<i;j++)
                 Assert.Greater(Vector3.Distance(spots[i].transform.position,spots[j].transform.position),.5f,$"Hour {hour}: {spots[i].name} and {spots[j].name}");
-            // The gate is never left alone.
-            Assert.GreaterOrEqual(spots.Count(s=>s.name.StartsWith("Gate") || s.name.StartsWith("Night")),2,"Hour "+hour);
+            // The gate is never left alone, and the patrol is always out.
+            Assert.GreaterOrEqual(spots.Count(s=>s.name.StartsWith("Gate") || s.name.StartsWith("Night")),1,"Hour "+hour);
+            Assert.GreaterOrEqual(spots.Count(s=>host.watch.Contains(s)),1,"Patrol, hour "+hour);
             foreach(var h in host.Houses) if(h.Rule.army && hour>=h.Rule.opens && hour<h.Rule.closes) Assert.True(People.Any(n=>n.home==h.Rule.id && n.Planned(at).act!=Doing.Sleep),h.Rule.id+" "+hour);
         }
         // They live in the clearing and can walk everywhere they have to. Nobody is hunted there.
@@ -81,7 +82,7 @@ public class CampPlayTests : WirePlay
         Assert.True(place.chart);
         var path=new NavMeshPath();
         Assert.True(NavMesh.SamplePosition(host.land.Rest(new Vector3(11,0,-73)),out var gate,2,NavMesh.AllAreas));
-        foreach(var s in People.SelectMany(n=>n.day).SelectMany(d=>d.spots).Distinct())
+        foreach(var s in People.SelectMany(n=>n.day).Where(d=>!d.duty).SelectMany(d=>d.spots).Distinct())
         {
             Assert.Less(Vector2.Distance(place.at,new Vector2(s.transform.position.x,s.transform.position.z)),place.radius,s.name);
             Assert.True(host.InYard(s.transform.position),s.name);

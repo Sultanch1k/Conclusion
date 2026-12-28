@@ -15,6 +15,7 @@ namespace Conclusion.World
         public int planHour=5;
         [Tooltip("Town prices as a share of the usual price")] public float townBuy=1, townSell=.8f;
         [Tooltip("He fills the shelf up to the first share of the wanted stock and takes away what is above the second")] public float restock=.6f, keep=.8f;
+        [Tooltip("The same for what a letter of the army asks him to bring")] public float wished=1.3f;
         [Tooltip("Pieces of goods one way")] public int cart=60;
         public float roadHours=10;
         [Tooltip("Coins for the driver and the oxen")] public int travelCost=12;
@@ -47,6 +48,9 @@ namespace Conclusion.World
         public bool Away=>Trip.back>=0;
         // Homesteads around. More people buy and sell more in a day.
         public int Homes {get; private set;}
+        // What he was asked to bring in a letter of the army, -1 is nothing. When a player has written it, the army pays the way and he goes even without a profit.
+        public int Wish {get; internal set;}=-1;
+        public bool Urged {get; internal set;}
         public int Target(int index)=>Mathf.Max(1,Mathf.RoundToInt(aim[index]));
         // 0 is an empty shelf, 1 is as much as he wants to have.
         public float Plenty(int index)=>Goods[rules.goods[index].item]/(float)Target(index);
@@ -113,14 +117,15 @@ namespace Conclusion.World
                 room-=send[i];
                 sale+=send[i]*goods[i].price*(double)t.townSell;
             }
-            order.Sort((a,b)=>Plenty(a)!=Plenty(b)?Plenty(a).CompareTo(Plenty(b)):a.CompareTo(b));
+            order.Sort((a,b)=>(a==Wish)!=(b==Wish)?a==Wish?-1:1:Plenty(a)!=Plenty(b)?Plenty(a).CompareTo(Plenty(b)):a.CompareTo(b));
             var bring=new int[goods.Length];
             room=t.cart;
-            int purse=Cash-t.reserve-t.travelCost;
+            bool urged=Urged && Wish>=0 && Mathf.RoundToInt(aim[Wish]*t.wished)>Goods[goods[Wish].item];
+            int way=urged?0:t.travelCost, purse=Cash-t.reserve-way;
             double cost=0, worth=0;
             foreach(int i in order)
             {
-                int have=Goods[goods[i].item], lack=Mathf.RoundToInt(aim[i]*t.restock)-have;
+                int have=Goods[goods[i].item], lack=Mathf.RoundToInt(aim[i]*(i==Wish?t.wished:t.restock))-have;
                 double each=goods[i].price*(double)t.townBuy;
                 if(lack<=0 || room<=0) continue;
                 int n=(int)Math.Min(Math.Min(lack,room),Math.Max(0,Math.Floor((purse-cost)/each)));
@@ -129,17 +134,18 @@ namespace Conclusion.World
                 good.target=Target(i);
                 double value=Price(good,have+n,0,true,n);
                 // What would not even pay for itself stays in the town.
-                if(value<=n*each) continue;
+                if(!(urged && i==Wish) && value<=n*each) continue;
                 bring[i]=n;
                 room-=n;
                 cost+=n*each;
                 worth+=value;
             }
             int paid=(int)Math.Ceiling(cost);
-            double profit=sale+worth-paid-t.travelCost-t.risk*.5*(sale+worth);
-            if(profit<t.minProfit || Cash<paid+t.travelCost) return false;
+            if(urged && bring[Wish]==0) { urged=false; way=t.travelCost; }
+            double profit=sale+worth-paid-way-t.risk*.5*(sale+worth);
+            if(profit<t.minProfit && !urged || Cash<paid+way) return false;
             for(int i=0;i<goods.Length;i++) if(send[i]>0) Goods.Take(goods[i].item,send[i]);
-            Cash-=paid+t.travelCost;
+            Cash-=paid+way;
             Trip=new TripData{back=now+t.roadHours*3600,cash=(int)Math.Floor(sale),goods=Array.FindAll(Named(bring),a=>a.n>0)};
             Revision++;
             return true;

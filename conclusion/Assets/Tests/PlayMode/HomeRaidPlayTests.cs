@@ -151,6 +151,8 @@ public class HomeRaidPlayTests : WirePlay
             // Morning first, so that the day is chosen, then a little after twelve.
             host.Advance(Math.Max(0,(day*24-8+6)*3600d-host.Seconds));
             yield return null; yield return null;
+            // The patrol is far away, or it would send them back.
+            host.Order("Otaman",HamletServer.Road);
             host.Advance(Math.Max(0,(day*24-8+12)*3600d+60-host.Seconds));
             yield return null; yield return null;
         }

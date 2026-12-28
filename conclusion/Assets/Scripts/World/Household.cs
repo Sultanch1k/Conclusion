@@ -258,6 +258,8 @@ namespace Conclusion.World
             BuildTick();
             StudyTick(elapsed);
             BookTick();
+            // The last hour of a day belongs to that day.
+            RankTick(elapsed);
             FolkTick();
             foreach(var v in Visitors.ToArray()) GuestTick(v,elapsed);
             if(!Work) return;
