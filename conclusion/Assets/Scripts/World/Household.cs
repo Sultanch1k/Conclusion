@@ -104,8 +104,10 @@ namespace Conclusion.World
         Item grip=Item.Count;
         // What the player shows in hand. It stays in the backpack, so weight, trade and crafting do not change.
         public Item InHand => (uint)grip<(uint)Item.Count && Bag[grip]>0 ? grip : Item.Count;
+        internal void Dismount() => grip=Item.Count;
         public bool Equip(string sender,Item item)
         {
+            if(item==Item.Horse && player && House.Around(player.transform.position)) { Report("Коня в хату не заводять"); return false; }
             if(!Active || sender!=Owner || Helpless || item!=Item.Count && Bag[item]==0) return false;
             if(Visiting && Link.Current) Link.Current.AskHold(item);
             Drawing=false;
@@ -114,11 +116,11 @@ namespace Conclusion.World
         }
 
         public const int MostAtOnce=50;
-        // How many pieces the store allows in one order.
+        // How many pieces the things in the backpack allow in one order. The chest is only for keeping.
         public int Portions(Recipe r)
         {
             int most=MostAtOnce;
-            foreach(var p in FarmConfig.CostOf(r)) if(p.n>0) most=Mathf.Min(most,Store[p.item]/p.n);
+            foreach(var p in FarmConfig.CostOf(r)) if(p.n>0) most=Mathf.Min(most,Bag[p.item]/p.n);
             return most;
         }
         public bool Craft(string sender,int index,int n=1)
@@ -129,7 +131,7 @@ namespace Conclusion.World
             var s=StationFor(recipe.station);
             if(!s || LevelOf(null,Skill.Crafting)<recipe.level) return false;
             if(!Visiting) return MakeAt(s,recipe,n);
-            if(s.Shop.Busy || !Store.CanMake(recipe) || !Link.Current) return false;
+            if(s.Shop.Busy || !Bag.CanMake(recipe) || !Link.Current) return false;
             Link.Current.AskCraft(index,Mathf.Clamp(n,1,MostAtOnce));
             return true;
         }
@@ -144,7 +146,7 @@ namespace Conclusion.World
 
         bool MakeAt(WorldSite s,Recipe recipe,int n)
         {
-            if(!s.Shop.Start(Store,recipe,Seconds,(float)CraftPace,Mathf.Clamp(n,1,MostAtOnce))) return false;
+            if(s.Shop.Order(Bag,recipe,Seconds,(float)CraftPace,Mathf.Clamp(n,1,MostAtOnce))==0) return false;
             Practice(null,Skill.Crafting,recipe.hours*farm.xpPerHour);
             return true;
         }
@@ -167,10 +169,10 @@ namespace Conclusion.World
             if(s.Plot?.Stage==Phase.Growing) return "Дозрівання • "+Eta(s.Plot.RipeAt-Seconds);
             if(Lacks(s) is {} lacks) return lacks;
             if(!s.TryReserve(Owner,Act.Work,out var reason)) return reason;
-            if(s.Plot!=null && !s.Plot.Begin(sow,Store))
+            if(s.Plot!=null && !s.Plot.Begin(sow,Bag))
             {
                 s.Release(Owner,Act.Work);
-                return s.Lot<0?"Потрібне насіння на складі":"У скрині бракує насіння";
+                return "У наплічнику бракує насіння";
             }
             Work=s;
 
@@ -224,12 +226,12 @@ namespace Conclusion.World
             if(s.Plot!=null)
             {
                 if(s.Plot.Labour<s.Plot.Duration) Practice(r,SkillOf(s.kind),elapsed/3600*farm.xpPerHour);
-                int grain=store[Item.Grain];
-                if(s.Plot.Work(Seconds,elapsed,store,rate))
+                int grain=output[Item.Grain];
+                if(s.Plot.Work(Seconds,elapsed,output,rate))
                 {
                     SaveSoon();
-                    if(r) Deed(r.Household,Course.Administration,store[Item.Grain]-grain);
-                    Herald(s.Lot,s.Plot.Stage==Phase.Growing?"Поле засіяно":"Жнива завершено • зерно "+(s.Lot<0?"на складі":"у скрині"));
+                    if(r) Deed(r.Household,Course.Administration,output[Item.Grain]-grain);
+                    Herald(s.Lot,s.Plot.Stage==Phase.Growing?"Поле засіяно":"Жнива завершено • зерно "+(r?s.Lot<0?"на складі":"у скрині":"в наплічнику"));
                     return Progress.Done;
                 }
                 return s.Plot.Labour>=s.Plot.Duration?Progress.Failed:Progress.Running;

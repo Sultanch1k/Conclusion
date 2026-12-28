@@ -69,13 +69,14 @@ namespace Conclusion.World
             sign.Add(host.InHand); sign.Add(AtChest); sign.Add(host.AtMarket); sign.Add(host.Market.Revision); sign.Add(host.Shop.Busy); sign.Add(host.ShopFor(craftAt).Busy); sign.Add(host.ShopFor(craftAt).Left); sign.Add(host.QuestRevision); sign.Add(host.BuildRevision); sign.Add(host.EstateRevision); sign.Add(host.StudyRevision); sign.Add(Link.Revision);
             if(Shown==Panel.Deal) { var d=host.Dealing; sign.Add(d.revision); sign.Add(d.mine); sign.Add(d.theirs); sign.Add(d.with); }
             sign.Add(host.AtOffice); sign.Add(host.Armoured); sign.Add(Mathf.CeilToInt(host.Hero.ArmourLeft*100)); sign.Add(host.Store.Capacity);
-            sign.Add(chosen); sign.Add(chosenInBag); sign.Add(shelf); sign.Add(recipe); sign.Add(amount); sign.Add(warehouse); sign.Add(member); sign.Add(nature); foreach(var r in host.family) { sign.Add(r.Nature.Memories.Count); sign.Add(r.Learns); }
+            sign.Add(chosen); sign.Add(chosenInBag); sign.Add(shelf); sign.Add(recipe); sign.Add(amount); sign.Add(member); sign.Add(nature); foreach(var r in host.family) { sign.Add(r.Nature.Memories.Count); sign.Add(r.Learns); }
             foreach(var f in host.Fields) sign.Add(f.Plot.Stage);
-            sign.Add(Station); sign.Add(craftAt); sign.Add(host.RungCount); sign.Add(host.AtForge); sign.Add(House.Within); sign.Add(host.StationFor(craftAt)); sign.Add(host.Making?.left ?? 0); sign.Add(host.ByTheStash);
+            sign.Add(Station); sign.Add(craftAt); sign.Add(host.RungCount); sign.Add(host.AtForge); sign.Add(House.Within); sign.Add(host.StationFor(craftAt)); sign.Add(host.Making?.left ?? 0);
             foreach(var i in Gear.Worn) sign.Add(Mathf.CeilToInt(host.Hero.ToolLeft(i)*25));
             if(Shown==Panel.Folk) sign.Add(FolkSign());
             if(Shown==Panel.Venue) sign.Add(VenueSign());
-            if(Shown==Panel.Realm) sign.Add(RealmSign());
+            if(Shown==Panel.Realm) { sign.Add(RealmSign()); sign.Add(TaxSign()); }
+            if(Shown is Panel.Market or Panel.Venue) sign.Add(TaxSign());
             if(Shown==Panel.Quests) sign.Add(host.FolkRevision);
             if(Shown==Panel.Study) sign.Add(StudySign());
             if(Shown==Panel.Map) { sign.Add(host.Company.Count); sign.Add(host.Packs.Count); }
@@ -101,7 +102,7 @@ namespace Conclusion.World
                     case Panel.Map: DrawMap(); break;
                     case Panel.Folk: DrawFolk(); break;
                     case Panel.Venue: DrawVenue(); break;
-                    case Panel.Realm: DrawRealm(); break;
+                    case Panel.Realm: DrawCountry(); break;
                     case Panel.Settings: DrawSettings(); break;
                     case Panel.Begin: DrawBegin(); break;
                 }
@@ -196,7 +197,7 @@ namespace Conclusion.World
                 if(!bag && shelf!=Shelf.All && ShelfOf(item)!=shelf) continue;
                 for(int left=stock.Loose(item);left>0;)
                 {
-                    int n=Stock.Tool(item)?1:item==Item.Coin?left:Mathf.Min(left,host.farm.stack);
+                    int n=Stock.Tool(item)?1:item==Item.Coin?left:Mathf.Min(left,Stock.Sack(item,host.farm.stack));
                     left-=n;
                     Slot(grid,item,n,bag,bag?"goods":"");
                     slots++;
@@ -407,7 +408,7 @@ namespace Conclusion.World
                     bar.Fill((float)((host.Seconds-m.started)/(m.finish-m.started)));
                     status.Set("Робиться:  "+Labels.Name(m.recipe.product)+(m.left>1?", лишилося "+m.left:"")+"  "+host.Eta(m.finish-host.Seconds));
                 }
-                else status.Set(most>0?$"Матеріалу на {most} р.  •  готове лягає {(host.ByTheStash?host.HasChest?"у скриню":"у комору":"у наплічник")}":"Бракує матеріалів");
+                else status.Set(most>0?$"Матеріалу на {most} р.  •  готове лягає в наплічник":"Бракує матеріалів");
             });
         }
 
@@ -431,7 +432,7 @@ namespace Conclusion.World
                 int n=i;
                 var r=host.farm.recipes[i];
                 if(r.station!=craftAt) continue;
-                var b=Push(list,"recipe"+(count>9?" small":"")+(recipe==i?" on":"")+((craftAt==SiteKind.Hands?host.Enough(r)>0:host.Store.CanMake(r))?"":" lacking"),()=>recipe=n);
+                var b=Push(list,"recipe"+(count>9?" small":"")+(recipe==i?" on":"")+(host.Bag.CanMake(r)?"":" lacking"),()=>recipe=n);
                 b.Icon(kit.Of(r.product),"recipe-icon");
                 b.Text((r.product==Item.Food?"Хліб":Labels.Name(r.product))+(r.count>1?" ×"+r.count:""),"recipe-name");
             }
@@ -449,22 +450,34 @@ namespace Conclusion.World
             bool bare=craftAt==SiteKind.Hands;
             words.Text("Час:  "+host.Eta(c.hours*3600/(bare?host.farm.workPace:host.CraftPace)),"note");
             if(c.level>0) words.Text($"Ремесло рівня {c.level}, у вас {level}",able?"note":"note alert");
-            info.Text(bare?host.ByTheStash?"Потрібно з наплічника чи "+(host.HasChest?"скрині":"комори"):"Потрібно з наплічника":host.HasChest?"Потрібно зі скрині":"Потрібно з комори","subtitle spaced");
+            info.Text("Потрібно з наплічника","subtitle spaced");
             var needs=info.Box("row needs",true);
             string missing="";
+            bool stored=false;
             foreach(var p in FarmConfig.CostOf(c))
             {
-                int got=bare?host.AtHand(p.item):host.Store[p.item];
+                int got=host.Bag[p.item];
                 bool has=got>=p.n;
                 var e=needs.Box("ingredient"+(has?"":" missing"),true);
                 e.Icon(kit.Of(p.item),"icon-l");
                 e.Text(Labels.Name(p.item),"note dark");
                 e.Text(got+" / "+p.n,"number");
+                if(host.Settled || !host.Visiting) { int kept=host.Store[p.item]; if(kept>0) e.Text(InStore+" "+kept,"note"); stored|=kept>0 && got<p.n*5; }
                 if(!has) missing+=(missing==""?"":"\n")+Labels.Name(p.item)+":  "+Labels.From(p.item);
             }
             if(missing!="") info.Text(missing,"note where");
             var uses=Uses(c.product);
             if(uses!="") info.Text(uses,"note uses spaced");
+            if(stored)
+            {
+                var fetch=Push(info,"action",()=>
+                {
+                    int n=host.TakeForCraft(Me,c,5);
+                    Sound(n>0?kit.sounds.item:kit.sounds.error);
+                    host.Report(n>0?"Узято матеріалу: "+n:"Наплічник повний");
+                },AtChest?"Узяти матеріал на п’ять разів":"Матеріал лежить "+InStore+", підійдіть і візьміть");
+                fetch.SetEnabled(AtChest);
+            }
             info.Box("grow",true);
             var status=info.Text("","note status");
             var bar=info.Bar("gold");
@@ -501,9 +514,9 @@ namespace Conclusion.World
                 if(shop.Busy)
                 {
                     bar.Fill((float)((host.Seconds-shop.Started)/(shop.Finish-shop.Started)));
-                    status.Set(host.Seconds>=shop.Finish?"Звільніть місце "+InStore:"Готується: "+Labels.Name(shop.Current.product)+(shop.Left>1?", лишилося "+shop.Left:"")+"  "+host.Eta(shop.Finish-host.Seconds));
+                    status.Set(host.Seconds>=shop.Finish?"Готово":"Готується: "+Labels.Name(shop.Current.product)+(shop.Left>1?", лишилося "+shop.Left:"")+"  "+host.Eta(shop.Finish-host.Seconds));
                 }
-                else status.Set(!here?"Підійдіть ближче, щоб працювати:  "+Labels.Station(craftAt).ToLower():!able?"Навички ще замало. Вона росте від будь-якої праці руками":host.Store.CanMake(c)?"Усе готово до роботи":host.HasChest?"У скрині бракує матеріалів":"У коморі бракує матеріалів");
+                else status.Set(!here?"Підійдіть ближче, щоб працювати:  "+Labels.Station(craftAt).ToLower():!able?"Навички ще замало. Вона росте від будь-якої праці руками":shop.Waiting>0?$"Готове чекає тут: {shop.Waiting}. Звільніть місце в наплічнику":host.Bag.CanMake(c)?"Усе готово до роботи. Готове саме ляже в наплічник":"У наплічнику бракує матеріалів");
             });
         }
 
@@ -532,8 +545,8 @@ namespace Conclusion.World
                 },"");
                 go.Text("Полагодити","");
                 go.Icon(kit.Of(metal),"icon-s");
-                go.Text(n.ToString(),host.Store[metal]>=n?"number":"number alert");
-                go.SetEnabled(host.AtForge && host.Dull(tool) && host.Store[metal]>=n);
+                go.Text(n.ToString(),host.Bag[metal]>=n?"number":"number alert");
+                go.SetEnabled(host.AtForge && host.Dull(tool) && host.Bag[metal]>=n);
             }
         }
 
@@ -648,25 +661,18 @@ namespace Conclusion.World
 
         // ------------------------------------------------------------ market
         int amount=1;
-        bool warehouse=true;
         void DrawMarket()
         {
             var market=host.Market;
-            warehouse&=host.StoreAtMarket;
-            var stock=warehouse?host.Store:host.Bag;
+            var stock=host.Bag;
             var top=page.Box("row market-top",true);
             top.Icon(kit.Of("p_Mykyta"),"portrait");
             Purse(top);
             var purse=top.Box("grow",true);
             purse.Text($"У купця {market.Cash} монет, ваша навичка торгівлі {market.Skill} із 5","note");
             purse.Text(Business(market),"note");
-            if(host.StoreAtMarket)
-            {
-                Push(top,"chip"+(warehouse?"":" on"),()=>warehouse=false,"Наплічник");
-                Push(top,"chip"+(warehouse?" on":""),()=>warehouse=true,"Комора");
-            }
             if(host.Quests.Count>0) Push(top,"chip",()=>Show(Panel.Quests),"Доручення "+host.Quests.Count);
-            foreach(int n in new[]{1,5,10}) Push(top,"chip small"+(amount==n?" on":""),()=>amount=n,"×"+n);
+            foreach(int n in new[]{1,5,10,50}) Push(top,"chip small"+(amount==n?" on":""),()=>amount=n,"×"+n);
 
             var head=page.Box("row trade-head",true);
             head.Text("Товар","note col-name"); head.Text("У вас","note col-n"); head.Text("У лавці","note col-n");
@@ -688,6 +694,7 @@ namespace Conclusion.World
                 {
                     bool buy=d==0;
                     int sum=market.Quote(i,buy,amount);
+                    if(buy) sum+=host.TaxOn(sum,host.WellState);
                     var b=Push(row.Box("col-b",true),"action trade-button"+(buy?"":" sell"),()=>Exchange(n,buy,sum),sum>0?sum.ToString():"немає",kit.sounds.click);
                     if(sum>0) b.Icon(kit.Of(Item.Coin),"icon-xs coin");
                     b.SetEnabled(host.AtMarket && sum>0 && (buy?host.Bag[Item.Coin]>=sum:stock[item]>=amount && market.Cash>=sum));
@@ -695,7 +702,7 @@ namespace Conclusion.World
                     b.tooltip="Залишок на день: "+market.Remaining(i,buy);
                 }
             }
-            page.Text(host.AtMarket?"Ціна вказана за обрану кількість. Монети беруться з наплічника.":"Ціни видно звідусіль. Щоб торгувати, підійдіть до прилавка.","note foot");
+            page.Text(host.AtMarket?"Ціна вказана за обрану кількість. Товар і монети беруться з наплічника."+TaxNote(host.WellState):"Ціни видно звідусіль. Щоб торгувати, підійдіть до прилавка.","note foot");
         }
 
         // The money of the player, large and golden, wherever it is spent.
@@ -722,7 +729,7 @@ namespace Conclusion.World
 
         void Exchange(int index,bool buy,int total)
         {
-            var reason=host.Trade(Me,index,buy,amount,warehouse,host.Market.Revision);
+            var reason=host.Trade(Me,index,buy,amount,host.Market.Revision);
             // The host answers a guest himself.
             if(host.Visiting && reason==null) return;
             Sound(reason==null?kit.sounds.coins:kit.sounds.error);
@@ -730,6 +737,7 @@ namespace Conclusion.World
         }
 
         // ------------------------------------------------------------ menu
+        internal static Action Quits=Application.Quit;
         void DrawSettings()
         {
             void Level(string name,Mix mix)
@@ -761,7 +769,7 @@ namespace Conclusion.World
             page.Text("Керування","subtitle spaced");
             var keys=page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll").Box("keys",true);
             foreach(var (key,what) in new[]{("WASD","Рух"),("Shift","Біг"),("Пробіл","Стрибок"),("E","Дія поруч"),("Ліва кнопка","Дія предметом"),("Тримати її","Рубати, добувати, бити"),("Тримати й відпустити","Постріл із лука"),("Права кнопка","Поворот камери"),
-                ("Коліщатко","Наближення"),("Q  E, коліщатко","Повернути споруду"),("1  2  3  6","Сокира, лук, їжа, кайло"),("F1  F2","Оксана, Остап"),("Q","Узяти чи прибрати з рук"),("Tab","Назви місць"),("I","Запаси, викинути річ"),("T","Темп часу"),("J","Доручення"),("B","Будівництво"),("M","Карта, навігатор"),("N","Ринок"),("C","Ремесло, робота руками"),("H","Швидке очікування"),("Esc","Закрити")})
+                ("Коліщатко","Наближення"),("Q  E, коліщатко","Повернути споруду"),("1  2  3  6","Сокира, лук, їжа, кайло"),("7","Сісти на коня, злізти"),("F1  F2","Оксана, Остап"),("Q","Узяти чи прибрати з рук"),("Tab","Назви місць"),("I","Запаси, викинути річ"),("T","Темп часу"),("J","Доручення"),("B","Будівництво"),("M","Карта, навігатор"),("N","Ринок"),("C","Ремесло, робота руками"),("H","Швидке очікування"),("Esc","Закрити")})
             {
                 var row=keys.Box("row key-row",true);
                 row.Text(key,"key");
@@ -769,6 +777,17 @@ namespace Conclusion.World
             }
             Push(page,"action big",()=>Show(Panel.Together),"Спільна гра");
             Push(page,"action strong big",()=>Toggle(Panel.Settings),"Продовжити гру");
+            float leaving=-10;
+            bool unsaved=false;
+            Button quit=null;
+            quit=Push(page,"action sell big",()=>
+            {
+                if(Time.unscaledTime-leaving>=5) { leaving=Time.unscaledTime; unsaved=false; return; }
+                // The world is written first. Nobody loses a day because of a full disk without knowing it.
+                if(!unsaved && host.CanSave && !host.Save(Me)) { unsaved=true; leaving=Time.unscaledTime; host.Report(host.SaveProblem??"Зараз зберегти не можна"); return; }
+                Quits();
+            },"Вийти з гри");
+            live.Add(()=>quit.text=Time.unscaledTime-leaving>=5?"Вийти з гри":unsaved?"Не збережено. Усе одно вийти?":host.Company.Count>0 && !host.Visiting?"Точно вийти? Друзі теж вийдуть":"Точно вийти?");
         }
     }
 }

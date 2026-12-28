@@ -33,20 +33,25 @@ namespace Conclusion.World
         public float hourFrom=8, hourTo=16;
         [Tooltip("Whoever has given his word is taken along from this near, metres")] public float near=26;
         [Header("The party")] public int squad=5;
-        public int guard=4;
+        public int guard=5;
+        [Header("When players come")] [Tooltip("For every player after the first one more guard stands by the flag")] public int perPlayer=1;
+        [Tooltip("With every player the guards are harder to fell and strike harder, up to the limits")] public float stout=.15f, blow=.1f, stoutest=1.7f, hardest=1.5f;
+        [Tooltip("Their sergeant")] public float elder=1.6f, elderFell=22;
+        [Tooltip("The second wave: men besides one for every player, real seconds after the horn, metres from the flag")] public int second=2;
+        public float relief=12, reliefFrom=45, reliefRuns=20;
         public float health=70, walk=3.1f, run=4.7f;
         public int skill=1;
         [Tooltip("The first man waits for the players behind him: metres, and real seconds in all")] public float gap=20, patience=40;
         [Tooltip("This far from the post the party stops and forms up")] public float edge=28;
         [Header("The fight, real seconds")] [Tooltip("A commander has so long to give his order")] public float ponder=25;
-        public float longest=330;
-        [Tooltip("So long the flag has to be held without an enemy by it")] public float take=6;
+        public float longest=420;
+        [Tooltip("So long the flag has to be held without an enemy by it")] public float take=20;
         public float flag=6, notices=24, leash=30;
         [Tooltip("Below this share the party goes back by itself")] public float breaks=.2f;
         [Tooltip("A lifted man has this share of his health")] public float lifted=.5f;
         [Header("When nobody who plays is about")] [Tooltip("The chance of the party without help, and what a post more or less changes")] public float odds=.5f;
         public float balance=.12f;
-        [Header("What it brings")] public int pay=70;
+        [Header("What it brings")] public int pay=100;
         public int perDeed=8, mostDeeds=10, consolation=20, loot=6;
         public float regard=6, regardLost=2;
         public int xp=6;
@@ -89,5 +94,7 @@ namespace Conclusion.World
         public int ours, theirs, players;
         // How far the flag has come down.
         public float taken;
+        // The horn has called: more men are on their way to the flag.
+        public bool relief;
     }
 }

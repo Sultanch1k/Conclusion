@@ -125,6 +125,7 @@ public class BuildPlayTests
         var rule=Rule("Bench");
         Assert.IsNull(host.Build(Owner,rule.id,Spot(rule),0));
         Finish();
+        host.Bag.Add(Item.Wood,10);
         var fresh=Last.Site;
         int board=System.Array.FindIndex(host.farm.recipes,r=>r.product==Item.Board);
         Stand(fresh.access.position);
@@ -141,9 +142,9 @@ public class BuildPlayTests
         Assert.AreEqual(2,d.crafts.Length);
         Assert.AreEqual(1,d.buildings.Count(b=>b.kind=="Bench"));
         Assert.IsNotNull(host.Demolish(Owner,Last),"Busy or too far");
-        int have=host.Store[Item.Board];
+        int have=host.Bag[Item.Board];
         host.Advance(7200);
-        Assert.AreEqual(have+2,host.Store[Item.Board]);
+        Assert.AreEqual(have+2,host.Bag[Item.Board],"Both, though he stands at one of them"); Assert.AreEqual(0,fresh.Shop.Waiting);
     }
 
     [UnityTest] public IEnumerator PeopleStepOverAFenceAndAnimalsDoNot()

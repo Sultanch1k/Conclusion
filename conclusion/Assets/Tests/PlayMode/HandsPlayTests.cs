@@ -79,7 +79,7 @@ public class HandsPlayTests : WirePlay
             host.StopWork();
             yield return new WaitForSeconds(.4f);
         }
-        Assert.That(got[0],Is.InRange(10,13),"About five seconds for a log");
+        Assert.That(got[0],Is.InRange(8,11),"About six seconds for a log with the plain axe");
         Assert.That(got[1],Is.InRange(got[0]-1,got[0]+1));
     }
 

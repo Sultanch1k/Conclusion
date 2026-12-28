@@ -33,11 +33,15 @@ namespace Conclusion.World
             body.Text(k.name,"subtitle");
             body.Text(d.mine?"Це ваша посада":d.player?"Зараз служить гравець "+d.name:$"Зараз служить {d.name}. Гравець може його заступити","note");
             body.Text(Might(k),"note dark");
+            string land=Town(h)?"Crown":"Host";
+            bool purse=host.KeeperOf(land)==k;
+            if(purse) body.Text($"Відає казною й податком на купівлю, зараз {host.TaxAt(land)}%","note dark");
             body.Text("Сьогодні:  "+host.DecreeLine(k,d.pick),"rank-today");
             var side=top.Box("folk-side",true);
             Button Act(Parley act,string classes,string text,AudioClip good) => Push(side,classes,()=>Sound(host.Speak(Me,act,n)?good:kit.sounds.error),text);
 
             if(!string.IsNullOrEmpty(r?.verdict)) card.Text(r.verdict,"rank-verdict");
+            if(purse) Push(side,"action",()=>{ taxes=true; Show(Panel.Realm); },"Податки й казна");
             // What was earned waits for him even when he does not serve any more.
             if(d.mine || r?.owed>0) DrawWage(side,n,r?.owed ?? 0);
             if(d.mine) DrawService(card,side,n,k,d); else

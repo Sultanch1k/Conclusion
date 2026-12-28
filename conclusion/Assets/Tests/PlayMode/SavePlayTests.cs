@@ -194,7 +194,8 @@ public class SavePlayTests
         host.player.enabled=true;
         Physics.SyncTransforms();
         int wood=Array.FindIndex(host.marketConfig.goods,g=>g.item==Item.Wood);
-        Assert.IsNull(host.Trade(Owner,wood,false,5,true,host.Market.Revision));
+        host.Bag.Add(Item.Wood,10);
+        Assert.IsNull(host.Trade(Owner,wood,false,5,host.Market.Revision));
         int cash=host.Market.Cash, left=host.Market.Remaining(wood,false), coins=host.Bag[Item.Coin];
         Assert.True(host.Command(Owner,man,"Sleep"));
         for(float end=Time.time+25;man.State.ActivityMode!=NPCActivityMode.Sleeping;) { Assert.Less(Time.time,end); yield return null; }

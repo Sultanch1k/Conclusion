@@ -15,17 +15,19 @@ namespace Conclusion.World
         public bool HasGathered {get; private set;}
         public bool HasSold {get; private set;}
 
-        public string Trade(string sender,int index,bool buy,int quantity,bool warehouse,int revision)
+        public string Trade(string sender,int index,bool buy,int quantity,int revision)
         {
             if(Helpless) return "Ви поранені";
             if(Visiting && AtMarket && Link.Current) { Link.Current.AskTrade(index,buy,quantity,revision); return null; }
             if(!IsServer || sender!=Owner || !AtMarket) return "Підійдіть до прилавка";
             int sum=Market.Quote(index,buy,quantity);
-            string error=Market.Exchange(Bag,warehouse && StoreAtMarket?Store:Bag,index,buy,quantity,revision);
+            int tax=buy?TaxOn(sum,WellState):0;
+            string error=Market.Exchange(Bag,Bag,index,buy,quantity,revision,null,tax);
             if(error==null)
             {
                 HasTraded=true;
                 if(!buy) HasSold=true;
+                Collect(WellState,tax);
                 Dealt(Hero,buy,sum);
                 SaveSoon();
             }

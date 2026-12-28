@@ -54,7 +54,7 @@ namespace Conclusion.World
         // How seasoned he is. A rich homestead and a band that has already been beaten bring better men.
         internal int Grade;
         internal int Skill=>config.raid.skill+(Grade+1)/2+(chief?Rules.chiefSkill:0);
-        internal float Force=>(1+Rules.tougher*.5f*Grade)*(chief?Rules.chiefBlow:1);
+        internal virtual float Force=>(1+Rules.tougher*.5f*Grade)*(chief?Rules.chiefBlow:1);
         public override float Whole=>Kind.health*(1+Rules.tougher*Grade)*(chief?Rules.chiefHealth:1);
         protected override int Pocket=>(Kind.amount+Rules.richer*Grade)*(chief?3:1);
         public Plan Doing { get; protected set; }
@@ -131,7 +131,7 @@ namespace Conclusion.World
             if(Spirit.Flees && Doing!=Plan.Leave) Scatter();
             Land(dt);
             if(Striking) { if(target) Face(target.position,dt); return; }
-            target=Doing==Plan.Leave?null:host.Victim(this,Doing==Plan.Lurk?Time.time<grudge?40:host.farm.camp.notice:Time.time<grudge?22:Rules.notice);
+            target=Doing==Plan.Leave?null:host.Victim(this,Doing==Plan.Lurk?Time.time<grudge?40:host.farm.camp.notice*(host.Night && !host.Awaited?host.farm.nights.doze:1):Time.time<grudge?22:Rules.notice);
             Robbing=false;
             if(target) { TroubleUntil=Time.time+1; Fight(dt); return; }
             Aiming=false;

@@ -1,0 +1,53 @@
+{
+ "colors": {
+  "Horse": "8A5230",
+  "HorseLeg": "4A2F20",
+  "HorsePale": "EFE3CF",
+  "Muzzle": "5A3B2C",
+  "Mane": "2E2019",
+  "EyeDark": "17120F",
+  "Hoof": "2B2320",
+  "Blanket": "9C2F2A",
+  "BlanketEdge": "E0B24A",
+  "Leather": "7A4A28",
+  "LeatherDark": "4B2D1B",
+  "Iron": "8C9096"
+ },
+ "joints": {
+  "Horse_Body": [
+   0.0,
+   0.0,
+   1.1
+  ],
+  "Horse_Head": [
+   0.0,
+   -0.56,
+   1.22
+  ],
+  "Horse_Tail": [
+   0.0,
+   0.72,
+   1.24
+  ],
+  "Horse_Fore": [
+   0.0,
+   -0.46,
+   1.0
+  ],
+  "Horse_ForeShin": [
+   0.0,
+   -0.47,
+   0.58
+  ],
+  "Horse_Hind": [
+   0.0,
+   0.5,
+   1.04
+  ],
+  "Horse_HindShin": [
+   0.0,
+   0.66,
+   0.61
+  ]
+ }
+}

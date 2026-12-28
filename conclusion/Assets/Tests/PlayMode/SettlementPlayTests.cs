@@ -55,14 +55,14 @@ public class SettlementPlayTests : WirePlay
         foreach(var h in Homes) Assert.AreEqual(2,People.Count(n=>n.home==h.Rule.id),h.Rule.id);
         Assert.AreEqual(10,People.Select(n=>n.called).Distinct().Count());
         Assert.AreEqual(10,People.Select(n=>n.GetComponent<VillagerPose>().visual.outfit).Distinct().Count(),"Ten faces");
-        // Twenty days in steps of ten minutes: never two in one place, everybody sleeps at midnight, works by day.
+        // Twenty days in steps of ten minutes: never two in one place, everybody sleeps before dawn, works by day.
         for(double at=0;at<20*86400;at+=600)
         {
             float hour=(float)((at/3600+8)%24);
             var spots=People.Select(n=>n.Planned(at)).ToArray();
             Assert.False(spots.Any(s=>!s));
             Assert.AreEqual(10,spots.Distinct().Count(),"Hour "+hour+" "+string.Join(", ",spots.Select(s=>s.name)));
-            if(hour is <5 or >23) Assert.True(spots.All(s=>s.act==Doing.Sleep),"Hour "+hour);
+            if(hour is >1.9f and <5) Assert.True(spots.All(s=>s.act==Doing.Sleep),"Hour "+hour);
             if(hour is >8 and <11.4f) Assert.AreEqual(Doing.Forge,Who("Гордій").Planned(at).act);
             // Somebody of every family is awake while they are open.
             foreach(var h in Homes) if(hour>=h.Rule.opens && hour<h.Rule.closes) Assert.True(People.Any(n=>n.home==h.Rule.id && n.Planned(at).act!=Doing.Sleep),h.Rule.id+" "+hour);
@@ -125,7 +125,7 @@ public class SettlementPlayTests : WirePlay
         var smith=Who("Гордій"); var home=Of("Smith"); var bag=host.Hero.Bag;
         foreach(var i in All) bag.Take(i,bag[i]);
         int edge=Service("Smith","Edge"), smelt=Service("Smith","Smelt"), sabre=Service("Smith","Sabre");
-        Assert.AreEqual("Немає сокири",host.Refuses(home,edge));
+        Assert.AreEqual("Немає ні сокири, ні кайла",host.Refuses(home,edge));
         bag.Add(Item.Axe,1);
         Assert.AreEqual("Бракує монет",host.Refuses(home,edge));
         Assert.False(host.Speak(Owner,Parley.Serve,smith,edge));
@@ -137,7 +137,7 @@ public class SettlementPlayTests : WirePlay
         Assert.AreEqual(22,bag[Item.Coin]);
         Assert.AreEqual(plain+Rules.edgeGain,host.Vigour(host.Hero,tree),.001);
         Assert.AreEqual(plain,host.Vigour(host.Hero,berries),.001,"Berries need no edge");
-        Assert.AreEqual("Сокира ще гостра",host.Refuses(home,edge));
+        Assert.AreEqual("Лезо ще гостре",host.Refuses(home,edge));
         // Iron: what we bring is gone, what he makes is here, his own coal burns.
         bag.Add(Item.Ore,2); bag.Add(Item.Coal,1);
         int coal=home.Has(Item.Coal);
@@ -250,7 +250,19 @@ public class SettlementPlayTests : WirePlay
         bag.Add(Item.Axe,1);
         Assert.AreEqual(plain+Rules.edgeGain,host.Vigour(hero,tree),.001f);
         // At night they sleep and do not want to be woken.
+        // Some sit on at the inn, and dice roll there till one.
         yield return Hour(23.7f);
+        Assert.False(People.Where(n=>n.home=="Keeper").Any(n=>n.Asleep)); Assert.True(People.Where(n=>n.home!="Keeper").Any(n=>n.Asleep));
+        yield return Visit(People.First(n=>n.home=="Keeper").called);
+        bag.Add(Item.Coin,200); int dice=Service("Keeper","Dice"), wins=0;
+        for(int i=0;i<12;i++)
+        {
+            int purse=bag[Item.Coin];
+            Assert.True(host.Speak(Owner,Parley.Serve,People.First(n=>n.home=="Keeper"),dice));
+            int gain=bag[Item.Coin]-purse; Assert.True(gain is 10 or -10,gain.ToString()); if(gain>0) wins++;
+        }
+        Assert.Greater(wins,0); Assert.Less(wins,12);
+        yield return Hour(2.6f);
         Assert.True(People.All(n=>n.Asleep));
         yield return Visit("Палажка");
         Assert.False(host.Speak(Owner,Parley.Talk,Who("Палажка")));
@@ -282,7 +294,7 @@ public class SettlementPlayTests : WirePlay
             Assert.IsNull(host.Hero.Seat);
         }
         // Their houses are open for a visitor, but nobody builds in them.
-        var homes=House.All.Where(h=>h.Lot==House.Foreign).ToArray();
+        var homes=House.All.Where(h=>h.Lot==House.Foreign && h.name!="Adit").ToArray();
         Assert.AreEqual(5,homes.Count(Ours),"Village");
         Assert.AreEqual(6,homes.Count(h=>!Ours(h)),"Town");
         foreach(var h in homes)
@@ -317,7 +329,7 @@ public class SettlementPlayTests : WirePlay
         foreach(var bear in host.wild.Where(p=>p.bear))
             foreach(var corner in path.corners) Assert.Greater(Vector3.Distance(corner,bear.transform.position),40,bear.name);
         // Animals leave everybody alone between the houses, as in the yard.
-        foreach(var h in House.All.Where(h=>h.Lot==House.Foreign)) Assert.True(host.InYard(h.transform.position),h.name);
+        foreach(var h in House.All.Where(h=>h.Lot==House.Foreign && h.name!="Adit")) Assert.True(host.InYard(h.transform.position),h.name);
         foreach(var n in host.folk) foreach(var s in n.day.SelectMany(d=>d.spots).Where(s=>s.act is Doing.Sleep or Doing.Dine)) Assert.True(host.InYard(s.transform.position),s.name);
         Assert.False(host.InYard(new Vector3(-16,0,25)));
     }

@@ -111,3 +111,63 @@ for i in range(3): # hammer on hot iron over an anvil: a dull blow, then the rin
     save(f'anvil_{i}',filt(x,120,9500),.55)
 for i in range(2): # a blunt blade drawn over a stretched hide
     s=.62; t=T(s); a=np.exp(-((t-.26)/.13)**2); x=noise(s,420,2600)*a*(.72+.28*np.sin(2*np.pi*(31+5*i)*t))+.35*noise(s,2400,6200)*a; put(x,modes(.2,[118,176],[.05,.03],[1,.5]),.06,.22); save(f'scrape_{i}',x,.34)
+# --- fishing: a float or a fish breaks the water, drops fall back
+for i in range(3): # splash
+    s=.62; p=1+.09*(i-1); x=np.zeros(int(s*R)); put(x,noise(.30,260*p,2400*p)*env(.30,.006,.055),0,.9); put(x,noise(.4,1800,7600)*env(.4,.02,.075),.015,.32)
+    t=T(.16); put(x,np.sin(2*np.pi*(310*p*t+900*p*t**2))*np.exp(-t/.040)*np.minimum(t/.004,1),.05,.55)
+    for k in range(5+i): at=.12+.36*g.random(); f=620+900*g.random(); t=T(.07); put(x,np.sin(2*np.pi*(f*t+2600*t**2))*np.exp(-t/.014)*np.minimum(t/.002,1),at,.10+.14*g.random())
+    save(f'splash_{i}',filt(x,120,9000),.5)
+# --- horse: two pairs of hooves on a dirt road, and a neigh
+for i in range(3): # hoof
+    s=.34; p=1+.08*(i-1); x=np.zeros(int(s*R))
+    for at,k in((0,1.),(.095+.01*i,.72)): put(x,modes(.16,[88*p,171*p,402*p],[.030,.022,.010],[1,.7,.35],bend=.5),at,.95*k); put(x,noise(.08,350,2600)*env(.08,.0015,.014),at,.42*k); put(x,modes(.05,[1150*p,1890*p],[.007,.005],[.6,.4]),at,.16*k)
+    save(f'hoof_{i}',filt(x,55,6500),.5)
+save('neigh',voice(1.35,lambda u:(620+520*np.sin(np.pi*np.clip(u*1.25,0,1))-330*u)*(1+.075*np.sin(2*np.pi*13.5*u*1.35)),[(900,1),(1750,.7),(2900,.35)],.10,.10,bell(.06,.6)),.5)
+# --- war music: every loop is 16 beats at 100 a minute, so the layers may lie over each other
+BEAT=.6; BAR=16*BEAT
+def tone(f,s,d,k=(1,.25,.08)): t=T(s); return sum(a*np.sin(2*np.pi*f*(j+1)*t)*np.exp(-t/(d/(1+.7*j))) for j,a in enumerate(k))*np.minimum(t/.004,1)
+def loop(n,x,peak): L=int(BAR*R); y=x[:L].copy(); m=min(len(x)-L,L); y[:m]+=x[L:L+m]; save(n,y,peak,loop=True) # the tail comes back at the beginning
+def big(p=1.): x=np.zeros(int(1.3*R)); put(x,modes(1.2,[52*p,83*p,121*p,171*p],[.30,.18,.10,.05],[1,.7,.4,.2],bend=1.1),0,1.1); put(x,noise(.12,160,1500)*env(.12,.001,.022),0,.45); return x
+def side(p=1.): x=np.zeros(int(.3*R)); put(x,modes(.2,[186*p,322*p],[.040,.022],[1,.5],bend=.4),0,.7); put(x,noise(.2,900,5200)*env(.2,.001,.036),0,.42); return x
+def brass(f,s,k=.5): # a horn: more overtones the louder it is
+    t=T(s); a=np.minimum(t/.07,1)*np.minimum(np.maximum(s-t,0)/.16,1); v=f*(1+.004*np.sin(2*np.pi*5.2*t)*np.minimum(t/.5,1)); ph=2*np.pi*np.cumsum(v)/R
+    return a*sum(np.sin((j+1)*ph+j*.3)*k**(j*.62)/(1+.12*j) for j in range(9))
+def strings(f,s): # a row of bows, a little out of tune
+    t=T(s); a=np.minimum(t/.03,1)*np.minimum(np.maximum(s-t,0)/.05,1); x=0
+    for d in(-.006,-.002,.003,.007): ph=2*np.pi*f*(1+d)*t+d*900; x=x+sum(np.sin((j+1)*ph)/(j+1) for j in range(8))
+    return a*filt(x,90,3600)/4
+x=np.zeros(int((BAR+2)*R)) # drums of the regiment
+for b in range(4):
+    for at,k,p in((0,1,1),(1.5,.6,1.05),(2,.85,.96),(3,.55,1.05),(3.5,.7,1.)): put(x,big(p),(b*4+at)*BEAT,k)
+    for i in range(16 if b==3 else 8): put(x,side(1+.03*(i%3)),(b*4+(i/4 if b==3 else i/2))*BEAT,(.16+.12*(i%2==0)+(.02*i if b==3 else 0)))
+loop('war_drums',x,.62)
+x=np.zeros(int((BAR+2)*R)) # the storm: bows run in D minor, horns over them
+D=73.416; n_=lambda k:D*2**(k/12)
+for b,root in enumerate((0,-4,3,-2)):
+    for i,k in enumerate((0,12,7,12,3,12,7,12)*2): put(x,strings(n_(root+k+12),.17),(b*4+i/4)*BEAT,.40+.18*(i%4==0))
+    put(x,strings(n_(root),4*BEAT),b*4*BEAT,.50)
+for at,k,s in((0,24,1.5),(1.5,26,.5),(2,27,2),(4,24,1.5),(5.5,20,.5),(6,22,2),(8,27,1.5),(9.5,29,.5),(10,31,2),(12,29,1),(13,27,1),(14,26,1.9)): put(x,brass(n_(k),s*BEAT*1.02,.62),at*BEAT,.34); put(x,brass(n_(k-12),s*BEAT*1.02,.5),at*BEAT,.24)
+loop('war_storm',filt(x,45,9000),.6)
+x=np.zeros(int((BAR+2)*R)) # the duel: a heart, a low string, a bell far away
+for b in range(8): put(x,big(.86),b*2*BEAT,.85); put(x,big(.92),(b*2+.42)*BEAT,.42)
+for b,k in enumerate((0,1,0,-2)): put(x,strings(n_(k),4*BEAT+.1),b*4*BEAT,.42); put(x,strings(n_(k+7),4*BEAT+.1),b*4*BEAT,.16)
+for at,k in((0,36),(4,37),(8,36),(12,34)): put(x,tone(n_(k),1.8,.55,(1,.5,.3)),at*BEAT,.16)
+loop('war_duel',filt(x,40,8000),.6)
+x=np.zeros(int(3.6*R)) # the horn that calls to battle
+for at,f,s in((0,146.8,.42),(.44,220,.42),(.88,293.7,2.1)): put(x,brass(f,s,.72),at,.6); put(x,brass(f*1.005,s,.6),at+.02,.45); put(x,brass(f/2,s,.5),at,.3)
+save('war_horn',filt(x,80,7000),.68)
+x=np.zeros(int(5.2*R)) # victory
+for at,ks,s in((0,(12,16,19),.28),(.3,(12,16,19),.28),(.6,(12,16,19),.28),(.9,(17,21,24),.85),(1.8,(14,19,23),.55),(2.4,(12,19,24,28),2.4)):
+    for k in ks: put(x,brass(n_(k+12),s,.66),at,.26)
+for at in(0,.3,.6,.9,1.8,2.4,2.55,2.7,2.85,3.0): put(x,big(1.1),at,.6)
+save('war_victory',filt(x,50,9000),.68)
+s=4.2; x=np.zeros(int(s*R)); h=np.random.default_rng(77) # a hundred throats
+t=T(s); a=np.minimum(t/.35,1)*np.exp(-np.maximum(t-1.6,0)/1.0); x+=(noise(s,320,900)*.8+noise(s,900,2400)*.55)*a*(.8+.2*np.sin(2*np.pi*3.1*t))
+for i in range(26):
+    f=h.uniform(130,300); d=h.uniform(.7,1.7); u=T(d); at=h.uniform(0,1.6); q=f*(1+.25*np.sin(np.pi*u/d)); ph=2*np.pi*np.cumsum(q)/R; w=sum(np.sin((j+1)*ph)*np.exp(-((f*(j+1)-680)/420)**2) for j in range(8)); put(x,w*np.sin(np.pi*u/d)**.7,at,.16)
+save('war_cheer',filt(x,150,6500),.6)
+s=3.4; x=np.zeros(int(s*R)); h=np.random.default_rng(5) # the grille goes up on its chains
+for i in range(34): put(x,modes(.12,[h.uniform(900,1500),h.uniform(2100,3300)],[.020,.011],[1,.6]),.05+i*.082,.22+.1*h.random()); put(x,noise(.03,1200,6500)*env(.03,.001,.006),.05+i*.082,.18)
+t=T(2.9); put(x,noise(2.9,120,620)*np.minimum(t/.2,1)*np.minimum(np.maximum(2.9-t,0)/.2,1)*(.7+.3*np.sin(2*np.pi*12*t)),0,.5); put(x,big(.8),2.9,1.1)
+save('war_gate',filt(x,45,8000),.62)
+s=1.15; t=T(s); x=noise(s,300,1500)*(t/s)**1.6*.7+strings(155,s)*(t/s)*.5+strings(164.4,s)*(t/s)*.5; save('war_warn',x,.5) # the king lifts his sabre

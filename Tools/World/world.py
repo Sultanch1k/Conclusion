@@ -59,6 +59,8 @@ TOWN=dict(name='Мостище',at=(154,41),r=30,wall=[(159.5,59.5),(135.5,57.5)
  houses=[(139.8,31,'E'),(140.8,52.3,'S'),(150.2,52.6,'S'),(160.2,43.8,'S'),(167,33.6,'W'),(174.6,58,'S')],sheds=[(157.7,163.1,26.2,31.),(147.4,154.6,40.7,46.7),(173.6,178.4,47.3,52.1)],
  lanes=[(1.5,[(150,15),(150,20),(150,27)]),(1.4,[(128.4,42.6),(135,43),(145,41.4)]),(1.1,[(145,40),(143.6,46),(141.6,48.6)]),(1.1,[(146,41),(146.2,47.6),(150,48.8)]),(1.2,[(156,38),(155.6,46),(158,51),(163.4,55),(168,55)]),(1.,[(157,34),(163,34)]),(.9,[(145,31),(147,32)])],
  yards=[(151,34,7.2),(147,36.5,4.),(156,34.5,4.2),(150,24,2.6),(136,43,2.4),(160.4,33.2,2.6),(171.5,53,5.),(149.6,48.4,2.4)])
+# Block 40: the court of the king at the end of the road to the oak wood. Even ground, no trees, the walls look to the east. Middle, half sizes, the gate.
+COURT=dict(name='Королівський двір',at=(-156.,-92.),r=30,hx=30.,hz=24.,gate=(-138.,-92.),lanes=[(2.2,[(-114,-90.4),(-124,-92),(-139,-92)])],yards=[(-127,-92,7.4)])
 # Block 33: clay pits (x, z, turn) near the lots and the old yard, and the old adit in the quarry (x, z, half sizes). Only trees, grass and paint give way to them.
 PITS=[(-84,82,0),(81,59,90),(85,-17,45),(118,-30,323),(-43,-8,225),(88,142,90)]
 ADIT=(146.,123.4,7.6,6.)
@@ -118,13 +120,14 @@ def inside(poly,X,Z):
         on^=((az>Z)!=(bz>Z))&(X<(bx-ax)*(Z-az)/(bz-az+1e-9)+ax)
     return np.where(on,-d,d)
 boxed=lambda X,Z,x,z,hx,hz:np.hypot(np.maximum(np.abs(X-x)-hx,0),np.maximum(np.abs(Z-z)-hz,0))+np.minimum(np.maximum(np.abs(X-x)-hx,np.abs(Z-z)-hz),0)
+court=lambda X,Z:boxed(X,Z,*COURT['at'],COURT['hx'],COURT['hz'])
 def later(X,Z):
     """How far it is to the land of the newcomers: the town and the two homesteads."""
     d=np.minimum(inside(TOWN['wall'],X,Z)-2.4,np.hypot(X-TOWN['mound'][0],Z-TOWN['mound'][1])-TOWN['mound'][3]-1.)
     for _,x,z,hx,hz,_ in LATER: d=np.minimum(d,boxed(X,Z,x,z,hx,hz))
-    return d
+    return np.minimum(d,court(X,Z))
 def level(H,X,Z):
-    even=st(9,.5,later(X,Z)); H=np.where(H>0,H*(1-even),H); x,z,r,R,t=TOWN['mound']; far=np.hypot(X-x,Z-z); return np.where(far<R,np.maximum(H,t*st(R,r,far)),H)
+    even=st(9,.5,later(X,Z)); H=np.where((H>0)|(court(X,Z)<9),H*(1-even),H); x,z,r,R,t=TOWN['mound']; far=np.hypot(X-x,Z-z); return np.where(far<R,np.maximum(H,t*st(R,r,far)),H)
 river=curve(RIVER)
 wide=lambda t:6.3+1.5*np.sin(t*23)+1.*np.sin(t*51+1)
 SITES=[]
@@ -165,9 +168,10 @@ def sloboda(X,Z):
   """How far the trodden ground of the settlement is, and the floors of its houses."""
   d=np.full(X.shape,1e3)
   for _,l in [(0,n[0]) for n in NEW]: d=np.minimum(d,along(l,X,Z,12.)[0]-1.1)
-  for T in(SLOBODA,CAMP,TOWN):
+  for T in(SLOBODA,CAMP,TOWN,COURT):
     for w,l in T['lanes']: d=np.minimum(d,along(curve(l,.8),X,Z,12.)[0]-w)
     for x,z,r in T['yards']: d=np.minimum(d,np.hypot(X-x,Z-z)-r-min(r,5)*.42*(FINE(X*.8+x,Z*.8)-.5)-.10*r*np.sin(3*np.arctan2(Z-z,X-x)+x))
+  d=np.minimum(d,boxed(X,Z,-157.5,-92.,20.5,20.5)) # inside the walls of the court
   d=d+.9*(FINE(X*1.2,Z*1.2)-.5)
   for x,z,to in SLOBODA['houses']+TOWN['houses']: hx,hz=(4.5,3.4) if to in 'NS' else (3.4,4.5); d=np.minimum(d,np.maximum(np.abs(X-x)-hx,np.abs(Z-z)-hz))
   for a,b,e,g in SLOBODA['sheds']+TOWN['sheds']: d=np.minimum(d,np.maximum(np.maximum(a-X,X-b),np.maximum(e-Z,Z-g)))
@@ -248,7 +252,7 @@ for t in trees: # nothing grows into another thing
             for o,ox,oz in cell.get((c[0]+i,c[1]+j),()): bad|=math.hypot(tx-ox,tz-oz)<r+o
     if bad: continue
     cell.setdefault(c,[]).append((r,tx,tz)); kept.append(t)
-tx_,tz_=np.array([t[1] for t in kept]),np.array([t[2] for t in kept]); away=later(tx_,tz_); lanes=np.minimum.reduce([along(l,tx_,tz_,12.)[0]-1.1 for l in [n[0] for n in NEW]+[curve(l,.8) for _,l in TOWN['lanes']]])
+tx_,tz_=np.array([t[1] for t in kept]),np.array([t[2] for t in kept]); away=later(tx_,tz_); lanes=np.minimum.reduce([along(l,tx_,tz_,12.)[0]-1.1 for l in [n[0] for n in NEW]+[curve(l,.8) for _,l in TOWN['lanes']+COURT['lanes']]])
 dig=dug(tx_,tz_)
 trees=[tuple(t[:4])+(0. if away[i]<1.6 or lanes[i]<1.4 or dig[i]<.6 else t[4],)+tuple(t[5:]) for i,t in enumerate(kept)]
 # grass: how much grows on every metre and of what sort. 0 none, 1 meadow, 2 dry steppe, 3 forest, 4 reeds
@@ -313,7 +317,7 @@ world=dict(half=HALF,rim=RIM,low=LOW,high=HIGH,water=WATER,heightSize=HRES,paint
  lands=[dict(name=n,x=x,z=z,hx=hx,hz=hz,gateX=round(float(q[0]),2),gateZ=round(float(q[1]),2),inX=float(w[0]),inZ=float(w[1]),crown=n in CROWN) for (n,x,z,hx,hz,_),(q,w) in zip(LANDS+LATER,GATES+[n[1:] for n in NEW])],
  town=dict(wall=TOWN['wall'],mound=TOWN['mound'],houses=TOWN['houses']),
  sites=[dict(kind=k,x=x,z=z,y=round(float(exact(x,z)),3)) for k,x,z in SITES],beasts=beasts,
- places=[dict(name=n,x=x,z=z,r=r,chart=c) for n,x,z,r,c in PLACES]+[dict(name=T['name'],x=T['at'][0],z=T['at'][1],r=T['r'],chart=True) for T in(SLOBODA,CAMP,TOWN)],
+ places=[dict(name=n,x=x,z=z,r=r,chart=c) for n,x,z,r,c in PLACES]+[dict(name=T['name'],x=T['at'][0],z=T['at'][1],r=T['r'],chart=True) for T in(SLOBODA,CAMP,TOWN,COURT)],
  props=[dict(name='Cross',x=x,z=z) for x,z in CROSSES]+[dict(name='CraneWell',x=x,z=z) for x,z in WELLS]+[dict(name='Windmill',x=MILL[0],z=MILL[1])],
  kurgans=[dict(x=x,z=z,r=r) for x,z,r,_ in KURGANS],quarry=dict(x=QUARRY[0],z=QUARRY[1]),pits=[dict(x=x,z=z,turn=t) for x,z,t in PITS],adit=dict(x=ADIT[0],z=ADIT[1]))
 json.dump(world,open(os.path.join(OUT,'world.json'),'w',encoding='utf8'),ensure_ascii=False,indent=0)
@@ -349,6 +353,7 @@ def chart(n=1024):
     ring=np.abs(inside(TOWN['wall'],X,Z)); ring=np.where((np.hypot(X-TOWN['mound'][0],Z-TOWN['mound'][1])<TOWN['mound'][3]-1)|(np.hypot(X-150,Z-23.2)<2.4)|(np.hypot(X-135,Z-43)<2.4),9,ring); ring=np.minimum(ring,np.where((np.abs(Z-55)<2)&(X<168),9,np.abs(np.hypot(X-TOWN['mound'][0],Z-TOWN['mound'][1])-TOWN['mound'][2]-.4)+.35)); c=mix(c,C('4A3524'),st(1.25,.85,ring)); c=mix(c,C('A5835A'),st(.8,.5,ring))
     for x0,z0,to in SLOBODA['houses']+TOWN['houses']: hx,hz=(3.6,2.5) if to in 'NS' else (2.5,3.6); rect(x0-hx,x0+hx,z0-hz,z0+hz,'B4793F')
     for x0,x1,z0,z1 in SLOBODA['sheds']+TOWN['sheds']: rect(x0,x1,z0,z1,'8E6A44')
+    for x0,x1,z0,z1,t in((-179,-137,-114,-111.4,'B9A788'),(-179,-137,-72.6,-70,'B9A788'),(-139.4,-136.6,-113,-95,'B9A788'),(-139.4,-136.6,-89,-71,'B9A788'),(-141,-135,-99.6,-94.8,'8D7D68'),(-141,-135,-89.2,-84.4,'8D7D68'),(-175,-166,-104,-80,'A94B34')): rect(x0,x1,z0,z1,t)
     for x0,z0,r in CAMP['tents']: rect(x0-r,x0+r,z0-r,z0+r,'E6D9B4','8E3B2E')
     for x0,x1 in((-17,-11),(-10.4,-4.4)): rect(x0,x1,-8,0,'D8B24E')
     bx,bz=int((BRIDGE[0]+HALF)*px),int((BRIDGE[1]+HALF)*px); c[bz-5:bz+6,bx-25:bx+26]=C('4A3524'); c[bz-3:bz+4,bx-25:bx+26]=C('B98A52'); c[bz-3:bz+4,bx-24:bx+26:6]=C('6B4A2C')

@@ -28,6 +28,11 @@ namespace Conclusion.World
         internal Stock Bag=>Mine?host.Bag:guest.Bag;
         internal Worker Skills=>Mine?host.HeroSkills:guest.Skills;
         public Item InHand=>Mine?host.InHand:guest.InHand;
+        // The buried silver he digs for and where he stood when he began.
+        public Belongings Dig { get; internal set; }
+        internal Vector3 digFrom;
+        public bool Rides=>InHand==Item.Horse && !Helpless;
+        internal void Dismount() { if(Mine) host.Dismount(); else guest.Grip=Item.Count; }
         public Plight Plight=>Mine?host.Self:guest.Plight;
         public bool Helpless=>Plight.State!=Life.Active;
         public bool Airborne=>Mine?host.Airborne:guest.Legs.Airborne;

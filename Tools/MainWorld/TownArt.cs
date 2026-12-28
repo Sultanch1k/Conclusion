@@ -349,14 +349,14 @@ public static partial class FolkArt
             Person("Міхал","гайдук","Folk_Haiduk2",false,"Haiduks",(6,"South gate"),(12,"West gate look|South gate"),(18.1f,"Castle meal 2"),(19.4f,"Castle rest 2"),(21.8f,"Haiduks bed 2")),
             Person("Лесько","гайдук","Folk_Haiduk3",false,"Haiduks",(6.4f,"Castle meal 1"),(7.3f,"Haiduks bed 1"),(13.8f,"Haiduks table 1"),(15,"Castle rack"),(17.3f,"Castle gate 1")),
             Person("Андрій","гайдук","Folk_Haiduk4",false,"Haiduks",(6.4f,"Castle meal 2"),(7.2f,"Haiduks bed 2"),(13.9f,"Haiduks table 2"),(15.2f,"Castle rest 2"),(17.3f,"Castle gate 2")),
-            Guestly("Панас","гончар","Folk_Potter",false,"Fair Panas"),
-            Guestly("Дорош","пасічник","Folk_Beekeeper",false,"Fair Dorosh"),
-            Guestly("Настя","ткаля","Folk_Weaver",true,"Fair Nastia"),
-            Guestly("Гнат","чумак","Folk_Carter",false,"Fair Hnat")
+            Guestly("Панас","гончар","Folk_Potter",false,"Fair Panas","Potter"),
+            Guestly("Дорош","пасічник","Folk_Beekeeper",false,"Fair Dorosh","Beekeeper"),
+            Guestly("Настя","ткаля","Folk_Weaver",true,"Fair Nastia","Weaver"),
+            Guestly("Гнат","чумак","Folk_Carter",false,"Fair Hnat","Carter")
         };
-        Neighbour Guestly(string name,string craft,string look,bool feminine,string spot)
+        Neighbour Guestly(string name,string craft,string look,bool feminine,string spot,string home)
         {
-            var n=Person(name,craft,look,feminine,"Stall",(6,spot),(12,spot),(18,spot));
+            var n=Person(name,craft,look,feminine,home,(6,spot),(12,spot),(18,spot));
             n.passing=true;
             gone.Add(n.gameObject);
             return n;

@@ -180,17 +180,18 @@ public class EstatePlayTests : WirePlay
         Put(anna,bench.Site.access.position);
         Put(borys,bench.Site.access.position+bench.transform.right*.8f);
         yield return null;
-        int wood=home.Store[Item.Wood];
+        anna.Fighter.Bag.Add(Item.Wood,6); borys.Fighter.Bag.Add(Item.Wood,6);
+        int wood=anna.Fighter.Bag[Item.Wood];
         yield return Make(b,Item.Board);
         Assert.False(bench.Site.Shop.Busy,"Not his workshop");
         yield return Make(a,Item.Board);
         Assert.True(bench.Site.Shop.Busy);
-        Assert.Less(home.Store[Item.Wood],wood);
+        Assert.Less(anna.Fighter.Bag[Item.Wood],wood);
         yield return Raze(a,bench.name);
         Assert.AreEqual("Споруда зайнята",note);
-        boards=home.Store[Item.Board];
+        boards=anna.Fighter.Bag[Item.Board];
         for(int i=0;i<100 && bench.Site.Shop.Busy;i++) host.Advance(600);
-        Assert.Greater(home.Store[Item.Board],boards,"The boards lie in the chest of the one who made them");
+        Assert.Greater(anna.Fighter.Bag[Item.Board],boards,"The boards go to the one who made them");
         yield return Raze(b,bench.name);
         yield return Raze(a,Of(3,"Chest").name);
         Assert.AreEqual(before+4,host.Buildings.Count);
@@ -216,11 +217,12 @@ public class EstatePlayTests : WirePlay
         Use(b,field.name);
         yield return new WaitForSeconds(.3f);
         Assert.IsNull(borys.Work);
-        int seeds=home.Store[Item.Seeds];
+        anna.Fighter.Bag.Add(Item.Seeds,host.farm.seedCost);
+        int seeds=anna.Fighter.Bag[Item.Seeds];
         Use(a,field.name);
         yield return Until(()=>anna.Work,3);
         Assert.AreSame(field.Site,anna.Work);
-        Assert.AreEqual(seeds-host.farm.seedCost,home.Store[Item.Seeds]);
+        Assert.AreEqual(seeds-host.farm.seedCost,anna.Fighter.Bag[Item.Seeds]);
         for(int i=0;i<200 && field.Site.Plot.Stage!=Phase.Growing;i++) host.Advance(60);
         Assert.AreEqual(Phase.Growing,field.Site.Plot.Stage);
         Assert.IsNull(anna.Work);
@@ -228,7 +230,7 @@ public class EstatePlayTests : WirePlay
         Assert.AreEqual("Спершу зберіть урожай",note);
         for(int i=0;i<1000 && field.Site.Plot.Stage!=Phase.Ready;i++) host.Advance(600);
         Assert.True(field.Site.crop.gameObject.activeSelf);
-        int grain=home.Store[Item.Grain], ours=host.Store[Item.Grain];
+        int grain=anna.Fighter.Bag[Item.Grain], ours=host.Store[Item.Grain];
         // Any edge of the field will do, a place away from it will not.
         Put(anna,field.transform.position+field.transform.forward*8);
         yield return null;
@@ -243,7 +245,7 @@ public class EstatePlayTests : WirePlay
         Use(a,field.name);
         yield return Until(()=>anna.Work,3);
         for(int i=0;i<200 && field.Site.Plot.Stage!=Phase.Empty;i++) host.Advance(60);
-        Assert.Greater(home.Store[Item.Grain],grain);
+        Assert.Greater(anna.Fighter.Bag[Item.Grain],grain);
         Assert.AreEqual(ours,host.Store[Item.Grain]);
     }
 

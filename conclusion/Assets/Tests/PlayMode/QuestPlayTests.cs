@@ -59,15 +59,16 @@ public class QuestPlayTests
         Assert.IsNotNull(host.TakeQuest(Owner,q.id),"Once only");
         host.Store.Take(Item.Stone,host.Store[Item.Stone]);
         Assert.IsNotNull(host.FinishQuest(Owner,q.id));
-        // One from the backpack, the rest from the pantry.
-        host.Bag.Add(Item.Stone,1);
+        // What lies in the pantry does not count, he has to bring it himself.
         host.Store.Add(Item.Stone,q.need+2);
+        Assert.IsNotNull(host.FinishQuest(Owner,q.id));
+        host.Bag.Add(Item.Stone,q.need+1);
         int coins=host.Bag[Item.Coin];
         float trust=host.Reputation;
         Assert.IsNull(host.FinishQuest(Owner,q.id));
         Assert.AreEqual(coins+q.reward,host.Bag[Item.Coin]);
-        Assert.AreEqual(0,host.Bag[Item.Stone]);
-        Assert.AreEqual(3,host.Store[Item.Stone]);
+        Assert.AreEqual(1,host.Bag[Item.Stone]);
+        Assert.AreEqual(q.need+2,host.Store[Item.Stone]);
         Assert.AreEqual(short_+q.need,host.Market.Goods[Item.Stone]);
         Assert.Greater(host.Reputation,trust);
         Assert.IsNotNull(host.FinishQuest(Owner,q.id),"Paid once");

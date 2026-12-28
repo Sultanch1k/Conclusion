@@ -83,7 +83,8 @@ public class WarPlayTests : WirePlay
         Assert.Less(Vector3.Distance(Out(Side.Host)[0].transform.position,host.SpotOf(ford)),45);
         Assert.AreEqual(War.guard,Now.theirs);
         // The odds are helped a little, the walls of the fight are the same.
-        foreach(var t in Out(Side.Crown)) t.Spirit.Shake(45,host.hunt.morale);
+        foreach(var t in Out(Side.Crown)) t.Wound(t.Health-5,null);
+        host.farm.war.second=0;
         Stand(host.SpotOf(ford)+Quaternion.Euler(0,ford.turn,0)*Vector3.forward*20);
         yield return Until(()=>Now.stage!=March.Fight,100);
         Assert.AreEqual(March.Peace,Now.stage);
@@ -144,6 +145,50 @@ public class WarPlayTests : WirePlay
         Time.timeScale=4;
         yield return Until(()=>!Out(Side.Host).Any(t=>t.Alive),25);
         Assert.AreEqual(0,Out(Side.Host).Count(t=>t.Alive),"They have gone home");
+    }
+
+    [UnityTest] public IEnumerator ThePostCallsForHelpAndTheFlagTakesTime()
+    {
+        Safe();
+        yield return Visit(Hetman);
+        Trusted(War.leads+5);
+        Assert.True(host.Speak(Owner,Parley.Lead,host.NeighbourNamed(Hetman),Array.FindIndex(War.posts,p=>p.id=="Ford")));
+        yield return Go();
+        yield return Follow(70,March.Way);
+        Assert.AreEqual(March.Fight,Now.stage);
+        Time.timeScale=1;
+        var flag=host.SpotOf(host.Goal);
+        // One player: the usual number, but better men, and a sergeant among them.
+        var first=Out(Side.Crown);
+        Assert.AreEqual(War.guard,first.Length);
+        Assert.True(first.All(t=>t.Whole>t.Kind.health*1.1f && t.Force>1)); Assert.AreEqual(1,first.Count(t=>t.Elder));
+        Assert.Greater(first.First(t=>t.Elder).Whole,first.First(t=>!t.Elder).Whole*1.5f);
+        Assert.False(Now.relief);
+        // Half of them fall, the horn calls.
+        foreach(var t in first.Take(3)) t.Wound(1000,null);
+        yield return new WaitForSeconds(.3f);
+        Assert.True(Now.relief,"The horn");
+        foreach(var t in first.Skip(3)) t.Wound(1000,null);
+        // The party keeps its line far from the flag, so that nobody meets the second wave on the way.
+        host.farm.war.ponder=999;
+        host.hunt.raid.skill=-99;
+        Stand(flag+Vector3.right);
+        yield return new WaitForSeconds(War.relief+.6f);
+        Assert.AreEqual(March.Fight,Now.stage,"The flag is not theirs yet"); Assert.Less(Now.taken,1);
+        var second=Out(Side.Crown).Where(t=>t.Stands).ToArray();
+        Assert.AreEqual(War.second+1,second.Length);
+        Assert.True(second.All(t=>Vector3.Distance(t.transform.position,flag)>15),"They come from afar");
+        yield return Until(()=>second.Any(t=>Vector3.Distance(t.transform.position,flag)<16),25);
+        Assert.True(second.Any(t=>Vector3.Distance(t.transform.position,flag)<16),"They reach the flag");
+        foreach(var t in second) t.Wound(1000,null);
+        yield return null;
+        float from=Time.time;
+        for(float end=Time.realtimeSinceStartup+40;Now.stage==March.Fight && Time.realtimeSinceStartup<end;) { Stand(flag+Vector3.right); yield return null; }
+        Assert.AreEqual(March.Peace,Now.stage); Assert.AreEqual(Side.Host,host.HolderOf(Post("Ford")));
+        Assert.Greater(Time.time-from,2,"It has to be held");
+        yield return new WaitForSeconds(1);
+        Assert.False(Now.relief);
+        Assert.True(Out(Side.Host).All(t=>t.Whole==t.Kind.health));
     }
 
     [UnityTest] public IEnumerator InPeaceTheGuardsStandAndNobodyStrikesThem()

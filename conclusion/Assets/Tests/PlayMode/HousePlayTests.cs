@@ -126,14 +126,16 @@ public class HousePlayTests : WirePlay
         var seat=Site("Seat");
         Stand(seat.access.position);
         yield return null;
+        Assert.False(host.Dines(seat),"The food is in the chest");
+        host.Bag.Add(Item.Food,4);
         Assert.True(host.Dines(seat));
-        int food=host.Store[Item.Food];
+        int food=host.Bag[Item.Food];
         Assert.AreEqual("Смачного!",host.Interact(Owner,seat.transform));
         Assert.AreEqual(seat,host.Hero.Seat);
         yield return Wait(.4f);
         Assert.AreEqual(VillagerPose.Motion.Dine,host.player.GetComponent<VillagerPose>().Current);
         yield return Wait(host.farm.comfort.eating+.5f);
-        Assert.LessOrEqual(host.Store[Item.Food],food-host.farm.comfort.meal);
+        Assert.LessOrEqual(host.Bag[Item.Food],food-host.farm.comfort.meal);
         Assert.Greater(host.Hero.Full,500);
         Assert.Greater(host.Hero.Fresh,250);
         Assert.Greater(host.Vigour(host.Hero),1.25);

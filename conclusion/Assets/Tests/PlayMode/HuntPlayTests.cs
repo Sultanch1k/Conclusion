@@ -78,7 +78,7 @@ public class HuntPlayTests
         host.Equip(Owner,Item.Bow);
         Stand(ClearSpot(boar,9));
         yield return Shoot(boar);
-        Assert.True(host.wild.All(p=>p.Health==p.Kind.health));
+        Assert.IsEmpty(host.wild.Where(p=>Mathf.Abs(p.Health-p.Whole)>.01f).Select(p=>p.name+" "+p.Health+" of "+p.Whole));
     }
 
     [UnityTest] public IEnumerator WolfAttacksButNotInTheYard()

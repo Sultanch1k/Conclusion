@@ -176,14 +176,14 @@ public class HomePlayTests : WirePlay
         foreach(var k in made) Assert.True(host.StationFor(k) && host.StationFor(k).Inner,k.ToString());
         Assert.True(host.AtForge);
         int board=Array.FindIndex(host.farm.recipes,r=>r.product==Item.Board && r.station==SiteKind.Bench);
-        host.Store.Add(Item.Wood,20);
+        host.Bag.Add(Item.Wood,20);
         Assert.True(host.Craft(Owner,board));
         var d=JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(host.Capture()));
         Assert.IsNull(d.Problem());
         Assert.True(d.crafts.Any(c=>c.place==home.name+" Bench"),"The queue of the inner bench is kept");
-        int have=host.Store[Item.Board];
+        int have=host.Bag[Item.Board];
         host.Advance(3600*4);
-        Assert.Greater(host.Store[Item.Board],have);
+        Assert.Greater(host.Bag[Item.Board],have);
         Stand(home.transform.position-home.transform.forward*9);
         yield return null;
         Assert.False(host.StationFor(SiteKind.Kiln));

@@ -16,7 +16,7 @@ public class FolkRulesTests
     [Test] public void TheNumbersComeFromTheCode()
     {
         void Same(object of,object fresh)=>Assert.AreEqual(JsonUtility.ToJson(fresh),JsonUtility.ToJson(of),of.GetType().Name);
-        Same(Farm.folk,new FolkRules()); Same(Farm.camp,new CampRules()); Same(Farm.ranks,new RankRules()); Same(Farm.sides,new SideRules()); Same(Farm.war,new WarRules()); Same(Farm.realm,new RealmRules());
+        Same(Farm.folk,new FolkRules()); Same(Farm.camp,new CampRules()); Same(Farm.ranks,new RankRules()); Same(Farm.sides,new SideRules()); Same(Farm.war,new WarRules()); Same(Farm.taxes,new TaxRules()); Same(Farm.realm,new RealmRules());
     }
 
     // What a family sells for coins it never buys back dearer, not even from its best friend.
@@ -50,8 +50,8 @@ public class FolkRulesTests
     [Test] public void EveryTradeIsComplete()
     {
         var rules=Rules;
-        Assert.AreEqual(5,rules.homes.Length); Assert.AreEqual(4,Farm.camp.homes.Length); Assert.AreEqual(6,Farm.sides.homes.Length);
-        Assert.AreEqual(15,Homes.Select(h=>h.id).Distinct().Count());
+        Assert.AreEqual(5,rules.homes.Length); Assert.AreEqual(4,Farm.camp.homes.Length); Assert.AreEqual(10,Farm.sides.homes.Length);
+        Assert.AreEqual(19,Homes.Select(h=>h.id).Distinct().Count());
         foreach(var h in Homes)
         {
             Assert.Less(h.opens,h.closes,h.name);

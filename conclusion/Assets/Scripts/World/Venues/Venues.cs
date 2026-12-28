@@ -299,11 +299,15 @@ namespace Conclusion.World
             // A family pays for its trade at least what it pays at its own door.
             var want=Array.Find(h.Rule.wants,w=>w.item==item);
             if(want!=null && Room(h,want)>0) limit=Mathf.Max(limit,PayFor(h,want));
-            n=Mathf.Min(n,has,purse/Mathf.Max(1,shelf.price));
-            if(shelf.price>limit+.5f || n<=0) { Write(v,who,item,Mathf.Max(1,n),shelf.price,Outcome.Dear); return false; }
+            // The buyer looks at what he pays in the end, with the tax of the land. The usual small one is no news to him.
+            string state=StateAt(v.Lot);
+            int each=shelf.price+TaxOn(shelf.price,state);
+            n=Mathf.Min(n,has,purse/Mathf.Max(1,each));
+            if(each>limit*(1+Fisc.start*.01f)+.5f || n<=0) { Write(v,who,item,Mathf.Max(1,n),shelf.price,Outcome.Dear); return false; }
             if(!store.Take(item,n)) return false;
             int sum=n*shelf.price;
-            purse-=sum;
+            purse-=n*each;
+            Collect(state,n*(each-shelf.price));
             v.Data.till+=sum;
             v.Data.coins+=sum;
             cheap|=shelf.price<Worth(item)*.95f*(v.Kind==SiteKind.Tavern?Counters.table:1);
@@ -414,10 +418,13 @@ namespace Conclusion.World
                 if(s==null || store==null || n<1 || OnShelf(v,s)<n) return "Цього вже немає";
                 if(s.price!=price) return "Ціна змінилась";
                 var bag=f.Bag.Copy();
-                if(!bag.Take(Item.Coin,n*price)) return "Бракує монет";
+                string state=StateAt(v.Lot);
+                int tax=TaxOn(n*price,state);
+                if(!bag.Take(Item.Coin,n*price+tax)) return "Бракує монет";
                 if(!bag.Add(item,n)) return "Немає місця в наплічнику";
                 if(!store.Take(item,n)) return "Цього вже немає";
                 f.Bag.Commit(bag);
+                Collect(state,tax);
                 d.till+=n*price;
                 d.coins+=n*price;
                 s.has=OnShelf(v,s);
@@ -425,7 +432,7 @@ namespace Conclusion.World
                 Write(v,f.Name,item,n,n*price,Outcome.Sold);
                 Haggle(f,1);
                 SaveSoon();
-                Say(f,$"{Labels.Name(item)} ×{n}  •  {n*price} монет");
+                Say(f,$"{Labels.Name(item)} ×{n}  •  {n*price+tax} монет");
                 return null;
             }
             if(!mine) return "Це не ваш заклад";

@@ -116,7 +116,7 @@ public class NetTemp : MonoBehaviour
             yield return Until(()=>host.AtMarket && host.Bag[Item.Wood]>0,60);
             yield return Walk(.1f,Key.E); yield return new WaitForSeconds(.6f); yield return Shot("7-market");
             int w=System.Array.FindIndex(host.marketConfig.goods,g=>g.item==Item.Wood);
-            Debug.Log("TOUR before sale "+host.Bag[Item.Wood]+" "+host.Bag[Item.Coin]+" "+(host.Trade(HamletServer.Owner,w,false,5,false,host.Market.Revision)??"asked"));
+            Debug.Log("TOUR before sale "+host.Bag[Item.Wood]+" "+host.Bag[Item.Coin]+" "+(host.Trade(HamletServer.Owner,w,false,5,host.Market.Revision)??"asked"));
             yield return new WaitForSeconds(1); Debug.Log("TOUR after sale "+host.Bag[Item.Wood]+" "+host.Bag[Item.Coin]); yield return Shot("8-sold"); yield return Walk(.1f,Key.M);
         }
         for(int i=0;i<4;i++) { yield return new WaitForSeconds(3); yield return Shot("4-raid"+i); }

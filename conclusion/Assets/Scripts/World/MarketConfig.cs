@@ -22,7 +22,7 @@ namespace Conclusion.World
     public sealed class MarketConfig : ScriptableObject
     {
         // LOGIC P6
-        public int cash=1000, slots=200, maxBatch=10;
+        public int cash=1000, slots=200, maxBatch=50;
         public float renewalHours=8;
         public int purchaseXp=1;
         public TradeRules trade=new();
@@ -30,13 +30,13 @@ namespace Conclusion.World
             new Good(Food,3,14,10,20),new Good(Wood,2,20,12,30),
             new Good(Stone,3,10,5,20),new Good(Ore,8,7,5,12),
             new Good(Coal,4,8,8,16),new Good(Seeds,2,10,9,20),
-            new Good(Grain,2,18,14,24),new Good(Board,5,6,3,10),
+            new Good(Grain,2,60,20,150),new Good(Board,5,6,3,10),
             new Good(Ingot,14,5,3,8),new Good(Axe,35,3,2,3),
             new Good(Bow,39,3,1,3),new Good(Arrow,4,20,20,35),
             new Good(Hide,20,4,2,8),new Good(Leather,24,4,4,8),
             new Good(Armour,108,2,1,2),new Good(Bullet,2,15,12,30),
             new Good(Powder,6,5,5,10),new Good(Saltpeter,7,6,4,8),new Good(Sulfur,6,6,4,8),
-            new Good(Sabre,72,2,1,2),new Good(Musket,180,1,1,1)
+            new Good(Sabre,72,2,1,2),new Good(Musket,180,1,1,1),new Good(Horse,260,2,3,3)
         };
     }
 }

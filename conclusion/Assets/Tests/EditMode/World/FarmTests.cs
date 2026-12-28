@@ -79,6 +79,9 @@ public class FarmTests
         Assert.AreEqual(1,bag.Used);
         Assert.AreEqual(1,bag.Copy().Used);
         Assert.True(bag.Copy().Add(Wood,20));
+        // Corn lies in sacks.
+        var sack=new Stock(1,20);
+        Assert.True(sack.Add(Item.Grain,100)); Assert.False(sack.Add(Item.Grain,1)); Assert.AreEqual(1,sack.Used);
         // In a store all the coins share one slot.
         var chest=new Stock(1,20);
         Assert.True(chest.Add(Coin,3000));
@@ -88,7 +91,7 @@ public class FarmTests
 
     [Test] public void HarvestFullStockNoPartialGrant()
     {
-        var box=new Stock(2,20);
+        var box=new Stock(1,20);
         box.Add(Seeds,5);
         var p=new Plot(cfg,0);
         Assert.True(p.Begin(true,box));

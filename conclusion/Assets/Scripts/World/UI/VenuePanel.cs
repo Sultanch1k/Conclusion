@@ -244,13 +244,14 @@ namespace Conclusion.World
                 foreach(int n in new[]{1,5})
                 {
                     int many=n, sum=n*s.price;
+                    sum+=host.TaxOn(sum,host.StateAt(v.Lot));
                     var b=Push(row.Box("col-b",true),"action trade-button",()=>Run(Ledger.Buy,item,many,w.price,kit.sounds.coins),$"×{n}   {sum}",kit.sounds.click);
                     b.Icon(kit.Of(Item.Coin),"icon-xs coin");
                     b.SetEnabled(d.keeper!="" && s.has>=n && host.Bag[Item.Coin]>=sum);
                 }
             }
             if(list.childCount==0) list.Text("Полиці порожні","note");
-            page.Text("Монети йдуть господареві закладу. Що краще тут торгують, то більше людей приходить.","note foot");
+            page.Text("Монети йдуть господареві закладу. Що краще тут торгують, то більше людей приходить."+TaxNote(host.StateAt(v.Lot)),"note foot");
         }
     }
 }

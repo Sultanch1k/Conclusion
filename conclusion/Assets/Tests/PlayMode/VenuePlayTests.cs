@@ -241,6 +241,7 @@ public class VenuePlayTests : WirePlay
     [UnityTest] public IEnumerator AnotherPlayerBuysAndSeesNoMoneyOfOthers()
     {
         yield return Settle();
+        foreach(var s in host.States) s.tax=0;
         Venue v=null;
         yield return Raise("Shop",x=>v=x);
         host.Store.Add(Item.Food,30);
@@ -255,13 +256,13 @@ public class VenuePlayTests : WirePlay
         var who=host.Visitors.Single();
         Put(who,v.At.Premises.desk.position);
         who.Fighter.Bag.Add(Item.Coin,50);
-        int food=who.Fighter.Bag[Item.Food], coins=who.Fighter.Bag[Item.Coin], ours=host.Store[Item.Food];
+        int food=who.Fighter.Bag[Item.Food], coins=who.Fighter.Bag[Item.Coin], ours=host.Store[Item.Food], till=v.Data.till;
         void Ask(Ledger act,Item item,int n,int price) => Tell(g,w=>{ w.Write((byte)30); w.Write((byte)act); w.Write(v.At.name); w.Write((byte)item); w.Write(n); w.Write(price); },"ask");
         Ask(Ledger.Take,Item.Count,0,0); Ask(Ledger.Put,Item.Food,0,1); Ask(Ledger.Buy,Item.Food,3,1); Ask(Ledger.Buy,Item.Food,99,4); Ask(Ledger.Buy,Item.Food,-3,4);
         yield return new WaitForSecondsRealtime(1);
         Assert.AreEqual(coins,who.Fighter.Bag[Item.Coin]); Assert.AreEqual(4,v.Of(Item.Food).price); Assert.AreEqual(ours,host.Store[Item.Food]);
         Ask(Ledger.Buy,Item.Food,3,4);
         yield return Until(()=>who.Fighter.Bag[Item.Food]==food+3,5);
-        Assert.AreEqual(food+3,who.Fighter.Bag[Item.Food]); Assert.AreEqual(coins-12,who.Fighter.Bag[Item.Coin]); Assert.AreEqual(12,v.Data.till); Assert.AreEqual(ours-3,host.Store[Item.Food]);
+        Assert.AreEqual(food+3,who.Fighter.Bag[Item.Food]); Assert.AreEqual(coins-12,who.Fighter.Bag[Item.Coin]); Assert.AreEqual(till+12,v.Data.till); Assert.AreEqual(ours-3,host.Store[Item.Food]);
     }
 }

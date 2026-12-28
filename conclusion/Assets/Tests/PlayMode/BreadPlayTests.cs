@@ -36,30 +36,47 @@ public class BreadPlayTests : WirePlay
         yield return null;
         int board=Recipe(Item.Board,SiteKind.Bench);
         var r=host.farm.recipes[board];
-        host.Store.Take(Item.Wood,host.Store[Item.Wood]);
-        host.Store.Add(Item.Wood,r.a*7);
-        int have=host.Store[Item.Board];
+        host.Bag.Take(Item.Wood,host.Bag[Item.Wood]);
+        host.Store.Add(Item.Wood,40);
+        Assert.AreEqual(0,host.Portions(r),"The chest is only for keeping"); Assert.False(host.Craft(Owner,board));
+        host.Bag.Add(Item.Wood,r.a*7);
+        int have=host.Bag[Item.Board], stored=host.Store[Item.Wood];
         Assert.AreEqual(7,host.Portions(r));
         Assert.True(host.Craft(Owner,board,5));
-        Assert.AreEqual(5,bench.Shop.Left); Assert.AreEqual(r.a*6,host.Store[Item.Wood],"A piece is paid for when it is begun");
+        Assert.AreEqual(5,bench.Shop.Left); Assert.AreEqual(r.a*2,host.Bag[Item.Wood],"The whole order is paid for at once"); Assert.AreEqual(stored,host.Store[Item.Wood]);
         Assert.False(host.Craft(Owner,board),"One order at a time");
         double span=bench.Shop.Finish-bench.Shop.Started;
         host.Advance(span*2.5);
-        Assert.AreEqual(have+2*r.count,host.Store[Item.Board]); Assert.AreEqual(3,bench.Shop.Left);
-        // The order is kept in the file.
+        Assert.AreEqual(have+2*r.count,host.Bag[Item.Board]); Assert.AreEqual(3,bench.Shop.Left);
+        // He goes away, and what is ready still comes to him.
+        Stand(new Vector3(-40,0,-10));
+        host.Advance(span);
+        Assert.AreEqual(have+3*r.count,host.Bag[Item.Board]); Assert.AreEqual(0,bench.Shop.Waiting);
+        // With a full backpack it waits on the bench, and the file knows about it.
+        int wood=host.Bag[Item.Wood], boards=host.Bag[Item.Board];
+        host.Bag.Take(Item.Board,boards);
+        int stones=host.Bag[Item.Stone]; while(host.Bag.Add(Item.Stone,1)) { }
+        host.Advance(span);
+        Assert.AreEqual(r.count,bench.Shop.Tray(Item.Board));
         var d=JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(host.Capture()));
-        Assert.IsNull(d.Problem()); Assert.AreEqual(3,d.crafts.First(c=>c.place==bench.name).left);
+        Assert.IsNull(d.Problem()); var c=d.crafts.First(x=>x.place==bench.name); Assert.AreEqual(1,c.left); Assert.True(c.paid); Assert.AreEqual(r.count,c.tray.Single().n);
         host.Advance(span*30);
-        Assert.AreEqual(have+5*r.count,host.Store[Item.Board],"Everything while nobody looked"); Assert.False(bench.Shop.Busy);
-        // More than there is wood for, and a stop.
-        Assert.True(host.Craft(Owner,board,HamletServer.MostAtOnce));
+        Assert.False(bench.Shop.Busy); Assert.AreEqual(2*r.count,bench.Shop.Waiting);
+        d=JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(host.Capture())); Assert.IsNull(d.Problem()); Assert.AreEqual(2*r.count,d.crafts.First(x=>x.place==bench.name).tray.Single().n);
+        host.Bag.Take(Item.Stone,host.Bag[Item.Stone]-stones);
+        host.Advance(1);
+        Assert.AreEqual(2*r.count,host.Bag[Item.Board],"As soon as there is room"); host.Bag.Add(Item.Board,boards); Assert.AreEqual(wood,host.Bag[Item.Wood]);
+        AtBench();
+        Assert.AreEqual(have+5*r.count,host.Bag[Item.Board],"Everything while nobody looked"); Assert.AreEqual(0,bench.Shop.Waiting);
+        // More than there is wood for, and a stop: the wood of the pieces that were not begun comes back.
+        Assert.True(host.Craft(Owner,board,HamletServer.MostAtOnce)); Assert.AreEqual(2,bench.Shop.Left);
         host.Advance(span*30);
-        Assert.AreEqual(have+7*r.count,host.Store[Item.Board]); Assert.AreEqual(0,host.Store[Item.Wood]); Assert.False(bench.Shop.Busy);
-        host.Store.Add(Item.Wood,r.a*5);
+        Assert.AreEqual(have+7*r.count,host.Bag[Item.Board]); Assert.AreEqual(0,host.Bag[Item.Wood]); Assert.False(bench.Shop.Busy);
+        host.Bag.Add(Item.Wood,r.a*5);
         Assert.True(host.Craft(Owner,board,5));
         host.QuitCraft(Owner,SiteKind.Bench);
         host.Advance(span*30);
-        Assert.AreEqual(have+8*r.count,host.Store[Item.Board],"Only the one in work"); Assert.AreEqual(r.a*4,host.Store[Item.Wood]);
+        Assert.AreEqual(have+8*r.count,host.Bag[Item.Board],"Only the one in work"); Assert.AreEqual(r.a*4,host.Bag[Item.Wood]); Assert.AreEqual(stored,host.Store[Item.Wood]);
     }
 
     [UnityTest] public IEnumerator TheHeroGetsHungryAndEats()
@@ -134,7 +151,7 @@ public class BreadPlayTests : WirePlay
         }
         var bench=Raise(host.farm.build.list.First(b=>b.id=="Bench"),"Bench-test",middle+new Vector3(6,0,0));
         yield return null;
-        var store=host.EstateAt(3).Store;
+        var store=anna.Fighter.Bag;
         store.Add(Item.Wood,40);
         int have=store[Item.Board], board=Recipe(Item.Board,SiteKind.Bench);
         Put(anna,bench.Site.access.position);

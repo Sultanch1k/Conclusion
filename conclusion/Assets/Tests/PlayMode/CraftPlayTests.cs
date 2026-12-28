@@ -73,6 +73,8 @@ public class CraftPlayTests : WirePlay
         if(host.Woods.kinds.Any(k=>k.gives==SiteKind.Oak && k.units>0)) got.Add(Item.Oak);
         if(Farm.build.list.Any(b=>b.kind==SiteKind.Hive)) got.Add(Item.Comb);
         var used=Farm.recipes.SelectMany(FarmConfig.CostOf).Concat(Farm.build.list.SelectMany(b=>b.Cost)).Concat(Farm.build.list.SelectMany(b=>b.steps).SelectMany(s=>s.cost)).Select(p=>p.item).Concat(Gear.Worn).Append(Item.Sickle).Concat(Farm.venues.fare.Concat(Farm.venues.everyday).Select(g=>g.item)).ToHashSet();
+        // A horse comes from the fair and from the stables, and he is ridden.
+        got.Add(Item.Horse); used.Add(Item.Horse);
         for(var i=Item.Clay;i<Item.Count;i++)
         {
             Assert.IsNotEmpty(Labels.Name(i)); Assert.IsNotEmpty(Labels.Note(i),i.ToString()); Assert.IsNotNull(kit.Of(i),i.ToString());
@@ -133,7 +135,7 @@ public class CraftPlayTests : WirePlay
         finally { Farm.tools.iron=life; }
         // At the anvil of the yard a blunt one is made like new for a piece of iron.
         var forge=host.sites.First(s=>s.kind==SiteKind.Forge && s.Lot<0);
-        host.Store.Take(Item.Ingot,host.Store[Item.Ingot]);
+        host.Bag.Take(Item.Ingot,host.Bag[Item.Ingot]);
         host.Bag.Add(Item.Pick,1);
         host.Hero.Hone(Item.Pick,.3f);
         Assert.IsNotNull(host.Fix(Owner,Item.Pick),"Too far from the forge");
@@ -141,14 +143,14 @@ public class CraftPlayTests : WirePlay
         yield return null;
         Assert.IsNotNull(host.Fix(Owner,Item.Pick),"Without iron");
         Assert.AreEqual(.3f,host.Hero.ToolLeft(Item.Pick),.01f);
-        host.Store.Add(Item.Ingot,1);
+        host.Bag.Add(Item.Ingot,1);
         Assert.IsNull(host.Fix(Owner,Item.Pick));
         Assert.AreEqual(1,host.Hero.ToolLeft(Item.Pick),.001f);
-        Assert.AreEqual(0,host.Store[Item.Ingot]);
+        Assert.AreEqual(0,host.Bag[Item.Ingot]);
         // Iron is made here and nowhere else.
-        Give(FarmConfig.CostOf(Farm.recipes[Recipe(Item.Ingot,SiteKind.Forge)]));
+        foreach(var p in FarmConfig.CostOf(Farm.recipes[Recipe(Item.Ingot,SiteKind.Forge)])) host.Bag.Add(p.item,p.n);
         Assert.True(host.Craft(Owner,Recipe(Item.Ingot,SiteKind.Forge)));
-        Until(()=>host.Store[Item.Ingot]==1,"iron");
+        Until(()=>host.Bag[Item.Ingot]==1,"iron");
     }
 
     [UnityTest] public IEnumerator TheHouseGrowsAroundWhatStandsInIt()
@@ -310,12 +312,13 @@ public class CraftPlayTests : WirePlay
         }
         yield return Erect("Forge");
         var pick=Farm.recipes[Recipe(Item.Pick,SiteKind.Forge)];
-        foreach(var p in FarmConfig.CostOf(pick)) home.Store.Add(p.item,p.n);
+        foreach(var p in FarmConfig.CostOf(pick)) anna.Fighter.Bag.Add(p.item,p.n);
+        int picks=anna.Fighter.Bag[Item.Pick];
         Put(anna,Of("Forge").Site.access.position);
         yield return null;
         yield return Wish(w=>{ w.Write(Make); w.Write((byte)Recipe(Item.Pick,SiteKind.Forge)); w.Write((byte)1); });
         Assert.True(Of("Forge").Site.Shop.Busy);
-        Until(()=>home.Store[Item.Pick]==1,"her pick");
+        Until(()=>anna.Fighter.Bag[Item.Pick]==picks+1,"her pick");
         yield return Erect("Storage");
         int room=home.Store.Capacity;
         foreach(var p in Of("Storage").Next.cost) home.Store.Add(p.item,p.n);

@@ -9,6 +9,11 @@ namespace Conclusion.World
         public string called="Вояк";
         public override string Breed=>"Trooper";
         public override string Victim=>"вояка";
+        public override float Whole=>Kind.health*(host.Armed(side)?host.farm.taxes.arms:1)*Edge;
+        internal override float Force=>Blow;
+        // Against players the guards bring their best men. The sergeant is the best of them.
+        internal float Edge=1, Blow=1;
+        internal bool Elder;
         // Where he has to be now, and where he looks from there.
         internal Vector3 Place, Facing;
         internal float Notice, Leash;
@@ -25,13 +30,21 @@ namespace Conclusion.World
             var r=host.farm.war;
             return new Species{name=called,health=r.health,damage=18,interval=1.2f,reach=2,walk=r.walk,run=r.run,notice=r.notices,leash=r.leash,predator=true,loot=Item.Coin,amount=r.loot};
         }
-        internal void Post(Vector3 at,Vector3 look,bool attacks)
+        internal void Post(Vector3 at,Vector3 look,bool attacks,float edge=1,float blow=1,bool elder=false)
         {
+            Hone(edge,blow,elder);
             if(!gameObject.activeSelf || !Alive) Appear(at,at,look,Plan.Lurk);
             Attacks=attacks;
             Raised=false;
             Tends=null;
             Station(at,look,false,attacks?0:host.farm.war.notices,host.farm.war.leash);
+        }
+        // A man who is already there keeps the wounds he has.
+        internal void Hone(float edge,float blow,bool elder)
+        {
+            float share=Health/Whole;
+            Edge=edge; Blow=blow; Elder=elder;
+            if(Alive && gameObject.activeSelf) Health=Whole*share;
         }
         internal void Station(Vector3 at,Vector3 look,bool quick,float notice,float leash)
         {
@@ -45,7 +58,7 @@ namespace Conclusion.World
         {
             var at=transform.position;
             Appear(at,at,at+transform.forward,Plan.Lurk);
-            Health=Kind.health*share;
+            Health=Whole*share;
             Raised=true;
             Spirit.Reset(55);
         }

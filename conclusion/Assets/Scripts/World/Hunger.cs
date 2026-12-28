@@ -25,7 +25,7 @@ namespace Conclusion.World
         // The same on both sides of the wire. A guest only counts, the host decides.
         void Digest(Fighter f,float dt)
         {
-            float spent=100/(Hunger.minutes*60)*dt*(f.Work || f.Rushing?Hunger.toil:1);
+            float spent=100/(Hunger.minutes*60)*dt*(f.Work || f.Rushing?Hunger.toil:1)*(Enjoys(f,Outlay.Bread)?Fisc.bread:1);
             f.Satiety=Mathf.Clamp(f.Satiety-spent,0,100);
         }
         void HungerTick(Fighter f,float dt)

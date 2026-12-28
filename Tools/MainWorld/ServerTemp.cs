@@ -222,7 +222,7 @@ public class ServerTemp : MonoBehaviour
         if(n==1)
         {
             void Shop(string when)=>Debug.Log("TOUR market "+when+": cash "+host.Market.Cash+" food "+host.Market.Goods[Item.Food]+" coal "+host.Market.Goods[Item.Coal]+" away "+host.Market.Away+" cart "+FindAnyObjectByType<Cart>().Here+" coins "+host.Bag[Item.Coin]);
-            void Buy(Item item,int q)=>Debug.Log("TOUR buys "+item+" "+(host.Trade(HamletServer.Owner,System.Array.FindIndex(host.marketConfig.goods,g=>g.item==item),true,q,false,host.Market.Revision)??"asked"));
+            void Buy(Item item,int q)=>Debug.Log("TOUR buys "+item+" "+(host.Trade(HamletServer.Owner,System.Array.FindIndex(host.marketConfig.goods,g=>g.item==item),true,q,host.Market.Revision)??"asked"));
             yield return Go(host.trader.access.position,.4f,60); yield return Until("at the market",()=>host.AtMarket,5); Shop("before"); yield return Shot("m0-cart");
             Buy(Item.Food,5); yield return new WaitForSeconds(1); Buy(Item.Coal,3); yield return new WaitForSeconds(1); Shop("after buying"); view.hud.Toggle(GameHud.Panel.Market); yield return new WaitForSeconds(.6f); yield return Shot("m1-market"); view.hud.Toggle(GameHud.Panel.Market);
             System.IO.File.WriteAllText(Clock,"5.1"); yield return Until("the cart leaves",()=>host.Market.Away,10); yield return new WaitForSeconds(1.5f); Shop("morning"); yield return Shot("m2-gone"); view.hud.Toggle(GameHud.Panel.Market); yield return new WaitForSeconds(.6f); yield return Shot("m3-away"); view.hud.Toggle(GameHud.Panel.Market);

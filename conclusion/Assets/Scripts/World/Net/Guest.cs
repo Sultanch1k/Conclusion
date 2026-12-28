@@ -292,11 +292,13 @@ namespace Conclusion.World
             if(!Beside(v,trader,Late)) return "Підійдіть до прилавка";
             if((uint)index>=marketConfig.goods.Length) return "Такого товару немає";
             int sum=Market.Quote(index,buy,quantity,v.Trade);
-            var error=Market.Exchange(v.Bag,v.Bag,index,buy,quantity,revision,v.Trade);
+            int tax=buy?TaxOn(sum,WellState):0;
+            var error=Market.Exchange(v.Bag,v.Bag,index,buy,quantity,revision,v.Trade,tax);
             if(error!=null) return error;
+            Collect(WellState,tax);
             Dealt(v.Fighter,buy,sum);
             SaveSoon();
-            return $"{Labels.Name(marketConfig.goods[index].item)} ×{quantity}:  {(buy?"−":"+")}{sum} монет";
+            return $"{Labels.Name(marketConfig.goods[index].item)} ×{quantity}:  {(buy?"−":"+")}{sum+tax} монет";
         }
 
         void GuestTick(Visitor v,double elapsed)

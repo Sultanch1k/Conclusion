@@ -7,7 +7,7 @@ namespace Conclusion.World
     public enum Item { Food, Wood, Stone, Ore, Coal, Seeds, Grain, Board, Ingot, Axe, Bow, Arrow,
         Hide, Leather, Armour, Bullet, Powder, Saltpeter, Sulfur, Coin, Sabre, Musket,
         Clay, Lime, Brick, Steel, Nails, Oak, Glass, Pick, Saw, Sickle, SteelAxe, SteelPick,
-        Comb, Mead, Beer, Candle, Count }
+        Comb, Mead, Beer, Candle, Horse, Count }
 
     [System.Serializable] public struct Price { public Item item; public int n; public Price(Item item,int n) { this.item=item; this.n=n; } }
 
@@ -32,6 +32,8 @@ namespace Conclusion.World
     {
         public int warehouse=200, bag=20, stack=20, wood=30, seeds=10, arrows=20, coins=50;
         public int seedCost=5, returnMin=5, returnMax=10, yieldPerPlot=30;
+        [Tooltip("With so much corn in the chest relatives do not sow of their own accord")] public int plenty=120;
+        [Tooltip("How much faster than on foot")] public float ride=1.8f;
         public float sowHours=2, growHours=72, harvestHours=2;
         public float oreRate=1, mineralRate=1, snareRate=.5f, clayRate=3;
         [Tooltip("How much more a vein deep in the ground gives, and how hard an old oak is")] public float veinShare=2.5f, oakShare=.5f;
@@ -67,6 +69,8 @@ namespace Conclusion.World
         public VenueRules venues=new();
         public WarRules war=new();
         public RealmRules realm=new();
+        public NightRules nights=new();
+        public TaxRules taxes=new();
         // Combs in a full hive.
         [System.NonSerialized] public int hive=8;
         // Not in the assets: the numbers are here and nowhere else. New ones go to the end, a letter names a recipe by its place.

@@ -25,21 +25,21 @@ public class MarketPlayTests
         Physics.SyncTransforms();
     }
 
-    [UnityTest] public IEnumerator SellHouseholdWoodAtTheStall()
+    [UnityTest] public IEnumerator SellWoodAtTheStall()
     {
         int wood=System.Array.FindIndex(host.marketConfig.goods,g=>g.item==Item.Wood), rev=host.Market.Revision;
-        Assert.IsNotNull(host.Trade(Owner,wood,false,5,true,rev),"Too far away");
-        Assert.AreEqual(30,host.Store[Item.Wood]);
+        Assert.IsNotNull(host.Trade(Owner,wood,false,5,rev),"Too far away");
+        host.Bag.Add(Item.Wood,30);
         Approach(host.trader);
         Assert.True(host.AtMarket);
-        Assert.IsNotNull(host.Trade("other",wood,false,5,true,rev));
+        Assert.IsNotNull(host.Trade("other",wood,false,5,rev));
         int sum=host.Market.Quote(wood,false,5), coins=host.Bag[Item.Coin];
-        Assert.IsNull(host.Trade(Owner,wood,false,5,true,rev));
-        Assert.AreEqual(25,host.Store[Item.Wood]);
+        Assert.IsNull(host.Trade(Owner,wood,false,5,rev));
+        Assert.AreEqual(25,host.Bag[Item.Wood]);
         Assert.AreEqual(coins+sum,host.Bag[Item.Coin]);
         Assert.True(host.HasTraded && host.HasSold);
-        Assert.IsNotNull(host.Trade(Owner,wood,false,5,true,rev),"A repeated request with the old revision is refused");
-        Assert.AreEqual(25,host.Store[Item.Wood]);
+        Assert.IsNotNull(host.Trade(Owner,wood,false,5,rev),"A repeated request with the old revision is refused");
+        Assert.AreEqual(25,host.Bag[Item.Wood]);
         yield return null;
     }
 
@@ -61,8 +61,10 @@ public class MarketPlayTests
     [UnityTest] public IEnumerator ToolsAndPosesFollowTheSimulation()
     {
         var pose=host.player.GetComponent<VillagerPose>();
+        host.Bag.Add(Item.Pick,1); host.Bag.Add(Item.Seeds,host.farm.seedCost);
         yield return null;
         Assert.AreEqual(VillagerPose.Motion.Move,pose.Current);
+        if(host.Bag[Item.Pick]==0) host.Bag.Add(Item.Pick,1); // without one he works with bare hands
         foreach(var (kind,motion,tool) in new[]{(SiteKind.Timber,VillagerPose.Motion.Chop,"Tool_Axe"),(SiteKind.Stone,VillagerPose.Motion.Chop,"Tool_Pick"),(SiteKind.Field,VillagerPose.Motion.Gather,null)})
         {
             Approach(host.sites.First(s=>s.kind==kind && s.Occupant==null));

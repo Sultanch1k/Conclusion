@@ -122,6 +122,7 @@ namespace Conclusion.World
             return Price(good,Goods[item],0,true,1);
         }
         internal void Stamp(int revision)=>Revision=revision;
+        internal void Stir()=>Revision++;
         public int Quote(int index,bool buy,int quantity,int[] own=null)
         {
             if((uint)index>=rules.goods.Length || quantity<1 || quantity>rules.maxBatch ||
@@ -132,7 +133,7 @@ namespace Conclusion.World
         }
 
         // Commit the three inventories only after all debits, slot checks and credits succeed.
-        internal string Exchange(Stock bag,Stock cargo,int index,bool buy,int qty,int revision,int[] own=null)
+        internal string Exchange(Stock bag,Stock cargo,int index,bool buy,int qty,int revision,int[] own=null,int tax=0)
         {
             if(revision!=Revision) return "Ціни змінились. Перевірте суму";
             int amount=Quote(index,buy,qty,own);
@@ -143,7 +144,7 @@ namespace Conclusion.World
             var stall=Goods.Copy();
             if(buy)
             {
-                if(!wallet.Take(Item.Coin,amount)) return "Бракує монет у наплічнику";
+                if(!wallet.Take(Item.Coin,amount+tax)) return "Бракує монет у наплічнику";
                 if(!stall.MoveTo(load,item,qty)) return "Бракує місця";
             }
             else

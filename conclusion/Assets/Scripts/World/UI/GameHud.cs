@@ -37,8 +37,8 @@ namespace Conclusion.World
         readonly List<Label> tags=new();
         Button handSlot;
         VisualElement handIcon;
-        // Things that must be at hand, keys 1 to 6. The last three appear once they are owned.
-        static readonly Item[] belt={Item.Axe,Item.Bow,Item.Food,Item.Sabre,Item.Musket,Item.Pick};
+        // Things that must be at hand, keys 1 to 7. The last four appear once they are owned.
+        static readonly Item[] belt={Item.Axe,Item.Bow,Item.Food,Item.Sabre,Item.Musket,Item.Pick,Item.Horse};
         readonly Button[] beltSlots=new Button[belt.Length];
         readonly VisualElement[] beltIcons=new VisualElement[belt.Length], beltWear=new VisualElement[belt.Length];
         // The better axe takes the place of the plain one, and so does the pick.
@@ -280,7 +280,7 @@ namespace Conclusion.World
                 foreach(var p in plan.Owed) if(host.Bag[p.item]>0) return "Покласти матеріали:  "+(plan.Planned?plan.Rule.name:plan.Next.name);
                 return (plan.Planned?plan.Rule.name:plan.Next.name)+":  ще треба "+HamletServer.Needed(plan);
             }
-            if(t.TryGetComponent<Belongings>(out var heap)) return heap.Free?"Підібрати:  "+HamletServer.Contents(heap):"Забрати свої речі";
+            if(t.TryGetComponent<Belongings>(out var heap)) return heap.Buried?host.Hero.Dig==heap?"Припинити копати":host.HasPick?"Копати скарб":"Скарб закопано глибоко, потрібне кайло":heap.Hoard?"Забрати скарб:  "+HamletServer.Contents(heap):heap.Free?"Підібрати:  "+HamletServer.Contents(heap):"Забрати свої речі";
             if(t.TryGetComponent<Prey>(out var game)) return game is Trooper man && host.Ally(man)?"Підняти товариша":game is Bandit?"Обшукати":"Забрати здобич:  "+game.Kind.name;
             foreach(var c in host.Company) if(c.who==t) return "Обмінятися:  "+c.name;
             if(t.TryGetComponent<Neighbour>(out var n)) return n.Asleep?n.called+" спить":$"{n.called}, {n.craft}:  говорити";
@@ -330,7 +330,7 @@ namespace Conclusion.World
             var fields=host.FieldsOf(host.HomeLot);
             if(host.HomeLot<0 && !host.HasSold) return "Продайте деревину купцеві Микиті";
             if(!host.HasGathered) return "Зберіть будь-який ресурс самі";
-            if(fields.Length>0 && Array.TrueForAll(fields,f=>f.Plot.Stage==Phase.Empty)) return host.HomeLot<0?"Засійте поле за дорогою":"Засійте своє поле, насіння у скрині";
+            if(fields.Length>0 && Array.TrueForAll(fields,f=>f.Plot.Stage==Phase.Empty)) return host.HomeLot<0?"Засійте поле за дорогою":host.Bag[Item.Seeds]==0 && host.Store[Item.Seeds]>0?"Візьміть насіння зі скрині й засійте своє поле":"Засійте своє поле";
             if(crown && !host.MetTown) return "Завітайте до містечка Мостище, там торг і служба";
             if(Array.Exists(fields,f=>f.Plot.Stage is Phase.Ready or Phase.Harvesting)) return "Пшениця достигла, час жати";
             if(!crown && host.folk.Length>0 && !host.MetFolk) return "Завітайте до слободи Криничне, там живуть майстри";
@@ -420,7 +420,7 @@ namespace Conclusion.World
             if(shop.Busy)
             {
                 craftIcon.style.backgroundImage=kit.Of(shop.Current.product);
-                craftText.Set(host.Seconds>=shop.Finish?"Немає місця "+InStore:Labels.Name(shop.Current.product)+"  "+host.Eta(shop.Finish-host.Seconds));
+                craftText.Set(host.Seconds>=shop.Finish?"Готово":Labels.Name(shop.Current.product)+"  "+host.Eta(shop.Finish-host.Seconds));
                 craftFill.Fill((float)((host.Seconds-shop.Started)/(shop.Finish-shop.Started)));
             }
             else if(host.Making is {} hand)
@@ -661,6 +661,7 @@ namespace Conclusion.World
             if(k.digit4Key.wasPressedThisFrame) Quick(3);
             if(k.digit5Key.wasPressedThisFrame) Quick(4);
             if(k.digit6Key.wasPressedThisFrame) Quick(5);
+            if(k.digit7Key.wasPressedThisFrame) Quick(6);
             if(!k.escapeKey.wasPressedThisFrame) return;
             if(MenuOpen) CloseMenu();
             else Toggle(Busy?Shown:host.Visiting?Panel.Together:Panel.Settings);
@@ -683,9 +684,10 @@ namespace Conclusion.World
         }
         void Take(Item i)
         {
+            bool rode=host.InHand==Item.Horse;
             if(!host.Equip(Me,i)) { Sound(kit.sounds.error); return; }
             Sound(kit.sounds.item);
-            host.Report(i==Item.Count?"Руки вільні":"У руках:  "+Labels.Name(i));
+            host.Report(i==Item.Horse?"Ви в сідлі  •  7, щоб злізти":rode && i==Item.Count?"Ви злізли з коня":i==Item.Count?"Руки вільні":"У руках:  "+Labels.Name(i));
         }
 
         // True when the thing has a screen of its own.

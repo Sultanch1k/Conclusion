@@ -52,15 +52,15 @@ public class SidePlayTests : WirePlay
     {
         Assert.AreEqual(11,Residents.Length); Assert.AreEqual(15,People.Length);
         Assert.AreEqual(15,People.Select(n=>n.called).Distinct().Count()); Assert.AreEqual(15,People.Select(n=>n.GetComponent<VillagerPose>().visual.outfit).Distinct().Count(),"Every face is another one");
-        foreach(var h in host.Houses.Where(h=>h.Rule.side==Side.Crown)) Assert.True(Residents.Any(n=>n.home==h.Rule.id),h.Rule.id);
+        foreach(var h in host.Houses.Where(h=>h.Rule.side==Side.Crown)) Assert.AreEqual(1,(Residents.Any(n=>n.home==h.Rule.id)?1:0)+People.Count(n=>n.passing && n.home==h.Rule.id),h.Rule.id);
         for(double at=0;at<14*86400;at+=600)
         {
             float hour=(float)((at/3600+8)%24);
             var spots=Residents.Select(n=>n.Planned(at)).ToArray();
             Assert.False(spots.Any(s=>!s));
             Assert.AreEqual(11,spots.Distinct().Count(),"Hour "+hour+" "+string.Join(", ",spots.Select(s=>s.name)));
-            if(hour is <5 or >23) Assert.AreEqual(2,spots.Count(s=>s.act!=Doing.Sleep),"Only the guards of the night are up, hour "+hour);
-            foreach(var h in host.Houses.Where(h=>h.Rule.side==Side.Crown)) if(hour>=h.Rule.opens && hour<h.Rule.closes) Assert.True(Residents.Any(n=>n.home==h.Rule.id && n.Planned(at).act!=Doing.Sleep),h.Rule.id+" "+hour);
+            if(hour is >1.5f and <5) Assert.AreEqual(2,spots.Count(s=>s.act!=Doing.Sleep),"Only the guards of the night are up, hour "+hour);
+            foreach(var h in host.Houses.Where(h=>h.Rule.side==Side.Crown && Residents.Any(n=>n.home==h.Rule.id))) if(hour>=h.Rule.opens && hour<h.Rule.closes) Assert.True(Residents.Any(n=>n.home==h.Rule.id && n.Planned(at).act!=Doing.Sleep),h.Rule.id+" "+hour);
         }
         foreach(var n in Residents) foreach(var s in n.day.SelectMany(d=>d.spots).Where(s=>s.act is Doing.Sleep or Doing.Dine)) Assert.True(host.InYard(s.transform.position),s.name);
         // The names the ranks know belong to people who live here.
@@ -86,7 +86,7 @@ public class SidePlayTests : WirePlay
         foreach(var h in House.All.Where(h=>host.town.Contains(new Vector2(h.transform.position.x,h.transform.position.z)))) Way(h.name,square,h.transform.TransformPoint(new Vector3(.4f,0,.2f)));
         for(int i=0;i<host.land.lots.Length;i++) if(host.land.lots[i].side==Side.Crown) { var l=host.land.lots[i]; Way(l.name,bridge,new(l.at.x,0,l.at.y)); }
         // Neither animals nor trees stand between the houses, and the land is known by its name.
-        Assert.False(host.wild.Any(p=>host.InYard(p.transform.position)),"Animals between the houses");
+        Assert.False(host.wild.Any(p=>p is not Bandit && host.InYard(p.transform.position)),"Animals between the houses");
         Assert.AreEqual("Мостище",host.land.At(square).name); Assert.AreEqual(Side.Crown,host.land.At(square).side);
         var near=new List<int>();
         host.Woods.Collect(SiteKind.Timber,square,14,near);
@@ -162,6 +162,7 @@ public class SidePlayTests : WirePlay
     [UnityTest] public IEnumerator StrangersPayTheTollOfTheDay()
     {
         yield return Day(false);
+        host.State("Crown").tax=0;
         host.Order("Councillor",HamletServer.Usual);
         yield return Visit("Томаш");
         var h=Of("Stall"); int leather=Want("Stall",Item.Leather), bow=Service("Stall","Bow");
@@ -192,6 +193,7 @@ public class SidePlayTests : WirePlay
     [UnityTest] public IEnumerator TheCouncillorHasHisPartEvenWhenHeIsDismissed()
     {
         yield return Day(false);
+        host.State("Crown").tax=0;
         host.Order("Councillor",HamletServer.Usual);
         var g=Guest("bohdan",side:Side.Crown);
         yield return Until(()=>host.Company.Count==1 && g.IsConnectedClient,8);

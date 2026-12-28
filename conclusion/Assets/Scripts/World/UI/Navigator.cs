@@ -269,18 +269,40 @@ namespace Conclusion.World
             chosenName=name;
             Sound(kit.sounds.click);
         }
-        public void GoNowhere() { chosenSpot=null; }
+        // Takes the flag off the map, whoever has put it there: the hero, an errand or a call for help. The next thing on the list takes its place.
+        public void GoNowhere()
+        {
+            if(chosenSpot!=null) chosenSpot=null;
+            else if(Flagged) hushed.Add(cause);
+            else return;
+            Sound(kit.sounds.close);
+        }
+        // What he does not want to be led to any more, and what leads him now.
+        readonly HashSet<string> hushed=new();
+        string cause="";
+        public bool Flagged=>Leading is not (Guide.None or Guide.Home);
+        bool Wanted(string why) { cause=why; return !hushed.Contains(why); }
+        bool OnFlag(Vector2 on)
+        {
+            var c=host.land.OnChart(BoundFor);
+            return Vector2.Distance(on,new Vector2(c.x*Paper,(1-c.y)*Paper))<15;
+        }
 
         // What the hero himself has chosen comes first, then what cannot wait, then the errand, then home.
         bool Whereto(out Vector3 at,out string name,out Guide lead)
         {
             at=default; name=""; lead=Guide.None;
             if(chosenSpot is {} own) { at=own; name=chosenName; lead=Guide.Chosen; return true; }
-            if(host.Abode>=0 && host.RaidOn(host.Abode)) { at=host.Hearth(host.Abode).access.position; name="Напад на садибу"; lead=Guide.Alarm; return true; }
+            bool raid=host.Abode>=0 && host.RaidOn(host.Abode);
+            if(!raid) hushed.Remove("raid");
+            if(raid && Wanted("raid")) { at=host.Hearth(host.Abode).access.position; name="Напад на садибу"; lead=Guide.Alarm; return true; }
             var lost=host.Packs.Find(host.Mine);
-            if(lost) { at=lost.transform.position; name="Ваші речі"; lead=Guide.Goods; return true; }
-            if(WarGuide(out at,out name)) { lead=Guide.Errand; return true; }
-            foreach(var q in host.Quests) if(q.taken && host.Whereto(q) is {} spot) { at=spot; name=QuestTitle(q); lead=Guide.Errand; return true; }
+            if(!lost) hushed.Remove("goods");
+            if(lost && Wanted("goods")) { at=lost.transform.position; name="Ваші речі"; lead=Guide.Goods; return true; }
+            bool march=WarGuide(out at,out name);
+            if(!march) hushed.RemoveWhere(x=>x.StartsWith("war"));
+            if(march && Wanted("war"+name)) { lead=Guide.Errand; return true; }
+            foreach(var q in host.Quests) if(q.taken && host.Whereto(q) is {} spot && Wanted(q.id)) { at=spot; name=QuestTitle(q); lead=Guide.Errand; return true; }
             if(HomeSpot() is {} home) { at=home; name="Додому"; lead=Guide.Home; return true; }
             return false;
         }
@@ -362,7 +384,7 @@ namespace Conclusion.World
             strip.Show(any && !near);
             bound.Set(name);
             stretch.Set(Metres(Distance));
-            leave.Show(lead==Guide.Chosen);
+            leave.Show(Flagged);
             strip.EnableInClassList("alarm",lead==Guide.Alarm);
             // Straight up means straight ahead of the eyes.
             var to=(wayKnown?Ahead(man,6):at)-man;

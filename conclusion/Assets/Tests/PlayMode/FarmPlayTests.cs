@@ -54,12 +54,14 @@ public class FarmPlayTests
         Assert.True(host.Transfer(Owner,Item.Stone,true,1));
         Assert.False(host.Transfer(Owner,Item.Stone,true,1));
         Assert.AreEqual(1,host.Store[Item.Stone]);
+        host.Bag.Add(Item.Wood,2);
         Approach(host.sites.Single(s=>s.kind==SiteKind.Bench));
         Assert.True(host.Craft(Owner,1));
         Assert.False(host.Craft(Owner,1));
         host.Advance(1801/host.farm.workPace+2);
-        Assert.AreEqual(1,host.Store[Item.Board]);
-        Assert.AreEqual(28,host.Store[Item.Wood]);
+        Assert.AreEqual(1,host.Bag[Item.Board]);
+        Assert.AreEqual(0,host.Bag[Item.Wood]);
+        Assert.AreEqual(30,host.Store[Item.Wood],"The chest is only for keeping");
         yield return null;
     }
 
@@ -112,6 +114,9 @@ public class FarmPlayTests
             host.player.enabled=true;
             Physics.SyncTransforms();
         }
+        Assert.AreEqual("У наплічнику бракує насіння",Try(host.Fields[0]));
+        string Try(WorldSite f) { host.Bag.Take(Item.Seeds,host.Bag[Item.Seeds]); Approach(f); return host.Interact(Owner,f.transform); }
+        host.Bag.Add(Item.Seeds,2*host.farm.seedCost);
         foreach(var field in host.Fields)
         {
             Approach(field);
@@ -120,7 +125,7 @@ public class FarmPlayTests
             Assert.AreEqual(Phase.Growing,field.Plot.Stage);
             Assert.True(field.crop.gameObject.activeSelf);
         }
-        Assert.AreEqual(0,host.Store[Item.Seeds]);
+        Assert.AreEqual(0,host.Bag[Item.Seeds]);
         // Advance the crop clock only. The three-day duration itself is covered in FarmTests.
         foreach(var field in host.Fields)
         {
@@ -131,15 +136,15 @@ public class FarmPlayTests
             Assert.AreEqual(Phase.Empty,field.Plot.Stage);
             Assert.False(field.crop.gameObject.activeSelf);
         }
-        Assert.AreEqual(60,host.Store[Item.Grain]);
-        Assert.That(host.Store[Item.Seeds],Is.InRange(10,20));
+        Assert.AreEqual(60,host.Bag[Item.Grain]);
+        Assert.That(host.Bag[Item.Seeds],Is.InRange(10,20));
         Assert.False(host.Craft(Owner,0));
         Approach(host.sites.Single(s=>s.kind==SiteKind.Oven));
-        int food=host.Store[Item.Food];
+        int food=host.Bag[Item.Food];
         Assert.True(host.Craft(Owner,0));
         host.Advance(901/host.farm.workPace+2);
-        Assert.AreEqual(food+1,host.Store[Item.Food]);
-        Assert.AreEqual(58,host.Store[Item.Grain]);
+        Assert.AreEqual(food+1,host.Bag[Item.Food]);
+        Assert.AreEqual(58,host.Bag[Item.Grain]);
         yield return null;
     }
 

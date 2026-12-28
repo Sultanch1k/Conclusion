@@ -241,6 +241,8 @@ namespace Conclusion.World
         // Which band is out there now. It appears when its hunters come near, so nothing of it has to be saved.
         Quest lair;
         public bool Lurking=>lair!=null;
+        // Those who came to a treasure do not sleep by the fire.
+        internal bool Awaited=>lair!=null && lair.id.StartsWith("Hoard ");
         List<Quest> Bands(int size)
         {
             var list=new List<Quest>();
@@ -271,6 +273,7 @@ namespace Conclusion.World
             // They stay while the one who looks for them is about, or while anybody at all could see them vanish.
             bool left=Array.Exists(robbers,b=>b.gameObject.activeSelf && b.Alive), wanted=false;
             foreach(var (who,e) in Parties()) wanted|=e.taken.Contains(lair) && FighterOf(who) is {Gone:false} f && Vector3.Distance(f.Place,lair.at)<Camp.sleep;
+            wanted|=Awaited && Fighters.Exists(f=>!f.Gone && !f.Helpless && Vector3.Distance(f.Place,lair.at)<Camp.wake);
             if(left && (wanted || Array.Exists(robbers,b=>b.gameObject.activeSelf && b.Alive && Watched(b.transform.position,Raids.unseen)))) return;
             foreach(var b in robbers) if(b.Alive) b.gameObject.SetActive(false);
             lair=null;

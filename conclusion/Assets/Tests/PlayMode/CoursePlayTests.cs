@@ -84,7 +84,7 @@ public class CoursePlayTests
         yield return null;
         host.Bag.Add(Item.Coin,200);
         int wood=Array.FindIndex(host.marketConfig.goods,g=>g.item==Item.Wood);
-        for(int i=0;i<40 && host.Deeds<host.DeedsOf(Course.Trade);i++) Assert.IsNull(host.Trade(Owner,wood,i%2==0,1,false,host.Market.Revision));
+        for(int i=0;i<40 && host.Deeds<host.DeedsOf(Course.Trade);i++) Assert.IsNull(host.Trade(Owner,wood,i%2==0,1,host.Market.Revision));
         Assert.True(host.ReadyForExam);
         Assert.False(Do(Lecture.Sit),"The exam is at the clerk's");
         yield return AtTheClerk(50);
@@ -175,7 +175,7 @@ public class CoursePlayTests
         var h=host.Houses[0];
         float was=host.OpinionOf(h);
         var n=host.folk.First(x=>x.home==h.Rule.id);
-        n.enabled=false;
+        n.Agent.enabled=false;
         n.transform.position=host.player.transform.position+Vector3.forward;
         Assert.True(host.Speak(Owner,Parley.Talk,n));
         Assert.AreEqual(was+host.farm.folk.talk*1.5f,host.OpinionOf(h),.01f,"Diplomacy");

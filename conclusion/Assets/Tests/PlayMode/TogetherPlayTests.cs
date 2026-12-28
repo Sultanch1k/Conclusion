@@ -573,19 +573,19 @@ public class TogetherPlayTests : WirePlay
         Assert.IsNotNull(host.DealWith(me,v.transform));
     }
 
-    [UnityTest] public IEnumerator FourPlayersAtMostAndEachOnlyOnce()
+    [UnityTest] public IEnumerator EightPlayersAtMostAndEachOnlyOnce()
     {
-        foreach(var id in new[]{"anna","borys","vira"}) Guest(id);
-        yield return Until(()=>host.Company.Count==3,15);
-        Assert.AreEqual(3,host.Company.Count);
-        for(int i=0;i<3;i++) for(int j=i+1;j<3;j++) Assert.Greater(Vector3.Distance(host.Company[i].who.position,host.Company[j].who.position),1.4f,"Room to walk between them");
+        foreach(var id in new[]{"anna","borys","vira","hryts","dana","omelko","zoya"}) Guest(id);
+        yield return Until(()=>host.Company.Count==7,30);
+        Assert.AreEqual(7,host.Company.Count);
+        for(int i=0;i<7;i++) for(int j=i+1;j<7;j++) Assert.Greater(Vector3.Distance(host.Company[i].who.position,host.Company[j].who.position),1.4f,"Room to walk between them");
         string full=null;
         var fifth=Guest("danylo");
         fifth.OnClientDisconnectCallback+=_=>full=fifth.DisconnectReason;
         yield return Until(()=>full!=null,10);
         StringAssert.Contains("Місць більше немає",full);
         guests[0].Shutdown();
-        yield return Until(()=>host.Company.Count==2,10);
+        yield return Until(()=>host.Company.Count==6,10);
         string twice=null, old=null;
         var copy=Guest("borys");
         copy.OnClientDisconnectCallback+=_=>twice=copy.DisconnectReason;
@@ -595,7 +595,7 @@ public class TogetherPlayTests : WirePlay
         last.OnClientDisconnectCallback+=_=>old=last.DisconnectReason;
         yield return Until(()=>old!=null,10);
         StringAssert.Contains("різні версії",old);
-        Assert.AreEqual(2,host.Company.Count);
+        Assert.AreEqual(6,host.Company.Count);
     }
 
     [UnityTest] public IEnumerator WhoeverComesBackStandsWhereHeLeft()

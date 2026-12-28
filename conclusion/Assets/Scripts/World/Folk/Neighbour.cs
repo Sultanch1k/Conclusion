@@ -70,6 +70,12 @@ namespace Conclusion.World
         // Nobody is exact to the minute: up to a quarter of an hour sooner or later.
         float Begins(int day,int i)=>this.day[i].from+(Mix(called,day,i*2)%1000/1000f-.5f)*.5f;
         public Standing Planned(double seconds)=>host.CallOf(this,seconds) is {} call && call?call:Ordinary(seconds,out _);
+        bool Owl(int day)
+        {
+            var before=this.day[^2].spots; var bed=this.day[^1].spots;
+            if(passing || bed.Length==0 || bed[0].act!=Doing.Sleep) return false;
+            return home=="Keeper" || before.Length>0 && Array.TrueForAll(before,s=>s.act==Doing.Dine) && Mix(called,day,7)%1000<host.farm.folk.owls*1000;
+        }
         // Where he would be with nobody to visit.
         internal Standing Ordinary(double seconds,out bool duty)
         {
@@ -80,6 +86,8 @@ namespace Conclusion.World
             float hour=(float)(hours-today*24.0);
             int at=day.Length-1, when=today-1;
             for(int i=0;i<day.Length && Begins(today,i)<=hour;i++) { at=i; when=today; }
+            // Some of those who sup at the inn stay long after the others, and the hosts with them.
+            if(at==day.Length-1 && at>0 && Owl(when) && hours<when*24.0+Begins(when,at)+host.farm.folk.late) at--;
             duty=day[at].duty;
             if(day[at].duty && host.Beat(beat) is {} post && post) return post;
             var spots=day[at].spots;

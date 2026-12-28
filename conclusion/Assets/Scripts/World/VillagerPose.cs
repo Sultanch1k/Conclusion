@@ -91,6 +91,8 @@ namespace Conclusion.World
             if(tends && speed<.6f) { motion=Motion.Gather; tool=null; }
             var toils=relative && speed<.6f && !tends && !site?relative.Toils:null;
             if(toils) { motion=relative.Craft==SiteKind.Forge && relative.Carries==Item.Count?Motion.Forge:relative.Craft is SiteKind.Bench or SiteKind.Hands or SiteKind.Trestle?Motion.Scrape:Motion.Gather; tool=null; }
+            var pit=f!=null && f.Dig && speed<.6f && !down?f.Dig.transform:null;
+            if(pit) { motion=Motion.Chop; tool="Tool_Pick"; }
             if(bandit && bandit.Robbing) { motion=Motion.Gather; tool=null; }
             if(bench && speed<.6f) { motion=f!=null && f.dines?Motion.Dine:relative && relative.Reading?Motion.Read:Motion.Sit; tool=null; }
             else bench=null;
@@ -108,6 +110,7 @@ namespace Conclusion.World
             bool free=motion is Motion.Move or Motion.Jump;
             var item=free && f!=null ? f.InHand : free && bandit ? bandit.weapon : free && relative && relative.Quarry ? (relative.Melee?Item.Axe:Item.Bow) : free && relative ? relative.Carries : Item.Count;
             if(Gear.Heavy(item)) tool=Gear.Model(item);
+            bool rides=Saddle(item==Item.Horse && !down);
             visual.Hold(tool);
             if(f!=null && armoured)
             {
@@ -156,6 +159,7 @@ namespace Conclusion.World
             }
             if(tends) gaze=tends;
             if(toils) gaze=toils;
+            if(pit) gaze=pit;
             if(gaze)
             {
                 var d=gaze.position-transform.position;
@@ -169,6 +173,7 @@ namespace Conclusion.World
                 if(d.sqrMagnitude>.01f) facing=Quaternion.LookRotation(d);
             }
             figure.rotation=Quaternion.Slerp(figure.rotation,facing,1-Mathf.Exp(-12*Time.deltaTime));
+            if(rides) mount.Carry(speed,hop);
             Record(tool,item,swings?Look.Swings:(byte)0,hop,figure.eulerAngles.y);
         }
 
@@ -252,7 +257,20 @@ namespace Conclusion.World
             var wear=armour?mail:plain;
             if(visual.outfit!=wear) visual.Apply(wear);
         }
-        void OnDestroy() { if(mail) Destroy(mail); }
+        void OnDestroy() { if(mail) Destroy(mail); if(mount) Destroy(mount.gameObject); }
+
+        // In the saddle he sits as on a bench, only higher. Everybody else learns it from the thing in his hand.
+        Mount mount;
+        public Mount Horse=>mount;
+        bool Saddle(bool on)
+        {
+            if(on && !(mount && mount.Ridden)) mount=Mount.Under(this,mount);
+            else if(!on && mount && mount.Ridden) mount.Rest();
+            if(!on || !mount) return false;
+            animator.SetFloat(speedId,0);
+            animator.SetInteger(actId,(int)Motion.Sit);
+            return true;
+        }
 
         // The arms and the chest strike on a layer of their own, so the legs go on walking.
         const int BlowLayer=3;
@@ -336,6 +354,7 @@ namespace Conclusion.World
             animator.SetInteger(actId,l.motion);
             Open(Current==Motion.Read);
             var item=(Item)l.item;
+            bool rides=Saddle(item==Item.Horse && !l.Has(Look.Down));
             visual.Hold(Gear.Model(item) ?? Look.Tools[l.tool]);
             if(armoured)
             {
@@ -347,7 +366,7 @@ namespace Conclusion.World
             Blow(strikes,l.StrikeNumber,item,l.StartsStrike(blowing,blows));
             if(l.Has(Look.Rest) && puppet.Bed) figure.SetPositionAndRotation(puppet.Bed.TransformPoint(bedOffset),Quaternion.LookRotation(Vector3.up,-puppet.Bed.right));
             else if(l.motion>=(byte)Motion.Sit && puppet.Bed) Sit(puppet.Bed);
-            else if(!Lay(l.Has(Look.Down))) { figure.localPosition=Vector3.up*l.hop; figure.rotation=Quaternion.Slerp(figure.rotation,transform.rotation,1-Mathf.Exp(-18*Time.deltaTime)); }
+            else if(!Lay(l.Has(Look.Down))) { figure.localPosition=Vector3.up*l.hop; figure.rotation=Quaternion.Slerp(figure.rotation,transform.rotation,1-Mathf.Exp(-18*Time.deltaTime)); if(rides) mount.Carry(speed,l.hop); }
         }
     }
 }

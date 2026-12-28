@@ -129,7 +129,8 @@ namespace Conclusion.World
         }
 
         // ------------------------------------------------------------ the household over the wire
-        internal static bool Kept(Item i)=>Gear.Heavy(i) || i is Item.Bow or Item.Arrow or Item.Coin or Item.Armour or Item.Bullet or Item.Powder or Item.Sabre or Item.Musket or Item.Sickle;
+        public bool HasPick=>Gear.Best(Bag,SiteKind.Vein)!=Item.Count;
+        internal static bool Kept(Item i)=>Gear.Heavy(i) || i is Item.Horse or Item.Bow or Item.Arrow or Item.Coin or Item.Armour or Item.Bullet or Item.Powder or Item.Sabre or Item.Musket or Item.Sickle;
         // Moves everything that is not a tool, a weapon or money. The rest stays when the chest is full.
         internal static int Unload(Stock bag,Stock store)
         {
@@ -173,7 +174,7 @@ namespace Conclusion.World
                 return null;
             }
             if(Level(v.Fighter,Skill.Crafting)<recipe.level) return $"Потрібне ремесло рівня {recipe.level}";
-            if(!s.Shop.Start(StoreOf(s.Lot),recipe,Seconds,(float)PaceOf(v.Skills,s.Lot),Mathf.Clamp(n,1,MostAtOnce))) return s.Shop.Busy?"Майстерня зайнята":"У скрині бракує матеріалів";
+            if(s.Shop.Order(v.Bag,recipe,Seconds,(float)PaceOf(v.Skills,s.Lot),Mathf.Clamp(n,1,MostAtOnce))==0) return s.Shop.Busy?"Майстерня зайнята":"У наплічнику бракує матеріалів";
             Train(v.Fighter,Skill.Crafting,recipe.hours*farm.xpPerHour);
             SaveSoon();
             return null;
@@ -209,20 +210,20 @@ namespace Conclusion.World
             if(s.Plot.Stage==Phase.Growing) return "Дозрівання • "+Eta(s.Plot.RipeAt-Seconds);
             bool sow=s.Plot.Stage is Phase.Empty or Phase.Sowing;
             if(!s.TryReserve(v.Key,Act.Work,out var reason)) return reason;
-            if(!s.Plot.Begin(sow,StoreOf(s.Lot))) { s.Release(v.Key,Act.Work); return "У скрині бракує насіння"; }
+            if(!s.Plot.Begin(sow,v.Bag)) { s.Release(v.Key,Act.Work); return "У наплічнику бракує насіння"; }
             v.Work=s;
             return sow?"Посів":"Жнива";
         }
         void TillTick(Visitor v,WorldSite s,double elapsed)
         {
             if(s.Plot.Labour<s.Plot.Duration) Train(v.Fighter,Skill.Farming,elapsed/3600*farm.xpPerHour);
-            if(s.Plot.Work(Seconds,elapsed,StoreOf(s.Lot),RateOf(s,v.Skills,16,null,ToolFor(s,v.Fighter))))
+            if(s.Plot.Work(Seconds,elapsed,v.Bag,RateOf(s,v.Skills,16,null,ToolFor(s,v.Fighter))))
             {
                 Halt(v);
-                Say(v,s.Plot.Stage==Phase.Growing?"Поле засіяно":"Жнива завершено • зерно у скрині");
+                Say(v,s.Plot.Stage==Phase.Growing?"Поле засіяно":"Жнива завершено • зерно в наплічнику");
                 SaveSoon();
             }
-            else if(s.Plot.Labour>=s.Plot.Duration) { Halt(v); Say(v,"Звільніть місце у скрині"); }
+            else if(s.Plot.Labour>=s.Plot.Duration) { Halt(v); Say(v,"Звільніть місце в наплічнику"); }
         }
         // Fields that players have made. The two of the old homestead are in Fields.
         IEnumerable<WorldSite> Croplands()
@@ -309,8 +310,8 @@ namespace Conclusion.World
             {
                 if(s.Shop==null) continue;
                 var c=Array.Find(list,x=>x.place==s.name);
-                int at=c==null?-1:RecipeOf(c,s);
-                if(at<0) s.Shop.Clear(); else s.Shop.Restore(farm.recipes[at],c.started,c.finish,c.left);
+                int at=c==null || c.product==""?-1:RecipeOf(c,s);
+                s.Shop.See(c,at<0?null:farm.recipes[at]);
             }
         }
     }

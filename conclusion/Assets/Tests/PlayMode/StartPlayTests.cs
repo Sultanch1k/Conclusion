@@ -32,7 +32,6 @@ public class StartPlayTests : WirePlay
         var bench=host.farm.build.list.First(b=>b.id=="Bench");
         // Far from any chest the wood is taken from the backpack and the boards go back there.
         Stand(new Vector3(-40,0,-10));
-        Assert.False(host.ByTheStash);
         int empty=host.Bag[Item.Wood];
         if(empty>0) host.Bag.Take(Item.Wood,empty);
         Assert.IsNotNull(host.MakeByHand(Owner,board,1),"Without wood");
@@ -43,17 +42,18 @@ public class StartPlayTests : WirePlay
         Finish(host.Hero);
         Assert.AreEqual(2,host.Bag[Item.Board]);
         Assert.AreEqual(1,host.Bag[Item.Wood]);
-        // At home it is taken from the chest, and the bench can be raised.
+        // At home it is no different: what lies in the chest has to be taken first.
         Stand(new Vector3(0,0,-4));
-        Assert.True(host.ByTheStash);
-        host.Store.Take(Item.Board,host.Store[Item.Board]);
+        host.Bag.Take(Item.Board,host.Bag[Item.Board]); host.Bag.Take(Item.Wood,host.Bag[Item.Wood]);
         int need=bench.Cost.First(p=>p.item==Item.Board).n, wood=bench.Cost.Where(p=>p.item==Item.Wood).Sum(p=>p.n);
         host.Store.Add(Item.Wood,need*3);
+        Assert.IsNotNull(host.MakeByHand(Owner,board,need),"The chest is only for keeping");
+        host.Bag.Add(Item.Wood,need*3);
         Assert.IsNull(host.MakeByHand(Owner,board,need));
         Finish(host.Hero);
-        Assert.AreEqual(need,host.Store[Item.Board]);
-        host.Store.Add(Item.Wood,wood);
-        Assert.True(host.Store.Has(bench.Cost));
+        Assert.AreEqual(need,host.Bag[Item.Board]);
+        host.Bag.Add(Item.Wood,wood);
+        Assert.True(host.Bag.Has(bench.Cost));
         // Nothing for the workbench may come from the workbench alone.
         foreach(var p in bench.Cost) Assert.True(host.sites.Any(s=>s.Product==p.item) || Hands(p.item)>=0,p.item.ToString());
         // A workshop recipe is not for bare hands.
@@ -83,6 +83,71 @@ public class StartPlayTests : WirePlay
         Finish(anna.Fighter);
         Assert.AreEqual(had+2,anna.Bag[Item.Board]);
         Assert.AreEqual(0,anna.Bag[Item.Wood]);
+    }
+
+    [UnityTest] public IEnumerator AFlagCanBeTakenOffAndTheGameCanBeLeft()
+    {
+        host.player.GetComponent<PlayerView>().enabled=true;
+        var hud=Object.FindAnyObjectByType<GameHud>();
+        for(int i=0;i<5;i++) yield return null;
+        Stand(new Vector3(0,0,-6));
+        hud.GoTo(new Vector3(40,0,-60),"Ваша позначка");
+        yield return null; yield return null;
+        Assert.AreEqual(GameHud.Guide.Chosen,hud.Leading); Assert.True(hud.Flagged);
+        hud.GoNowhere();
+        yield return null; yield return null;
+        Assert.AreNotEqual(GameHud.Guide.Chosen,hud.Leading);
+        // The flag of an errand goes away too, and the errand itself stays.
+        var list=(System.Collections.Generic.List<Quest>)host.Quests;
+        var q=new Quest{id="flag test",kind=QuestKind.Letter,target=host.folk[0].called,need=1,tier=1,taken=true,reward=10,until=host.Seconds+90000};
+        list.RemoveAll(x=>x.taken);
+        list.Add(q);
+        yield return null; yield return null;
+        Assert.AreEqual(GameHud.Guide.Errand,hud.Leading);
+        hud.GoNowhere();
+        yield return null; yield return null;
+        Assert.False(hud.Flagged); Assert.True(list.Contains(q) && q.taken);
+        // With the mouse: a click sets the flag, a click on it or the right button anywhere takes it off.
+        hud.Toggle(GameHud.Panel.Map);
+        yield return new WaitForSecondsRealtime(.6f);
+        var paper=UnityEngine.UIElements.UQueryExtensions.Q(hud.Document.rootVisualElement,null,"paper");
+        void Mouse(Vector2 on,int button)
+        {
+            var e=new Event{type=EventType.MouseDown,button=button,clickCount=1,mousePosition=UnityEngine.UIElements.VisualElementExtensions.LocalToWorld(paper,on)};
+            using var down=UnityEngine.UIElements.PointerDownEvent.GetPooled(e);
+            paper.panel.visualTree.SendEvent(down);
+        }
+        var place=new Vector2(paper.layout.width*.42f,paper.layout.height*.8f);
+        for(int button=0;button<2;button++)
+        {
+            Mouse(place,0);
+            yield return null; yield return null;
+            Assert.AreEqual(GameHud.Guide.Chosen,hud.Leading,"A click sets the flag");
+            var flag=UnityEngine.UIElements.UQueryExtensions.Q(paper,null,"flag");
+            Mouse(button==0?new Vector2(flag.style.left.value.value,flag.style.top.value.value):new Vector2(30,30),button);
+            yield return null; yield return null;
+            Assert.False(hud.Flagged,"Button "+button);
+        }
+        hud.Toggle(GameHud.Panel.Map);
+        yield return null;
+        // One click asks, the second one leaves.
+        int left=0;
+        var quits=GameHud.Quits;
+        GameHud.Quits=()=>left++;
+        try
+        {
+            hud.Toggle(GameHud.Panel.Settings);
+            yield return null; yield return null;
+            UnityEngine.UIElements.Button Way()=>UnityEngine.UIElements.UQueryExtensions.Query<UnityEngine.UIElements.Button>(hud.Document.rootVisualElement).ToList().Single(b=>b.text.StartsWith("Вийти з гри") || b.text.StartsWith("Точно вийти"));
+            void Click() { var b=Way(); using var e=UnityEngine.UIElements.NavigationSubmitEvent.GetPooled(); e.target=b; b.SendEvent(e); }
+            Click();
+            yield return new WaitForSecondsRealtime(.5f);
+            Assert.AreEqual(0,left); StringAssert.StartsWith("Точно вийти",Way().text);
+            Click();
+            yield return null;
+            Assert.AreEqual(1,left);
+        }
+        finally { GameHud.Quits=quits; }
     }
 
     [UnityTest] public IEnumerator TheNavigatorKnowsTheWayToEveryPlace()

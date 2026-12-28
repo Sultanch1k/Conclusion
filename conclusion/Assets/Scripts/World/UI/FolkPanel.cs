@@ -80,7 +80,7 @@ namespace Conclusion.World
             if(h.Rule.news) Push(acts,"action strong",()=>host.Speak(Me,Parley.News,n),"Що чути в околиці?");
             var hours=acts.Text("","note gap");
             hours.Show(h.Rule.services.Length>0);
-            live.Add(()=>hours.Set(h.Rule.army || HamletServer.Leads(h)?host.Works(h)?$"Приймає до {h.Rule.closes:0}:00":$"Приймає з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00":host.Works(h)?$"Працюють до {h.Rule.closes:0}:00":$"Зараз відпочивають. Працюють з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00"));
+            live.Add(()=>hours.Set(h.Rule.army || HamletServer.Leads(h)?host.Works(h)?$"Приймає до {h.Rule.closes%24:0}:00":$"Приймає з {h.Rule.opens:0}:00 до {h.Rule.closes%24:0}:00":host.Works(h)?$"Працюють до {h.Rule.closes%24:0}:00":$"Зараз відпочивають. Працюють з {h.Rule.opens:0}:00 до {h.Rule.closes%24:0}:00"));
 
             if(Town(h))
             {
@@ -126,7 +126,7 @@ namespace Conclusion.World
                     if(oath && Time.unscaledTime-sworn>4) { sworn=Time.unscaledTime; return; }
                     bool ok=host.Speak(Me,Parley.Serve,n,at);
                     Sound(ok?s.coins>0?kit.sounds.coins:kit.sounds.done:kit.sounds.error);
-                },oath?"Присягнути":s.kind==Favour.Citizen?"Записатися":s.kind==Favour.Writ?"Отримати":s.kind==Favour.Teach?"Повчитися":s.kind==Favour.Goods?s.a>0?"Замовити":"Купити":"Попросити");
+                },oath?"Присягнути":s.kind==Favour.Citizen?"Записатися":s.kind==Favour.Writ?"Отримати":s.kind==Favour.Teach?"Повчитися":s.kind==Favour.Dice?"Кинути":s.kind==Favour.Goods?s.a>0?"Замовити":"Купити":"Попросити");
                 var why=side.Text("","note folk-why");
                 float again=0;
                 if(oath) live.Add(()=>go.text=Time.unscaledTime-sworn<4?"Точно?":"Присягнути");

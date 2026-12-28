@@ -101,18 +101,21 @@ namespace Conclusion.World
                 March.Called=>$"Похід на {GoalInto(goal)}", March.Way=>w.side==host.MyFlag?$"Загін іде:  «{goal.name}»":$"Чужий загін іде:  «{goal.name}»",
                 _=>w.side==host.MyFlag?$"Бій за {GoalInto(goal)}":$"Обороняємо «{goal.name}»"
             });
+            if(w.relief && !hornHeard) Sound(kit.sounds.alarm);
+            hornHeard=w.relief;
             bool mine=w.side==host.MyFlag;
             frontNote.Set(w.stage switch
             {
                 March.Called=>$"Збір о {HamletServer.ClockOf(w.at)}  •  ще {RealTime(System.Math.Max(0,w.at-host.Seconds))}",
                 March.Way=>w.captain!=""?$"Веде {w.captain}":w.side==host.MyFlag?"Тримайтеся загону":goal.side==Side.Free?"Станьте коло прапора зі зброєю":"Хочете боронити, ставайте зі зброєю",
-                _=>$"Наших {(mine?w.ours:w.theirs)}  •  чужих {(mine?w.theirs:w.ours)}"+(w.taken>0?mine?"  •  прапор опускають":"  •  вони коло прапора!":"")
+                _=>$"Наших {(mine?w.ours:w.theirs)}  •  чужих {(mine?w.theirs:w.ours)}"+(w.taken>0?mine?"  •  прапор опускають":"  •  вони коло прапора!":"")+(w.relief?mine?"  •  до них біжить підмога!":"  •  до нас біжить підмога":"")
             });
             frontBar.parent.Show(w.stage==March.Fight);
             frontBar.Fill(w.taken);
             frontOrder.Show(w.leads && w.stage!=March.Called);
             if(w.leads) frontOrder.Set($"Наказ: {OrderWord(w.order)}  •  G {(w.order==WarOrder.Attack?"стій":"уперед")}, Shift+G відхід");
         }
+        bool hornHeard;
         void WarKeys(Keyboard k)
         {
             if(!k.gKey.wasPressedThisFrame || !host.Campaign.leads) return;

@@ -5,7 +5,7 @@ using UnityEngine.AI;
 
 namespace Conclusion.World
 {
-    [Serializable] public sealed class PackData { public string id, owner="", name=""; public Vector3 at; public Amount[] goods={}; public double until; public float wear=1; }
+    [Serializable] public sealed class PackData { public string id, owner="", name=""; public Vector3 at; public Amount[] goods={}; public double until; public float wear=1, dug; }
 
     // What a defeated player had with him. It lies where he fell until he comes for it.
     public sealed class Belongings : MonoBehaviour
@@ -19,6 +19,12 @@ namespace Conclusion.World
         internal double Until;
         // How much is left of the armour in it.
         internal float Wear=1;
+        // Old silver in the ground: it has to be dug out first. See Hoards.
+        public bool Hoard { get; internal set; }
+        internal float Dug;
+        internal int Deep=1;
+        public bool Buried=>Hoard && Dug<Deep;
+        public float Share=>Hoard?Mathf.Clamp01(Dug/Deep):1;
     }
 
     public sealed partial class HamletServer
@@ -29,7 +35,8 @@ namespace Conclusion.World
 
         Belongings PutPack(PackData d)
         {
-            var g=bundle?Instantiate(bundle,d.at,Quaternion.Euler(0,(d.at.x*37+d.at.z*53)%360,0),transform):new GameObject();
+            bool hoard=d.id.StartsWith("Hoard ");
+            var g=bundle && !hoard?Instantiate(bundle,d.at,Quaternion.Euler(0,(d.at.x*37+d.at.z*53)%360,0),transform):new GameObject();
             g.transform.position=d.at;
             g.name=d.id;
             var b=g.AddComponent<Belongings>();
@@ -39,17 +46,21 @@ namespace Conclusion.World
             b.Wear=d.wear;
             b.Goods=new Stock(1<<20,farm.stack);
             Fill(b.Goods,d.goods);
+            b.Hoard=hoard;
+            b.Deep=Silver.dig;
+            b.Dug=d.dug;
+            if(hoard) Wisp.Over(b);
             Packs.Add(b);
             return b;
         }
-        PackData[] CapturePacks(bool open=true)=>Array.ConvertAll(Packs.ToArray(),b=>new PackData{id=b.name,owner=open?b.Owner:"",name=b.Name,at=b.transform.position,until=open?b.Until:0,wear=b.Wear,goods=open || b.Free?List(i=>b.Goods[i]):Array.Empty<Amount>()});
+        PackData[] CapturePacks(bool open=true)=>Array.ConvertAll(Packs.ToArray(),b=>new PackData{id=b.name,owner=open?b.Owner:"",name=b.Name,at=b.transform.position,until=open?b.Until:0,wear=b.Wear,dug=open?b.Dug:Mathf.Floor(b.Dug),goods=open || b.Free && !b.Buried?List(i=>b.Goods[i]):Array.Empty<Amount>()});
         void RestorePacks(PackData[] list)
         {
             // What lies where it lay stays the same thing, so that nothing blinks on the screens of the guests.
             foreach(var b in Packs.ToArray())
             {
                 var same=Array.Find(list,d=>d.id==b.name && (d.at-b.transform.position).sqrMagnitude<1e-4f && d.owner==b.Owner && d.name==b.Name);
-                if(same!=null) { Fill(b.Goods,same.goods); b.Wear=same.wear; continue; }
+                if(same!=null) { Fill(b.Goods,same.goods); b.Wear=same.wear; b.Dug=same.dug; continue; }
                 Packs.Remove(b);
                 Destroy(b.gameObject);
             }
@@ -68,7 +79,8 @@ namespace Conclusion.World
             for(var i=(Item)0;i<Item.Count;i++)
             {
                 int n=bag[i];
-                if(n<=0) continue;
+                // The horse runs home by itself.
+                if(n<=0 || i==Item.Horse) continue;
                 if(!b) b=PutPack(new PackData{id="Pack "+(++packed),owner=owner,name=name,at=at});
                 bag.MoveTo(b.Goods,i,n);
             }
@@ -94,11 +106,11 @@ namespace Conclusion.World
             var at=who.position+who.forward*1.1f;
             if(Physics.Linecast(who.position+Vector3.up*.8f,at+Vector3.up*.8f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) at=who.position;
             if(NavMesh.SamplePosition(at,out var ground,1.5f,NavMesh.AllAreas)) at=ground.position;
-            var b=Packs.Find(x=>x.Free && (x.transform.position-at).sqrMagnitude<2.25f);
+            var b=Packs.Find(x=>x.Free && !x.Hoard && (x.transform.position-at).sqrMagnitude<2.25f);
             if(!b)
             {
                 // The oldest heap gives way, so that a world never drowns in rubbish.
-                var heaps=Packs.FindAll(x=>x.Free);
+                var heaps=Packs.FindAll(x=>x.Free && !x.Hoard);
                 if(heaps.Count>=Heaps) { heaps.Sort((x,y)=>x.Until.CompareTo(y.Until)); Clear(heaps[0]); }
                 b=PutPack(new PackData{id="Pack "+(++packed),at=at});
             }
@@ -113,11 +125,13 @@ namespace Conclusion.World
         void Clear(Belongings b) { Packs.Remove(b); Destroy(b.gameObject); }
         void HeapTick()
         {
+            HoardTick();
             foreach(var b in Packs.ToArray()) if(b.Free && b.Until>0 && Seconds>=b.Until) Clear(b);
         }
         // What lies in a heap, in a few words.
         public static string Contents(Belongings b)
         {
+            if(b.Buried) return b.Dug>0?$"Скарб, викопано {Mathf.RoundToInt(b.Share*100)}%":"Синій вогонь над скарбом";
             string text="";
             int kinds=0;
             for(var i=(Item)0;i<Item.Count;i++)
@@ -130,6 +144,7 @@ namespace Conclusion.World
 
         internal string Collect(Belongings b,Fighter f)
         {
+            if(b.Buried) return Dig(b,f);
             var bag=f.Bag;
             string who=f.Key;
             if(!b.Free && b.Owner!=who) return "Це речі іншого гравця: "+b.Name;

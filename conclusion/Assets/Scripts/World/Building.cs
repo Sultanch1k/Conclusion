@@ -640,6 +640,8 @@ namespace Conclusion.World
             var after=store.Copy();
             if(b.Ready) after.Grow(-b.Slots);
             // What only lies there and waits comes back whole.
+            if(b.Site && b.Site.Shop!=null) foreach(var p in b.Site.Shop.Belongs()) if(!after.Add(p.item,p.n)) return who.lot<0?"Комора повна":"Скриня повна";
+            foreach(var r in b.Rooms) if(r.Shop!=null) foreach(var p in r.Shop.Belongs()) if(!after.Add(p.item,p.n)) return who.lot<0?"Комора повна":"Скриня повна";
             foreach(var p in b.Brought) if(!after.Add(p.item,p.n)) return who.lot<0?"Комора повна":"Скриня повна";
             var paid=new List<Price>();
             if(!b.Planned) paid.AddRange(b.Rule.Cost);
@@ -708,13 +710,31 @@ namespace Conclusion.World
         {
             foreach(var s in sites)
             {
-                if(s.Shop==null || !s.Shop.Busy || !(StoreOf(s.Lot) is {} store) || !s.Shop.Tick(store,Seconds)) continue;
+                if(s.Shop==null || StoreOf(s.Lot) is not {} store) continue;
+                bool news=s.Shop.Busy && s.Shop.Tick(store,Seconds);
+                // What is ready goes to its master wherever he is.
+                bool taken=s.Shop.Waiting>0 && HandOver(s);
+                if(!news) continue;
                 SaveSoon();
                 // The first piece has taught its master when it was begun.
                 int begun=s.Shop.Made-(s.Shop.Busy?0:1);
                 if(begun>0 && MasterOf(s.Lot) is {Gone:false} master) Train(master,Skill.Crafting,s.Shop.Current.hours*farm.xpPerHour*begun);
-                if(!s.Shop.Busy) Herald(s.Lot,"Готово • "+Labels.Name(s.Shop.Current.product)+" ×"+s.Shop.Current.count*s.Shop.Total+(s.Shop.Dry?"  •  матеріал скінчився":""));
+                if(!s.Shop.Busy && !taken) Herald(s.Lot,"Готово • "+Labels.Name(s.Shop.Current.product)+" ×"+s.Shop.Current.count*s.Shop.Total+(s.Shop.Dry?"  •  матеріал скінчився":s.Shop.Paid?"  •  чекає на вас:  "+Labels.Station(s.kind).ToLower():""));
             }
+        }
+
+        bool HandOver(WorldSite s)
+        {
+            if(MasterOf(s.Lot) is not {Gone:false,Helpless:false} f) return false;
+            var got=new List<Price>();
+            if(s.Shop.Unload(f.Bag,got))
+            {
+                Say(f,string.Join("   ",got.ConvertAll(p=>$"+{p.n} {Labels.Name(p.item)}"))+"  •  у наплічнику");
+                SaveSoon();
+                return true;
+            }
+            if(Seconds>=s.Shop.Told) { s.Shop.Told=Seconds+1800; Say(f,"Готове чекає, а в наплічнику тісно  •  "+Labels.Station(s.kind).ToLower()); }
+            return false;
         }
 
         void CaptureBuildings(SaveData d)
@@ -722,8 +742,8 @@ namespace Conclusion.World
             d.built=built;
             d.buildings=buildings.ConvertAll(b=>new BuildData{id=b.name,kind=b.Rule.id,at=b.transform.position,turn=b.transform.eulerAngles.y,
                 started=b.Started,done=b.DoneAt,ready=b.Ready,strength=b.Strength,estate=b.Lot+1,level=b.Level,upFrom=b.UpFrom,upTo=b.UpTo,planned=b.Planned,owed=Owed(b)}).ToArray();
-            var busy=Array.FindAll(sites,s=>s.Shop!=null && s.Shop.Busy);
-            d.crafts=Array.ConvertAll(busy,s=>new CraftData{place=s.name,product=s.Shop.Current.product.ToString(),started=s.Shop.Started,finish=s.Shop.Finish,left=s.Shop.Left});
+            var busy=Array.FindAll(sites,s=>s.Shop!=null && (s.Shop.Busy || s.Shop.Waiting>0));
+            d.crafts=Array.ConvertAll(busy,s=>s.Shop.Capture(s.name));
         }
         // Before the pantry is filled, because the stores make it larger.
         void RestoreBuildings(SaveData d)
@@ -747,11 +767,12 @@ namespace Conclusion.World
             foreach(var c in list)
             {
                 var s=Array.Find(sites,x=>x.Shop!=null && x.name==c.place);
+                if(s && string.IsNullOrEmpty(c.product)) { s.Shop.See(c,null); continue; }
                 int at=RecipeOf(c,s);
                 if(at<0) continue;
                 var kind=farm.recipes[at].station;
                 if(!s) s=Array.Find(sites,x=>x.kind==kind && x.Lot<0) ?? Array.Find(sites,x=>x.kind==SiteKind.Bench && x.Lot<0);
-                if(s) s.Shop.Restore(farm.recipes[at],c.started,c.finish,c.left);
+                if(s) s.Shop.See(c,farm.recipes[at]);
             }
         }
         // Two workshops can make the same thing in their own way. An older file may name a place that does not make it any more.

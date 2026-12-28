@@ -140,12 +140,13 @@ namespace Conclusion.World
             d.rungs=yardRungs;
             d.guests=CaptureGuests();
             d.packs=CapturePacks();
+            d.kindled=kindled;
             d.folk=CaptureFolk(ties);
             d.folk.ranks=CaptureRanks();
             d.venues=CaptureVenues();
             d.war=CaptureWar();
             d.realms=CaptureRealms();
-            if(Shop.Busy) d.craft=new CraftData{product=Shop.Current.product.ToString(),started=Shop.Started,finish=Shop.Finish,left=Shop.Left};
+            d.states=CaptureStates();
             d.family=Array.ConvertAll(family,Portray);
             return d;
         }
@@ -193,9 +194,11 @@ namespace Conclusion.World
             RestoreQuests(d);
             RestoreGuests(d);
             RestorePacks(d.packs);
+            kindled=d.kindled;
             RestoreFolk(d.folk);
             RestoreVenues(d.venues);
             RestoreRealms(d.realms);
+            RestoreStates(d.states);
             RestoreWar(d.war);
             raid=d.raid;
 

@@ -2,7 +2,7 @@
 import sys,os; sys.argv=[a for a in sys.argv if a!='none']+['none']
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'villager.py'),encoding='utf-8').read().split("# ================================================================ rig")[0].replace("sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))","sys.path.insert(0,'D:/CONCLUSION/Tools/Characters')"))
 IC='D:/CONCLUSION/Tools/Characters/out/icons/'; os.makedirs(IC,exist_ok=True)
-C=dict(wood='B07A48',bark='7A5236',cut='E0B983',stone='A7A9A6',ore='B5673F',rock='7E7F80',coal='3A3B42',coal2='565962',leaf='6FA345',seed='C99A4E',grain='EBB84A',steel='B9C3C8',iron='8C979D',string='F1E8D2',red='C6402F',hide='A9764A',fur='E3CDA9',leather='8E5530',dark='4A2F22',brass='E0A93C',lead='6D7480',powder='4B4C54',white='F4F1E8',pale='DDE7EA',yellow='F0CF3E',bread='D08E45',crust='F2C98A',teal='2F7D80',cream='F3E7C9',blue='4E7FB5',night='F2D679',roof='C9743F',pink='E4696B',green='4F8A53',clay='C08B4C',claydark='9A5F38',brick='B9553A',brickpale='D27A54',blued='7E9FBC',pale2='B7D0E2',edge='E3EEF5',glass='A9DDE4',oakbark='5C4131',oakcut='D8A163',acorn='A9702F',jade='3F9C72')
+C=dict(scale='7F9C95',belly='EFE8D2',fin='CF5B38',reed='C9A35C',wood='B07A48',bark='7A5236',cut='E0B983',stone='A7A9A6',ore='B5673F',rock='7E7F80',coal='3A3B42',coal2='565962',leaf='6FA345',seed='C99A4E',grain='EBB84A',steel='B9C3C8',iron='8C979D',string='F1E8D2',red='C6402F',hide='A9764A',fur='E3CDA9',leather='8E5530',dark='4A2F22',brass='E0A93C',lead='6D7480',powder='4B4C54',white='F4F1E8',pale='DDE7EA',yellow='F0CF3E',bread='D08E45',crust='F2C98A',teal='2F7D80',cream='F3E7C9',blue='4E7FB5',night='F2D679',roof='C9743F',pink='E4696B',green='4F8A53',clay='C08B4C',claydark='9A5F38',brick='B9553A',brickpale='D27A54',blued='7E9FBC',pale2='B7D0E2',edge='E3EEF5',glass='A9DDE4',oakbark='5C4131',oakcut='D8A163',acorn='A9702F',jade='3F9C72')
 mt=lambda p,f:bump(f,p)
 rock=lambda c,r,s:bump(ell(c,r),lambda p:.07*np.sin(p[:,0]*3.1+s)*np.sin(p[:,1]*3.7+2*s)*np.sin(p[:,2]*3.3+s)+.035*np.abs(np.sin(p[:,0]*6+s)*np.cos(p[:,2]*5)))
 def rot(f,ax,a):
@@ -91,7 +91,19 @@ jug=un(jugb,tube([(.40,0,.40),(.86,0,.28),(.84,0,-.16),(.58,0,-.32)],[.075,.080,
 mugb=loft([(-.86,-.12,0,.60,.60),(.34,-.12,0,.52,.52)])
 mug_=un(bump(mugb,lambda p:-.022*(np.abs(np.sin(np.arctan2(p[:,1],p[:,0]+.12)*7))<.16)),tube([(.36,0,.10),(.90,0,.12),(.94,0,-.46),(.42,0,-.58)],[.085,.085,.085,.085]),k=.015)
 taper=lambda x,y,a,b,r:cone((x,y,a),(x,y,b),r,r*.86)
+# Block 40: a fish with red fins, a hazel rod and the float of its line.
+def fbody(p):
+    t=np.clip((p[:,0]+.92)/1.60,0,1); h=.05+.37*np.sin(np.pi*t**.62)**.85; z=p[:,2]-.02-.05*p[:,0]
+    return (np.sqrt((p[:,1]/(.52*h))**2+(z/h)**2+(np.maximum(np.abs(p[:,0]+.12)-.80,0)/.07)**2)-1)*.10
+ffin=lambda c,r,a:rot(lambda p:ell(c,r)(p),'y',a)
+ftail=both(lambda p:np.abs(p[:,1])-.035,lambda p:np.maximum(np.maximum(.60-p[:,0],np.abs(p[:,2]-.03)-(.06+.95*np.clip(p[:,0]-.62,0,1))),p[:,0]-1.06+.55*np.clip(.30-np.abs(p[:,2]-.03),0,1)),k=.03)
+fins=un(ftail,both(lambda p:np.abs(p[:,1])-.030,lambda p:np.maximum(np.maximum(-p[:,2]+.20,p[:,2]-.62+.55*np.clip(p[:,0]+.28,0,2)),np.maximum(-.34-p[:,0],p[:,0]-.34)),k=.02),both(lambda p:np.abs(p[:,1])-.030,lambda p:np.maximum(np.maximum(p[:,2]+.20,-p[:,2]-.56+.5*np.clip(p[:,0]-.10,0,2)),np.maximum(.02-p[:,0],p[:,0]-.46)),k=.02),rot(ell((-.12,-.215,-.13),(.17,.03,.085)),'y',14),k=0)
+rodl=[(-.92,0,-.98),(-.30,0,-.26),(.36,0,.44),(.90,0,.94)]
+floatb=un(ell((0,0,-.10),(.34,.34,.46)),cone((0,0,-.45),(0,0,-1.0),.10,.045),k=.05)
 ICONS={
+ 'Fish':[(fbody,'scale'),(both(grow(fbody,.012),lambda p:p[:,2]+.10+.05*np.sin(p[:,0]*3),k=.02),'belly'),(fins,'fin'),(un(ell((-.68,-.150,.075),(.075,.045,.075)),k=0),'cream'),(ell((-.69,-.190,.075),(.042,.02,.042)),'dark')],
+ 'Rod':[(tube(rodl,[.060,.050,.036,.020]),'reed'),(tube([(-.95,0,-1.01),(-.52,0,-.52)],[.082,.074]),'dark'),(un(*[ell(c,(.052,.052,.052)) for c in((-.30,0,-.26),(.36,0,.44))],k=0),'bark'),(tube([(.90,0,.94),(.98,-.02,.30),(.86,-.03,-.42)],[.014,.013,.013]),'string'),(un(ell((.86,-.03,-.52),(.10,.10,.13)),k=0),'red')],
+ 'Float':[(floatb,'cream'),(both(grow(floatb,.012),lambda p:-(p[:,2]+.06),k=.01),'red'),(tube([(0,0,.30),(0,0,.98)],[.045,.030]),'dark')],
  'Comb':[(cbody,'wax'),(chon,'honey')],
  'Mead':[(jug,'jug'),(both(grow(jugb,.022),lambda p:np.abs(p[:,2]+.20)-.085,k=.01),'cream'),(un(ell((0,0,.74),(.40,.40,.15)),bump(loft([(.44,0,0,.36,.36),(.72,0,0,.33,.33)]),lambda p:.035*np.sin(np.arctan2(p[:,1],p[:,0])*9)),k=.05),'wax'),(both(grow(loft([(.44,0,0,.36,.36),(.72,0,0,.33,.33)]),.04),lambda p:np.abs(p[:,2]-.58)-.045,k=.01),'red'),(un(ell((-.10,-.66,-.20),(.13,.06,.075)),k=0),'honey')],
  'Beer':[(mug_,'wood'),(un(*[both(grow(mugb,.030),lambda p,z=z:np.abs(p[:,2]-z)-.055,k=.01) for z in(-.66,.10)],k=0),'coal2'),(un(*[ell((-.12+x,y,z),(r,r,r*.8)) for x,y,z,r in((-.28,-.12,.42,.30),(.10,-.26,.46,.31),(.30,.05,.44,.28),(-.05,.25,.44,.32),(-.02,-.02,.66,.33),(-.42,-.34,.22,.16),(-.44,-.36,.04,.10))],k=.07),'white')],
@@ -168,6 +180,7 @@ only=os.environ.get('ONLY','').split()
 if os.environ.get('MODELS'): # the same shapes as light meshes for the hands
     for n,subs in ICONS.items():
         if n.startswith(('a_','b_')) or n=='Axe': continue
+        if n=='Rod': subs=[q for q in subs if q[1] not in('string','red')]
         full=un(*[f for f,_ in subs],k=0); obs=[]
         for f,mat in subs:
             p,q=mesh(f,(-1.25,-1.15,-1.15),(1.25,1.15,1.15),.036); me=bpy.data.meshes.new(n); me.from_pydata(p.tolist(),[],q.tolist()); t=bpy.data.objects.new('t',me); sc.collection.objects.link(t)
@@ -194,7 +207,7 @@ for n,subs in ICONS.items():
     e=(-2.2,-6,2.6) if not n.startswith('a_') or n in('a_Retreat','a_Market','a_Bag') else (-1.2,-6,1.0)
     if n in('Wood','Board','Oak') : e=(-3.4,-5,3.2)
     if n=='Oak': e=(1.6,-6,1.9)
-    if n in('Axe','Bow','Sabre','Musket','Arrow','Grain','Hide','Coin','a_Work','Nails','Pick','SteelPick','SteelAxe','Saw','Sickle','Glass','a_Yes','Mead','Comb','Candle'): e=(-.8,-6,.9)
+    if n in('Axe','Bow','Sabre','Musket','Arrow','Grain','Hide','Coin','a_Work','Nails','Pick','SteelPick','SteelAxe','Saw','Sickle','Glass','a_Yes','Mead','Comb','Candle','Fish','Rod','Float'): e=(-.8,-6,.9)
     shot(IC+n+'.png',e,(0,0,-.05),160,2.35)
     for o in obs: bpy.data.objects.remove(o)
 if not only or 'portraits' in only or any(n.startswith('p_') for n in only):

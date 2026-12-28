@@ -19,6 +19,10 @@ namespace Conclusion.World
         WarOrder order;
         bool ordered, ghost;
         float stageFor, waited, holding, warLook, spokenAt;
+        // The horn of the guards: it calls once in a fight.
+        bool horn;
+        float reliefIn, reliefAt;
+        int posted;
         string captain="";
         List<Vector3> way=new();
         int wayAt;
@@ -59,7 +63,7 @@ namespace Conclusion.World
         WarNews WarNewsFor(Fighter f,Ties t)
         {
             var n=new WarNews{stage=war.stage,goal=war.goal,side=war.side,at=war.at,next=war.next,joined=Joined(f),order=order,calls=MayLead(f,t),taken=Mathf.Round(holding/War.take*10)/10,
-                ours=Standing(party),theirs=Standing(guards),players=war.joined.Length,captain=war.stage==March.Peace?"":CaptainName()};
+                ours=Standing(party),theirs=Standing(guards),players=war.joined.Length,relief=reliefIn>0 || Coming,captain=war.stage==March.Peace?"":CaptainName()};
             n.leads=n.joined && captain==f.Key;
             n.posts=Array.ConvertAll(war.posts,p=>p.side);
             n.realms=Array.ConvertAll(war.posts,p=>p.realm);
@@ -123,6 +127,7 @@ namespace Conclusion.World
             war.stage=March.Peace; war.goal=war.realm=""; war.joined=Array.Empty<string>(); war.leader="";
             captain=""; order=WarOrder.Attack; ordered=ghost=false;
             stageFor=waited=holding=0;
+            horn=false; reliefIn=reliefAt=0;
             warRevision++;
         }
 
@@ -347,6 +352,8 @@ namespace Conclusion.World
             var goal=PostNamed(war.goal);
             if(captain!="" && !ordered) order=WarOrder.Hold;
             if(guards.Count==0 || watchAt!=goal) Man(goal);
+            horn=false; reliefIn=reliefAt=0;
+            Strengthen(goal);
             foreach(var f in Fighters)
                 Say(f,Joined(f)?captain==f.Key?"Перед вами застава  •  G наказ, Shift+G відхід":"Ось і застава  •  тримайтеся своїх":WarTalk.News(war.side,goal.name,WarTalk.Event.Begun));
             Chatter(WarTalk.Moment.Before);
@@ -371,17 +378,86 @@ namespace Conclusion.World
                 if(order==WarOrder.Hold) t.Station(Spread(back+Vector3.Cross(Vector3.up,ahead)*(i-(party.Count-1)/2f)*1.7f),flag,true,11,14);
                 else t.Station(Spread(flag+Quaternion.Euler(0,i*72,0)*-ahead*2.6f),flag,true,60,999);
             }
+            ReliefTick(dt,goal,flag,theirs);
             // The flag comes down when only one side is left by it.
             bool mine=party.Exists(t=>t.Stands && Close(t.transform.position)) || Fighters.Exists(f=>!f.Gone && !f.Helpless && Joined(f) && Close(f.Place));
             bool his=guards.Exists(t=>t.Stands && Vector3.Distance(t.transform.position,flag)<War.flag*2.5f) ||
                 Fighters.Exists(f=>!f.Gone && !f.Helpless && Flag(f)!=war.side && angry.Contains(f.Key) && Close(f.Place));
             float was=holding;
-            holding=mine && !his?holding+dt:Mathf.Max(0,holding-dt*2);
+            // While the others are running to the flag nobody pulls it down.
+            holding=mine && !his?Coming?holding:holding+dt:Mathf.Max(0,holding-dt*2);
+            if(reliefIn>0) holding=Mathf.Min(holding,War.take*.9f);
             if(Mathf.FloorToInt(was/War.take*10)!=Mathf.FloorToInt(holding/War.take*10)) warRevision++;
             if(holding<War.take) return;
             foreach(var f in Fighters) if(Joined(f) && Close(f.Place)) Count(f.Key,3);
             End(true);
             bool Close(Vector3 p)=>Vector3.Distance(p,flag)<War.flag;
+        }
+        // ------------------------------------------------------------ the guards against players
+        int Comers { get { int n=0; foreach(var f in Fighters) if(Joined(f) && !f.Gone) n++; return n; } }
+        float Stout=>Mathf.Min(War.stoutest,1+War.stout*Comers);
+        float Hard=>Mathf.Min(War.hardest,1+War.blow*Comers);
+        // Against a party without players everything is as it was. By the banner of a community stand only its own men.
+        void Strengthen(Outpost goal)
+        {
+            posted=guards.Count;
+            if(Comers==0 || Seated(goal)) return;
+            for(int i=0;i<guards.Count;i++) guards[i].Hone(i==0?Stout*War.elder:Stout,Hard,i==0);
+            for(int i=guards.Count;i<Watchmen(goal);i++)
+            {
+                if(Idle(PostOf(goal).side) is not {} t) break;
+                t.Post(Spread(Station(goal,i)),Outlook(goal,i),false,Stout,Hard);
+                guards.Add(t);
+            }
+            posted=guards.Count;
+        }
+        bool Coming=>reliefAt>0 && Time.time<reliefAt+War.reliefRuns && PostNamed(war.goal) is {} p && guards.Exists(t=>t.Stands && t.Quick && Vector3.Distance(t.transform.position,SpotOf(p))>War.flag*2.5f);
+        void ReliefTick(float dt,Outpost goal,Vector3 flag,int theirs)
+        {
+            if(!horn)
+            {
+                if(Comers==0 || Seated(goal) || theirs*2>posted && holding<War.take*.3f) return;
+                horn=true;
+                reliefIn=War.relief;
+                foreach(var f in Fighters) if(Joined(f) || angry.Contains(f.Key)) Say(f,Joined(f)?"Сурма! До застави біжить підмога  •  тримайтеся коло прапора":"Сурма! До нас біжить підмога");
+                Shout(guards,"Сурми! Сюди, на поміч!");
+                warRevision++;
+                return;
+            }
+            if(reliefIn<=0) return;
+            reliefIn-=dt;
+            if(reliefIn>0) return;
+            Relieve(goal,flag);
+            warRevision++;
+        }
+        void Relieve(Outpost goal,Vector3 flag)
+        {
+            var side=PostOf(goal).side;
+            // They come along the road from their own people.
+            var from=flag;
+            var road=new NavMeshPath();
+            float left=War.reliefFrom;
+            if(NavMesh.CalculatePath(Spread(flag),Spread(MusterOf(side)),NavMesh.AllAreas,road))
+                for(int i=1;i<road.corners.Length && left>0;i++)
+                {
+                    float d=Vector3.Distance(road.corners[i-1],road.corners[i]);
+                    from=Vector3.MoveTowards(road.corners[i-1],road.corners[i],left);
+                    left-=d;
+                }
+            var ahead=Vector3.Scale(flag-from,new Vector3(1,0,1)).normalized;
+            var across=Vector3.Cross(Vector3.up,ahead);
+            for(int i=0;i<War.second+Comers;i++)
+            {
+                var t=Idle(side);
+                // There are only so many of them: the place of a fallen man is taken by the next one.
+                if(!t) { t=guards.Find(g=>!g.Alive); if(!t) break; guards.Remove(t); t.Vanish(); }
+                t.Post(Spread(from+across*((i%4-1.5f)*1.4f)-ahead*(i/4*1.6f)),flag,false,Stout,Hard);
+                t.Station(Spread(Station(goal,i%Wards.Length)),Outlook(goal,i),true,60,War.leash);
+                guards.Add(t);
+            }
+            posted=guards.Count;
+            reliefAt=Time.time;
+            Shout(guards.FindAll(g=>g.Quick),"Тримайся, браття! Ми вже тут!");
         }
         void Count(string who,int n) { if(string.IsNullOrEmpty(who)) return; deeds.TryGetValue(who,out int had); deeds[who]=had+n; }
 
@@ -425,6 +501,7 @@ namespace Conclusion.World
             party.Clear(); guards.Clear(); deeds.Clear(); angry.Clear(); way.Clear();
             war.stage=March.Peace; war.goal=war.realm=""; war.joined=Array.Empty<string>(); war.leader="";
             captain=""; order=WarOrder.Attack; ordered=ghost=false; stageFor=waited=holding=0;
+            horn=false; reliefIn=reliefAt=0;
             speaker=who; speech=words;
             foreach(var t in stay) if(t.Stands) guards.Add(t);
             watchAt=guards.Count>0?goal:null;
@@ -460,23 +537,27 @@ namespace Conclusion.World
             for(int i=0;i<Watchmen(p);i++)
             {
                 if(Idle(side) is not {} t) break;
-                t.Post(Spread(Station(p,i)),SpotOf(p)+Quaternion.Euler(0,p.turn+Wards[i].z,0)*Vector3.forward*20,false);
+                t.Post(Spread(Station(p,i)),Outlook(p,i),false);
                 guards.Add(t);
             }
             warRevision++;
         }
         // By the banner of a community stand its own men, and when it is attacked some neighbours come too.
-        int Watchmen(Outpost p)=>RealmOfSeat(p) is {} d?Mathf.Min(Wards.Length,d.guards+(war.goal==p.id && Marching && d.folds.Length>0?Commune.volunteers:0)):War.guard;
+        int Watchmen(Outpost p)=>RealmOfSeat(p) is {} d?Mathf.Min(5,d.guards+(war.goal==p.id && Marching && d.folds.Length>0?Commune.volunteers:0)):War.guard+(Marching && war.goal==p.id?War.perPlayer*Mathf.Max(0,Comers-1):0);
         void Settle(Outpost p)
         {
+            // One flag needs no more than the usual watch, the others go home.
+            while(guards.Count>War.guard) { guards[^1].Leave(Spread(Vector3.MoveTowards(guards[^1].transform.position,MusterOf(PostOf(p).side),70))); guards.RemoveAt(guards.Count-1); }
             for(int i=0;i<guards.Count;i++)
             {
                 guards[i].Attacks=false;
-                guards[i].Station(Spread(Station(p,i%Wards.Length)),SpotOf(p)+Quaternion.Euler(0,p.turn+Wards[i%Wards.Length].z,0)*Vector3.forward*20,false,War.notices,War.leash);
+                guards[i].Hone(1,1,false);
+                guards[i].Station(Spread(Station(p,i%Wards.Length)),Outlook(p,i),false,War.notices,War.leash);
             }
         }
         // Where they stand: metres to the right and to the front of the flag, and where they look.
-        static readonly Vector3[] Wards={new(-2.6f,5.2f,0),new(2.6f,5.2f,0),new(-5.4f,-1.2f,-90),new(4.8f,-2.4f,120),new(0,-4.6f,180)};
+        static readonly Vector3[] Wards={new(-2.6f,5.2f,0),new(2.6f,5.2f,0),new(-5.4f,-1.2f,-90),new(4.8f,-2.4f,120),new(0,-4.6f,180),new(0,4.2f,0),new(-3.8f,2.2f,-60),new(3.8f,2.2f,60)};
+        Vector3 Outlook(Outpost p,int i)=>SpotOf(p)+Quaternion.Euler(0,p.turn+Wards[i%Wards.Length].z,0)*Vector3.forward*20;
         Vector3 Station(Outpost p,int i)=>Grounded(p.at)+Quaternion.Euler(0,p.turn,0)*new Vector3(Wards[i].x,0,Wards[i].y);
         IEnumerable<Outpost> Watched()
         {
@@ -537,6 +618,11 @@ namespace Conclusion.World
             var friends=t.Attacks?party:guards;
             foreach(var x in friends) if(x!=t && x.Stands) x.Spirit.Shake(hunt.morale.friendFell*.6f,hunt.morale);
             foreach(var x in t.Attacks?guards:party) if(x.Stands) x.Spirit.Lift(hunt.morale.victory);
+            if(t.Elder && !t.Attacks)
+            {
+                foreach(var x in guards) if(x.Stands) x.Spirit.Shake(War.elderFell,hunt.morale);
+                foreach(var f in Fighters) if(Joined(f)) Say(f,"Старшина застави поліг  •  варта хитається");
+            }
             foreach(var k in t.Hands) Count(k,2);
             warRevision++;
         }

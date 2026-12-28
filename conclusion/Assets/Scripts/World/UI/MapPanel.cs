@@ -38,7 +38,7 @@ namespace Conclusion.World
             var row=page.Box("row columns",true);
             var paper=row.Box("paper");
             paper.style.backgroundImage=land.chart;
-            paper.RegisterCallback<PointerDownEvent>(e=>PickOnMap(e.localPosition));
+            paper.RegisterCallback<PointerDownEvent>(e=>{ if(e.button==1 || Flagged && OnFlag(e.localPosition)) GoNowhere(); else if(e.button==0) PickOnMap(e.localPosition); });
             paper.Add(new RouteLine(()=>WayKnown?route:null,p=>{ var c=land.OnChart(p); return new Vector2(c.x*Paper,(1-c.y)*Paper); }),"route");
             var line=paper.Q(className:"route");
             VisualElement Mark(string classes) => paper.Box("mark "+classes,true);
@@ -126,11 +126,11 @@ namespace Conclusion.World
                 var mine=host.Packs.Find(host.Mine);
                 goods.Show(mine);
                 if(mine) Set(goods,mine.transform.position);
-                bool led=Leading is not (Guide.None or Guide.Home);
+                bool led=Flagged;
                 post.Show(led);
                 if(led) Set(post,BoundFor);
-                stop.Show(Leading==Guide.Chosen);
-                heading.Set(led?$"Навігатор:  {Bound},  {Metres(Distance)}":"Клацніть місце на карті, і навігатор поведе туди");
+                stop.Show(led);
+                heading.Set(led?$"Навігатор:  {Bound},  {Metres(Distance)}. Клацніть на прапорець, щоб прибрати":"Клацніть місце на карті, і навігатор поведе туди");
                 line.MarkDirtyRepaint();
                 int n=0;
                 foreach(var q in host.Quests)

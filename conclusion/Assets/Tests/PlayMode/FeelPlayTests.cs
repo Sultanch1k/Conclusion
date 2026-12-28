@@ -34,7 +34,8 @@ public class FeelPlayTests
         Assert.AreEqual(20*60,86400/clock,1);
         Assert.AreEqual(180,host.farm.growHours*3600/clock,1);
         var tree=host.sites.First(s=>s.kind==SiteKind.Timber);
-        Assert.AreEqual(5,3600/(host.Rate(tree)*host.farm.workPace*host.farm.handPace)/clock,.1);
+        // The plain axe of the beginning works at four fifths of a good one.
+        Assert.AreEqual(6.25,3600/(host.Rate(tree)*host.farm.workPace*host.farm.handPace)/clock,.1);
         Assert.AreEqual(5,host.farm.sowHours*3600/host.farm.workPace/clock,.1);
         yield return null;
     }
@@ -97,7 +98,9 @@ public class FeelPlayTests
             if(p==GameHud.Panel.Deal) { Assert.False(hud.Busy,"No exchange, no window"); continue; }
             // The same with a neighbour: SettlementPlayTests talks to a real one.
             if(p==GameHud.Panel.Folk) { Assert.False(hud.Busy,"Nobody to talk to, no window"); continue; }
-            Assert.AreEqual(p,hud.Shown);
+            // Nor is there a house to buy in: VenuePlayTests opens one.
+            if(p==GameHud.Panel.Venue) { Assert.False(hud.Busy,"No house, no window"); continue; }
+            Assert.AreEqual(p,hud.Shown,p.ToString());
             Assert.Greater(root.Q(className:"page").childCount,0,p.ToString());
             hud.Toggle(p);
             Assert.False(hud.Busy);
@@ -110,7 +113,7 @@ public class FeelPlayTests
     {
         var view=host.player.GetComponent<HandView>();
         var figure=host.player.GetComponent<VillagerPose>();
-        for(int i=0;i<(int)Item.Count;i++)
+        for(int i=0;i<=(int)Item.Musket;i++)
             Assert.True((Item)i==Item.Axe || view.items.Any(h=>h.item==(Item)i && h.mesh && h.materials.All(m=>m)),((Item)i).ToString());
         Assert.False(host.Equip("other",Item.Bow));
         Assert.False(host.Equip(Owner,Item.Food),"There is no bread in the backpack yet");

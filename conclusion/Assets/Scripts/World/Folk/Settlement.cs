@@ -18,7 +18,7 @@ namespace Conclusion.World
     [Serializable] public sealed class HomeData { public string id=""; public Amount[] stock={}, sold={}; }
     [Serializable] public sealed class FolkData { public int day=-1; public HomeData[] homes={}; public Regard[] regards={}; public RankData[] ranks={}; }
     // The same for the eyes of one guest, with the last words he has heard.
-    [Serializable] public sealed class FolkLetter { public FolkData now=new(); public string speaker="", words=""; public int spoken; public Quest[] offers={}; public RankNews[] ranks={}; public WarLetter war=new(); public RealmNews[] realms={}; public bool fair; public VenueData[] venues={}; }
+    [Serializable] public sealed class FolkLetter { public FolkData now=new(); public string speaker="", words=""; public int spoken; public Quest[] offers={}; public RankNews[] ranks={}; public StateData[] states={}; public WarLetter war=new(); public RealmNews[] realms={}; public bool fair; public VenueData[] venues={}; }
 
     // Everything between one player and the settlement.
     public sealed class Ties
@@ -70,7 +70,7 @@ namespace Conclusion.World
         }
         public Neighbour NeighbourNamed(string called)=>Array.Find(folk,n=>n && n.called==called);
         public FolkHouse HomeOf(Neighbour n)=>n?houses.Find(h=>h.Rule.id==n.home):null;
-        public bool Works(FolkHouse h)=>Hour>=h.Rule.opens && Hour<h.Rule.closes;
+        public bool Works(FolkHouse h)=>Hour>=h.Rule.opens && Hour<h.Rule.closes || Hour+24<h.Rule.closes;
 
         // ------------------------------------------------------------ their household
         void InitFolk()
@@ -86,6 +86,7 @@ namespace Conclusion.World
             }
             folkDay=FolkDays;
             InitRanks();
+            InitStates();
         }
         IEnumerable<Homefolk> Everybody() { foreach(var h in Folk.homes) yield return h; foreach(var h in Camp.homes) yield return h; foreach(var h in Border.homes) yield return h; }
         void Stow(FolkHouse h,Item item,int n)
@@ -121,6 +122,7 @@ namespace Conclusion.World
             folkDay=today;
             RankDawn(ended);
             RealmDawn();
+            TaxDawn();
         }
 
         // ------------------------------------------------------------ how they regard a visitor
@@ -139,12 +141,16 @@ namespace Conclusion.World
         static void Warm(Regard r,float by)=>r.opinion=Mathf.Clamp(r.opinion+by,0,100);
 
         // ------------------------------------------------------------ services
+        // The gate takes its part, and then the state its tax on the whole sum.
+        int PriceOf(Fighter f,float opinion,Service s,float toll,int tax) { int sum=PriceOf(f,opinion,s,toll); return sum+(Tolled(s)?TaxOn(sum,tax):0); }
         int PriceOf(Fighter f,float opinion,Service s,float toll=0)
         {
             float coins=s.kind==Favour.Cure?Mathf.Ceil((hunt.health-f.Health)/Folk.curePerCoin):s.coins;
+            // A stake is a stake, friendship makes it no smaller.
+            if(s.kind==Favour.Dice) return s.coins;
             return coins<=0?0:Mathf.Max(1,Mathf.CeilToInt(coins*(1-Discount(opinion))*(1+(Tolled(s)?toll:0))-.001f));
         }
-        public int PriceOf(FolkHouse h,Service s)=>PriceOf(Hero,OpinionOf(h),s,Toll(h));
+        public int PriceOf(FolkHouse h,Service s)=>PriceOf(Hero,OpinionOf(h),s,Toll(h),TaxAt(StateAt(h)));
         // Null when it can be done at once, otherwise the reason in plain words.
         public string Refuses(FolkHouse h,int service)=>Refuses(Hero,ties,OpinionOf(h),h,service);
         string Refuses(Fighter f,Ties t,float opinion,FolkHouse h,int service)
@@ -159,8 +165,9 @@ namespace Conclusion.World
             }
             var bag=f.Bag;
             float toll=Toll(f,t,h);
+            int tax=TaxAt(StateAt(h));
             if(opinion<s.trust) return $"Потрібна приязнь {s.trust:0}";
-            if(!Works(h)) return h.Rule.army || Leads(h)?$"Приймає з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00":$"Працюють з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00";
+            if(!Works(h)) return h.Rule.army || Leads(h)?$"Приймає з {h.Rule.opens:0}:00 до {h.Rule.closes%24:0}:00":$"Працюють з {h.Rule.opens:0}:00 до {h.Rule.closes%24:0}:00";
             if(s.daily>0 && h.sold[service]>=s.daily) return "На сьогодні досить, приходьте завтра";
             if(s.uses!=Item.Count && h.Has(s.uses)<s.Spends) return "Самим забракло:  "+Labels.Name(s.uses).ToLower();
             switch(s.kind)
@@ -169,20 +176,21 @@ namespace Conclusion.World
                 case Favour.Fix: if(Dullest(f)==Item.Count) return Array.TrueForAll(Gear.Worn,i=>bag[i]==0)?"Немає ні сокири, ні кайла":"Інструмент цілий"; break;
                 case Favour.Mend: if(bag[Item.Armour]==0) return "Немає броні"; if(f.ArmourLeft>=.999f) return "Броня ціла"; break;
                 case Favour.Supper: if(f.Full>Folk.supper*.8f && f.Satiety>Hunger.sated && f.Health>=hunt.health-1) return "Ви ще ситі"; break;
+                case Favour.Dice: if(Hour<Folk.diceFrom && Hour>=h.Rule.opens) return $"Грають увечері, з {Folk.diceFrom}:00"; break;
                 case Favour.Cure: if(f.Health>=hunt.health-1) return "Ви здорові"; break;
                 case Favour.Teach: if(farm.Level(f.Skills.xp[(int)s.skill])>=Folk.teaches) return "Більше тут навчитися нічого"; break;
                 case Favour.Brew: if(f.FreshGain>=Folk.brewGain && f.Fresh>(f.FreshGain>Folk.brewGain?60:Folk.brew*.8f)) return "Ви ще бадьорі"; break;
             }
             if(s.a>0 && bag[s.first]<s.a) return "Бракує:  "+Labels.Name(s.first).ToLower();
             if(s.b>0 && bag[s.second]<s.b) return "Бракує:  "+Labels.Name(s.second).ToLower();
-            if(bag[Item.Coin]<PriceOf(f,opinion,s,toll)) return "Бракує монет";
-            return Bargain(f,opinion,s,toll)==null?"Немає місця в наплічнику":null;
+            if(bag[Item.Coin]<PriceOf(f,opinion,s,toll,tax)) return "Бракує монет";
+            return Bargain(f,opinion,s,toll,tax)==null?"Немає місця в наплічнику":null;
         }
         // The backpack after the deal. Nothing real is touched before every step has succeeded.
-        Stock Bargain(Fighter f,float opinion,Service s,float toll)
+        Stock Bargain(Fighter f,float opinion,Service s,float toll,int tax)
         {
             var purse=f.Bag.Copy();
-            int coins=PriceOf(f,opinion,s,toll);
+            int coins=PriceOf(f,opinion,s,toll,tax);
             if(s.a>0 && !purse.Take(s.first,s.a) || s.b>0 && !purse.Take(s.second,s.b) || coins>0 && !purse.Take(Item.Coin,coins)) return null;
             return s.gives==Item.Count || purse.Add(s.gives,s.n)?purse:null;
         }
@@ -192,7 +200,9 @@ namespace Conclusion.World
             var s=h.Rule.services[service];
             float toll=Toll(f,t,h);
             Levy(PriceOf(f,r.opinion,s,toll)-PriceOf(f,r.opinion,s));
-            f.Bag.Commit(Bargain(f,r.opinion,s,toll));
+            int tax=TaxAt(StateAt(h));
+            f.Bag.Commit(Bargain(f,r.opinion,s,toll,tax));
+            Collect(StateAt(h),PriceOf(f,r.opinion,s,toll,tax)-PriceOf(f,r.opinion,s,toll));
             h.sold[service]++;
             if(s.uses!=Item.Count) h.stock[(int)s.uses]-=s.Spends;
             float warm=Mathf.Min(Folk.deal,Folk.dealMost-r.deals);
@@ -208,6 +218,12 @@ namespace Conclusion.World
                     Feed(f,100);
                     f.Health=Mathf.Min(hunt.health,f.Health+Folk.supperHealth);
                     return $"Смачного!  Праця +{Mathf.RoundToInt(Rest.fullGain*100)}% на {Mathf.RoundToInt(Folk.supper/60)} хв";
+                case Favour.Dice:
+                    int Throw()=>1+Math.Min(5,(int)(luck()*6));
+                    int a=Throw(), b=Throw(), c=Throw(), d=Throw(), prize=s.coins*Folk.dice;
+                    // The house keeps the stake when the points are equal.
+                    if(a+b>c+d && f.Bag.Add(Item.Coin,prize)) return $"У вас {a} і {b}, у шинкаря {c} і {d}  •  виграш {prize} монет";
+                    return $"У вас {a} і {b}, у шинкаря {c} і {d}  •  "+(a+b==c+d?"порівну, ставка лишається йому":"програш");
                 case Favour.Cure: f.Health=hunt.health; return "Рани загоєно";
                 case Favour.Writ: r.writ=true; return s.name+" ваш  •  розбійники обходитимуть двір";
                 case Favour.Citizen: r.writ=true; return "Вас вписано до міської книги  •  мита більше немає";
@@ -451,7 +467,7 @@ namespace Conclusion.World
             if(!Visiting) RestoreRanks(d.ranks);
             FolkRevision++;
         }
-        internal FolkLetter LetterFor(Visitor v)=>new(){now=CaptureFolk(v.Ties),speaker=v.Ties.Speaker,words=v.Ties.Words,spoken=v.Ties.Spoken,offers=List(v.Ties.offers),ranks=NewsFor(v.Key,v.Slot),fair=FairOpen,venues=VenuesFor(v.Key),war=WarFor(v),realms=RealmsFor(v.Key)};
+        internal FolkLetter LetterFor(Visitor v)=>new(){now=CaptureFolk(v.Ties),speaker=v.Ties.Speaker,words=v.Ties.Words,spoken=v.Ties.Spoken,offers=List(v.Ties.offers),ranks=NewsFor(v.Key,v.Slot),fair=FairOpen,venues=VenuesFor(v.Key),war=WarFor(v),realms=RealmsFor(v.Key),states=StatesFor()};
         static Quest[] List(Dictionary<string,Quest> d) { var all=new Quest[d.Count]; d.Values.CopyTo(all,0); return all; }
         internal void Own(FolkLetter l)
         {
@@ -466,6 +482,7 @@ namespace Conclusion.World
             FairOpen=l.fair;
             SeeVenues(heardVenues=l.venues);
             Own(l.realms);
+            if(Fine(l.states)) { states.Clear(); states.AddRange(l.states); }
             Own(l.war);
         }
         // The letter may come before the walls it speaks of.

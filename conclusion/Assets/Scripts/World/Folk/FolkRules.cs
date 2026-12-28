@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Conclusion.World
 {
     // What a craftsman can do for a visitor besides selling a thing.
-    public enum Favour { Goods, Sharpen, Mend, Supper, Cure, Brew, Teach, Writ, Citizen, Oath, Fix }
+    public enum Favour { Goods, Sharpen, Mend, Supper, Cure, Brew, Teach, Writ, Citizen, Oath, Fix, Dice }
 
     [Serializable] public sealed class Service
     {
@@ -63,6 +63,8 @@ namespace Conclusion.World
         [Tooltip("Health for one coin")] public float curePerCoin=10;
         [Header("Their household")] [Tooltip("The hour when a new day begins for them")] public float dawn=6;
         [Tooltip("The chance that they get something themselves, once or twice of what a day takes")] public float supply=.5f;
+        [Header("Evenings at the inn")] [Tooltip("The share of its guests who stay after the others have gone to bed, and for how many hours")] public float owls=.5f, late=3;
+        [Tooltip("Dice: a win pays the stake so many times over. The first hour of the game")] public int dice=2, diceFrom=18;
         [Header("Life")] [Tooltip("Farther than this from every player they do not walk, they are simply where they should be")] public float seen=110;
         public float walk=1.7f;
         [Tooltip("How near a visitor has to be, and what the host forgives him, because everybody sees the walkers a little differently")] public float reach=3.4f, slack=12;
@@ -85,11 +87,12 @@ namespace Conclusion.World
                 },
                 wants=new[]{new Want(Item.Coal,12,4,6),new Want(Item.Ore,8,3,12),new Want(Item.Brick,24,4,6)},
                 talk=new[]{"Залізо не любить лінивих. Поки гаряче, треба бити.","Добра сокира годує цілу родину.","Дим від горна видно аж на хуторі.","Колись кував і панам. Тепер більше сокири та лемеші."}},
-            new(){id="Keeper",name="Шинкарі",place="Шинок",opens=10,closes=22,news=true,
+            new(){id="Keeper",name="Шинкарі",place="Шинок",opens=10,closes=25,news=true,
                 services=new Service[]
                 {
                     new(){id="Supper",name="Гаряча вечеря",note="Ситі працюють швидше ще чверть години, і рани гояться",kind=Favour.Supper,icon="Food",coins=6,uses=Item.Food},
-                    new(){id="Road",name="Харчі в дорогу",note="Хліб, сало й сир на кілька днів",gives=Item.Food,n=5,coins=20,daily=4,uses=Item.Food}
+                    new(){id="Road",name="Харчі в дорогу",note="Хліб, сало й сир на кілька днів",gives=Item.Food,n=5,coins=20,daily=4,uses=Item.Food},
+                    new(){id="Dice",name="Зіграти в кості",note="Двома кубиками, з 18:00 до першої ночі. Більше очок, ніж у шинкаря, і забираєте 20 монет",kind=Favour.Dice,icon="Coin",coins=10,daily=30}
                 },
                 wants=new[]{new Want(Item.Food,24,8,3),new Want(Item.Wood,16,5,3),new Want(Item.Lime,10,2,9)},
                 talk=new[]{"Хто голодний, той і сердитий. Сідайте до столу.","За цим столом мирилися й старшина, і чумаки.","Увечері тут збирається вся слобода.","Дров на піч іде більше, ніж борошна на хліб."}},

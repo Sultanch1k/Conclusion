@@ -56,7 +56,7 @@ namespace Conclusion.World
         // The tool in use at this place. Relatives have axes of their own and take what lies in the store of the household.
         internal Item ToolFor(WorldSite s,Fighter f,Relative r=null)
         {
-            if(s.kind==SiteKind.Field) return (r?StoreOf(r.Lot):f.Bag)?[Item.Sickle]>0 || !r && StoreOf(LotOf(f))?[Item.Sickle]>0?Item.Sickle:Item.Count;
+            if(s.kind==SiteKind.Field) return (r?StoreOf(r.Lot):f.Bag)?[Item.Sickle]>0?Item.Sickle:Item.Count;
             if(!r) return Gear.Best(f.Bag,s.kind);
             var best=Gear.Best(StoreOf(r.Lot),s.kind);
             return best==Item.Count && s.kind==SiteKind.Timber?Item.Axe:best;
@@ -92,7 +92,7 @@ namespace Conclusion.World
         {
             if(!Active || sender!=Owner || Helpless) return "Зараз не вийде";
             if(!AtForge) return "Підійдіть до своєї кузні";
-            if(!Visiting) return Fix(Hero,Store,tool);
+            if(!Visiting) return Fix(Hero,Bag,tool);
             if(!Link.Current) return "Зараз не вийде";
             Link.Current.AskFix(tool);
             return null;
@@ -112,7 +112,7 @@ namespace Conclusion.World
         {
             if(v.Fighter.Helpless) return "Ви поранені";
             var forge=OwnBeside(v,s=>s.kind==SiteKind.Forge);
-            return forge?Fix(v.Fighter,StoreOf(forge.Lot),tool):"Підійдіть до своєї кузні";
+            return forge?Fix(v.Fighter,v.Bag,tool):"Підійдіть до своєї кузні";
         }
         // The one that will break first, for a smith who asks no questions.
         static Item Dullest(Fighter f)

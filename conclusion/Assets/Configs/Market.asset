@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Conclusion.World::Conclusion.World.MarketConfig
   cash: 1000
   slots: 200
-  maxBatch: 10
+  maxBatch: 50
   renewalHours: 4
   purchaseXp: 1
   trade:
@@ -70,9 +70,9 @@ MonoBehaviour:
     daily: 20
   - item: 6
     price: 2
-    target: 18
-    initial: 14
-    daily: 24
+    target: 60
+    initial: 20
+    daily: 150
   - item: 7
     price: 5
     target: 24
@@ -218,3 +218,8 @@ MonoBehaviour:
     target: 12
     initial: 6
     daily: 14
+  - item: 38
+    price: 260
+    target: 2
+    initial: 3
+    daily: 3

@@ -36,6 +36,8 @@ namespace Conclusion.World
         // Other players who have been here.
         public GuestData[] guests={};
         public PackData[] packs={};
+        // The last night whose blue fires were lit.
+        public int kindled;
         // Homesteads of the players on the free lots.
         public EstateData[] estates={};
         // The first furniture is given once, older worlds get it too.
@@ -52,6 +54,7 @@ namespace Conclusion.World
         public WarData war=new();
         // Communities of the players and what they have agreed on with the rulers.
         public RealmData[] realms={};
+        public StateData[] states={};
 
         // Null when the file can be used. Checked in full before anything in the world changes.
         public string Problem()
@@ -71,8 +74,8 @@ namespace Conclusion.World
                 Array.TrueForAll(estates,e=>e!=null && e.lot>=0 && e.owner!=null && e.name!=null && e.rungs!=null && Fine(e.store) && Fine(e.raid)) && rungs!=null && Whole(hero.tools) &&
                 Array.TrueForAll(guests,g=>g!=null && !string.IsNullOrEmpty(g.id) && Whole(g.tools) && Near(g.at) && Fine(g.bag) && Fine(g.skills) && g.trade>=0 && Good(g.health) && g.health<=100 && Share(g.satiety) && Good(g.reputation) && g.reputation<=100 && g.quests!=null && Array.TrueForAll(g.quests,q=>q!=null && q.Good()) && g.armour>0 && g.armour<=1 && g.load>=0 && g.load<=1 && Worth(g.fresh,g.freshGain,g.full) && Worth(g.keen,0,0) && g.side<=(byte)Side.Crown && Fine(g.regards) && g.study!=null && g.study.Good()) &&
                 Array.TrueForAll(packs,p=>p!=null && !string.IsNullOrEmpty(p.id) && p.owner!=null && Near(p.at) && Fine(p.goods) && Good(p.until) && p.wear>0 && p.wear<=1) &&
-                Array.TrueForAll(venues,v=>v!=null && v.Good()) && war!=null && war.Good() && HamletServer.Fine(realms) &&
-                Array.TrueForAll(crafts,c=>c!=null && Good(c.started) && Good(c.finish)) && built>=0 &&
+                Array.TrueForAll(venues,v=>v!=null && v.Good()) && war!=null && war.Good() && HamletServer.Fine(realms) && HamletServer.Fine(states) &&
+                Array.TrueForAll(crafts,c=>c!=null && Good(c.started) && Good(c.finish) && c.left>=0 && Fine(c.tray)) && built>=0 &&
                 Array.TrueForAll(quests,q=>q!=null && q.Good()) && study!=null && study.Good() && Fine(raid) && Good(reputation) && reputation<=100 && Good(nextEvent) &&
                 Array.TrueForAll(animals,a=>Near(a.at) && Good(a.turn) && Good(a.health) && a.health>=0 && a.loot>=0 && a.more>=0 && a.arrows>=0 && Good(a.goneAt));
             return ok?null:"Файл пошкоджено";
@@ -119,7 +122,7 @@ namespace Conclusion.World
         public Amount[] aim={}, taken={};
         public TripData trip=new();
     }
-    [Serializable] public sealed class CraftData { public string place, product; public double started, finish; public int left=1; }
+    [Serializable] public sealed class CraftData { public string place, product; public double started, finish; public int left=1; public bool paid; public Amount[] tray={}; }
     [Serializable] public struct PlotData { public string id; public int stage, seedYield; public double ripeAt, labour, remainder; }
     [Serializable] public struct BuildData
     {

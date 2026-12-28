@@ -108,7 +108,7 @@ namespace Conclusion.World
         Vector3 Fist(Transform hand,Transform arm)=>hand.position+(hand.position-arm.position).normalized*palm;
 
         // Upper and lower arm reach for a point, the elbow leans towards the hint.
-        static void Reach(Transform upper,Transform lower,Transform hand,Vector3 goal,Vector3 hint,float weight)
+        internal static void Reach(Transform upper,Transform lower,Transform hand,Vector3 goal,Vector3 hint,float weight)
         {
             float a=Vector3.Distance(upper.position,lower.position), b=Vector3.Distance(lower.position,hand.position);
             var line=goal-upper.position;

@@ -87,10 +87,13 @@ namespace Conclusion.World
         internal void Lead(Fighter f,Walker legs,Vector3 way,bool run,float dt)
         {
             var body=f.Body;
+            // Whoever works, sits down, falls or goes under a roof gets down first.
+            if(f.InHand==Item.Horse && (f.Helpless || f.Work || f.Seat || House.Around(f.Place))) f.Dismount();
+            bool rides=f.Rides;
             if(f.Drawing) body.transform.forward=Vector3.RotateTowards(body.transform.forward,Flatten(f.AimWay),14*dt,0);
             else if(f.Striking && f.foe && f.foe.Alive) body.transform.forward=Vector3.RotateTowards(body.transform.forward,Flatten(f.foe.transform.position-f.Place),12*dt,0);
-            else if(way.sqrMagnitude>.001f) body.transform.forward=Vector3.RotateTowards(body.transform.forward,way.normalized,12*dt,0);
-            legs.Move(body,way*((run?sprint:walk)*Burden(f.Bag)*(f.Drawing?.4f:f.Striking?.75f:1)),gravity,dt);
+            else if(way.sqrMagnitude>.001f) body.transform.forward=Vector3.RotateTowards(body.transform.forward,way.normalized,(rides?6:12)*dt,0);
+            legs.Move(body,way*((run?sprint:walk)*(rides?farm.ride:1)*Burden(f.Bag)*(f.Drawing?.4f:f.Striking?.75f:1)),gravity,dt);
         }
 
         // Four people and four suits make sixteen different players. The first four wear their own.
@@ -179,6 +182,7 @@ namespace Conclusion.World
         {
             if(Helpless) input=Vector3.zero;
             Handle(Hero,dt);
+            DigTick(Hero,dt);
             HandShow();
             if(Hero.Seat && input!=Vector3.zero) { Hero.Seat=null; roseAt=Time.time; }
             Hero.Fresh=Mathf.Max(0,Hero.Fresh-dt);

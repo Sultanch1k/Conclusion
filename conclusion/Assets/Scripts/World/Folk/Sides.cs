@@ -74,6 +74,48 @@ namespace Conclusion.World
                 },
                 wants=new[]{new Want(Item.Ingot,12,3,18),new Want(Item.Coal,16,5,6),new Want(Item.Ore,10,3,11),new Want(Item.Steel,8,2,52)},
                 talk=new[]{"Ствол має бути рівний, як слово честі.","Замок у мушкеті примхливіший за коня.","Учень уже сам гартує. Я лише бурчу поруч.","Кулі ллю щодня, а сплю спокійно, коли їх не купують."}},
+            // They come for the market days only, and each of them brings his own goods.
+            new(){id="Potter",name="Гончарі",place="Ятка гончаря",side=Side.Crown,opens=5,closes=20,
+                services=new Service[]
+                {
+                    new(){id="Bricks",name="Обміняти глину на цеглу",note="Його цегла вже випалена, лишається довезти додому",gives=Item.Brick,n=8,first=Item.Clay,a=8,coins=16,daily=4},
+                    new(){id="Lime",name="Обміняти камінь на вапно",note="Випалює в тій самій печі, що й горщики",gives=Item.Lime,n=5,first=Item.Stone,a=6,coins=14,daily=3},
+                    new(){id="Clay",name="Кіш глини",note="Жирна, без камінців, просто з кручі",gives=Item.Clay,n=12,coins=34,daily=3},
+                    new(){id="Hands",name="Урок гончаря",note="Покаже, як руками відчувати глину. Досвід у ремеслі",kind=Favour.Teach,icon="a_Work",skill=Skill.Crafting,xp=15,coins=20,daily=1,trust=30}
+                },
+                wants=new[]{new Want(Item.Wood,30,8,3),new Want(Item.Coal,16,5,6)},
+                talk=new[]{"Горщик мовчить, поки цілий.","Глину треба слухати, а не бити.","До Мостища везу сорок, а довожу тридцять вісім.","Добра цегла дзвенить, як дзвін."}},
+            new(){id="Beekeeper",name="Пасічники",place="Ятка пасічника",side=Side.Crown,opens=5,closes=20,
+                services=new Service[]
+                {
+                    new(){id="Mead",name="Глечик питного меду",note="Торішній, з липового меду",gives=Item.Mead,n=2,coins=24,daily=4},
+                    new(){id="Comb",name="Стільники",note="Запечатані, просто з вулика",gives=Item.Comb,n=4,coins=32,daily=4},
+                    new(){id="Candles",name="Воскові свічки",note="Горять рівно й не коптять. Школі без них узимку ніяк",gives=Item.Candle,n=8,coins=42,daily=3},
+                    new(){id="Tea",name="Медова настоянка",note="Знімає втому краще за годину сну",kind=Favour.Brew,icon="a_Berries",coins=8,daily=5}
+                },
+                wants=new[]{new Want(Item.Board,12,3,6),new Want(Item.Oak,10,3,12)},
+                talk=new[]{"Бджола не питає, чия квітка. А мед питають, чий.","Бджоли люблять тихих людей.","Липа цвіла пізно, зате щедро.","Віск беруть на церкву, мед на весілля."}},
+            new(){id="Weaver",name="Ткалі",place="Ятка ткалі",side=Side.Crown,opens=5,closes=20,
+                services=new Service[]
+                {
+                    new(){id="Quilt",name="Стьобаний каптан зі шкірою",note="Кілька шарів полотна, зверху обшиті вашою шкірою. Береже в бою",gives=Item.Armour,first=Item.Leather,a=3,coins=44,daily=1},
+                    new(){id="Darn",name="Залатати броню",note="Міцна нитка тримає краще за ремінь",kind=Favour.Mend,icon="Armour",coins=20,daily=3},
+                    new(){id="Tan",name="Обміняти шкуру на вичинену",note="Вичинена шкура вже готова, вашу ткаля забере додому",gives=Item.Leather,first=Item.Hide,a=1,coins=3,daily=6},
+                    new(){id="Flax",name="Насіння з домішкою льону",note="Дешевше, ніж у крамарів, зате перебирати самим",gives=Item.Seeds,n=14,coins=24,daily=2}
+                },
+                wants=new[]{new Want(Item.Hide,8,2,24)},
+                talk=new[]{"Полотно білять роса й сонце, а не вода.","Кожен узор щось каже, тільки питають рідко.","За зиму наткала сорок ліктів. За день продам.","Нитка рветься там, де поспішають."}},
+            new(){id="Carter",name="Чумаки",place="Чумацький віз",side=Side.Crown,opens=5,closes=20,news=true,
+                services=new Service[]
+                {
+                    new(){id="Fish",name="В’ялена риба з лиману",note="Солона, у дорозі не псується",gives=Item.Food,n=12,coins=38,daily=4},
+                    new(){id="Sulfur",name="Сірка з півдня",note="Для пороху. Вдома її довго шукати",gives=Item.Sulfur,n=5,coins=38,daily=3},
+                    new(){id="Saw",name="Пилка",note="Привезена здалеку, зуб до зуба",gives=Item.Saw,coins=52,daily=1},
+                    new(){id="Sickle",name="Серп",note="Легкий, жнива йдуть швидше",gives=Item.Sickle,coins=30,daily=2},
+                    new(){id="SteelAxe",name="Сталева сокира",note="Бере навіть старий дуб",gives=Item.SteelAxe,coins=150,daily=1,trust=35}
+                },
+                wants=new[]{new Want(Item.Grain,40,10,3),new Want(Item.Beer,12,4,5),new Want(Item.Nails,30,8,2)},
+                talk=new[]{"Воли знають дорогу краще за мене.","До лиману три тижні, якщо дощ не застане.","У степу зорі такі, що хоч рахуй.","Хто їде гуртом, той довозить сіль."}},
             new(){id="Haiduks",name="Гайдуки",place="Замкова сторожа",side=Side.Crown,opens=0,closes=24,
                 services=new Service[]
                 {
@@ -108,8 +150,6 @@ namespace Conclusion.World
         public int Abode=>Visiting?MyLot:HomeLot;
         // The store of this player is a chest, not the old pantry.
         public bool HasChest=>Visiting || HomeLot>=0;
-        // The pantry of the old yard is right beside the merchant.
-        public bool StoreAtMarket=>!Visiting && HomeLot<0;
         // What lies in the old yard. It is the same as Store while the host lives there.
         Stock common;
 
@@ -178,7 +218,7 @@ namespace Conclusion.World
         float Toll(Fighter f,Ties t,FolkHouse h)=>h.Rule.side==Side.Host && !h.Rule.army?Ruled(f)?-Commune.discount:0:h.Rule.side!=Side.Crown || f.Side==Side.Crown || Citizen(t)?0:TollNow;
         public float Toll(FolkHouse h)=>Toll(Hero,ties,h);
         public float TollNow=>Pick(Decree.Toll,Side.Crown) switch { Free=>0, Heavy=>Border.toll*Border.heavy, _=>Border.toll };
-        static bool Tolled(Service s)=>s.kind is not (Favour.Writ or Favour.Citizen or Favour.Oath);
+        static bool Tolled(Service s)=>s.kind is not (Favour.Dice or Favour.Writ or Favour.Citizen or Favour.Oath);
         // The councillor has his part of what the strangers pay.
         void Levy(float coins)
         {

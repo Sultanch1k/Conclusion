@@ -8,6 +8,6 @@ sed "s#Builds/Conclusion/#Builds/$1/Conclusion/#" Tools/MainWorld/BuildFriends.c
 bash Tools/MainWorld/run.sh BuildFriends.Build friends | grep "^exit\|^ART\|error CS"
 [ $S = SliceCheck ] && mv $H/TourTemp $H/TourTemp.meta $S/Assets/ 2>/dev/null; rm -f $S/Assets/Editor/BuildFriends.cs*; cp Checks/Backup/ProjectSettings-copy-friends.asset $P
 rm -rf Checks/Backup/friends-symbols; mv $B/*_BackUpThisFolder* Checks/Backup/friends-symbols 2>/dev/null
-cp Tools/MainWorld/friends-server.cmd $B/server.cmd; cp Docs/HowToPlay.txt "$B/Як грати.txt"
+cp Tools/MainWorld/friends-server.cmd $B/server.cmd; cp "${HOWTO:-Docs/HowToPlay.txt}" "$B/Як грати.txt"
 Z=Builds/Conclusion-friends-$1.zip; [ -e $Z ] && { echo "$Z exists"; exit 1; }
 powershell -Command "Compress-Archive -Path 'D:\CONCLUSION\\$B' -DestinationPath 'D:\CONCLUSION\\$Z'"; ls -la $Z

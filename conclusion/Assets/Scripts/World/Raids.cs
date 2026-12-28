@@ -65,7 +65,7 @@ namespace Conclusion.World
         Bandit Ataman=>robbers.Length>0 && robbers[^1].chief?robbers[^1]:null;
         int Plain=>robbers.Length-(Ataman?1:0);
         // Every second visit brings better men, and so does a better house.
-        internal int GradeOf(int lot) { var d=lot<0?raid:EstateAt(lot)?.Raid; return d==null?0:Mathf.Clamp(d.seen/2+Mathf.Max(0,HouseLevel(lot)-1),0,Raids.grades); }
+        internal int GradeOf(int lot) { var d=lot<0?raid:EstateAt(lot)?.Raid; return d==null?0:Mathf.Clamp(d.seen/2+Mathf.Max(0,HouseLevel(lot)-1)-(Enjoys(StateAt(lot),Outlay.Watch)?Fisc.easier:0),0,Raids.grades); }
 
         void RaidTick()
         {

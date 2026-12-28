@@ -171,7 +171,7 @@ public class WorldPlayTests
         yield return null;
         var root=hud.Document.rootVisualElement;
         Assert.AreEqual(lot.name,root.Q<Label>(className:"subtitle").text);
-        Assert.AreEqual(land.places.Count(p=>p.chart),root.Query<Label>(className:"place-name").ToList().Count);
+        Assert.AreEqual(land.places.Count(p=>p.chart),root.Query<Label>(className:"place-name").ToList().Count(l=>!l.ClassListContains("fort-name")));
         Assert.NotNull(root.Q(className:"me"));
         hud.Toggle(GameHud.Panel.Map);
         Assert.AreEqual(GameHud.Panel.None,hud.Shown);

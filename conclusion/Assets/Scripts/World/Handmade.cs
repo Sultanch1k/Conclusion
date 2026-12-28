@@ -19,35 +19,12 @@ namespace Conclusion.World
         public Handwork Making=>Hero.Making;
         public const int MostByHand=20;
 
-        // The chest within reach of his voice: on his own land he does not have to carry the wood about.
-        Stock Stash(Fighter f)
-        {
-            int lot=LotOf(f);
-            if(lot>=0) return land && lot<land.lots.Length && land.lots[lot].Holds(f.Place)?StoreOf(lot):null;
-            return lot==-1 && !f.guest && new Vector2(f.Place.x,f.Place.z).magnitude<26?common:null;
-        }
-        public bool ByTheStash=>Stash(Hero)!=null;
-        // How much of a thing he has for this work.
-        public int AtHand(Item i)=>Bag[i]+(Stash(Hero)?[i] ?? 0);
-        // How many pieces the things at hand allow.
-        public int Enough(Recipe r)=>Enough(Hero,r);
-        int Enough(Fighter f,Recipe r)
+        // How many pieces the things in the backpack allow.
+        public int Enough(Recipe r)
         {
             int most=MostByHand;
-            var stash=Stash(f);
-            foreach(var p in FarmConfig.CostOf(r)) if(p.n>0) most=Mathf.Min(most,(f.Bag[p.item]+(stash?[p.item] ?? 0))/p.n);
+            foreach(var p in FarmConfig.CostOf(r)) if(p.n>0) most=Mathf.Min(most,Bag[p.item]/p.n);
             return most;
-        }
-        static bool Spend(Fighter f,Stock stash,Recipe r)
-        {
-            foreach(var p in FarmConfig.CostOf(r)) if(f.Bag[p.item]+(stash?[p.item] ?? 0)<p.n) return false;
-            foreach(var p in FarmConfig.CostOf(r))
-            {
-                int own=Mathf.Min(p.n,f.Bag[p.item]);
-                if(own>0) f.Bag.Take(p.item,own);
-                if(p.n>own) stash.Take(p.item,p.n-own);
-            }
-            return true;
         }
 
         // Null when the work has begun.
@@ -80,7 +57,7 @@ namespace Conclusion.World
         {
             if((uint)index>=(uint)farm.recipes.Length || farm.recipes[index].station!=SiteKind.Hands) return "Зараз не вийде";
             var r=farm.recipes[index];
-            if(!Spend(f,Stash(f),r)) return "Бракує матеріалів у наплічнику";
+            if(!f.Bag.Spend(r)) return "Бракує матеріалів у наплічнику";
             f.Making=new Handwork{recipe=r,left=Mathf.Clamp(n,1,MostByHand),started=Seconds,finish=Seconds+Span(f,r)};
             return null;
         }
@@ -94,19 +71,15 @@ namespace Conclusion.World
                 if(f.Helpless) { f.Making=null; continue; }
                 if(Seconds<m.finish) continue;
                 var r=m.recipe;
-                var stash=Stash(f);
-                // At home it goes straight into the chest, that is where a building takes its boards from.
-                bool chest=stash!=null && stash.Add(r.product,r.count);
-                if(!chest && !f.Bag.Add(r.product,r.count)) { if(Seconds>=m.told) { m.told=Seconds+1800; Say(f,"Готово, але в наплічнику немає місця"); } continue; }
+                if(!f.Bag.Add(r.product,r.count)) { if(Seconds>=m.told) { m.told=Seconds+1800; Say(f,"Готово, але в наплічнику немає місця"); } continue; }
                 Train(f,Skill.Crafting,r.hours*farm.xpPerHour);
-                Say(f,$"+{r.count}  {Labels.Name(r.product)}  •  {(chest?lotless(f)?"комора":"скриня":"наплічник")}");
+                Say(f,$"+{r.count}  {Labels.Name(r.product)}");
                 m.left--;
                 bool more=m.left>0;
-                if(more && Spend(f,stash,r)) { m.started=Seconds-m.finish<Span(f,r)?m.finish:Seconds; m.finish=m.started+Span(f,r); m.told=0; continue; }
+                if(more && f.Bag.Spend(r)) { m.started=Seconds-m.finish<Span(f,r)?m.finish:Seconds; m.finish=m.started+Span(f,r); m.told=0; continue; }
                 f.Making=null;
                 if(more) Say(f,"Матеріал скінчився");
             }
-            bool lotless(Fighter f)=>LotOf(f)<0;
         }
         // On the computer of a guest only the bar moves.
         void HandShow()

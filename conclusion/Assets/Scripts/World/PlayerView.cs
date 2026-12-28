@@ -14,7 +14,7 @@ namespace Conclusion.World
         [Header("Aiming")] public float aimDistance=2.5f, aimSide=.62f, aimField=44;
         [Tooltip("How far up a bow or a musket can be pointed")] public float aimUp=42;
         const float Lowest=4;
-        float field, lean;
+        float field, lean, saddle;
         bool held;
         // The look before taking aim, and how much of the lift to the horizon is still to come.
         bool aimed;
@@ -123,7 +123,7 @@ namespace Conclusion.World
             var t=host.Nearby();
             if(!t && hud && host.Offered>=0) { hud.OfferLand(); return; }
             if(!host.IsFallen(t) && hud && hud.Open(t)) return;
-            if(host.Visiting) { if(t && Link.Current) Link.Current.AskUse(host.Ticket(t)); return; }
+            if(host.Visiting) { if(t && Link.Current) { Link.Current.AskUse(host.Ticket(t)); host.SeeDig(t); } return; }
             host.Report(host.Interact(HamletServer.Owner,t));
         }
 
@@ -156,7 +156,8 @@ namespace Conclusion.World
             var feet=host.player.transform.position;
             // One step more to leave than to enter, so that the roof does not blink on the threshold.
             if(home && home.Inside(feet,.35f)) { } else home=House.Around(feet);
-            var center=host.player.transform.position+Vector3.up*1.48f;
+            saddle=Mathf.MoveTowards(saddle,host.Hero.Rides?.85f:0,Time.deltaTime*3);
+            var center=host.player.transform.position+Vector3.up*(1.48f+saddle);
             indoors=Mathf.MoveTowards(indoors,home && !host.Drawing?1:0,Time.deltaTime*2.6f);
             float inside=Mathf.SmoothStep(0,1,indoors);
             var rotation=Quaternion.Euler(Mathf.Lerp(pitch,Mathf.Max(pitch,roomPitch),inside),yaw,0);

@@ -185,6 +185,19 @@ namespace Conclusion.World
             return sum;
         }
 
+        // The same for a recipe: what one more round of so many pieces lacks.
+        public int TakeForCraft(string sender,Recipe r,int pieces)
+        {
+            int sum=0;
+            foreach(var p in FarmConfig.CostOf(r))
+            {
+                int n=Mathf.Min(p.n*pieces-Bag[p.item],Store[p.item]);
+                while(n>0 && !Bag.Fits(p.item,n)) n--;
+                if(n>0 && Transfer(sender,p.item,false,n)) sum+=n;
+            }
+            return sum;
+        }
+
         static Amount[] Owed(Building b)
         {
             var list=new Amount[b.Owed.Count];
@@ -273,7 +286,7 @@ namespace Conclusion.World
                 if(b.Lot==house.Lot && b.Ready && b.Rule.id==id && !b.Waits && !b.Improving && (!old || (b.transform.position-house.transform.position).sqrMagnitude<(old.transform.position-house.transform.position).sqrMagnitude)) old=b;
             if(!old) return;
             var room=house.Rooms.Find(s=>s.name==house.name+" "+id);
-            if(room && old.Site && old.Site.Shop is {Busy:true} shop) room.Shop.Restore(shop.Current,shop.Started,shop.Finish,shop.Left);
+            if(room && old.Site && old.Site.Shop!=null) old.Site.Shop.Move(room.Shop);
             Remove(old);
         }
 

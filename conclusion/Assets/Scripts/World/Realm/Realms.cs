@@ -500,7 +500,7 @@ namespace Conclusion.World
             if(RealmOf(f.Key) is not {} d) return "Спершу заснуйте громаду  •  K";
             if(h.Rule.id!=Chief(d.side)) return "Ця громада на іншій землі. Говоріть із тим, чия вона";
             if(!May(d,f.Key,Trustee.Clerk)) return "Від громади говорять засновник і писар";
-            if(!Works(h)) return $"Приймає з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00";
+            if(!Works(h)) return $"Приймає з {h.Rule.opens:0}:00 до {h.Rule.closes%24:0}:00";
             if(d.stage==Bond.Free && !d.wrath) return "Вашу землю вже визнано вільною";
             if(war.stage!=March.Peace && war.goal==Seat+d.id) return "Загін уже в поході. Зараз не до розмов";
             if(d.price>=0) return "Відповідь уже є. Приймайте умови або відмовтеся";
