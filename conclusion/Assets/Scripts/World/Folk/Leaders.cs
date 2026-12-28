@@ -62,7 +62,7 @@ namespace Conclusion.World
     {
         CampRules Camp=>farm.camp;
         public static bool Leads(FolkHouse h)=>h!=null && h.Rule.office!=null && !string.IsNullOrEmpty(h.Rule.office.to);
-        public bool MetArmy { get { foreach(var h in houses) if(h.Rule.army && ties.regards.ContainsKey(h.Rule.id)) return true; return false; } }
+        public bool MetArmy { get { foreach(var h in houses) if(h.Rule.army && h.Rule.side==Side.Host && ties.regards.ContainsKey(h.Rule.id)) return true; return false; } }
         FolkHouse HouseNamed(string id)=>houses.Find(h=>h.Rule.id==id);
         Fighter FighterOf(Visitor who)=>who?who.Fighter:Hero;
         Ties TiesOf(Errands e)=>e==mine?ties:Visitors.Find(v=>v.Errands==e)?.Ties;
@@ -109,7 +109,7 @@ namespace Conclusion.World
         }
 
         // A task whose leader or addressee is not in this world any more cannot be reported to anybody.
-        bool Somebodys(Quest q)=>!(q.Band && town.Contains(new Vector2(q.at.x,q.at.z))) && (q.Board || Leads(HouseNamed(q.by)) && (q.kind!=QuestKind.Letter || Addressee(q.target,out _)));
+        bool Somebodys(Quest q)=>!(q.Band && (town.Contains(new Vector2(q.at.x,q.at.z)) || InHaven(new Vector2(q.at.x,q.at.z)))) && (q.Board || Leads(HouseNamed(q.by)) && (q.kind!=QuestKind.Letter || Addressee(q.target,out _)));
         // An offer nobody has answered is over after some hours.
         void Forget()
         {
@@ -195,6 +195,7 @@ namespace Conclusion.World
         List<Quest> Post(Fighter f,FolkHouse from)
         {
             var list=new List<Quest>();
+            float Off(FolkHouse h) { var there=Array.Find(folk,x=>x && x.home==h.Rule.id); var here=Array.Find(folk,x=>x && x.home==from.Rule.id); return there && here?Vector3.Distance(there.day[0].spots[0].transform.position,here.day[0].spots[0].transform.position):0; }
             void To(string called)
             {
                 var to=Addressee(called,out _);
@@ -203,7 +204,7 @@ namespace Conclusion.World
                 list.Add(new Quest{kind=QuestKind.Letter,target=called,need=1,tier=way>120?2:1,at=to.position,reward=Camp.letter+Mathf.RoundToInt(way*Camp.perMetre)});
             }
             // To the people around him, and over the river to everybody but soldiers.
-            foreach(var n in folk) if(n && !n.passing && HomeOf(n) is {} h && h!=from && !h.Rule.army && (h.Rule.side!=from.Rule.side || !Leads(h))) To(n.called);
+            foreach(var n in folk) if(n && !n.passing && HomeOf(n) is {} h && h!=from && !h.Rule.army && (h.Rule.side!=from.Rule.side || !Leads(h)) && Off(h)<=(Abroad(from.Rule.side) || from.Rule.side==Side.Free?345:230)) To(n.called);
             To(Merchant);
             To(Clerk);
             return list;
@@ -227,7 +228,7 @@ namespace Conclusion.World
                     {
                         n.Attend(f.At,4);
                         n.SpeakUntil=Time.time+3;
-                        TiesOf(e).Hear(n.called,(HouseNamed(q.by)?.Rule.side==Side.Crown?thanksTown:thanks)[Neighbour.Mix(n.called,FolkDays,1)%thanks.Length]);
+                        TiesOf(e).Hear(n.called,(HouseNamed(q.by)?.Rule.side is not (null or Side.Host or Side.Free)?thanksTown:thanks)[Neighbour.Mix(n.called,FolkDays,1)%thanks.Length]);
                     }
                     Say(who,$"Лист передано  •  {q.target} дає відповідь для {AskerOf(q)}");
                     Deed(f,Course.Diplomacy,1);
@@ -340,8 +341,8 @@ namespace Conclusion.World
             var o=h.Rule.office;
             if(e.taken.Find(x=>x.by==h.Rule.id) is {} q)
                 return hello+" "+(Fulfilled(f,q)?"Бачу, справу зроблено. Доповідайте.":q.kind==QuestKind.Letter?"Лист іще у вас? Там на нього чекають.":"Чекаю на добрі вісті.");
-            bool crown=h.Rule.side==Side.Crown;
-            if(Credit(t,h.Rule.side,h)<o.trust && Sent(f,t,h)==null) return $"{hello} Я про вас іще мало чув. Хай спершу {(crown?"війт і шафар":"писар і обозний")} скажуть за вас добре слово.";
+            bool crown=h.Rule.side is not (Side.Host or Side.Free);
+            if(Credit(t,h.Rule.side,h)<o.trust && Sent(f,t,h)==null) return $"{hello} Я про вас іще мало чув. Хай спершу {h.Rule.side switch{Side.Crown=>"війт і шафар",Side.Tsar=>"піддячий і сотник",Side.Khan=>"митник і старшина варти",Side.Free=>"товариші",_=>"писар і обозний"}} скажуть за вас добре слово.";
             if(Offer(f,t,e,r,h) is not {} ask) return hello+" "+(r.served>=Camp.daily?"На сьогодні справ досить. Приходьте завтра.":h.Rule.talk[t.tale%h.Rule.talk.Length]);
             if(ask.Passed) return $"{hello} {RankOf(h).name} {ask.from} шукає людину для справи. Візьметеся?";
             return hello+" "+(ask.kind==QuestKind.Letter?"Маю лист, а гінці всі в дорозі. Віднесете?":ask.kind==QuestKind.Goods?crown?"Замкові потрібні припаси. Виручите?":"Війську потрібні припаси. Виручите?":

@@ -113,7 +113,7 @@ namespace Conclusion.World
             double sale=0;
             foreach(int i in order)
             {
-                send[i]=Mathf.Clamp(Goods[goods[i].item]-Mathf.CeilToInt(aim[i]*t.keep),0,room);
+                send[i]=goods[i].item==Item.Horse?0:Mathf.Clamp(Goods[goods[i].item]-Mathf.CeilToInt(aim[i]*t.keep),0,room);
                 room-=send[i];
                 sale+=send[i]*goods[i].price*(double)t.townSell;
             }
@@ -126,13 +126,13 @@ namespace Conclusion.World
             foreach(int i in order)
             {
                 int have=Goods[goods[i].item], lack=Mathf.RoundToInt(aim[i]*(i==Wish?t.wished:t.restock))-have;
-                double each=goods[i].price*(double)t.townBuy;
+                double each=goods[i].item==Item.Horse?HorseCart:goods[i].price*(double)t.townBuy;
                 if(lack<=0 || room<=0) continue;
                 int n=(int)Math.Min(Math.Min(lack,room),Math.Max(0,Math.Floor((purse-cost)/each)));
                 if(n<=0) continue;
                 var good=goods[i];
                 good.target=Target(i);
-                double value=Price(good,have+n,0,true,n);
+                double value=good.item==Item.Horse?(HorseCart+HorseShare)*n:Price(good,have+n,0,true,n);
                 // What would not even pay for itself stays in the town.
                 if(!(urged && i==Wish) && value<=n*each) continue;
                 bring[i]=n;

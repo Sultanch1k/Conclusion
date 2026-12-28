@@ -160,7 +160,7 @@ public class WorldPlayTests
         var hud=Object.FindAnyObjectByType<GameHud>();
         yield return null;
         Assert.AreEqual(new Vector2(.5f,.5f),land.OnChart(Vector3.zero));
-        Assert.Greater(land.OnChart(new Vector3(0,0,100)).y,.7f,"North is up");
+        Assert.Greater(land.OnChart(new Vector3(0,0,100)).y,.6f,"North is up");
         Assert.AreEqual("Хутір",land.At(host.player.transform.position)?.name);
         var lot=land.lots[0];
         Stand(land.Rest(new Vector3(lot.at.x,0,lot.at.y)));

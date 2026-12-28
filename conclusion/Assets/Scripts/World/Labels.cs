@@ -18,7 +18,7 @@ namespace Conclusion.World
         public static string Note(Item i)=>(uint)i<notes.Length ? notes[(int)i] : "";
         static readonly string[] skills={"Землеробство","Видобуток","Виживання","Ремесло","Ближній бій","Стрільба","Торгівля"};
         public static string Name(Skill s)=>skills[(int)s];
-        public static string Name(Side s)=>s==Side.Free?"Вільна громада":s==Side.Crown?"Річ Посполита":"Військо Запорозьке";
+        public static string Name(Side s)=>s==Side.Tsar?"Московське царство":s==Side.Khan?"Кримське ханство":s==Side.Free?"Вільна громада":s==Side.Crown?"Річ Посполита":"Військо Запорозьке";
         public static string Name(Trustee t)=>t==Trustee.Treasurer?"Скарбник":t==Trustee.Captain?"Сотник":"Писар";
         public static string Name(Bond b)=>b==Bond.Free?"Вільна земля":b==Bond.Liberty?"Громада з вольностями":"Громада";
         static readonly string[] week={"понеділок","вівторок","середа","четвер","п’ятниця","субота","неділя"};

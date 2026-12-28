@@ -21,8 +21,9 @@ namespace Conclusion.World
             var land=host.land;
             var row=page.Box("row columns",true);
             var paper=row.Box("paper",true);
-            paper.style.backgroundImage=land.chart;
-            void Set(VisualElement e,Vector2 at) { var p=land.OnChart(new Vector3(at.x,0,at.y)); e.style.left=p.x*Paper; e.style.top=(1-p.y)*Paper; }
+            // Every place to begin lies in the middle of the country.
+            Frame(paper,2,new Vector2(.5f,.5f));
+            void Set(VisualElement e,Vector2 at)=>this.Pin(e,new Vector3(at.x,0,at.y));
             foreach(var p in land.places)
                 if(p.chart && System.Array.FindIndex(land.lots,l=>l.name==p.name)<0 && p.name!=Yardstead) Set(paper.Text(p.name,"place-name far"),p.at);
             void Pin(int lot,string name,Vector2 at)

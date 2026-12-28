@@ -39,6 +39,6 @@ Material:
     m_Floats:
     - _Smoothness: 0.05
     m_Colors:
-    - _Land: {r: -240, g: -240, b: 480, a: 16}
+    - _Land: {r: -440, g: -440, b: 880, a: 16}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

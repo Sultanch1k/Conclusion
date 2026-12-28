@@ -296,7 +296,7 @@ public class SettlementPlayTests : WirePlay
         // Their houses are open for a visitor, but nobody builds in them.
         var homes=House.All.Where(h=>h.Lot==House.Foreign && h.name!="Adit").ToArray();
         Assert.AreEqual(5,homes.Count(Ours),"Village");
-        Assert.AreEqual(6,homes.Count(h=>!Ours(h)),"Town");
+        Assert.AreEqual(6+15,homes.Count(h=>!Ours(h)),"The town and the four places beyond");
         foreach(var h in homes)
         {
             Stand(h.transform.TransformPoint(new Vector3(0,0,-4.6f)));

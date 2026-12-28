@@ -226,7 +226,7 @@ namespace Conclusion.World
                     return $"У вас {a} і {b}, у шинкаря {c} і {d}  •  "+(a+b==c+d?"порівну, ставка лишається йому":"програш");
                 case Favour.Cure: f.Health=hunt.health; return "Рани загоєно";
                 case Favour.Writ: r.writ=true; return s.name+" ваш  •  розбійники обходитимуть двір";
-                case Favour.Citizen: r.writ=true; return "Вас вписано до міської книги  •  мита більше немає";
+                case Favour.Citizen: r.writ=true; return h.Rule.side==Side.Crown?"Вас вписано до міської книги  •  мита більше немає":s.name+" ваш папір  •  мита тут більше немає";
                 case Favour.Oath: Swear(f,t,h.Rule.side); return "Присягу складено  •  "+Labels.Name(h.Rule.side);
                 case Favour.Teach:
                     Train(f,s.skill,s.xp);
@@ -301,7 +301,7 @@ namespace Conclusion.World
             }
             string Where(Prey p)=>land?land.Whither(p.transform.position):"";
             if(land && Closest(p=>p.wolf) is {} wolf) tales.Add($"Подорожні бачили вовків: {Where(wolf)}. Ходіть гуртом.");
-            if(land && Closest(p=>p.deer) is {} deer) tales.Add($"Козулі пасуться: {Where(deer)}. {(town?"Шафар шкури бере завжди":"Наш кушнір шкури купує")}.");
+            if(land && Closest(p=>p.deer) is {} deer) tales.Add($"Козулі пасуться: {Where(deer)}. {(town?"Шафар шкури бере завжди":teller.Rule.side==Side.Host?"Наш кушнір шкури купує":"За шкури всюди платять добре")}.");
             if(land && Closest(p=>p.bear) is {} bear) tales.Add($"Ведмідь тримається отут: {Where(bear)}. Сокирою його не візьмеш.");
             if(land && Closest(p=>!p.wolf && !p.deer && !p.bear) is {} boar) tales.Add($"Кабани риють землю: {Where(boar)}.");
             if(marketConfig && Market!=null)
@@ -373,7 +373,7 @@ namespace Conclusion.World
                 case Parley.Account:
                     if(!Leads(h)) return false;
                     note=Account(f,t,e,h,out ok);
-                    if(ok) t.Hear(n.called,e.taken.Exists(q=>q.by==h.Rule.id)?"Добрий початок. Чекаю на решту.":h.Rule.side==Side.Crown?"Добра робота. Містечко цього не забуде.":"Добра робота. Військо цього не забуде.");
+                    if(ok) t.Hear(n.called,e.taken.Exists(q=>q.by==h.Rule.id)?"Добрий початок. Чекаю на решту.":h.Rule.side is not (Side.Host or Side.Free)?"Добра робота. Тут цього не забудуть.":"Добра робота. Військо цього не забуде.");
                     break;
                 case Parley.Plead: case Parley.Decree: case Parley.PassOn: case Parley.Wage: case Parley.Resign:
                     if(RankOf(h) is not {} wish) return false;

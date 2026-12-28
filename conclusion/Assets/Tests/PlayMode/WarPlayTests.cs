@@ -35,7 +35,7 @@ public class WarPlayTests : WirePlay
         yield return null;
     }
     void Trusted(float opinion) { foreach(var h in host.Houses.Where(HamletServer.Leads)) host.RegardOf(host.Ties,h.Rule.id).opinion=opinion; }
-    void Safe() { host.hunt.helpRange=0; host.hunt.raid.firstDay=9999; }
+    void Safe() { host.hunt=UnityEngine.Object.Instantiate(host.hunt); host.hunt.helpRange=0; host.hunt.raid.firstDay=9999; }
     // The clock goes on to the hour of the start, the party walks by itself.
     IEnumerator Go(float speed=4)
     {

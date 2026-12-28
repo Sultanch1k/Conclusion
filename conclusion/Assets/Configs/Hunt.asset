@@ -158,6 +158,16 @@ MonoBehaviour:
     sack: 12
     grab: 2
     skill: 1
+    grades: 4
+    tougher: 0.2
+    heart: 6
+    quicker: 0.2
+    richer: 6
+    greed: 5
+    chiefFrom: 2
+    chiefSkill: 2
+    chiefHealth: 1.7
+    chiefBlow: 1.25
     wanted: 000000000c0000000d0000000800000006000000070000000b00000001000000190000001a0000001d000000i
     meleeBase: 70
     meleeSkill: 6
@@ -225,10 +235,10 @@ MonoBehaviour:
   carcassHours: 6
   land:
     serializedVersion: 2
-    x: -196
-    y: -196
-    width: 392
-    height: 392
+    x: -396
+    y: -396
+    width: 792
+    height: 792
   herds:
     stayFrom: 2
     stayTo: 5

@@ -49,7 +49,7 @@ public class RealmRulesTests
                 for(int i=0;i<4;i++) Assert.IsNotEmpty(RealmTalk.Of(f.home,w,i));
         foreach(var side in new[]{Side.Host,Side.Crown})
             foreach(RealmTalk.Answer a in Enum.GetValues(typeof(RealmTalk.Answer))) Assert.IsNotEmpty(RealmTalk.Of(side,a,-5));
-        foreach(Side side in Enum.GetValues(typeof(Side)))
+        foreach(var side in new[]{Side.Host,Side.Crown,Side.Free})
         {
             Assert.False(WarTalk.Call(side,"Брід","10:00",3).Contains("{"));
             foreach(WarTalk.Event e in Enum.GetValues(typeof(WarTalk.Event))) Assert.False(WarTalk.News(side,"Брід",e).Contains("{"));

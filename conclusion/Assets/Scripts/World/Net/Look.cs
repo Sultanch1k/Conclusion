@@ -54,12 +54,14 @@ namespace Conclusion.World
         }
         // An animal has only a place and a turn. A centimetre is fine enough for it.
         public const int Small=8;
+        // A short holds 327 metres of centimetres, the land goes on to 440.
+        const float Fine=74;
         public void WritePlace(BinaryWriter w)
         {
-            foreach(float v in new[]{at.x,at.y,at.z}) w.Write((short)Mathf.Clamp(Mathf.RoundToInt(v*100),short.MinValue,short.MaxValue));
+            foreach(float v in new[]{at.x,at.y,at.z}) w.Write((short)Mathf.Clamp(Mathf.RoundToInt(v*Fine),short.MinValue,short.MaxValue));
             w.Write(Angle(turn));
         }
-        public static Look ReadPlace(BinaryReader r)=>new(){at=new Vector3(r.ReadInt16()/100f,r.ReadInt16()/100f,r.ReadInt16()/100f),turn=r.ReadUInt16()*360f/65536};
+        public static Look ReadPlace(BinaryReader r)=>new(){at=new Vector3(r.ReadInt16()/Fine,r.ReadInt16()/Fine,r.ReadInt16()/Fine),turn=r.ReadUInt16()*360f/65536};
         // Places glide, everything else belongs to the nearer moment. A long step is a jump to a new place.
         public static Look Between(in Look a,in Look b,float k)
         {

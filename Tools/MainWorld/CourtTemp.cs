@@ -117,7 +117,13 @@ public class CourtTemp : MonoBehaviour
             var t=n.transform; Put(t.position+t.forward*3,0); yield return new WaitForSeconds(1.6f);
             var p=t.position; p.y=0; yield return Cam(p+t.forward*1.9f+t.right*.5f+Vector3.up*1.65f,p+Vector3.up*1.2f,.5f); yield return Shot("man-"+host.HomeOf(n).Rule.id);
         }
-        var chief=host.NeighbourNamed("Каплан"); if(chief) { Face(chief.transform.position+chief.transform.forward*1.6f,chief.transform.position); yield return Eye(chief.transform.eulerAngles.y+180,8,2); host.Interact(Me,chief.transform); yield return new WaitForSeconds(1.5f); yield return Shot("talk"); view.hud.CloseMenu(); }
+        foreach(var (n,x,z,yaw) in new[]{("tsar",0f,330.4f,0f),("khan",22f,-330.4f,180f),("sich",-327.4f,16f,270f)})
+        {
+            var q=Quaternion.Euler(0,yaw,0); var m=new Vector3(x,0,z); Put(m+q*new Vector3(4.5f,0,-4),0); yield return new WaitForSeconds(2);
+            yield return Cam(m+q*new Vector3(1.5f,0,-15)+Vector3.up*3.2f,m+q*new Vector3(0,0,8)+Vector3.up*4.4f); yield return Shot("court-"+n);
+            yield return Cam(m+q*new Vector3(.9f,0,-3.4f)+Vector3.up*1.7f,m+q*new Vector3(0,0,1)+Vector3.up*1.2f); yield return Shot("throne-"+n);
+        }
+        var chief=host.NeighbourNamed("Іслам Ґерай"); if(chief) { Face(chief.transform.position+chief.transform.forward*1.6f,chief.transform.position); yield return Eye(chief.transform.eulerAngles.y+180,8,2); host.Interact(Me,chief.transform); yield return new WaitForSeconds(1.5f); yield return Shot("talk"); view.hud.CloseMenu(); }
         Put(new Vector3(22,0,-318),0); yield return Eye(0,8,1.5f); yield return Shot("square"); view.hud.Toggle(GameHud.Panel.Map); yield return new WaitForSeconds(1.5f); yield return Shot("map");
         var hud=view.hud.GetType(); hud.GetField("mapZoom",F)?.SetValue(view.hud,1f); hud.GetField("drawn",F).SetValue(view.hud,0); yield return new WaitForSeconds(1); yield return Shot("map-all"); view.hud.Toggle(GameHud.Panel.Map);
         foreach(var (n,x,z,yaw) in new[]{("forest",-290f,290f,40f),("steppe",-150f,-300f,200f),("mine",254f,284f,0f),("road",3f,244f,0f)}) { Put(new Vector3(x,0,z),yaw); yield return Eye(yaw,6,2); Tell(n); yield return Shot(n); }

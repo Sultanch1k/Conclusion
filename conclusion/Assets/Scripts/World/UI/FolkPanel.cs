@@ -71,7 +71,7 @@ namespace Conclusion.World
             var trust=top.Box("trust folk-trust",true);
             trust.Text(RegardWord(opinion),"name");
             trust.Bar("green").Fill(opinion/100);
-            if(HamletServer.Leads(h)) trust.Text($"Довіра {(Town(h)?"Мостища":"війська")} {host.CreditOf(h.Rule.side):0}","note dark");
+            if(HamletServer.Leads(h)) trust.Text($"Довіра {Whose(h)} {host.CreditOf(h.Rule.side):0}","note dark");
             trust.Text(off>0?$"Приязнь {opinion:0}, знижка {Mathf.RoundToInt(off*100)}%":$"Приязнь {opinion:0} зі 100","note dark");
             Purse(top);
 
@@ -82,11 +82,11 @@ namespace Conclusion.World
             hours.Show(h.Rule.services.Length>0);
             live.Add(()=>hours.Set(h.Rule.army || HamletServer.Leads(h)?host.Works(h)?$"Приймає до {h.Rule.closes%24:0}:00":$"Приймає з {h.Rule.opens:0}:00 до {h.Rule.closes%24:0}:00":host.Works(h)?$"Працюють до {h.Rule.closes%24:0}:00":$"Зараз відпочивають. Працюють з {h.Rule.opens:0}:00 до {h.Rule.closes%24:0}:00"));
 
-            if(Town(h))
+            if(Town(h) || h.Rule.side is Side.Tsar or Side.Khan)
             {
                 float toll=host.Toll(h);
-                string gate=toll>0?$"Мито для чужих {Mathf.RoundToInt(toll*100)}%, його вже враховано":host.MySide==Side.Crown?"Ви підданий цієї держави, мита немає":host.IsCitizen?"Ви в міській книзі, мита немає":"Сьогодні вільний торг, мита немає";
-                acts.Text((host.Fair?"Сьогодні торг, платять краще.  ":"")+gate,toll>0?"note gap alert":"note gap gain");
+                string gate=toll>0?$"Мито для чужих {Mathf.RoundToInt(toll*100)}%, його вже враховано":h.Rule.side!=Side.Crown?"Ваш папір дійсний, мита немає":host.MySide==Side.Crown?"Ви підданий цієї держави, мита немає":host.IsCitizen?"Ви в міській книзі, мита немає":"Сьогодні вільний торг, мита немає";
+                acts.Text((host.Fair && Town(h)?"Сьогодні торг, платять краще.  ":"")+gate,toll>0?"note gap alert":"note gap gain");
             }
 
             var scroll=page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll folk-scroll");
@@ -186,7 +186,7 @@ namespace Conclusion.World
             {
                 card.Icon(kit.Of("a_Quest"),"icon-l");
                 float word=host.WordFor(h), need=h.Rule.office.trust;
-                card.Box("grow folk-body",true).Text(word<need?$"Дає справи лише тим, кому вірять {(Town(h)?"війт і шафар":"писар і обозний")}. Їхня довіра до вас {word:0} з {need:0}":"Зараз нічого не просить. Загляньте пізніше","note");
+                card.Box("grow folk-body",true).Text(word<need?$"Дає справи лише тим, кому вірять {h.Rule.side switch{Side.Crown=>"війт і шафар",Side.Tsar=>"піддячий і сотник",Side.Khan=>"митник і старшина варти",Side.Free=>"товариші",_=>"писар і обозний"}}. Їхня довіра до вас {word:0} з {need:0}":"Зараз нічого не просить. Загляньте пізніше","note");
                 return;
             }
             int have=Mathf.Min(host.QuestCount(q),q.need);
@@ -222,6 +222,7 @@ namespace Conclusion.World
         }
 
         static bool Town(FolkHouse h)=>h.Rule.side==Side.Crown;
+        static string Whose(FolkHouse h)=>h.Rule.side switch{Side.Crown=>"Мостища",Side.Tsar=>"Путивля",Side.Khan=>"Ор-Капи",Side.Free=>"Січі",_=>"війська"};
 
         int FolkSign()
         {

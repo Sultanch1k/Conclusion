@@ -20,7 +20,7 @@ public class AnglePlayTests : WirePlay
     // A dry place from which the water of the lake can be reached.
     IEnumerator Bank()
     {
-        host.hunt.helpRange=0; host.hunt.raid.firstDay=9999;
+        host.hunt=UnityEngine.Object.Instantiate(host.hunt); host.hunt.helpRange=0; host.hunt.raid.firstDay=9999;
         var mid=new Vector3(-104,0,112);
         bool found=false;
         for(int a=0;a<360 && !found;a+=20)
@@ -74,7 +74,7 @@ public class AnglePlayTests : WirePlay
 
     [UnityTest] public IEnumerator CleanBlowsBreakTheStoneFaster()
     {
-        host.hunt.helpRange=0; host.hunt.raid.firstDay=9999;
+        host.hunt=UnityEngine.Object.Instantiate(host.hunt); host.hunt.helpRange=0; host.hunt.raid.firstDay=9999;
         var stone=host.sites.First(s=>s && s.kind==SiteKind.Stone && s.units>5);
         var from=stone.transform.position;
         Stand(from+(new Vector3(0,0,0)-from).normalized*1.6f,from);

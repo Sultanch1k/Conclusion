@@ -79,7 +79,7 @@ namespace Conclusion.World
                 }
                 var side=card.Box("quest-side",true);
                 if(q.taken) side.Text($"{Mathf.Min(host.QuestCount(q),q.need)} / {q.need}","number quest-count");
-                if(!q.Board) side.Text(ready?host.SideOf(q)==Side.Crown?"Доповідайте в Мостищі":"Доповідайте в таборі":"","note quest-trust");
+                if(!q.Board) side.Text(ready?host.SideOf(q) switch{Side.Crown=>"Доповідайте в Мостищі",Side.Tsar=>"Доповідайте в Путивлі",Side.Khan=>"Доповідайте в Ор-Капи",Side.Free=>"Доповідайте на Січі",_=>"Доповідайте в таборі"}:"","note quest-trust");
                 var go=!q.Board?null:Push(side,"action strong",()=>
                 {
                     int coins=host.RewardFor(q);

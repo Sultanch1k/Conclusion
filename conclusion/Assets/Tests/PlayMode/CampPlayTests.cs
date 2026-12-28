@@ -16,7 +16,7 @@ public class CampPlayTests : WirePlay
     CampRules Camp=>host.farm.camp;
     Neighbour Who(string n)=>host.NeighbourNamed(n);
     FolkHouse Of(string id)=>host.Houses.First(h=>h.Rule.id==id);
-    Neighbour[] People=>host.folk.Where(n=>host.HomeOf(n).Rule.army).ToArray();
+    Neighbour[] People=>host.folk.Where(n=>host.HomeOf(n).Rule.army && host.HomeOf(n).Rule.side==Side.Host).ToArray();
     float Clock=>(float)((host.Seconds/3600+8)%24);
     Bandit[] Robbers=>Object.FindObjectsByType<Bandit>(FindObjectsInactive.Include,FindObjectsSortMode.None).Where(b=>b is not Trooper).ToArray();
     static Item[] All=>Enumerable.Range(0,(int)Item.Count).Select(i=>(Item)i).ToArray();
@@ -75,7 +75,7 @@ public class CampPlayTests : WirePlay
             // The gate is never left alone, and the patrol is always out.
             Assert.GreaterOrEqual(spots.Count(s=>s.name.StartsWith("Gate") || s.name.StartsWith("Night")),1,"Hour "+hour);
             Assert.GreaterOrEqual(spots.Count(s=>host.watch.Contains(s)),1,"Patrol, hour "+hour);
-            foreach(var h in host.Houses) if(h.Rule.army && hour>=h.Rule.opens && hour<h.Rule.closes) Assert.True(People.Any(n=>n.home==h.Rule.id && n.Planned(at).act!=Doing.Sleep),h.Rule.id+" "+hour);
+            foreach(var h in host.Houses) if(h.Rule.army && h.Rule.side==Side.Host && hour>=h.Rule.opens && hour<h.Rule.closes) Assert.True(People.Any(n=>n.home==h.Rule.id && n.Planned(at).act!=Doing.Sleep),h.Rule.id+" "+hour);
         }
         // They live in the clearing and can walk everywhere they have to. Nobody is hunted there.
         var place=host.land.places.Single(p=>p.name=="Військовий табір");

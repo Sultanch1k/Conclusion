@@ -28,7 +28,7 @@ public class RidePlayTests : WirePlay
 
     [UnityTest] public IEnumerator AHorseCarriesItsOwnerFasterAndWaitsOutside()
     {
-        host.hunt.helpRange=0;
+        host.hunt=UnityEngine.Object.Instantiate(host.hunt); host.hunt.helpRange=0;
         var pose=host.player.GetComponent<VillagerPose>();
         Assert.False(host.Equip(Owner,Item.Horse),"Nobody has one at first");
         int good=System.Array.FindIndex(host.marketConfig.goods,g=>g.item==Item.Horse);

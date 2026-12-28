@@ -65,7 +65,7 @@ public class CommerceTests
         {
             int cost=market.Quote(i,true,1);
             if(cost==0) continue;
-            if(bag[Coin]<cost) bag.Add(Coin,300);
+            if(bag[Coin]<cost) bag.Add(Coin,Math.Max(300,cost));
             int coins=bag[Coin];
             Buy(rules.goods[i].item,1);
             Assert.LessOrEqual(market.Quote(i,false,1),cost,rules.goods[i].item.ToString());

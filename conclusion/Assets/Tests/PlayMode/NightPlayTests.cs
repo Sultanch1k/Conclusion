@@ -22,7 +22,7 @@ public class NightPlayTests : WirePlay
 
     [UnityTest] public IEnumerator OldSilverBurnsAtNightAndIsDugOut()
     {
-        host.hunt.helpRange=0; host.hunt.raid.firstDay=9999; host.farm.nights.rivals=0;
+        host.hunt=UnityEngine.Object.Instantiate(host.hunt); host.hunt.helpRange=0; host.hunt.raid.firstDay=9999; host.farm.nights.rivals=0;
         Until(20); yield return null;
         Assert.AreEqual(0,Fires.Length,"By day there is nothing to see");
         Until(21.3f); yield return null;

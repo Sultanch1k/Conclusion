@@ -48,11 +48,11 @@ public class CourtPlayTests : WirePlay
     // The other three posts are ours, the party stands before the gate.
     IEnumerator March3(bool all=true)
     {
-        host.hunt.helpRange=0; host.hunt.raid.firstDay=9999;
+        host.hunt=UnityEngine.Object.Instantiate(host.hunt); host.hunt.helpRange=0; host.hunt.raid.firstDay=9999;
         var data=host.Capture();
         if(all) foreach(var p in data.war.posts) if(p.id!=HamletServer.Court) p.side=Side.Host;
         yield return Reopen(data);
-        host.hunt.helpRange=0; host.hunt.raid.firstDay=9999;
+        host.hunt=UnityEngine.Object.Instantiate(host.hunt); host.hunt.helpRange=0; host.hunt.raid.firstDay=9999;
         for(int i=0;i<600 && Mathf.Abs(Clock-10)>.2f;i++) host.Advance(300);
         yield return null;
         var man=host.NeighbourNamed(Hetman);

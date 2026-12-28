@@ -284,8 +284,7 @@ namespace Conclusion.World
         bool Wanted(string why) { cause=why; return !hushed.Contains(why); }
         bool OnFlag(Vector2 on)
         {
-            var c=host.land.OnChart(BoundFor);
-            return Vector2.Distance(on,new Vector2(c.x*Paper,(1-c.y)*Paper))<15;
+            return Vector2.Distance(on,OnPaper(BoundFor))<15;
         }
 
         // What the hero himself has chosen comes first, then what cannot wait, then the errand, then home.
@@ -473,8 +472,8 @@ namespace Conclusion.World
         void PickOnMap(Vector2 on)
         {
             var land=host.land;
-            float per=land.chartSize/Paper;
-            var spot=new Vector2((on.x/Paper-.5f)*land.chartSize,(.5f-on.y/Paper)*land.chartSize);
+            float per=land.chartSize/Paper/viewZoom;
+            var spot=Under(on);
             Lands.Place best=null;
             float near=16*per;
             foreach(var p in land.places)

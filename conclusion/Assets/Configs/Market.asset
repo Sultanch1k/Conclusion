@@ -219,7 +219,7 @@ MonoBehaviour:
     initial: 6
     daily: 14
   - item: 38
-    price: 260
+    price: 3200
     target: 2
     initial: 3
     daily: 3

@@ -5,7 +5,8 @@ using UnityEngine.SceneManagement;
 namespace Conclusion.World
 {
     // Whose subject somebody is. Older worlds know only the first one. Nobody is born under the third: it is the banner of a free community in a campaign.
-    public enum Side : byte { Host, Crown, Free }
+    // The last two are the neighbours beyond [ПРОПОЗИЦІЯ]: nobody who plays is their subject.
+    public enum Side : byte { Host, Crown, Free, Tsar, Khan }
 
     // What a new world begins with: the country, and the lot of the host or -1 for the ready homestead.
     public sealed class Beginning { public Side side; public int lot=-1; }
@@ -121,7 +122,133 @@ namespace Conclusion.World
                 {
                     new(){id="Blade",name="Урок шаблі",note="Покажуть, як тримати удар і куди ступати. Досвід у ближньому бою",kind=Favour.Teach,icon="Sabre",skill=Skill.Melee,xp=15,coins=20,daily=1,trust=30}
                 },
-                talk=new[]{"Проходьте. У місті шаблі не виймати.","Уночі брами зачинені, але своїх пускаємо.","На валу вітер. Краще вже на торзі стояти.","Служба як служба. Платили б вчасно."}}
+                talk=new[]{"Проходьте. У місті шаблі не виймати.","Уночі брами зачинені, але своїх пускаємо.","На валу вітер. Краще вже на торзі стояти.","Служба як служба. Платили б вчасно."}},
+            // ------------------------------------------------ the Tsardom of Muscovy: a border fortress. Docs/Research/neighbours-1648.md
+            new(){id="Voivode",name="Царський двір",place="Царський двір",side=Side.Tsar,opens=8,closes=20,office=new Office{to="царя",trust=30,goods=new[]{Item.Grain,Item.Food},beasts=true,bands=true},
+                services=new Service[]
+                {
+                    new(){id="Pishchal",name="Пищаль",note="Важча за мушкет, зате стволи тут рівні. З царського дозволу",gives=Item.Musket,coins=150,daily=1,trust=45},
+                    new(){id="Zelie",name="Порох із льоху",note="Під розписку в книзі",gives=Item.Powder,n=6,coins=40,daily=3,trust=25}
+                },
+                wants=new[]{new Want(Item.Armour,3,1,70)},
+                talk=new[]{"Хто йде через кордон із товаром, той нам гість. Хто з вогнем, той ні.","Двір мій нині тут, на межі. Звідси видно і степ, і Дніпро.","Слово, дане цареві, важить більше за золото. Золото теж беремо."}},
+            new(){id="Prikaz",name="Приказна ізба",place="Приказна ізба",side=Side.Tsar,opens=8,closes=19,news=true,office=new Office{to="піддячого",letters=true},
+                services=new Service[]
+                {
+                    new(){id="Pass",name="Проїзна грамота",note="Із печаткою. Мита в острозі більше не платитимете",kind=Favour.Citizen,icon="a_Orders",trust=30,coins=110},
+                    new(){id="Count",name="Урок лічби",note="Піддячий навчить рахувати товар і гроші. Досвід у торгівлі",kind=Favour.Teach,icon="a_Market",skill=Skill.Trade,xp=9,coins=24,daily=2}
+                },
+                wants=new[]{new Want(Item.Glass,8,2,15),new Want(Item.Leather,10,2,30)},
+                talk=new[]{"Без паперу ніхто не проїде. З папером проїде кожен.","Пишемо до ночі. Свічок завжди бракує.","Ім’я? Звідки? З чим? Так і запишемо."}},
+            new(){id="Streltsy",name="Стрільці",place="Стрілецька сторожа",side=Side.Tsar,opens=0,closes=24,office=new Office{to="стрілецького сотника",goods=new[]{Item.Food,Item.Bullet,Item.Leather},bands=true},
+                services=new Service[]
+                {
+                    new(){id="Aim",name="Урок стрільби",note="Упритул не бійся, здалеку не поспішай. Досвід у стрільбі",kind=Favour.Teach,icon="a_Guard",skill=Skill.Shooting,xp=9,coins=26,daily=2},
+                    new(){id="Lead",name="Кулі",note="Відлиті взимку, коли не було чого робити",gives=Item.Bullet,n=15,coins=26,daily=3}
+                },
+                talk=new[]{"Удень на стіні спека, уночі холод. Служба.","Бердиш і ратище, і опора для пищалі. Зручна річ.","Козаки люди гарячі, але слово тримають."}},
+            new(){id="Merchant",name="Торговий гість",place="Торгова комора",side=Side.Tsar,opens=7,closes=19,
+                services=new Service[]
+                {
+                    new(){id="Furs",name="В’язка хутра",note="Лисиця й бобер із північних лісів",gives=Item.Hide,n=6,coins=96,daily=2},
+                    new(){id="Bar",name="Сталевий брусок",note="З тульських печей",gives=Item.Steel,n=2,coins=92,daily=3},
+                    new(){id="Tacks",name="Мішечок цвяхів",note="Кувала вся слобода",gives=Item.Nails,n=20,coins=34,daily=3},
+                    new(){id="Wax",name="Віск і свічки",note="Рівні, з доброго воску",gives=Item.Candle,n=8,coins=40,daily=3}
+                },
+                wants=new[]{new Want(Item.Grain,120,30,4),new Want(Item.Mead,16,4,14),new Want(Item.Beer,16,5,6),new Want(Item.Fish,20,5,5)},
+                talk=new[]{"Хліб із вашого краю в нас беруть, не торгуючись.","Дорога довга, товар легкий, а ціна важка.","Приходьте з медом, підете з хутром."}},
+            new(){id="Armourer",name="Зброярі острогу",place="Острожна кузня",side=Side.Tsar,opens=7,closes=18,
+                services=new Service[]
+                {
+                    new(){id="Hew",name="Сталеве кайло",note="Під рудню за лісом тільки таке й бере",gives=Item.SteelPick,coins=145,daily=1,trust=25},
+                    new(){id="Rivet",name="Підкувати броню",note="Нові заклепки, старі ремені",kind=Favour.Mend,icon="Armour",first=Item.Ingot,a=1,coins=8},
+                    new(){id="Mend",name="Полагодити інструмент",note="Поки ви грієтеся, він уже готовий",kind=Favour.Fix,icon="Pick",coins=9}
+                },
+                wants=new[]{new Want(Item.Ore,24,6,12),new Want(Item.Coal,24,6,7)},
+                talk=new[]{"Руда за лісом добра, та везти далеко.","Бердиш кувати не те саме, що сокиру.","Гори, вогнику, не гасни."}},
+            // ------------------------------------------------ the Crimean Khanate: the gate of the peninsula
+            new(){id="OrBey",name="Ханський двір",place="Ханський двір",side=Side.Khan,opens=8,closes=21,office=new Office{to="хана",trust=30,goods=new[]{Item.Food,Item.Armour},bands=true},
+                services=new Service[]
+                {
+                    new(){id="Kilij",name="Крива шабля",note="Легка, з доброї сталі. З ханських рук її беруть із пошаною",gives=Item.Sabre,coins=88,daily=1,trust=45},
+                    new(){id="Mount",name="Кінь із ханської стайні",note="Степовий, витривалий. Іде за голосом",gives=Item.Horse,coins=4200,daily=1,trust=35}
+                },
+                wants=new[]{new Want(Item.Sabre,4,1,34)},
+                talk=new[]{"Брама ця стоїть, щоб її минали з миром.","Степ бачить усіх. І тих, хто ховається, теж.","Гість посланий Богом. А торг посилає митник."}},
+            new(){id="Customs",name="Митниця",place="Митниця",side=Side.Khan,opens=7,closes=19,news=true,office=new Office{to="митника",goods=new[]{Item.Board,Item.Grain,Item.Hide},letters=true},
+                services=new Service[]
+                {
+                    new(){id="Yarlyk",name="Ярлик на торг",note="Із ним мита за брамою більше не беруть",kind=Favour.Citizen,icon="a_Orders",trust=30,coins=110}
+                },
+                wants=new[]{new Want(Item.Wood,80,20,4),new Want(Item.Board,40,10,7),new Want(Item.Candle,16,4,6)},
+                talk=new[]{"Віз солі, віз риби, віз скарг. Так минає день.","У степу дерево дорожче за шкіру.","Рахую швидко, але двічі."}},
+            new(){id="Garrison",name="Варта брами",place="Вартовий дім",side=Side.Khan,opens=0,closes=24,office=new Office{to="старшини варти",goods=new[]{Item.Arrow,Item.Food},bands=true},
+                services=new Service[]
+                {
+                    new(){id="Bowman",name="Урок стрільби з лука",note="Вдих, тятива, вітер. Досвід у стрільбі",kind=Favour.Teach,icon="a_Guard",skill=Skill.Shooting,xp=9,coins=24,daily=2},
+                    new(){id="Quiver",name="Сагайдак стріл",note="Очерет із лиману, легкий і рівний",gives=Item.Arrow,n=20,coins=50,daily=3},
+                    new(){id="Reflex",name="Степовий лук",note="Короткий, склеєний із рогу й дерева",gives=Item.Bow,coins=40,daily=1}
+                },
+                talk=new[]{"Брама зачиняється з останньою молитвою. Подорожніх пускаємо й тоді.","З вежі видно пил за пів дня їзди.","Тихий день, добрий день."}},
+            new(){id="Herdsman",name="Табунники",place="Конюшні",side=Side.Khan,opens=6,closes=19,
+                services=new Service[]
+                {
+                    new(){id="Steed",name="Степовий кінь",note="З табуна, уже обʼїжджений",gives=Item.Horse,coins=4000,daily=2},
+                    new(){id="Rawhide",name="Сирі шкури",note="Просто з табору, без торгу",gives=Item.Hide,n=4,coins=54,daily=3}
+                },
+                wants=new[]{new Want(Item.Grain,80,20,4),new Want(Item.Seeds,40,8,2)},
+                talk=new[]{"Кінь пам’ятає добре слово довше за людину.","Трава вища за коліно, рік буде ситий.","Не підходь ззаду. Ні до коня, ні до вовка."}},
+            new(){id="Bazaar",name="Базар",place="Базар Ор-Капи",side=Side.Khan,opens=7,closes=20,
+                services=new Service[]
+                {
+                    new(){id="Brimstone",name="Сірка",note="Жовта, чиста, з-за моря",gives=Item.Sulfur,n=6,coins=42,daily=3},
+                    new(){id="Nitre",name="Селітра",note="Зі старих могил у степу",gives=Item.Saltpeter,n=6,coins=48,daily=3},
+                    new(){id="Mutton",name="Солона баранина",note="Сіль тут своя, просто з озер",gives=Item.Food,n=14,coins=42,daily=4},
+                    new(){id="Coffee",name="Чашка кави",note="Гірка, як правда, і так само бадьорить",kind=Favour.Brew,icon="a_Berries",coins=9,daily=6},
+                    new(){id="Morocco",name="Сап’ян",note="Тонка вичинена шкіра, м’яка й міцна",gives=Item.Leather,n=3,coins=78,daily=2}
+                },
+                wants=new[]{new Want(Item.Oak,20,5,14),new Want(Item.Glass,10,2,15),new Want(Item.Comb,16,4,8),new Want(Item.Nails,40,10,2)},
+                talk=new[]{"Дивися, торкай, питай. Дивитися нічого не коштує.","Сіль біла, а гроші за неї срібні.","Усі дороги з півдня йдуть повз мою ятку."}},
+            // ------------------------------------------------ the free men of the Sich and a cloister. They have no toll and no tax
+            new(){id="Kosh",name="Двір кошового",place="Двір кошового отамана",side=Side.Free,army=true,opens=7,closes=21,news=true,office=new Office{to="кошового",goods=new[]{Item.Food,Item.Powder,Item.Arrow},beasts=true,bands=true},
+                services=new Service[]
+                {
+                    new(){id="Hop",name="Урок шаблі",note="Козацький бій: крок убік і вниз. Досвід у ближньому бою",kind=Favour.Teach,icon="a_Guard",skill=Skill.Melee,xp=9,coins=22,daily=2}
+                },
+                wants=new[]{new Want(Item.Food,40,10,3),new Want(Item.Beer,20,6,6)},
+                talk=new[]{"Тут ні пана, ні хлопа. Є товариство.","Хто прийшов із миром, тому місце біля казана є.","Кошового обирають, кошового й знімають. Так і живемо."}},
+            new(){id="Kurin",name="Товариство куреня",place="Курінь",side=Side.Free,army=true,opens=6,closes=22,
+                services=new Service[]
+                {
+                    new(){id="Catch",name="Улов із плавнів",note="Ще вранці плавало",gives=Item.Fish,n=5,coins=26,daily=4},
+                    new(){id="Rods",name="Вудка",note="Ліщина, волосінь із кінського хвоста",gives=Item.Rod,coins=16,daily=2},
+                    new(){id="Bones",name="Зіграти в кості",note="Ставка 20 монет. Кому випаде більше, той і забирає",kind=Favour.Dice,icon="a_Market",coins=20,daily=6}
+                },
+                talk=new[]{"Каша є, риба є, то й горя немає.","Чайки смолимо до весни.","Розкажи, що в світі. А ми тобі, що в плавнях."}},
+            new(){id="Forge",name="Січовий коваль",place="Січова кузня",side=Side.Free,army=true,opens=7,closes=18,
+                services=new Service[]
+                {
+                    new(){id="Whet",name="Нагострити інструмент",note="Рубати й добувати на чверть швидше, цього вистачає на 20 хвилин",kind=Favour.Sharpen,icon="Axe",coins=8},
+                    new(){id="Repair",name="Полагодити інструмент",note="Тримай міцно, далі я сам",kind=Favour.Fix,icon="Pick",coins=8},
+                    new(){id="Patch",name="Полагодити броню",note="Не нова, зате ціла",kind=Favour.Mend,icon="Armour",first=Item.Leather,a=1,coins=8}
+                },
+                wants=new[]{new Want(Item.Coal,20,5,7),new Want(Item.Ingot,14,3,19)},
+                talk=new[]{"Шабля любить воду й вогонь, а козак тільки вогонь.","Гармату перелити? Можна. Було б із чого.","Підкови кінчаються першими."}},
+            new(){id="Abbot",name="В ігумена",place="Келія ігумена",side=Side.Free,opens=7,closes=20,news=true,
+                services=new Service[]
+                {
+                    new(){id="Honey",name="Монастирський мед",note="З пасіки під скелею",gives=Item.Mead,n=2,coins=22,daily=3},
+                    new(){id="Lore",name="Урок травника",note="Яка трава до рани, яка до сну. Досвід у виживанні",kind=Favour.Teach,icon="a_Berries",skill=Skill.Survival,xp=9,coins=18,daily=2}
+                },
+                wants=new[]{new Want(Item.Candle,40,10,7),new Want(Item.Grain,50,12,4),new Want(Item.Lime,30,6,10)},
+                talk=new[]{"Під горою печери старші за саму обитель.","Дзвін чути аж за річкою, коли вітер зі сходу.","Мир тобі, подорожній. Сідай, відпочинь."}},
+            new(){id="Hospice",name="Шпиталь",place="Монастирський шпиталь",side=Side.Free,opens=0,closes=24,
+                services=new Service[]
+                {
+                    new(){id="Heal",name="Перев’язати рани",note="Лікують усіх, не питаючи, чий ви",kind=Favour.Cure,icon="a_Berries"},
+                    new(){id="Broth",name="Гаряча юшка",note="Проста їжа після дороги",kind=Favour.Supper,icon="Food",coins=6,daily=8}
+                },
+                talk=new[]{"Тихше, там сплять.","Рана любить чисте полотно й терпіння.","Хто б ти не був, лягай і мовчи."}}
         };
     }
 
@@ -135,6 +262,8 @@ namespace Conclusion.World
         public Side MySide=>Hero.Side;
         [Header("The town over the river")] [Tooltip("Newcomers of that side arrive here")] public Transform square;
         [Tooltip("Nobody is hunted there")] public Rect town;
+        [Tooltip("The same for the places beyond")] public Rect[] havens=Array.Empty<Rect>();
+        bool InHaven(Vector2 p) { foreach(var r in havens) if(r.Contains(p)) return true; return false; }
 
         // ------------------------------------------------------------ the beginning
         // Tests, tours and servers begin at once.
@@ -211,11 +340,15 @@ namespace Conclusion.World
         // The stalls stand on the square now. A guest hears it from the host.
         public bool FairOpen { get; internal set; }
         public bool MetTown { get { foreach(var h in houses) if(h.Rule.side==Side.Crown && ties.regards.ContainsKey(h.Rule.id)) return true; return false; } }
-        static bool Citizen(Ties t)=>t.regards.TryGetValue("Reeve",out var r) && r.writ;
+        // Whoever has bought the paper of a country pays no toll there.
+        static string Desk(Side s)=>s==Side.Tsar?"Prikaz":s==Side.Khan?"Customs":"Reeve";
+        static bool Citizen(Ties t,Side s=Side.Crown)=>t.regards.TryGetValue(Desk(s),out var r) && r.writ;
         public bool IsCitizen=>Citizen(ties);
+        public bool HasPaper(Side s)=>Citizen(ties,s);
+        static bool Abroad(Side s)=>s is Side.Tsar or Side.Khan;
         // The share a stranger leaves at the gate of the town with every deal.
         // Who belongs to the community that governs Krynychne pays less there.
-        float Toll(Fighter f,Ties t,FolkHouse h)=>h.Rule.side==Side.Host && !h.Rule.army?Ruled(f)?-Commune.discount:0:h.Rule.side!=Side.Crown || f.Side==Side.Crown || Citizen(t)?0:TollNow;
+        float Toll(Fighter f,Ties t,FolkHouse h)=>h.Rule.side==Side.Host && !h.Rule.army?Ruled(f)?-Commune.discount:0:Abroad(h.Rule.side)?Citizen(t,h.Rule.side)?0:Border.toll:h.Rule.side!=Side.Crown || f.Side==Side.Crown || Citizen(t)?0:TollNow;
         public float Toll(FolkHouse h)=>Toll(Hero,ties,h);
         public float TollNow=>Pick(Decree.Toll,Side.Crown) switch { Free=>0, Heavy=>Border.toll*Border.heavy, _=>Border.toll };
         static bool Tolled(Service s)=>s.kind is not (Favour.Dice or Favour.Writ or Favour.Citizen or Favour.Oath);

@@ -3,41 +3,49 @@ Writes out/: height.raw (R16), splat0.png, splat1.png, layer_*.png, woods.bytes,
 One unit is a metre, x to the east, z to the north, the hamlet stays in the middle. Everything here is [ПРОПОЗИЦІЯ] and is changed by numbers."""
 import os,json,math,zlib,struct
 import numpy as np
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); os.makedirs(OUT,exist_ok=True)
-HALF=200.; RIM=40.; FULL=2*(HALF+RIM)      # where people walk, the hills around it, the whole ground
-HRES=1025; SRES=1024; LOW,HIGH=-4.,28.     # height map, paint, range of heights
+HERE=os.environ.get('WORLD_HERE') or os.path.dirname(os.path.abspath(__file__)); OUT=os.environ.get('WORLD_OUT') or os.path.join(HERE,'out'); os.makedirs(OUT,exist_ok=True)
+HALF=400.; OLD=200.; RIM=40.; FULL=2*(HALF+RIM)      # where people walk, the hills around it, the whole ground
+HRES=2049; SRES=2048; LOW,HIGH=-4.,28.     # height map, paint, range of heights
 WATER=-.28
 rng=np.random.default_rng(1648)
 
 # ------------------------------------------------------------------ the plan
 ROADS={ # name: (half width, points)
- 'Західний шлях':(1.7,[(-17,3),(-30,3.4),(-46,1),(-66,-6),(-92,-2),(-118,8),(-150,3),(-182,10),(-214,8),(-246,12)]),
- 'Східний шлях':(1.7,[(16.6,3),(30,3.6),(48,8),(70,13),(87,12),(102,12),(122,17),(150,14),(182,20),(214,18),(246,24)]),
- 'Північний шлях':(1.5,[(-19,3.2),(-21.6,14),(-20,30),(-11,50),(-7,78),(-15,108),(-6,140),(2,172),(0,214),(4,246)]),
- 'Південний шлях':(1.6,[(16.8,-16),(20.5,-24),(21,-38),(15,-60),(17,-88),(27,-116),(20,-150),(26,-182),(24,-214),(28,-246)]),
+ 'Західний шлях':(1.7,[(-17,3),(-30,3.4),(-46,1),(-66,-6),(-92,-2),(-118,8),(-150,3),(-182,10),(-214,8),(-246,12),(-276,7),(-298,6),(-320,6)]),
+ 'Східний шлях':(1.7,[(16.6,3),(30,3.6),(48,8),(70,13),(87,12),(102,12),(122,17),(150,14),(182,20),(214,18),(246,24),(276,23),(300,24),(318,24)]),
+ 'Північний шлях':(1.5,[(-19,3.2),(-21.6,14),(-20,30),(-11,50),(-7,78),(-15,108),(-6,140),(2,172),(0,214),(4,246),(1,274),(0,294),(0,318)]),
+ 'Південний шлях':(1.6,[(16.8,-16),(20.5,-24),(21,-38),(15,-60),(17,-88),(27,-116),(20,-150),(26,-182),(24,-214),(28,-246),(23,-276),(22,-296),(22,-316)]),
  'Дорога до броду':(1.2,[(15.4,-66),(36,-74),(62,-78),(84,-79),(106,-80),(126,-76),(146,-66)]),
  'Дорога до каменоломні':(1.2,[(120,16.6),(126,34),(131,56),(134,80),(133,104)]),
  'Стежка до озера':(.9,[(-14.6,106),(-32,112),(-52,112),(-70,106)]),
+ 'Лісовий шлях':(1.2,[(3,250),(-40,262),(-96,250),(-150,268),(-214,256),(-270,262),(-286,214),(-272,150),(-286,84),(-272,8)]),
+ 'Степовий шлях':(1.2,[(27,-250),(-20,-262),(-80,-250),(-140,-272),(-200,-262),(-262,-268),(-284,-214),(-270,-140),(-284,-70),(-270,6)]),
+ 'Дорога до руїн':(1.2,[(262,23),(272,-30),(262,-90),(276,-150),(268,-214),(284,-262)]),
+ 'Дорога до рудні':(1.2,[(258,24),(268,76),(258,134),(274,190),(262,246),(256,268)]),
  'Дорога до діброви':(1.,[(-66,-6),(-72,-26),(-78,-48),(-96,-74),(-118,-92)]),
 }
-RIVER=[(128,246),(118,205),(104,168),(100,132),(108,98),(101,62),(94,34),(94.5,10),(101,-18),(107,-46),(97,-80),(99,-112),(114,-142),(110,-176),(98,-210),(102,-246)]
+RIVER=[(150,446),(138,404),(148,360),(134,318),(140,280),(128,246),(118,205),(104,168),(100,132),(108,98),(101,62),(94,34),(94.5,10),(101,-18),(107,-46),(97,-80),(99,-112),(114,-142),(110,-176),(98,-210),(102,-246),(114,-286),(104,-326),(116,-366),(106,-404),(112,-446)]
 BRIDGE=(94.5,12.); FORD=(97.,-79.)
 LAKE=(-104.,112.,33.,24.)
 # Eight places for homesteads: x, z, half sizes, the road point the drive leaves from
 LANDS=[('Тернова балка',-58,38,17,15,(-46,1)),('Заозерна',-150,52,17,15,(-150,3)),('Діброва',-50,-58,17,15,(-78,-48)),('Калинівка',58,-42,17,15,(62,-78)),
  ('Липовий кут',52,58,17,15,(56,9.8)),('Зарічна',158,-22,17,15,(150,14)),('Березівка',162,-96,17,15,(146,-66)),('Соснова',30,140,17,15,(-6,140))]
 QUARRY=(150.,120.)
-KURGANS=[(-132,-34,15,4.2),(60,-128,14,3.8),(172,58,13,3.6),(-60,165,14,3.8)]
+KURGANS=[(-132,-34,15,4.2),(60,-128,14,3.8),(172,58,13,3.6),(-60,165,14,3.8),(-252,-300,15,4.2),(-190,-338,14,3.6),(-316,-214,14,3.8),(170,-300,14,3.8),(-130,-330,12,3.2)]
 # Work far from home. kind, how many, middle, radius
-WORK=[('Timber',6,(-60,84),14),('Timber',5,(-104,-118),14),('Timber',4,(150,-140),12),('Timber',4,(66,104),12),
- ('Berry',5,(-26,-92),9),('Berry',5,(-160,-60),10),('Berry',4,(70,-104),8),('Berry',4,(20,176),9),
- ('Stone',4,(143,112),7),('Ore',3,(152,108),6),('Coal',3,(142,121),6),('Sulfur',1,(156,115),3),('Saltpeter',1,(147,104),3),('Snare',3,(-150,-120),14),('Snare',3,(60,170),12)]
+# What stood there before the lands grew keeps its place and its number (block 41). Only the new places are looked for.
+BASE=json.load(open(os.path.join(HERE,'base-world.json'),encoding='utf8'))
+WORK=[('Timber',6,(-70,300),14),('Timber',6,(-220,300),16),('Timber',6,(-330,190),16),('Timber',5,(90,330),14),('Timber',5,(210,220),14),('Timber',5,(330,130),14),('Timber',4,(330,-90),14),('Timber',4,(-330,-90),14),
+ ('Berry',5,(-60,240),10),('Berry',5,(-320,280),12),('Berry',5,(230,330),12),('Berry',5,(320,-40),12),('Berry',4,(-240,60),10),('Berry',4,(230,-120),10),
+ ('Stone',6,(268,292),10),('Stone',5,(300,-300),12),('Stone',4,(-330,120),10),('Ore',5,(246,292),9),('Ore',3,(-300,-120),8),('Coal',5,(238,276),9),('Coal',3,(330,-200),9),
+ ('Sulfur',4,(80,-340),12),('Saltpeter',4,(-60,-320),14),('Sulfur',2,(-230,-330),8),('Saltpeter',3,(-330,-330),12),('Snare',4,(-250,330),16),('Snare',4,(330,330),16),('Snare',4,(-300,-300),18)]
 # breed, size of the group, place
-BEASTS=[('Boar',2,(-96,-60)),('Boar',2,(-120,-128)),('Boar',2,(52,-160)),('Boar',1,(170,-60)),('Boar',2,(70,120)),
- ('Wolf',3,(-150,146)),('Wolf',3,(-168,-150)),('Wolf',2,(150,172)),('Bear',1,(-60,132)),('Bear',1,(-176,-20)),('Bear',1,(168,-168))]
+BEASTS=[('Boar',3,(-180,330)),('Boar',3,(330,220)),('Boar',2,(-340,60)),('Boar',2,(220,-60)),('Boar',2,(210,130)),('Boar',3,(-340,-160)),
+ ('Wolf',4,(-310,320)),('Wolf',3,(300,360)),('Wolf',4,(-220,-300)),('Wolf',3,(200,-340)),('Wolf',3,(340,-150)),('Wolf',3,(-90,-350)),('Bear',1,(-250,290)),('Bear',1,(200,300)),('Bear',1,(-350,240)),('Bear',1,(350,-340))]
 # name, place, radius, written on the map
 PLACES=[('Міст',94.5,11,13,True),('Брід',97,-79,13,True),('Озеро',-104,112,40,True),('Каменоломня',148,116,28,True),('Вітряк',44,24,12,True),('Криниця',-4.6,76,8,False),
- ('Вовчий яр',-162,152,30,True),('Сосновий бір',-60,158,34,True),('Дубовий гай',-70,-128,40,True),('Глухий кут',160,-160,34,True),('Козацька могила',60,-128,16,True),('Стара могила',-132,-34,16,True),('Ягідна поляна',-26,-92,13,False),('Березовий ліс',160,166,30,True)]
+ ('Вовчий яр',-162,152,30,True),('Сосновий бір',-60,158,34,True),('Дубовий гай',-70,-128,40,True),('Глухий кут',160,-160,34,True),('Козацька могила',60,-128,16,True),('Стара могила',-132,-34,16,True),('Ягідна поляна',-26,-92,13,False),('Березовий ліс',160,166,30,True),
+ ('Чорний ліс',-300,300,46,True),('Дике Поле',-160,-306,60,True),('Стара рудня',254,284,26,True),('Руїни замку',290,-288,26,True),('Княжа могила',-252,-300,16,True),('Вовчі горби',330,340,40,True),('Соляні ями',80,-340,24,True),('Дальній бір',-330,170,36,True)]
 CROSSES=[(-64.2,-1.8),(118.4,12.6),(25.4,-112)]
 WELLS=[(-4.6,76)]
 MILL=(44.,24.)
@@ -69,6 +77,23 @@ def dug(X,Z):
     d=boxed(X,Z,*ADIT)
     for x,z,_ in PITS: d=np.minimum(d,np.hypot(X-x,Z-z)-3.3)
     return d
+# Block 41: the lands beyond. Even ground for four places: middle, half sizes, gate, houses (id, x, z, where the door looks), lanes and yards.
+WIDE=[dict(name='Путивль',side='Tsar',at=(0.,322.),r=36,hx=35.,hz=29.,gate=(0,294),wall=True,
+  houses=[('Voivode',0,342,'S'),('Prikaz',-19,335,'S'),('Streltsy',19,335,'S'),('Merchant',-21,309,'E'),('Armourer',21,309,'W')],
+  lanes=[(1.7,[(0,288),(0,300),(0,316),(0,336)]),(1.1,[(0,326),(-10,328),(-19,330)]),(1.1,[(0,326),(10,328),(19,330)]),(1.,[(-4,311),(-16,309)]),(1.,[(4,311),(16,309)])],yards=[(0,315,8.6),(0,335,3.4),(-24,322,3.),(25,322,3.)]),
+ dict(name='Ор-Капи',side='Khan',at=(22.,-322.),r=36,hx=35.,hz=27.,gate=(22,-296),wall=True,
+  houses=[('OrBey',22,-342,'N'),('Customs',2,-309,'E'),('Garrison',42,-309,'W'),('Herdsman',42,-327,'W'),('Bazaar',2,-327,'E')],
+  lanes=[(1.7,[(22,-290),(22,-302),(22,-318),(22,-337)]),(1.,[(18,-309),(7,-309)]),(1.,[(26,-309),(37,-309)]),(1.,[(18,-327),(7,-327)]),(1.,[(26,-327),(37,-327)])],yards=[(22,-318,9.),(10,-341,4.),(35,-341,4.),(22,-335,3.)]),
+ dict(name='Кіш',side='Host',at=(-322.,6.),r=27,hx=25.,hz=23.,gate=(-298,6),wall=True,
+  houses=[('Kosh',-338,16,'E'),('Kurin',-338,-4,'E'),('Forge',-318,22,'S')],
+  lanes=[(1.6,[(-292,6),(-304,6),(-322,6)]),(1.,[(-322,8),(-333,16)]),(1.,[(-322,4),(-333,-4)]),(1.,[(-320,8),(-318,17)])],yards=[(-322,6,7.6),(-312,-9,3.4)]),
+ dict(name='Печерний монастир',side='Host',at=(322.,24.),r=25,hx=23.,hz=21.,gate=(300,24),wall=True,
+  houses=[('Abbot',337,34,'W'),('Hospice',337,14,'W')],
+  lanes=[(1.4,[(294,24),(306,24),(320,24)]),(1.,[(322,26),(332,34)]),(1.,[(322,22),(332,14)])],yards=[(320,24,6.4),(312,12,3.)])]
+def beyond(X,Z):
+    d=np.full(X.shape,1e3)
+    for w in WIDE: d=np.minimum(d,boxed(X,Z,*w['at'],w['hx'],w['hz']))
+    return d
 LATER=[('Займище',126,-97,17,15,(126,-76)),('Перевіз',134,-51,15,13,(136,-71))]
 CROWN=('Зарічна','Березівка','Займище','Перевіз')
 
@@ -87,7 +112,9 @@ class Noise:
         return (a[j,i]*(1-u)+a[j,i+1]*u)*(1-v)+(a[j+1,i]*(1-u)+a[j+1,i+1]*u)*v
 def fbm(seed,size,oct=3):
     n=[Noise(seed+i,size/2**i) for i in range(oct)]; w=[.5**i for i in range(oct)]; return lambda x,z:sum(a*b(x,z) for a,b in zip(w,n))/sum(w)
-WOOD,ROLL,KIND,FINE,DRY=fbm(11,62,3),fbm(21,46,3),fbm(31,85,2),fbm(41,5,3),fbm(51,48,3)
+WOOD,ROLL,KIND,FINE,DRY0=fbm(11,62,3),fbm(21,46,3),fbm(31,85,2),fbm(41,5,3),fbm(51,48,3)
+steppe=lambda Z:st(-196,-262,np.asarray(Z,float))
+DRY=lambda x,z:DRY0(x,z)+.24*steppe(z)
 def along(line,X,Z,reach=46.):
     """Distance to a line and the place on it, only near the line."""
     d=np.full(X.shape,1e3); t=np.zeros(X.shape); flat=X.ndim==1
@@ -125,11 +152,12 @@ def later(X,Z):
     """How far it is to the land of the newcomers: the town and the two homesteads."""
     d=np.minimum(inside(TOWN['wall'],X,Z)-2.4,np.hypot(X-TOWN['mound'][0],Z-TOWN['mound'][1])-TOWN['mound'][3]-1.)
     for _,x,z,hx,hz,_ in LATER: d=np.minimum(d,boxed(X,Z,x,z,hx,hz))
-    return np.minimum(d,court(X,Z))
+    return np.minimum(np.minimum(d,court(X,Z)),beyond(X,Z))
 def level(H,X,Z):
-    even=st(9,.5,later(X,Z)); H=np.where((H>0)|(court(X,Z)<9),H*(1-even),H); x,z,r,R,t=TOWN['mound']; far=np.hypot(X-x,Z-z); return np.where(far<R,np.maximum(H,t*st(R,r,far)),H)
+    even=st(9,.5,later(X,Z)); H=np.where((H>0)|(court(X,Z)<9)|(beyond(X,Z)<9),H*(1-even),H); x,z,r,R,t=TOWN['mound']; far=np.hypot(X-x,Z-z); return np.where(far<R,np.maximum(H,t*st(R,r,far)),H)
 river=curve(RIVER)
-wide=lambda t:6.3+1.5*np.sin(t*23)+1.*np.sin(t*51+1)
+_was=curve(RIVER[5:-5]); _off=int(np.argmin(np.hypot(*(river-_was[60]).T)))-60
+wide=lambda t:(lambda t:6.3+1.5*np.sin(t*23)+1.*np.sin(t*51+1))((np.asarray(t)*(len(river)-1)-_off)/(len(_was)-1))   # as wide as it was before it grew
 SITES=[]
 # village.py continues these roads over the old meadow
 json.dump([dict(w=w,line=[[round(float(u),3) for u in p] for p in l if max(abs(p[0])-34,abs(p[1])-32)<0]) for w,l in roads.values() if any(max(abs(p[0])-32,abs(p[1])-30)<0 for p in l)],open(os.path.join(OUT,'exits.json'),'w'))
@@ -168,12 +196,12 @@ def sloboda(X,Z):
   """How far the trodden ground of the settlement is, and the floors of its houses."""
   d=np.full(X.shape,1e3)
   for _,l in [(0,n[0]) for n in NEW]: d=np.minimum(d,along(l,X,Z,12.)[0]-1.1)
-  for T in(SLOBODA,CAMP,TOWN,COURT):
+  for T in[SLOBODA,CAMP,TOWN,COURT]+WIDE:
     for w,l in T['lanes']: d=np.minimum(d,along(curve(l,.8),X,Z,12.)[0]-w)
     for x,z,r in T['yards']: d=np.minimum(d,np.hypot(X-x,Z-z)-r-min(r,5)*.42*(FINE(X*.8+x,Z*.8)-.5)-.10*r*np.sin(3*np.arctan2(Z-z,X-x)+x))
   d=np.minimum(d,boxed(X,Z,-157.5,-92.,20.5,20.5)) # inside the walls of the court
   d=d+.9*(FINE(X*1.2,Z*1.2)-.5)
-  for x,z,to in SLOBODA['houses']+TOWN['houses']: hx,hz=(4.5,3.4) if to in 'NS' else (3.4,4.5); d=np.minimum(d,np.maximum(np.abs(X-x)-hx,np.abs(Z-z)-hz))
+  for x,z,to in SLOBODA['houses']+TOWN['houses']+[h[1:] for q in WIDE for h in q['houses']]: hx,hz=(4.5,3.4) if to in 'NS' else (3.4,4.5); d=np.minimum(d,np.maximum(np.abs(X-x)-hx,np.abs(Z-z)-hz))
   for a,b,e,g in SLOBODA['sheds']+TOWN['sheds']: d=np.minimum(d,np.maximum(np.maximum(a-X,X-b),np.maximum(e-Z,Z-g)))
   return d
 def paint(X,Z,h,f,slope):
@@ -187,14 +215,15 @@ def paint(X,Z,h,f,slope):
     lay(5,st(2.2,.6,f['water']+1.2*(n-.5))); lay(4,st(.35,-.35,f['road']+.5*(n-.5))*st(-4.2,-2.4,f['water']))
     return g
 def wood(X,Z,f):
-    e=st(120,196,np.maximum(np.abs(X),np.abs(Z)))
-    w=WOOD(X,Z)+.16*e-.02+.05*st(60,34,np.maximum(np.abs(X),np.abs(Z)))
-    w=st(.47,.60,w)
-    w=np.maximum(w,.8*st(4,20,f['edge']))
+    m=np.maximum(np.abs(X),np.abs(Z)); e=st(120,196,m)*st(262,206,m); s=steppe(Z)
+    w=WOOD(X,Z)+.16*e+.035*st(210,270,m)*st(-120,120,Z)-.02+.05*st(60,34,np.maximum(np.abs(X),np.abs(Z)))
+    w=st(.47,.60,w)*(1-.93*s)
+    w=np.maximum(w,.8*st(4,20,f['edge'])*(1-.8*s))
     return w*st(1.2,5,f['road'])*st(1.5,4.5,f['water'])*st(.5,5,f['land'])*st(-1,4,f['home'])*st(2.4,5,f['site'])*st(5,11,f['mill'])*np.where((f['pit']<1)|(f['rock']<1.5),0,1)*st(4,9,f['bridge'])
 
 # ------------------------------------------------------------------ work places first, the ground makes room for them
-g=np.random.default_rng(7)
+SITES+=[(s['kind'],s['x'],s['z']) for s in BASE['sites']]
+g=np.random.default_rng(41)
 for kind,n,(cx,cz),r in WORK:
     made=0; tries=0
     while made<n and tries<4000:
@@ -228,16 +257,24 @@ p8=np.round(P*255); png(os.path.join(OUT,'splat0.png'),p8[...,:4]); png(os.path.
 
 # ------------------------------------------------------------------ trees and stones
 KINDS=['Fir_A','Fir_B','Tree_Oak','Tree_Linden','Tree_Birch','Bush','Outcrop','Stump','RiverStone']
+old_=[]
+with open(os.path.join(HERE,'base-woods.bytes'),'rb') as i_:
+    _,n_,_,_=struct.unpack('<4sIIf',i_.read(16))
+    for _ in range(n_): k_,x_,y_,z_,s_,r_=struct.unpack('<Bfffff',i_.read(21)); old_.append((k_,x_,z_,y_,s_,r_))
+a_=np.array([(t[1],t[2]) for t in old_]); f_=fields(a_[:,0],a_[:,1]); w_=wood(a_[:,0],a_[:,1],f_); y_=exact(a_[:,0],a_[:,1]); m_=np.abs(a_).max(1)
+# The ring of hills and woods at the old edge opens. Whatever has to go keeps its number and has no size.
+bad_=(m_>OLD-3)&((w_<.30)|(f_['road']<1.6)|(f_['water']<1.4)|(later(a_[:,0],a_[:,1])<1.6))
+old_=[(t[0],t[1],t[2],float(y_[i]) if m_[i]>120 else t[3],0. if bad_[i] else t[4],t[5]) for i,t in enumerate(old_)]
 trees=[]
 def grow(step,chance,pick,size,seed):
     g=np.random.default_rng(seed); n=int(FULL/step); a=np.arange(n)*step-FULL/2+step/2; x,z=np.meshgrid(a,a); x=x.ravel()+g.uniform(-.42,.42,n*n)*step; z=z.ravel()+g.uniform(-.42,.42,n*n)*step
-    s=(np.abs(x)<HALF+RIM-2)&(np.abs(z)<HALF+RIM-2); x,z=x[s],z[s]; f=fields(x,z); keep=g.random(x.size)<chance(x,z,f); x,z=x[keep],z[keep]; f={k:v[keep] for k,v in f.items()}
+    s=(np.abs(x)<HALF+RIM-2)&(np.abs(z)<HALF+RIM-2); x,z=x[s],z[s]; f=fields(x,z); keep=g.random(x.size)<chance(x,z,f)*(np.maximum(np.abs(x),np.abs(z))>OLD+1); x,z=x[keep],z[keep]; f={k:v[keep] for k,v in f.items()}
     k=pick(x,z,f,g); lo,hi=size; return list(zip(k,x,z,exact(x,z),g.uniform(lo,hi,x.size),g.uniform(0,360,x.size)))
 def species(x,z,f,g):
     n=KIND(x,z); north=st(-80,90,z-.25*x); pine=st(.40,.62,n*.55+north*.45); wet=st(16,4,f['water']); r=g.random(x.size); q=g.random(x.size)
     birch=np.maximum(st(.62,.74,KIND(x+300,z-90)),wet)*.75
     k=np.where(q<.60,2,3); k=np.where(r<pine,np.where(q<.64,0,1),k); return np.where(g.random(x.size)<birch,4,k)
-trees+=grow(3.5,lambda x,z,f:wood(x,z,f)*np.where(f['edge']>4,.42,.80)*(S0[0,0]*0+1),species,(.86,1.34),101)
+trees+=grow(3.5,lambda x,z,f:wood(x,z,f)*np.where(f['edge']>4,.36,.60)*(S0[0,0]*0+1),species,(.86,1.34),101)
 edgewood=lambda x,z,f:(lambda w:st(.02,.3,w)*st(.95,.5,w))(wood(x,z,f))
 trees+=grow(4.6,lambda x,z,f:edgewood(x,z,f)*.42*(f['edge']<0),lambda x,z,f,g:np.full(x.size,5),(.8,1.35),102)
 trees+=grow(13.,lambda x,z,f:.10*(f['road']>4)*(f['water']>4)*(f['land']>3)*(f['home']>4)*(f['site']>6)*(f['edge']<2)*(f['mill']>12)*(f['pit']>3),lambda x,z,f,g:np.where(g.random(x.size)<.6,3,2),(1.,1.4),103)   # lone trees in the steppe
@@ -245,6 +282,8 @@ trees+=grow(9.,lambda x,z,f:.10*(f['road']>2.2)*(f['water']>3)*(f['land']>2)*(f[
 trees+=grow(3.4,lambda x,z,f:.8*(f['rock']<2.4)*(f['rock']>.5)*(f['pit']>-2),lambda x,z,f,g:np.full(x.size,6),(.9,1.9),105)
 trees+=grow(2.6,lambda x,z,f:.30*(f['water']<.5)*(f['water']>-1.6)*(f['ford']>7)*(f['edge']<6)*(f['bridge']>5),lambda x,z,f,g:np.full(x.size,8),(.6,1.7),106)
 kept=[]; cell={}
+for t in old_:
+    if t[4]>0: cell.setdefault((int(t[1]//4),int(t[2]//4)),[]).append((1.05 if t[0]<5 else .7,t[1],t[2]))
 for t in trees: # nothing grows into another thing
     k,tx,tz=t[0],t[1],t[2]; r={5:.7,6:1.1,7:.5,8:.3}.get(int(k),1.05); c=(int(tx//4),int(tz//4)); bad=False
     for i in range(-1,2):
@@ -252,9 +291,10 @@ for t in trees: # nothing grows into another thing
             for o,ox,oz in cell.get((c[0]+i,c[1]+j),()): bad|=math.hypot(tx-ox,tz-oz)<r+o
     if bad: continue
     cell.setdefault(c,[]).append((r,tx,tz)); kept.append(t)
-tx_,tz_=np.array([t[1] for t in kept]),np.array([t[2] for t in kept]); away=later(tx_,tz_); lanes=np.minimum.reduce([along(l,tx_,tz_,12.)[0]-1.1 for l in [n[0] for n in NEW]+[curve(l,.8) for _,l in TOWN['lanes']+COURT['lanes']]])
+tx_,tz_=np.array([t[1] for t in kept]),np.array([t[2] for t in kept]); away=later(tx_,tz_); lanes=np.minimum.reduce([along(l,tx_,tz_,12.)[0]-1.1 for l in [n[0] for n in NEW]+[curve(l,.8) for _,l in sum([q['lanes'] for q in WIDE],[])]])
 dig=dug(tx_,tz_)
 trees=[tuple(t[:4])+(0. if away[i]<1.6 or lanes[i]<1.4 or dig[i]<.6 else t[4],)+tuple(t[5:]) for i,t in enumerate(kept)]
+trees=old_+trees
 # grass: how much grows on every metre and of what sort. 0 none, 1 meadow, 2 dry steppe, 3 forest, 4 reeds
 n=int(FULL); a=np.arange(n)+.5-FULL/2; x,z=np.meshgrid(a,a); f=fields(x,z); w=wood(x,z,f); sort=np.ones(x.shape,np.uint8); sort[DRY(x,z)>.57]=2; sort[w>.45]=3
 lane=sloboda(x,z); sort[later(x,z)<2]=1; dike=np.abs(inside(TOWN['wall'],x,z))<1.9
@@ -264,8 +304,6 @@ bare|=dug(x,z)<.5
 sort[bare]=0
 reed=(f['water']<.9)&(f['water']>-1.3)&(FINE(x*.35,z*.35)>.50)&(f['ford']>9)&(f['bridge']>7)&(f['edge']<4); sort[reed]=4
 # the trees by the yards that were set by hand (Tools/MainWorld/Yardwood.cs). Always at the end, so that no number changes
-_yard=os.path.join(os.path.dirname(os.path.abspath(__file__)),'yardwood.txt')
-if os.path.exists(_yard): trees+=[(k,x_,z_,y_,s_,r_) for k,x_,y_,z_,s_,r_ in ([float(v) for v in l.split()] for l in open(_yard) if l.strip())]
 with open(os.path.join(OUT,'woods.bytes'),'wb') as o:
     o.write(struct.pack('<4sIIf',b'WOOD',len(trees),n,FULL))
     for k,tx,tz,ty,s,r in trees: o.write(struct.pack('<Bfffff',int(k),tx,ty,tz,s,r))
@@ -304,7 +342,7 @@ def blocks():
     return out
 half=wide(np.linspace(0,1,len(river)))
 P2=lambda a:[[round(float(u),2) for u in q] for q in a]
-beasts=[]
+beasts=list(BASE['beasts'])
 for breed,n,(cx,cz) in BEASTS:
     k=0; g=np.random.default_rng(abs(int(cx*31+cz)));
     while k<n:
@@ -315,9 +353,10 @@ world=dict(half=HALF,rim=RIM,low=LOW,high=HIGH,water=WATER,heightSize=HRES,paint
  river=[dict(x=round(float(p[0]),2),z=round(float(p[1]),2),half=round(float(h),2)) for p,h in zip(river,half)],lake=dict(x=LAKE[0],z=LAKE[1],rx=LAKE[2]+4,rz=LAKE[3]+4),
  bridge=dict(x=BRIDGE[0],z=BRIDGE[1]),ford=dict(x=FORD[0],z=FORD[1]),blocks=[dict(x=a,z=b,wide=c,long=d,turn=e) for a,b,c,d,e in blocks()],
  lands=[dict(name=n,x=x,z=z,hx=hx,hz=hz,gateX=round(float(q[0]),2),gateZ=round(float(q[1]),2),inX=float(w[0]),inZ=float(w[1]),crown=n in CROWN) for (n,x,z,hx,hz,_),(q,w) in zip(LANDS+LATER,GATES+[n[1:] for n in NEW])],
+ wide=[dict(name=w['name'],side=w['side'],x=w['at'][0],z=w['at'][1],hx=w['hx'],hz=w['hz'],gate=w['gate'],houses=[list(h) for h in w['houses']]) for w in WIDE],oldSites=len(BASE['sites']),oldBeasts=len(BASE['beasts']),
  town=dict(wall=TOWN['wall'],mound=TOWN['mound'],houses=TOWN['houses']),
  sites=[dict(kind=k,x=x,z=z,y=round(float(exact(x,z)),3)) for k,x,z in SITES],beasts=beasts,
- places=[dict(name=n,x=x,z=z,r=r,chart=c) for n,x,z,r,c in PLACES]+[dict(name=T['name'],x=T['at'][0],z=T['at'][1],r=T['r'],chart=True) for T in(SLOBODA,CAMP,TOWN,COURT)],
+ places=[dict(name=n,x=x,z=z,r=r,chart=c) for n,x,z,r,c in PLACES]+[dict(name=T['name'],x=T['at'][0],z=T['at'][1],r=T['r'],chart=True,side=T.get('side','Host')) for T in[SLOBODA,CAMP,TOWN,COURT]+WIDE],
  props=[dict(name='Cross',x=x,z=z) for x,z in CROSSES]+[dict(name='CraneWell',x=x,z=z) for x,z in WELLS]+[dict(name='Windmill',x=MILL[0],z=MILL[1])],
  kurgans=[dict(x=x,z=z,r=r) for x,z,r,_ in KURGANS],quarry=dict(x=QUARRY[0],z=QUARRY[1]),pits=[dict(x=x,z=z,turn=t) for x,z,t in PITS],adit=dict(x=ADIT[0],z=ADIT[1]))
 json.dump(world,open(os.path.join(OUT,'world.json'),'w',encoding='utf8'),ensure_ascii=False,indent=0)
@@ -330,7 +369,7 @@ def ripples(n=512):
 png(os.path.join(OUT,'Ripples.png'),ripples()*255)
 
 # ------------------------------------------------------------------ the map of the player, drawn like ink on paper
-def chart(n=1024):
+def chart(n=2048):
     a=(np.arange(n)+.5)/n*2*HALF-HALF; X,Z=np.meshgrid(a,a); f=fields(X,Z); gone=later(X,Z); w=wood(X,Z,f)*st(1,5,gone); h=exact(X,Z); fine=FINE(X*1.3,Z*1.3); blot=ROLL(X*.6,Z*.6)
     c=np.broadcast_to(C('EBD9B0'),X.shape+(3,)).copy(); c=mix(c,C('DCC596'),st(.35,.75,blot)*.7); c*=(1+.05*(fine-.5))[...,None]
     c=mix(c,C('B9BE86'),st(.1,.7,w)*.75); c=mix(c,C('D9C184'),st(.5,.68,DRY(X,Z))*(1-w)*.5)
@@ -351,7 +390,9 @@ def chart(n=1024):
         u0,u1,v0,v1=[int((q+HALF)*px) for q in(x0,x1,z0,z1)]; c[v0:v1,u0:u1]=C(line); c[v0+1:v1-1,u0+1:u1-1]=C(fill)
     for x0,x1,z0,z1 in((-3.6,3.6,7.6,12.4),(-14.6,-7.4,6.6,11.4),(7.4,14.6,6.6,11.4),(-2.5,3.2,-19.5,-14.5)): rect(x0,x1,z0,z1,'B4793F')
     ring=np.abs(inside(TOWN['wall'],X,Z)); ring=np.where((np.hypot(X-TOWN['mound'][0],Z-TOWN['mound'][1])<TOWN['mound'][3]-1)|(np.hypot(X-150,Z-23.2)<2.4)|(np.hypot(X-135,Z-43)<2.4),9,ring); ring=np.minimum(ring,np.where((np.abs(Z-55)<2)&(X<168),9,np.abs(np.hypot(X-TOWN['mound'][0],Z-TOWN['mound'][1])-TOWN['mound'][2]-.4)+.35)); c=mix(c,C('4A3524'),st(1.25,.85,ring)); c=mix(c,C('A5835A'),st(.8,.5,ring))
-    for x0,z0,to in SLOBODA['houses']+TOWN['houses']: hx,hz=(3.6,2.5) if to in 'NS' else (2.5,3.6); rect(x0-hx,x0+hx,z0-hz,z0+hz,'B4793F')
+    for q in WIDE:
+        (x0,z0),a,b=q['at'],q['hx']-1,q['hz']-1; (g0,g1)=q['gate']; o=np.maximum(np.abs(X-x0)-a,np.abs(Z-z0)-b); o=np.where(np.hypot(X-g0,Z-g1)<3.6,9,np.abs(o)); c=mix(c,C({'Tsar':'6B4A2C','Khan':'8D7D68'}.get(q['side'],'7A5230')),st(1.1,.6,o))
+    for x0,z0,to in SLOBODA['houses']+TOWN['houses']+[h[1:] for q in WIDE for h in q['houses']]: hx,hz=(3.6,2.5) if to in 'NS' else (2.5,3.6); rect(x0-hx,x0+hx,z0-hz,z0+hz,'B4793F')
     for x0,x1,z0,z1 in SLOBODA['sheds']+TOWN['sheds']: rect(x0,x1,z0,z1,'8E6A44')
     for x0,x1,z0,z1,t in((-179,-137,-114,-111.4,'B9A788'),(-179,-137,-72.6,-70,'B9A788'),(-139.4,-136.6,-113,-95,'B9A788'),(-139.4,-136.6,-89,-71,'B9A788'),(-141,-135,-99.6,-94.8,'8D7D68'),(-141,-135,-89.2,-84.4,'8D7D68'),(-175,-166,-104,-80,'A94B34')): rect(x0,x1,z0,z1,t)
     for x0,z0,r in CAMP['tents']: rect(x0-r,x0+r,z0-r,z0+r,'E6D9B4','8E3B2E')

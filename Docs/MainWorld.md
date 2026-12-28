@@ -360,6 +360,14 @@
 4. Лад кайла: `Rhythm.cs`. Клацання перевіряє господар, позначка на всіх комп'ютерах однакова.
 5. Швидко подивитися: `bash Tools/MainWorld/court.sh court` робить збірку копії та знімки `Checks/Shots/k-*.png`.
 
+## Далекі краї
+
+1. Землю креслить `Tools/World/world.py` (Python із Blender, 6 хвилин). Старі дерева, місця праці й звірі беруться з `base-woods.bytes` і `base-world.json`, тому їхні номери у збереженнях ті самі; нове дописується в кінець.
+2. Сцену складає `FolkArt.WideScene` (`Tools/MainWorld/WideArt.cs`) після `CourtScene`. Крок можна запускати повторно: він прибирає лише те, що сам поставив.
+3. Нові поселення: `FolkHouse` з `side` Tsar, Khan або Free у `Folk/Sides.cs`. Мито бере `Border`, папери `HasPaper`, казни `Folk/Treasury.cs`.
+4. Карта з наближенням: `UI/MapPanel.cs`, `Frame`, `OnPaper`, `Under`.
+5. Швидко подивитися: `bash Tools/MainWorld/court.sh wide` робить збірку копії та знімки `Checks/Shots/w-*.png`.
+
 ## Поранення
 
 1. Коли в когось скінчиться здоров’я, він падає. Підійдіть до пораненого родича, натисніть E і стійте поруч 5 секунд. Крок перериває допомогу.

@@ -14,13 +14,50 @@ namespace Conclusion.World
         float arrivalUntil;
         bool atEnd;
 
+        // The part of the picture that lies on the paper: how many times nearer, and the middle of it from 0 to 1.
+        const float Nearest=4;
+        float mapZoom=2, viewZoom=1;
+        Vector2? mapEye;
+        Vector2 viewEye=new(.5f,.5f);
+        void Frame(VisualElement paper,float zoom,Vector2 eye)
+        {
+            float edge=.5f/zoom;
+            viewZoom=zoom;
+            viewEye=new Vector2(Mathf.Clamp(eye.x,edge,1-edge),Mathf.Clamp(eye.y,edge,1-edge));
+            paper.style.overflow=Overflow.Hidden;
+            paper.style.backgroundImage=host.land.chart;
+            paper.style.backgroundSize=new BackgroundSize(new Length(zoom*Paper),new Length(zoom*Paper));
+            paper.style.backgroundRepeat=new BackgroundRepeat(Repeat.NoRepeat,Repeat.NoRepeat);
+            paper.style.backgroundPositionX=new BackgroundPosition(BackgroundPositionKeyword.Left,new Length((.5f-viewEye.x*zoom)*Paper));
+            paper.style.backgroundPositionY=new BackgroundPosition(BackgroundPositionKeyword.Top,new Length((.5f-(1-viewEye.y)*zoom)*Paper));
+        }
+        Vector2 OnPaper(Vector3 p) { var c=host.land.OnChart(p); return new Vector2(((c.x-viewEye.x)*viewZoom+.5f)*Paper,(.5f-(c.y-viewEye.y)*viewZoom)*Paper); }
+        // From the paper back to the land.
+        Vector2 Under(Vector2 on) { var land=host.land; return new Vector2((on.x/Paper-.5f)/viewZoom+viewEye.x-.5f,(.5f-on.y/Paper)/viewZoom+viewEye.y-.5f)*land.chartSize; }
+        void Pin(VisualElement e,Vector3 at)
+        {
+            var p=OnPaper(at);
+            e.style.left=p.x;
+            e.style.top=p.y;
+            e.style.visibility=p.x>4 && p.y>4 && p.x<Paper-4 && p.y<Paper-4?Visibility.Visible:Visibility.Hidden;
+        }
+        void Closer(float by,Vector2? on=null)
+        {
+            float next=Mathf.Clamp(mapZoom*by,1,Nearest);
+            if(Mathf.Approximately(next,mapZoom)) return;
+            // What lies under the pointer stays under it.
+            if(on is {} o) { var held=Under(o)/host.land.chartSize+Vector2.one*.5f; mapEye=held-new Vector2(o.x/Paper-.5f,.5f-o.y/Paper)/next; }
+            mapZoom=next;
+            drawn=0;
+        }
+
         static string Compass(Vector2 way)=>Lands.Side(way);
 
         // The names of two lots side by side would lie on each other: one goes up and the other down.
         void Lift(VisualElement name,int lot)
         {
             if(lot<0) return;
-            Vector2 Of(int i) { var at=host.land.lots[i].at; return host.land.OnChart(new Vector3(at.x,0,at.y)); }
+            Vector2 Of(int i) { var at=host.land.lots[i].at; return host.land.OnChart(new Vector3(at.x,0,at.y))*viewZoom; }
             var mine=Of(lot);
             float up=0;
             for(int i=0;i<host.land.lots.Length;i++)
@@ -37,12 +74,15 @@ namespace Conclusion.World
             if(!land) { page.Text("Карти ще немає.","note"); return; }
             var row=page.Box("row columns",true);
             var paper=row.Box("paper");
-            paper.style.backgroundImage=land.chart;
+            mapEye??=land.OnChart(host.player.transform.position);
+            Frame(paper,mapZoom,mapEye.Value);
+            mapEye=viewEye;
+            paper.RegisterCallback<WheelEvent>(e=>{ Closer(e.delta.y<0?1.4f:1/1.4f,e.localMousePosition); e.StopPropagation(); });
             paper.RegisterCallback<PointerDownEvent>(e=>{ if(e.button==1 || Flagged && OnFlag(e.localPosition)) GoNowhere(); else if(e.button==0) PickOnMap(e.localPosition); });
-            paper.Add(new RouteLine(()=>WayKnown?route:null,p=>{ var c=land.OnChart(p); return new Vector2(c.x*Paper,(1-c.y)*Paper); }),"route");
+            paper.Add(new RouteLine(()=>WayKnown?route:null,OnPaper),"route");
             var line=paper.Q(className:"route");
             VisualElement Mark(string classes) => paper.Box("mark "+classes,true);
-            void Set(VisualElement e,Vector3 at) { var p=land.OnChart(at); e.style.left=p.x*Paper; e.style.top=(1-p.y)*Paper; }
+            void Set(VisualElement e,Vector3 at)=>Pin(e,at);
             foreach(var p in land.places)
             {
                 if(!p.chart) continue;
@@ -52,8 +92,10 @@ namespace Conclusion.World
                 var l=paper.Text(e==null?p.name:p.name+"\n"+(own?"Ви":e.Name),"place-name"+(lot<0?"":own?" home":e==null?" lot":" taken"));
                 Set(l,new Vector3(p.at.x,0,p.at.y));
                 Lift(l,lot);
+                // From far away only the great names and one's own.
+                if(mapZoom<1.6f && !own && (lot>=0 || p.radius<24)) l.style.visibility=Visibility.Hidden;
                 // Names at the rim stay on the paper.
-                l.RegisterCallback<GeometryChangedEvent>(_=>{ float w=l.layout.width/2+6; l.style.left=Mathf.Clamp(land.OnChart(new Vector3(p.at.x,0,p.at.y)).x*Paper,w,Paper-w); });
+                l.RegisterCallback<GeometryChangedEvent>(_=>{ float w=l.layout.width/2+6; l.style.left=Mathf.Clamp(OnPaper(new Vector3(p.at.x,0,p.at.y)).x,w,Paper-w); });
             }
 
             // The three posts, in the colours of those who hold them.
@@ -63,7 +105,9 @@ namespace Conclusion.World
                 var fort=Mark("fort"+(host.HolderOf(p)==Side.Crown?" crown":""));
                 if(host.HolderOf(p)==Side.Free && host.RealmNamed(host.RealmHolding(p)) is {} free) fort.style.backgroundColor=host.ColorOf(free);
                 Set(fort,host.SpotOf(p));
-                Set(paper.Text(p.name,"place-name fort-name"),host.SpotOf(p)+Vector3.back*11);
+                var title=paper.Text(p.name,"place-name fort-name");
+                Set(title,host.SpotOf(p)+Vector3.back*22/mapZoom);
+                if(mapZoom<1.6f) title.style.visibility=Visibility.Hidden;
             }
             // The banners of the communities, large where the head lives.
             foreach(var r in host.Realms)
@@ -81,6 +125,11 @@ namespace Conclusion.World
             if(HomeSpot() is {} home0) Push(quick,"chip small",()=>GoTo(home0,"Додому"),"Додому");
             if(host.trader) Push(quick,"chip small",()=>GoTo(host.trader.access.position,"Ринок"),"На ринок");
             var stop=Push(quick,"chip small",GoNowhere,"Прибрати позначку");
+            var glass=info.Box("row quick",true);
+            Push(glass,"chip small",()=>Closer(1.4f),"Ближче");
+            Push(glass,"chip small",()=>Closer(1/1.4f),"Далі");
+            Push(glass,"chip small",()=>{ mapZoom=1; drawn=0; },"Увесь край");
+            Push(glass,"chip small",()=>{ mapEye=null; mapZoom=Mathf.Max(2,mapZoom); drawn=0; },"Де я");
             info.Text("Ваше місце","note legend mine");
             if(host.Household.Length>0) info.Text("Ваша родина","note legend kin");
             if(host.Company.Count>0) info.Text("Інші гравці","note legend others");
@@ -167,6 +216,7 @@ namespace Conclusion.World
         void WatchPlace()
         {
             if(!host.land) return;
+            if(Shown!=Panel.Map) mapEye=null;
             arrival??=chrome.Text("","arrival");
             var place=host.land.At(host.player.transform.position);
             if(place!=entered)
@@ -174,7 +224,7 @@ namespace Conclusion.World
                 bool first=entered==null && Time.timeSinceLevelLoad<5;
                 entered=place;
                 var e=place==null?null:host.EstateAt(Array.FindIndex(host.land.lots,l=>l.name==place.name));
-                if(place!=null && !first) { arrival.Set(e==null?place.side==Side.Crown?place.name+"  •  "+Labels.Name(place.side):place.name:host.Ours(e.Lot)?"Ваша садиба":place.name+"  •  "+e.Name); arrivalUntil=Time.unscaledTime+3.2f; }
+                if(place!=null && !first) { arrival.Set(e==null?place.side!=Side.Host?place.name+"  •  "+Labels.Name(place.side):place.name:host.Ours(e.Lot)?"Ваша садиба":place.name+"  •  "+e.Name); arrivalUntil=Time.unscaledTime+3.2f; }
             }
             arrival.EnableInClassList("shown",Time.unscaledTime<arrivalUntil && !Busy);
             var man=host.player.transform.position;

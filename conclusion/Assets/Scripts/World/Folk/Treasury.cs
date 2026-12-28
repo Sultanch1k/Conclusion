@@ -47,7 +47,7 @@ namespace Conclusion.World
 
     public sealed partial class HamletServer
     {
-        const string HostState="Host", CrownState="Crown";
+        const string HostState="Host", CrownState="Crown", TsarState="Tsar", KhanState="Khan";
         TaxRules Fisc=>farm.taxes;
         readonly List<StateData> states=new();
         public IReadOnlyList<StateData> States=>states;
@@ -55,23 +55,23 @@ namespace Conclusion.World
         void InitStates()
         {
             states.Clear();
-            foreach(var id in new[]{HostState,CrownState}) states.Add(new StateData{id=id,tax=Fisc.start});
+            foreach(var id in new[]{HostState,CrownState,TsarState,KhanState}) states.Add(new StateData{id=id,tax=Fisc.start});
         }
         // ------------------------------------------------------------ whose land it is
-        static string StateOf(Side s)=>s==Side.Crown?CrownState:HostState;
+        static string StateOf(Side s)=>s==Side.Crown?CrownState:s==Side.Tsar?TsarState:s==Side.Khan?KhanState:HostState;
         // Only a community with liberties taxes for itself, the others live under the ruler of the land.
         public string StateAt(int lot)=>RealmAt(lot) is {} r && r.stage!=Bond.Band?r.id:StateOf(SideOf(lot));
-        public string StateAt(FolkHouse h)=>h.Rule.side==Side.Crown?CrownState:h.Rule.army?HostState:WellState;
+        public string StateAt(FolkHouse h)=>h.Rule.side==Side.Free?"":h.Rule.side!=Side.Host?StateOf(h.Rule.side):h.Rule.army?HostState:WellState;
         // The market and the village by the well.
         public string WellState=>Reeves is {} r?r.id:HostState;
         public string MyState=>MyRealm is {} r && r.stage!=Bond.Band?r.id:StateOf(MySide);
         string StateOf(Fighter f)=>f==Hero?MyState:RealmOf(f.Key) is {} d && d.stage!=Bond.Band?d.id:StateOf(f.Side);
-        public string NameOfState(string id)=>id==HostState?Labels.Name(Side.Host):id==CrownState?Labels.Name(Side.Crown):RealmNamed(id)?.name ?? "";
+        public string NameOfState(string id)=>id==HostState?Labels.Name(Side.Host):id==CrownState?Labels.Name(Side.Crown):id==TsarState?Labels.Name(Side.Tsar):id==KhanState?Labels.Name(Side.Khan):RealmNamed(id)?.name ?? "";
         // One's own first, then the two great ones and every community that taxes for itself.
         public List<string> Countries()
         {
             var list=new List<string>{MyState};
-            foreach(var id in new[]{HostState,CrownState}) if(!list.Contains(id)) list.Add(id);
+            foreach(var id in new[]{HostState,CrownState,TsarState,KhanState}) if(!list.Contains(id)) list.Add(id);
             foreach(var r in Realms) if(r.stage!=Bond.Band && !list.Contains(r.id)) list.Add(r.id);
             return list;
         }
@@ -111,7 +111,7 @@ namespace Conclusion.World
         public Rank KeeperOf(string state)=>state==HostState?Named("Steward"):state==CrownState?Named("Councillor"):null;
         bool Keeps(Fighter f,string state)=>KeeperOf(state) is {} k?Held(f) is {} d && d.id==k.id:May(realms.Find(r=>r.id==state),f.Key,Trustee.Treasurer);
         public bool Keeps(string state)=>KeeperOf(state) is {} k?MyRank==k:RealmNamed(state) is {mine:true,keeps:true};
-        public string KeeperName(string state)=>KeeperOf(state) is {} k?(NewsOf(k) is {} n?$"{k.name} {n.name}":k.name):"засновник і скарбник громади";
+        public string KeeperName(string state)=>KeeperOf(state) is {} k?(NewsOf(k) is {} n?$"{k.name} {n.name}":k.name):state==TsarState?"воєвода":state==KhanState?"митник":"засновник і скарбник громади";
 
         // One door for both wishes: a new tax, or an outlay.
         public bool Tax(string sender,string state,bool spend,int value)

@@ -48,7 +48,7 @@ namespace Conclusion.World
             var way=new NavMeshPath();
             for(int i=0;i<400 && lit<want;i++)
             {
-                float reach=land.half-16;
+                float reach=Mathf.Min(land.half-16,240);
                 var at=land.Rest(new Vector3((float)(dice.NextDouble()*2-1)*reach,0,(float)(dice.NextDouble()*2-1)*reach));
                 if(!NavMesh.SamplePosition(at,out var ground,1.2f,NavMesh.AllAreas) || !Wilderness(ground.position)) continue;
                 if(Packs.Exists(b=>b.Hoard && (b.transform.position-ground.position).sqrMagnitude<Silver.apart*Silver.apart)) continue;

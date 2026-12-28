@@ -91,6 +91,7 @@ namespace Conclusion.World
             Revision++;
         }
 
+        public const int HorseLeast=3000, HorseCart=200, HorseShare=100;
         // LOGIC §7. Purchase uses pre-stock, sale uses post-stock, one unit at a time.
         public static int Price(Good good,int merchantStock,int skill,bool buy,int quantity)
         {
@@ -103,6 +104,8 @@ namespace Conclusion.World
                 decimal multiplier=(decimal)Math.Clamp(Math.Sqrt((good.target+1d)/(s+1d)),.5,2);
                 decimal value=good.price*multiplier*spread;
                 int price=(int)(buy?decimal.Ceiling(value):decimal.Floor(value));
+                // The owner's word: nobody gets a horse for less.
+                if(buy && good.item==Item.Horse) price=Math.Max(price,HorseLeast);
                 if(price<=0) return 0;
                 total=checked(total+price);
             }
@@ -157,7 +160,8 @@ namespace Conclusion.World
             bag.Commit(wallet);
             if(cargo!=bag) cargo.Commit(load);
             Goods.Commit(stall);
-            Cash+=buy?amount:-amount;
+            // The horses belong to a breeder far away: Mykyta keeps only his share, the rest leaves the world.
+            Cash+=!buy?-amount:item==Item.Horse?HorseShare*qty:amount;
             (buy?bought:sold)[index]+=qty;
             taken[index]+=buy?qty:-qty;
             if(own==null) Experience+=rules.purchaseXp*qty; else own[0]+=rules.purchaseXp*qty;

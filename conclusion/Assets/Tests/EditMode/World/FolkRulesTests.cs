@@ -35,7 +35,9 @@ public class FolkRulesTests
     // Nor from one door of the town to the next, not even on a market day when the castle looks for just that.
     [Test] public void NobodyLivesOffTheSquare()
     {
-        var town=Farm.sides.homes;
+        foreach(var land in Farm.sides.homes.GroupBy(h=>h.side))
+        {
+        var town=land.ToArray();
         foreach(var s in town.SelectMany(h=>h.services).Where(s=>s.gives!=Item.Count && s.a==0 && s.b==0))
             foreach(var h in town) foreach(var w in h.wants.Where(w=>w.item==s.gives))
             {
@@ -43,6 +45,7 @@ public class FolkRulesTests
                 float most=w.pay*Farm.sides.dear*(h.office!=null?Farm.ranks.dear:1);
                 Assert.GreaterOrEqual(friend,Mathf.CeilToInt(most-.001f)*s.n,$"{s.name} to {h.name}");
             }
+        }
         CollectionAssert.IsSubsetOf(Farm.sides.fairs,Enumerable.Range(0,7));
         Assert.That(Farm.sides.toll*Farm.sides.heavy,Is.LessThan(.5f));
     }
@@ -50,8 +53,8 @@ public class FolkRulesTests
     [Test] public void EveryTradeIsComplete()
     {
         var rules=Rules;
-        Assert.AreEqual(5,rules.homes.Length); Assert.AreEqual(4,Farm.camp.homes.Length); Assert.AreEqual(10,Farm.sides.homes.Length);
-        Assert.AreEqual(19,Homes.Select(h=>h.id).Distinct().Count());
+        Assert.AreEqual(5,rules.homes.Length); Assert.AreEqual(4,Farm.camp.homes.Length); Assert.AreEqual(25,Farm.sides.homes.Length);
+        Assert.AreEqual(19+15,Homes.Select(h=>h.id).Distinct().Count());
         foreach(var h in Homes)
         {
             Assert.Less(h.opens,h.closes,h.name);
