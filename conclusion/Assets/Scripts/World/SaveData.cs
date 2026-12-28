@@ -70,7 +70,7 @@ namespace Conclusion.World
         static bool Good(double v)=>!double.IsNaN(v) && !double.IsInfinity(v);
         static bool Worth(float fresh,float gain,float full)=>fresh>=0 && fresh<=7200 && gain>=0 && gain<=1 && full>=0 && full<=7200;
         internal static bool Fine(FolkData d)=>d!=null && d.homes!=null && Array.TrueForAll(d.homes,h=>h!=null && h.id!=null && Fine(h.stock) && Fine(h.sold)) && Fine(d.regards);
-        static bool Fine(Regard[] list)=>list!=null && Array.TrueForAll(list,r=>r!=null && r.home!=null && Share(r.opinion) && Good(r.deals) && r.deals>=0 && Good(r.goods) && r.goods>=0);
+        static bool Fine(Regard[] list)=>list!=null && Array.TrueForAll(list,r=>r!=null && r.home!=null && Share(r.opinion) && Good(r.deals) && r.deals>=0 && Good(r.goods) && r.goods>=0 && r.served>=0 && r.done>=0);
         static bool Share(float v)=>v>=0 && v<=100;
         static bool Near(Vector3 p)=>Good(p.x) && Good(p.y) && Good(p.z) && p.sqrMagnitude<1e6f;
         static bool Fine(Amount[] list)=>list!=null && Array.TrueForAll(list,a=>Good(a.n) && a.n>=0 && a.n<1e6);

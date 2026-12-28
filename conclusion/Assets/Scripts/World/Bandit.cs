@@ -48,7 +48,7 @@ namespace Conclusion.World
     // A robber. Shares targeting, wounds and loot with the animals, but thinks like a man: comes for the pantry, fights, loses heart.
     public sealed class Bandit : Prey
     {
-        public enum Plan { Come, Rob, Leave }
+        public enum Plan { Come, Rob, Leave, Lurk }
         public Item weapon=Item.Axe;
         public Plan Doing { get; private set; }
         public Morale Spirit { get; }=new();
@@ -66,7 +66,7 @@ namespace Conclusion.World
         public override float Girth=>.38f;
         float strikeUntil, strike, steal, stay, aimed, left, grudge=-1;
         bool judged;
-        Vector3 exit;
+        Vector3 exit, centre;
         Transform target;
         WorldSite goal;
         RaidRules Rules=>config.raid;
@@ -84,12 +84,24 @@ namespace Conclusion.World
         internal void Raid(Vector3 from,Vector3 away,WorldSite larder)
         {
             goal=larder;
+            Appear(from,away,goal.access.position,Plan.Come);
+        }
+        // Sits at a hideout with the others and waits for travellers.
+        internal void Lurk(Vector3 from,Vector3 seat,Vector3 away,Vector3 middle)
+        {
+            goal=null;
+            centre=middle;
+            Appear(from,away,middle,Plan.Lurk);
+            home=seat;
+        }
+        void Appear(Vector3 from,Vector3 away,Vector3 to,Plan plan)
+        {
             home=from;
             Restore();
-            transform.rotation=Quaternion.LookRotation(Vector3.Scale(goal.access.position-from,new Vector3(1,0,1)));
+            transform.rotation=Quaternion.LookRotation(Vector3.Scale(to-from,new Vector3(1,0,1)));
             Spirit.Reset(config.morale.start);
             Sack.Clear();
-            Doing=Plan.Come;
+            Doing=plan;
             exit=away;
             target=null;
             grudge=-1;
@@ -115,13 +127,20 @@ namespace Conclusion.World
                 if(strike<=0 && target && Flat(transform.position,target.position)<Kind.reach+.7f) host.Smite(this,target);
             }
             if(Striking) { if(target) Face(target.position,dt); return; }
-            target=Doing==Plan.Leave?null:host.Victim(this,Time.time<grudge?22:Rules.notice);
+            target=Doing==Plan.Leave?null:host.Victim(this,Doing==Plan.Lurk?Time.time<grudge?40:host.farm.camp.notice:Time.time<grudge?22:Rules.notice);
             Robbing=false;
             if(target) { TroubleUntil=Time.time+1; Fight(dt); return; }
             Aiming=false;
             aimed=0;
             Mood=Doing==Plan.Leave?Mood.Flee:Mood.Calm;
             Agent.speed=(Doing==Plan.Leave?Kind.run:Kind.walk)*host.Stride;
+            if(Doing==Plan.Lurk)
+            {
+                if(Flat(transform.position,home)>1.2f) { Walk(home,dt); return; }
+                if(Agent.hasPath) Agent.ResetPath();
+                Face(centre,dt);
+                return;
+            }
             var way=Doing==Plan.Leave?exit:goal.access.position;
             if(Doing==Plan.Leave) left+=dt;
             // Nobody runs forever, even if a new fence closed the road.
@@ -201,8 +220,10 @@ namespace Conclusion.World
         internal void Withdraw()
         {
             if(!Alive || !gameObject.activeSelf) return;
-            Doing=Plan.Leave;
             target=null;
+            // At his hideout he only sits down again.
+            if(Doing==Plan.Lurk) { grudge=-1; Aiming=false; return; }
+            Doing=Plan.Leave;
             strike=repath=0;
             Aiming=false;
         }
@@ -215,6 +236,8 @@ namespace Conclusion.World
             var by=helper?helper.transform.position:hunter is {Gone:false}?hunter.Place:transform.position+transform.forward;
             Health-=amount;
             Hits++;
+            if(hunter!=null) Hands.Add(hunter.Key);
+            if(helper) Hands.Add(helper.Household);
             grudge=Time.time+12;
             Spirit.Hurt(amount/Kind.health,!Faces(by),config.morale);
             if(Health>0) return;

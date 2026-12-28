@@ -61,6 +61,8 @@ namespace Conclusion.World
                 if(!Array.Exists(robbers,b=>b.gameObject.activeSelf && b.Alive)) EndRaid();
                 return;
             }
+            LairTick();
+            if(Lurking) return;
             Foresee(-1,raid);
             foreach(var e in estates) if(!Raiding) Foresee(e.Lot,e.Raid);
         }
@@ -76,7 +78,7 @@ namespace Conclusion.World
                 {
                     // The same world and day always give the same answer.
                     var dice=new System.Random(unchecked(worldSeed*17+Days*7907+(lot+1)*104729));
-                    if(dice.NextDouble()<Raids.chance+Raids.growth*d.quiet)
+                    if(dice.NextDouble()<(Raids.chance+Raids.growth*d.quiet)*Boldness(lot))
                         d.at=Days*86400d-8*3600+(Raids.hourFrom+dice.NextDouble()*(Raids.hourTo-Raids.hourFrom))*3600;
                     else d.quiet++;
                     // Whoever has just come into the game is not met by a band at the gate.
@@ -93,7 +95,7 @@ namespace Conclusion.World
         internal bool StartRaid(int size,int road=-1,int lot=-1)
         {
             var d=lot<0?raid:EstateAt(lot)?.Raid;
-            if(Raiding || robbers.Length==0 || d==null) return false;
+            if(Raiding || Lurking || robbers.Length==0 || d==null) return false;
             d.at=-1;
             d.last=Days;
             d.quiet=0;
@@ -181,7 +183,7 @@ namespace Conclusion.World
             b.Sack.Clear();
             return back;
         }
-        internal void Escaped(Bandit b) { lost+=b.Carried; b.Sack.Clear(); }
+        internal void Escaped(Bandit b) { if(Lurking) { Thinned(); return; } lost+=b.Carried; b.Sack.Clear(); }
         // What they hold right now still belongs to this household when the world is saved.
         internal int Stolen(Item i,int lot=-1) { int n=0; if(!RaidOn(lot)) return 0; foreach(var b in robbers) if(b.Sack.TryGetValue(i,out int k)) n+=k; return n; }
 
@@ -192,6 +194,7 @@ namespace Conclusion.World
             foreach(var x in robbers) if(x!=b && x.Alive && x.gameObject.activeSelf) x.Spirit.Shake(hunt.morale.friendFell,hunt.morale);
             foreach(var r in family) if(r.Defending) r.Spirit.Lift(hunt.morale.victory);
             Felled(b);
+            if(Lurking) { Thinned(); return; }
             Cry("Розбійника здолано"+(back>0?"  •  награбоване повернуто":""));
         }
 
@@ -215,7 +218,7 @@ namespace Conclusion.World
         internal bool Outnumbers(Bandit b)
         {
             int ours=0, theirs=0;
-            foreach(var f in Fighters) if(!f.Helpless && (f==Hero && RaidLot<0 || Vector3.Distance(f.Place,b.transform.position)<30)) ours++;
+            foreach(var f in Fighters) if(!f.Helpless && (f==Hero && RaidLot<0 && Raiding || Vector3.Distance(f.Place,b.transform.position)<30)) ours++;
             foreach(var r in family) if(r.Defending && !r.Spirit.Flees) ours++;
             foreach(var x in robbers) if(x.Alive && x.gameObject.activeSelf && x.Doing!=Bandit.Plan.Leave) theirs++;
             return ours>theirs;

@@ -32,6 +32,14 @@ FOLK={
  'Folk_Miller':m('Hair_Short Moustache Sash_M',1.02,Hair='C9C2B2',Skin='E3B392',Linen='F4EEDF',ClothA='D8CDB2',ClothB='BFB39A',Trim='E8DEC4',Accent='7E93A0'),
  'Folk_MillerWife':w('Kersetka',.95,Hair='B98448',Skin='F0BE98',ClothA='5C7A94',ClothC='B9A06A',Trim='F0E2BC',Accent='B4553A'),
  'Folk_Healer':w('Kersetka Beads',.90,Hair='D5D0C6',Skin='E2A884',Linen='EFE8D8',ClothA='4B4C54',ClothC='3F5A46',Trim='A9A07A',Accent='6F4560',Bead='6A8F5A',Lips='BC7462'),
- 'Folk_HealerGirl':w('Wreath',.86,Hair='C99A4E',Skin='F6C6A4',ClothA='5F8F6A',Trim='E6D49A',Accent='D2A24E')}
+ 'Folk_HealerGirl':w('Wreath',.86,Hair='C99A4E',Skin='F6C6A4',ClothA='5F8F6A',Trim='E6D49A',Accent='D2A24E'),
+ # The camp of the army (block 30). The faces and the clothes are ours, no portrait is copied.
+ 'Folk_Hetman':m('Hair_Bowl Moustache_Long Hat_Fur Zhupan Sash_Wide',1.05,Hair='6B5B50',Skin='D9A078',Linen='F0E6CF',ClothA='8E2A2C',ClothB='3A2A30',Trim='D9B25F',Accent='D2A24E',Fur='4A3528',Leather='6E2F26'),
+ 'Folk_Scribe':m('Hair_Swept Beard_Full Zhupan Belt_Leather Pouch',1.0,Hair='4A3528',Skin='E8B08A',Linen='F4EEDF',ClothA='2F4358',ClothB='3C3A44',Trim='B9A06A',Accent='7E3340',Leather='4A3024'),
+ 'Folk_Quarter':m('Hair_Short Moustache_Long Hat_Fur Zhupan Strap Sash_M Pouch',1.03,Hair='A9A39A',Skin='D08E66',ClothA='4F5E3A',ClothB='5A4636',Trim='8E6A3E',Accent='8A3B2E',Fur='6E5F55'),
+ 'Folk_Guard1':m('Hair_Bowl Moustache_Long Zhupan Sash_Wide Strap',1.02,Hair='3A2A22',Skin='D9966C',ClothA='34507A',ClothB='7C3B2B',Trim='C9A35C',Accent='A8392C'),
+ 'Folk_Guard2':m('Hair_Swept Moustache Hat_Fur Zhupan Sash_M Bracers',.99,Hair='B98448',Skin='E8B08A',ClothA='7E4A2C',ClothB='34495A',Trim='D8C7A0',Accent='4C7A4A',Fur='5A4636'),
+ 'Folk_Guard3':m('Hair_Bowl Beard_Full Coat_Sleeveless Sash_Wide Bracers Strap',1.04,Hair='7A4526',Skin='DB9A70',ClothA='5C2F33',ClothB='4B4C54',Accent='C08A3C'),
+ 'Folk_Guard4':m('Hair_Short Moustache_Long Hat_Fur Coat_Sleeveless Belt_Leather Pouch',.97,Hair='4A3528',Skin='E3A57C',ClothA='3F6B5C',ClothB='6A4A36',Accent='D2A24E',Fur='7A4A2C')}
 if __name__=='__main__':
     p=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out','kin.json'); json.dump({**KIN,**FOLK},open(p,'w'),indent=1); print(p,len(KIN),len(FOLK))

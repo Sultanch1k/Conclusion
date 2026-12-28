@@ -83,9 +83,9 @@ namespace Conclusion.World
                 int n=0;
                 foreach(var q in host.Quests)
                 {
-                    if(!q.taken || !q.Far || q.have>=q.need) continue;
+                    if(!q.taken || host.Whereto(q) is not {} spot) continue;
                     if(n==hunts.Count) { hunts.Add(Mark("errand")); hunts[n].SendToBack(); }
-                    Set(hunts[n++],q.at);
+                    Set(hunts[n++],spot);
                 }
                 for(int i=0;i<hunts.Count;i++) hunts[i].Show(i<n);
                 target.Show(n>0);

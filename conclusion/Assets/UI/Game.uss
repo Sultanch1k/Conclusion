@@ -135,7 +135,7 @@ Label { padding: 0; margin: 0; }
 
 .setting { height: 40px; } .setting-name { width: 190px; } .slider { flex-grow: 1; }
 .slider .unity-base-slider__tracker { height: 10px; border-radius: 5px; background-color: rgba(70,84,78,.22); border-width: 0; margin-top: -5px; } .slider .unity-base-slider__dragger { width: 26px; height: 26px; border-radius: 13px; background-color: rgb(247,196,96); border-width: 3px; border-color: rgb(255,255,255); margin-top: -13px; } .slider .unity-base-slider__dragger-border { display: none; }
-.keys { flex-direction: row; flex-wrap: wrap; flex-grow: 1; } .key-row { width: 50%; height: 36px; } .key-row .key { min-width: 104px; margin-right: 12px; }
+.keys { flex-direction: row; flex-wrap: wrap; flex-grow: 1; } .key-row { width: 50%; height: 31px; } .key-row .key { min-width: 104px; margin-right: 12px; }
 .unity-scroller--vertical { width: 14px; } .unity-scroller--vertical > .unity-repeat-button { display: none; } .unity-scroller--vertical .unity-base-slider__tracker { background-color: rgba(70,84,78,.12); border-width: 0; border-radius: 6px; } .unity-scroller--vertical .unity-base-slider__dragger { background-color: rgba(47,115,118,.55); border-width: 0; border-radius: 6px; }
 
 /* ---------------------------------------------------------------- hunting */

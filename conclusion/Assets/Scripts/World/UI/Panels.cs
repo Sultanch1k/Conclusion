@@ -605,7 +605,7 @@ namespace Conclusion.World
             Level("Природа",Mix.Nature);
             Level("Інтерфейс",Mix.Interface);
             page.Text("Керування","subtitle spaced");
-            var keys=page.Box("keys",true);
+            var keys=page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll").Box("keys",true);
             foreach(var (key,what) in new[]{("WASD","Рух"),("Shift","Біг"),("Пробіл","Стрибок"),("E","Дія поруч"),("Ліва кнопка","Дія предметом"),("Тримати її","Рубати, добувати, бити"),("Тримати й відпустити","Постріл із лука"),("Права кнопка","Поворот камери"),
                 ("Коліщатко","Наближення"),("Q  E, коліщатко","Повернути споруду"),("1  2  3","Сокира, лук, їжа"),("F1  F2","Оксана, Остап"),("Q","Узяти чи прибрати з рук"),("Tab","Назви місць"),("I","Запаси, викинути річ"),("T","Темп часу"),("J","Доручення"),("B","Будівництво"),("N","Карта"),("H","Швидке очікування"),("Esc","Закрити")})
             {

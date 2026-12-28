@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Conclusion.World
 {
-    public enum Doing { Stand, Sleep, Forge, Scrape, Tend, Sit, Dine, Talk }
+    public enum Doing { Stand, Sleep, Forge, Scrape, Tend, Sit, Dine, Talk, Read }
 
     // A place where a neighbour does something. He stands here and looks along it.
     public sealed class Standing : MonoBehaviour
@@ -12,7 +12,7 @@ namespace Conclusion.World
 #if UNITY_EDITOR
         void OnDrawGizmos()
         {
-            Gizmos.color=act==Doing.Sleep?Color.blue:act is Doing.Sit or Doing.Dine?Color.cyan:act==Doing.Talk?Color.yellow:Color.green;
+            Gizmos.color=act==Doing.Sleep?Color.blue:act is Doing.Sit or Doing.Dine or Doing.Read?Color.cyan:act==Doing.Talk?Color.yellow:Color.green;
             Gizmos.DrawWireSphere(transform.position,.25f);
             Gizmos.DrawRay(transform.position+Vector3.up*.05f,transform.forward*.7f);
         }

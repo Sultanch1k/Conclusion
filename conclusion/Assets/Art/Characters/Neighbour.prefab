@@ -56,6 +56,15 @@ MonoBehaviour:
   runSpeed: 4.2
   bedOffset: {x: 0.93, y: 1.02, z: 0}
   seatShift: 0
+  book:
+    thing: {fileID: 833136080866921037, guid: f8de2ad017b6a1642af37d849e1be5e0, type: 3}
+    when: 12
+    left: 1
+    at: {x: 0.14143908, y: 0.10264166, z: -0.08543414}
+    lie: {x: -0.03884102, y: 0.95979345, z: -0.22069632, w: -0.16906038}
+    always: 0
+    head: 0
+  metre: 1.020408
 --- !u!195 &2059963181014518189
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -213,16 +222,22 @@ MonoBehaviour:
     left: 0
     at: {x: -0.021607518, y: 0.113194935, z: -0.014970355}
     lie: {x: 0.31427643, y: 0.6456466, z: -0.6379882, w: 0.27810413}
+    always: 0
+    head: 0
   - thing: {fileID: 6893194543022352247, guid: 0f008bfbb3d1a094eb72a41d172c6660, type: 3}
     when: 11
     left: 0
     at: {x: -0.021607518, y: 0.113194935, z: -0.014970355}
     lie: {x: 0.31427643, y: 0.6456466, z: -0.6379882, w: 0.27810413}
+    always: 0
+    head: 0
   - thing: {fileID: 4482073475272410414, guid: 539998fce041205409ebfaf3ac4813d2, type: 3}
     when: 10
     left: 1
     at: {x: 0.021607783, y: 0.11319469, z: -0.014970163}
     lie: {x: -0.35467032, y: -0.48855838, z: -0.04438133, w: 0.7959589}
+    always: 0
+    head: 0
   metre: 1.0418745
 --- !u!1001 &8717136090165027162
 PrefabInstance:

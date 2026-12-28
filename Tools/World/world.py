@@ -48,6 +48,11 @@ SLOBODA=dict(name='Криничне',at=(-19,71),r=27,
  lanes=[(1.1,[(-8.9,64),(-13,64.6),(-19,67)]),(1.0,[(-20,76),(-20,84)]),(.9,[(-26,73),(-30,77),(-33.2,79.8)]),(1.0,[(-26,69),(-30,69)]),(.9,[(-25,64),(-27.5,59.5),(-29.4,57.6)]),(.9,[(-20,64),(-20,56)]),(.8,[(-8.1,69),(-6.4,66.8),(-4,66)]),(.8,[(-7.2,75.5),(-5.6,75)]),(.7,[(-29.2,57),(-27.6,53),(-29,50.5)]),(.7,[(-5,65.6),(-5.4,60),(-3,57.4)])],
  yards=[(-20,70,8.2),(-26.6,80.6,3.6),(-30.5,69,3.),(-15.4,58.2,2.4),(-29.5,50.5,2.6),(-4.9,76,2.2)])
 
+# The camp of the army in the clearing by the Southern road (block 30), painted over in the same way.
+CAMP=dict(name='Військовий табір',at=(-4,-73),r=24,tents=[(-11.7,-73,2.6),(-5.4,-60.2,1.6),(4.8,-63.4,1.6),(-11.7,-63.9,1.6),(4.6,-83,1.6)],
+ lanes=[(1.5,[(15.2,-72.2),(9,-73),(2,-73)]),(1.1,[(-6,-73),(-8,-73),(-10.4,-73)]),(.9,[(-4,-70),(-3.4,-66.5),(-3.2,-63.6)]),(.9,[(-4,-76),(-5,-79),(-5.6,-80.8)]),(.7,[(-1.6,-70.6),(2.2,-67),(4.4,-64.6)]),(.7,[(-1,-76),(2,-79.4),(3.6,-81)])],
+ yards=[(-4,-73,4.6),(8.4,-73,3.),(-7.4,-71.2,2.2),(-3,-63.2,2.6),(-6.4,-81.4,3.),(3.4,-65.2,1.6),(-10.6,-65.6,1.5),(3.6,-81,1.8)])
+
 # ------------------------------------------------------------------ tools
 st=lambda a,b,t:(lambda q:q*q*(3-2*q))(np.clip((t-a)/(b-a),0,1))
 def curve(p,step=2.):
@@ -120,14 +125,15 @@ def height(X,Z,f):
     bed=-1.55-.25*FINE(X,Z); ford=st(8.5,4.5,np.abs(Z-FORD[1]+.12*(X-FORD[0])))*(np.abs(X-FORD[0])<16); bed=bed*(1-ford)+(-.40)*ford
     k=st(.4,-3.,f['water']); return h*(1-k)+bed*k
 def sloboda(X,Z):
-    """How far the trodden ground of the settlement is, and the floors of its houses."""
-    d=np.full(X.shape,1e3)
-    for w,l in SLOBODA['lanes']: d=np.minimum(d,along(curve(l,.8),X,Z,12.)[0]-w)
-    for x,z,r in SLOBODA['yards']: d=np.minimum(d,np.hypot(X-x,Z-z)-r-min(r,5)*.42*(FINE(X*.8+x,Z*.8)-.5)-.10*r*np.sin(3*np.arctan2(Z-z,X-x)+x))
-    d=d+.9*(FINE(X*1.2,Z*1.2)-.5)
-    for x,z,to in SLOBODA['houses']: hx,hz=(4.5,3.4) if to in 'NS' else (3.4,4.5); d=np.minimum(d,np.maximum(np.abs(X-x)-hx,np.abs(Z-z)-hz))
-    for a,b,e,g in SLOBODA['sheds']: d=np.minimum(d,np.maximum(np.maximum(a-X,X-b),np.maximum(e-Z,Z-g)))
-    return d
+  """How far the trodden ground of the settlement is, and the floors of its houses."""
+  d=np.full(X.shape,1e3)
+  for T in(SLOBODA,CAMP):
+    for w,l in T['lanes']: d=np.minimum(d,along(curve(l,.8),X,Z,12.)[0]-w)
+    for x,z,r in T['yards']: d=np.minimum(d,np.hypot(X-x,Z-z)-r-min(r,5)*.42*(FINE(X*.8+x,Z*.8)-.5)-.10*r*np.sin(3*np.arctan2(Z-z,X-x)+x))
+  d=d+.9*(FINE(X*1.2,Z*1.2)-.5)
+  for x,z,to in SLOBODA['houses']: hx,hz=(4.5,3.4) if to in 'NS' else (3.4,4.5); d=np.minimum(d,np.maximum(np.abs(X-x)-hx,np.abs(Z-z)-hz))
+  for a,b,e,g in SLOBODA['sheds']: d=np.minimum(d,np.maximum(np.maximum(a-X,X-b),np.maximum(e-Z,Z-g)))
+  return d
 def paint(X,Z,h,f,slope):
     """grass, forest grass, dry steppe, forest floor | trodden earth, sand, rock, cut meadow"""
     w=wood(X,Z,f); g=np.zeros(X.shape+(8,)); n=FINE(X*1.4,Z*1.4)
@@ -205,7 +211,9 @@ trees=kept
 # grass: how much grows on every metre and of what sort. 0 none, 1 meadow, 2 dry steppe, 3 forest, 4 reeds
 n=int(FULL); a=np.arange(n)+.5-FULL/2; x,z=np.meshgrid(a,a); f=fields(x,z); w=wood(x,z,f); sort=np.ones(x.shape,np.uint8); sort[DRY(x,z)>.57]=2; sort[w>.45]=3
 lane=sloboda(x,z)
-bare=(lane<.35)|(f['road']<.45)|(f['water']<1.1)|(f['home']<-1)|(f['rock']<.8)|(f['pit']<.5)|(f['edge']>14)|(f['mill']<3.5); sort[bare]=0
+bare=(lane<.35)|(f['road']<.45)|(f['water']<1.1)|(f['home']<-1)|(f['rock']<.8)|(f['pit']<.5)|(f['edge']>14)|(f['mill']<3.5)
+for tx,tz,r in CAMP['tents']: bare|=np.hypot(x-tx,z-tz)<r+.8
+sort[bare]=0
 reed=(f['water']<.9)&(f['water']>-1.3)&(FINE(x*.35,z*.35)>.50)&(f['ford']>9)&(f['bridge']>7)&(f['edge']<4); sort[reed]=4
 with open(os.path.join(OUT,'woods.bytes'),'wb') as o:
     o.write(struct.pack('<4sIIf',b'WOOD',len(trees),n,FULL))
@@ -257,7 +265,7 @@ world=dict(half=HALF,rim=RIM,low=LOW,high=HIGH,water=WATER,heightSize=HRES,paint
  bridge=dict(x=BRIDGE[0],z=BRIDGE[1]),ford=dict(x=FORD[0],z=FORD[1]),blocks=[dict(x=a,z=b,wide=c,long=d,turn=e) for a,b,c,d,e in blocks()],
  lands=[dict(name=n,x=x,z=z,hx=hx,hz=hz,gateX=round(float(q[0]),2),gateZ=round(float(q[1]),2),inX=float(w[0]),inZ=float(w[1])) for (n,x,z,hx,hz,_),(q,w) in zip(LANDS,GATES)],
  sites=[dict(kind=k,x=x,z=z,y=round(float(exact(x,z)),3)) for k,x,z in SITES],beasts=beasts,
- places=[dict(name=n,x=x,z=z,r=r,chart=c) for n,x,z,r,c in PLACES]+[dict(name=SLOBODA['name'],x=SLOBODA['at'][0],z=SLOBODA['at'][1],r=SLOBODA['r'],chart=True)],
+ places=[dict(name=n,x=x,z=z,r=r,chart=c) for n,x,z,r,c in PLACES]+[dict(name=T['name'],x=T['at'][0],z=T['at'][1],r=T['r'],chart=True) for T in(SLOBODA,CAMP)],
  props=[dict(name='Cross',x=x,z=z) for x,z in CROSSES]+[dict(name='CraneWell',x=x,z=z) for x,z in WELLS]+[dict(name='Windmill',x=MILL[0],z=MILL[1])],
  kurgans=[dict(x=x,z=z,r=r) for x,z,r,_ in KURGANS],quarry=dict(x=QUARRY[0],z=QUARRY[1]))
 json.dump(world,open(os.path.join(OUT,'world.json'),'w',encoding='utf8'),ensure_ascii=False,indent=0)
@@ -292,6 +300,7 @@ def chart(n=1024):
     for x0,x1,z0,z1 in((-3.6,3.6,7.6,12.4),(-14.6,-7.4,6.6,11.4),(7.4,14.6,6.6,11.4),(-2.5,3.2,-19.5,-14.5)): rect(x0,x1,z0,z1,'B4793F')
     for x0,z0,to in SLOBODA['houses']: hx,hz=(3.6,2.5) if to in 'NS' else (2.5,3.6); rect(x0-hx,x0+hx,z0-hz,z0+hz,'B4793F')
     for x0,x1,z0,z1 in SLOBODA['sheds']: rect(x0,x1,z0,z1,'8E6A44')
+    for x0,z0,r in CAMP['tents']: rect(x0-r,x0+r,z0-r,z0+r,'E6D9B4','8E3B2E')
     for x0,x1 in((-17,-11),(-10.4,-4.4)): rect(x0,x1,-8,0,'D8B24E')
     bx,bz=int((BRIDGE[0]+HALF)*px),int((BRIDGE[1]+HALF)*px); c[bz-5:bz+6,bx-25:bx+26]=C('4A3524'); c[bz-3:bz+4,bx-25:bx+26]=C('B98A52'); c[bz-3:bz+4,bx-24:bx+26:6]=C('6B4A2C')
     ford=st(9,6,f['ford'])*(water<.5)*(np.mod(X*1.1+np.sin(Z),3.)<1.2); c=mix(c,C('E2D2A4'),ford*.8)

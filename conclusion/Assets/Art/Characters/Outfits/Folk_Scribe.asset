@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db8fe5ef36359fb4b856bcf2d701a2a0, type: 3}
+  m_Name: Folk_Scribe
+  m_EditorClassIdentifier: Conclusion.World::Conclusion.World.CharacterOutfit
+  parts:
+  - Head_M
+  - Hair_Swept
+  - Beard_Full
+  - Zhupan
+  - Belt_Leather
+  - Pouch
+  - Hands_M
+  - Shirt_M
+  - Sharovary
+  - Boots
+  dyes:
+  - surface: Skin
+    material: {fileID: 2100000, guid: 3fdbb5496cdbfbb4cbeadd54beae5b16, type: 2}
+  - surface: Hair
+    material: {fileID: 2100000, guid: cf8aa584197ac57479fa243b286b1012, type: 2}
+  - surface: Linen
+    material: {fileID: 2100000, guid: 38431079b9907344c8bda709e055b156, type: 2}
+  - surface: ClothA
+    material: {fileID: 2100000, guid: e290120274d6ab8488bcf7c65e2a1888, type: 2}
+  - surface: ClothB
+    material: {fileID: 2100000, guid: f6934b1e6d7532941906730316845ed7, type: 2}
+  - surface: Trim
+    material: {fileID: 2100000, guid: ed1f6a6b7e1f219498569b872f434ef0, type: 2}
+  - surface: Accent
+    material: {fileID: 2100000, guid: bcc803a289a3fc44f91e03321a2c883b, type: 2}
+  - surface: Leather
+    material: {fileID: 2100000, guid: 607bda4726513484e916a39aa2af447b, type: 2}
+  - surface: Sole
+    material: {fileID: 2100000, guid: 3bb8c13bdf9c1cd49af521c0a8a4456d, type: 2}
+  - surface: Brass
+    material: {fileID: 2100000, guid: 23ea23d024d60e047beb3c2e56832665, type: 2}
+  - surface: Leaf
+    material: {fileID: 2100000, guid: 4bf929a0876de7149a9daca4f37658b4, type: 2}
+  - surface: ClothC
+    material: {fileID: 2100000, guid: ca31e210f1634174ead762058df37c2a, type: 2}
+  - surface: Fur
+    material: {fileID: 2100000, guid: 2cbd00a4ebb8b4445b7de20e552ca835, type: 2}
+  - surface: Bead
+    material: {fileID: 2100000, guid: eaf1cb1c1338dd44baf1ac6627681f2d, type: 2}
+  - surface: Lips
+    material: {fileID: 2100000, guid: d44c2335ad4e30045aa985e89e40fd13, type: 2}
+  - surface: Wood
+    material: {fileID: 2100000, guid: b4cce004077d4074a827ae8f1a833a80, type: 2}
+  - surface: Metal
+    material: {fileID: 2100000, guid: 710c87284a0046443a57509a217697ae, type: 2}
+  - surface: Eye
+    material: {fileID: 2100000, guid: 4ac3765e90e932641a48628c1506e723, type: 2}
+  scale: 1

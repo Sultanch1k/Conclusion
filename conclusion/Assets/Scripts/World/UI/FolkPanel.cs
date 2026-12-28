@@ -71,6 +71,7 @@ namespace Conclusion.World
             var trust=top.Box("trust folk-trust",true);
             trust.Text(RegardWord(opinion),"name");
             trust.Bar("green").Fill(opinion/100);
+            if(HamletServer.Leads(h)) trust.Text($"Довіра війська {host.ArmyTrust:0}","note dark");
             trust.Text(off>0?$"Приязнь {opinion:0}, знижка {Mathf.RoundToInt(off*100)}%":$"Приязнь {opinion:0} зі 100","note dark");
             Purse(top);
 
@@ -78,10 +79,12 @@ namespace Conclusion.World
             Push(acts,"action",()=>host.Speak(Me,Parley.Talk,n),"Поговорити");
             if(h.Rule.news) Push(acts,"action strong",()=>host.Speak(Me,Parley.News,n),"Що чути в околиці?");
             var hours=acts.Text("","note gap");
-            live.Add(()=>hours.Set(host.Works(h)?$"Працюють до {h.Rule.closes:0}:00":$"Зараз відпочивають. Працюють з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00"));
+            hours.Show(h.Rule.services.Length>0);
+            live.Add(()=>hours.Set(h.Rule.army?host.Works(h)?$"Приймає до {h.Rule.closes:0}:00":$"Приймає з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00":host.Works(h)?$"Працюють до {h.Rule.closes:0}:00":$"Зараз відпочивають. Працюють з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00"));
 
             var scroll=page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll folk-scroll");
-            scroll.Text("Що тут роблять","subtitle spaced");
+            if(HamletServer.Leads(h)) DrawCharge(scroll,n,h);
+            if(h.Rule.services.Length>0) scroll.Text(h.Rule.army?"Що тут можна отримати":"Що тут роблять","subtitle spaced");
             var list=scroll.Box("folk-list",true);
             for(int i=0;i<h.Rule.services.Length;i++)
             {
@@ -111,7 +114,7 @@ namespace Conclusion.World
                 {
                     bool ok=host.Speak(Me,Parley.Serve,n,at);
                     Sound(ok?s.coins>0?kit.sounds.coins:kit.sounds.done:kit.sounds.error);
-                },s.kind==Favour.Teach?"Повчитися":s.kind==Favour.Goods?s.a>0?"Замовити":"Купити":"Попросити");
+                },s.kind==Favour.Writ?"Отримати":s.kind==Favour.Teach?"Повчитися":s.kind==Favour.Goods?s.a>0?"Замовити":"Купити":"Попросити");
                 var why=side.Text("","note folk-why");
                 float again=0;
                 live.Add(()=>
@@ -125,7 +128,7 @@ namespace Conclusion.World
                 });
             }
 
-            scroll.Text("Що їм самим потрібно. Платять краще за купця","subtitle spaced");
+            if(h.Rule.wants.Length>0) scroll.Text(h.Rule.army?"Що купує військо":"Що їм самим потрібно. Платять краще за купця","subtitle spaced");
             var needs=scroll.Box("folk-list",true);
             for(int i=0;i<h.Rule.wants.Length;i++)
             {
@@ -157,11 +160,55 @@ namespace Conclusion.World
             }
         }
 
+        // What a leader asks for, or how far his errand is.
+        void DrawCharge(VisualElement into,Neighbour n,FolkHouse h)
+        {
+            into.Text("Доручення","subtitle spaced");
+            var mine=host.ChargeOf(h);
+            var q=mine ?? host.OfferOf(h);
+            var card=into.Box("section row folk-card charge"+(mine!=null?" taken":""),true);
+            if(q==null)
+            {
+                card.Icon(kit.Of("a_Quest"),"icon-l");
+                float word=host.WordFor(h), need=h.Rule.office.trust;
+                card.Box("grow folk-body",true).Text(word<need?$"Дає справи лише тим, кому вірять писар і обозний. Їхня довіра до вас {word:0} з {need:0}":"Зараз нічого не просить. Загляньте пізніше","note");
+                return;
+            }
+            int have=Mathf.Min(host.QuestCount(q),q.need);
+            bool ready=mine!=null && have>=q.need, some=mine!=null && q.kind==QuestKind.Goods && have>q.have;
+            card.Icon(QuestIcon(q),"icon-l");
+            var body=card.Box("grow folk-body",true);
+            body.Text(QuestTitle(q)+(q.kind==QuestKind.Letter?"":"  ×"+q.need),"name");
+            body.Text(QuestCause(q),"note");
+            if(q.Placed && !ready) body.Text("Де:  "+Whither(q.at),"note dark");
+            var pay=body.Box("row folk-cost",true);
+            pay.Icon(kit.Of(Item.Coin),"icon-s");
+            pay.Text(host.RewardFor(q).ToString(),"number");
+            pay.Text($"приязнь +{host.TrustBy(q):0}","note gap");
+            var time=pay.Text("","note gap");
+            live.Add(()=>time.Set(mine!=null?"лишилося "+DaysLeft(q.until-host.Seconds):$"строк {host.DaysBy(q)} д"));
+            if(mine!=null && q.kind!=QuestKind.Letter) body.Bar(ready?"green":"gold").Fill((float)have/q.need);
+            var side=card.Box("folk-side",true);
+            void Act(Parley act,string classes,string text,bool on,AudioClip good)
+            {
+                var b=Push(side,classes,()=>Sound(host.Speak(Me,act,n)?good:kit.sounds.error),text);
+                b.SetEnabled(on);
+            }
+            if(mine==null)
+            {
+                Act(Parley.Accept,"action strong","Узятися",true,kit.sounds.done);
+                Act(Parley.Decline,"action","Не зараз",true,kit.sounds.click);
+                return;
+            }
+            if(q.need>1) side.Text($"{have} / {q.need}","number quest-count");
+            Act(Parley.Account,"action strong",some && !ready?"Здати частину":"Доповісти",ready || some,ready?kit.sounds.coins:kit.sounds.done);
+        }
+
         int FolkSign()
         {
             var sign=new HashCode();
             sign.Add(host.FolkRevision);
-            if(facing && host.HomeOf(facing) is {} h) { sign.Add(Mathf.RoundToInt(host.OpinionOf(h)*10)); sign.Add(host.Works(h)); sign.Add(h.Rule.id); }
+            if(facing && host.HomeOf(facing) is {} h) { sign.Add(Mathf.RoundToInt(host.OpinionOf(h)*10)); sign.Add(host.Works(h)); sign.Add(h.Rule.id); sign.Add(host.OfferOf(h)?.id); sign.Add(host.ChargeOf(h)?.id); sign.Add(Mathf.RoundToInt(host.WordFor(h))); sign.Add(host.HasWrit); }
             sign.Add(Mathf.CeilToInt(host.Hero.Health/5)); sign.Add(host.Hero.Keen>0); sign.Add(host.Hero.Full>0);
             return sign.ToHashCode();
         }

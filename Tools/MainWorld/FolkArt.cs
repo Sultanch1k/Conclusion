@@ -14,7 +14,7 @@ using UnityEngine.Rendering;
 using Conclusion.World;
 using Object=UnityEngine.Object;
 
-public static class FolkArt
+public static partial class FolkArt
 {
     const string Village="Assets/Art/Village/", Dir="Assets/Art/Characters/", Source="D:/CONCLUSION/Tools/Characters/out/", Plan="D:/CONCLUSION/Tools/World/out/", World="Assets/World/", Icons="Assets/UI/Icons/", Snd="Assets/Art/Sounds/", Yard="Assets/Art/Village/Folk/";
     static Dictionary<string,MeshRenderer> kit;
@@ -73,7 +73,7 @@ public static class FolkArt
         var shell=new GameObject("Shell").transform;
         shell.SetParent(root.transform,false);
         shell.localRotation=Quaternion.Euler(0,180,0);
-        Predicate<string> roof=name=="Smithy"?m=>m=="Shingle":name=="Canopy"?m=>m=="Thatch":m=>false;
+        Predicate<string> roof=name=="Smithy"?m=>m=="Shingle":name=="Canopy"?m=>m=="Thatch":name=="Pavilion"?m=>m is "Canvas" or "CanvasB" or "Crimson":name=="Tent"?m=>m is "Canvas" or "CanvasB":m=>false;
         var steps=new List<Renderer[]>();
         var covers=new List<Renderer>();
         foreach(var n in new[]{name,name+"_far"})
@@ -688,6 +688,8 @@ public static class FolkArt
     {
         if(!host) { EditorSceneManager.OpenScene("Assets/Scenes/MainWorld.unity"); host=Object.FindAnyObjectByType<HamletServer>(); }
         NavMesh.SamplePosition(Rest(-16,70),out var from,2,NavMesh.AllAreas);
+        // The search for a way gives up after some 230 m, so the camp is measured from its own gate, and the gate from the settlement.
+        bool camp=NavMesh.SamplePosition(Rest(11,-73),out var gate,2,NavMesh.AllAreas);
         var path=new NavMeshPath();
         int bad=0, all=0;
         void Try(string name,Vector3 p,float spread)
@@ -695,7 +697,7 @@ public static class FolkArt
             all++;
             bool on=NavMesh.SamplePosition(p,out var hit,spread,NavMesh.AllAreas);
             float off=on?new Vector2(hit.position.x-p.x,hit.position.z-p.z).magnitude:9;
-            bool way=on && NavMesh.CalculatePath(from.position,hit.position,NavMesh.AllAreas,path) && path.status==NavMeshPathStatus.PathComplete;
+            bool way=on && NavMesh.CalculatePath(camp && p.z<-40 && !name.StartsWith("Gate")?gate.position:from.position,hit.position,NavMesh.AllAreas,path) && path.status==NavMeshPathStatus.PathComplete;
             if(way && off<(name=="Anvil"?1.2f:.33f)) return;
             bad++;
             Debug.Log($"ART bad spot {name} {p:F2} off {off:F2} path {path.status}");

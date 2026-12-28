@@ -12,6 +12,8 @@ namespace Conclusion.World
         public float reputation;
         public int done;
         public readonly List<Quest> taken=new();
+        // Those from the board by the stall.
+        public int Promised { get { int n=0; foreach(var q in taken) if(q.Board) n++; return n; } }
         internal void Trust(float change)=>reputation=Mathf.Clamp(reputation+change,0,100);
     }
 
@@ -103,6 +105,13 @@ namespace Conclusion.World
         }
         bool Track(Quest q)
         {
+            if(q.kind==QuestKind.Letter)
+            {
+                // The one it is for goes about his day.
+                if(q.have>=q.need || Addressee(q.target,out _) is not {} to || !to || (to.position-q.at).sqrMagnitude<100) return false;
+                q.at=to.position;
+                return true;
+            }
             if(!q.Far || q.target!="Boar") return false;
             var p=Array.Find(wild,x=>x.herd==q.herd && x.Alive && x.gameObject.activeSelf);
             if(!p || (p.transform.position-q.at).sqrMagnitude<900) return false;
@@ -117,7 +126,7 @@ namespace Conclusion.World
             if(q==null) return Gone;
             if(!near) return "Підійдіть до Микити";
             if(q.tier>MostFor(e)) return $"Для цього потрібна репутація {TrustNeeded(q):0}";
-            if(e.taken.Count>=Village.hold) return "Спершу завершіть те, за що вже взялися";
+            if(e.Promised>=Village.hold) return "Спершу завершіть те, за що вже взялися";
             board.Remove(q);
             q.taken=true;
             q.until=Seconds+DaysFor(q)*86400;
@@ -128,11 +137,13 @@ namespace Conclusion.World
         }
 
         // Goods may come in parts, because a backpack is small. The coins are paid for the last one.
-        string Finish(Fighter f,Errands e,bool near,Stock bag,Stock store,string id,out int coins)
+        // Whoever has asked wants to hear the answer himself.
+        string Finish(Fighter f,Errands e,FolkHouse asker,bool near,Stock bag,Stock store,string id,out int coins)
         {
             coins=0;
             var q=e.taken.Find(x=>x.id==id);
             if(q==null) return Gone;
+            if((q.by ?? "")!=(asker==null?"":asker.Rule.id)) return "Доповідайте тому, хто доручив";
             if(!near) return "Підійдіть до Микити";
             // Both inventories change only after every step has succeeded.
             var purse=bag.Copy();
@@ -152,7 +163,11 @@ namespace Conclusion.World
             if(whole && !purse.Add(Item.Coin,pay)) return "Немає місця для монет";
             bag.Commit(purse);
             store?.Commit(pantry);
-            if(brought>0) { Market.Receive(item,brought); Deed(f,Course.Supply,brought); }
+            if(brought>0)
+            {
+                if(asker==null) Market.Receive(item,brought); else Stow(asker,item,brought);
+                Deed(f,Course.Supply,brought);
+            }
             if(!whole)
             {
                 q.have+=brought;
@@ -163,16 +178,24 @@ namespace Conclusion.World
             coins=pay;
             Deed(f,Course.Finance,pay);
             e.taken.Remove(q);
-            e.Trust(TrustFor(q));
+            if(asker==null) e.Trust(TrustFor(q));
+            else
+            {
+                var r=RegardOf(TiesOf(e),asker.Rule.id);
+                Warm(r,TrustOf(q)*Warmth(f));
+                r.done++;
+                FolkRevision++;
+            }
             e.done++;
             Repost();
             SaveSoon();
             return null;
         }
 
-        bool Drop(Errands e,string id)
+        bool Drop(Errands e,string id,out string price)
         {
-            if(e.taken.RemoveAll(x=>x.id==id)>0) e.Trust(-Village.loss);
+            price=null;
+            if(e.taken.Find(x=>x.id==id) is {} q) { e.taken.Remove(q); price=Disappoint(e,q); }
             else if(!AloneAtBoard || board.RemoveAll(x=>x.id==id)==0) return false;
             Repost();
             SaveSoon();
@@ -189,7 +212,8 @@ namespace Conclusion.World
             {
                 if(p.Hands.Count>0 && !p.Hands.Contains(who?who.Key:Owner)) continue;
                 if(p.Hands.Count>0) Deed(who?who.Fighter:Hero,Course.Tactics,1);
-                bool Fits(Quest x)=>x.kind==QuestKind.Hunt && x.target==p.Breed && x.have<x.need;
+                // A band is counted at its hideout, see Thinned.
+                bool Fits(Quest x)=>x.kind==QuestKind.Hunt && !x.Band && x.target==p.Breed && x.have<x.need;
                 var q=e.taken.Find(x=>x.Far && x.herd==p.herd && Fits(x)) ?? e.taken.Find(x=>!x.Far && Fits(x));
                 if(q==null) continue;
                 q.have++;
@@ -207,8 +231,8 @@ namespace Conclusion.World
             {
                 case Errand.Take: return Take(v.Errands,near,id) ?? "Доручення прийнято";
                 // His chest is far away, so he brings everything in the backpack, as for a sale.
-                case Errand.Finish: return Finish(v.Fighter,v.Errands,near,v.Bag,null,id,out int coins) ?? $"Дякуємо!  +{coins} монет";
-                case Errand.Drop: return Drop(v.Errands,id)?"Ви відмовилися  •  репутація −"+Village.loss:Gone;
+                case Errand.Finish: return Finish(v.Fighter,v.Errands,null,near,v.Bag,null,id,out int coins) ?? $"Дякуємо!  +{coins} монет";
+                case Errand.Drop: return Drop(v.Errands,id,out var price)?"Ви відмовилися"+(price==null?"":"  •  "+price):Gone;
                 default: return Gone;
             }
         }
@@ -231,7 +255,7 @@ namespace Conclusion.World
             v.Errands.reputation=d==null || d.reputation<0?Village.reputation:d.reputation;
             if(d==null) return;
             v.Errands.done=d.questsDone;
-            foreach(var q in d.quests) v.Errands.taken.Add(q.Shift(Seconds));
+            foreach(var q in d.quests) if(Somebodys(q)) v.Errands.taken.Add(q.Shift(Seconds));
         }
 
         // ------------------------------------------------------------ on the guest's computer

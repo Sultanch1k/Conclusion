@@ -181,18 +181,19 @@ namespace Conclusion.World
             var motion=!at?Motion.Move:at.act switch
             {
                 Doing.Sleep=>Motion.Sleep, Doing.Sit=>Motion.Sit, Doing.Dine=>Motion.Dine, Doing.Forge=>Motion.Forge, Doing.Scrape=>Motion.Scrape,
-                Doing.Tend=>Motion.Gather, Doing.Talk=>n.Speaks?Motion.Talk:Motion.Move, _=>Motion.Move
+                Doing.Tend=>Motion.Gather, Doing.Read=>Motion.Read, Doing.Talk=>n.Speaks?Motion.Talk:Motion.Move, _=>Motion.Move
             };
-            if(motion is Motion.Sleep or Motion.Sit or Motion.Dine && !at.rest) motion=Motion.Move;
-            bool settled=motion is Motion.Sleep or Motion.Sit or Motion.Dine;
+            if(motion is Motion.Sleep or Motion.Sit or Motion.Dine or Motion.Read && !at.rest) motion=Motion.Move;
+            bool settled=motion is Motion.Sleep or Motion.Sit or Motion.Dine or Motion.Read;
             if(hears && !settled && speed<.6f) motion=Time.time<n.SpeakUntil?Motion.Talk:Motion.Move;
             Current=motion;
             animator.SetFloat(speedId,speed);
             animator.SetFloat(rateId,Mathf.Clamp(speed/runSpeed,1,2.2f));
             animator.SetInteger(actId,(int)motion);
             visual.Hold(null);
+            Open(motion==Motion.Read);
             n.Show(animator,motion);
-            if(motion==Motion.Sleep) { figure.SetPositionAndRotation(at.rest.TransformPoint(bedOffset),Quaternion.LookRotation(Vector3.up,-at.rest.right)); return; }
+            if(motion==Motion.Sleep) { figure.SetPositionAndRotation(at.rest.TransformPoint(bedOffset),Quaternion.LookRotation(at.rest.up,-at.rest.right)); return; }
             if(settled) { Sit(at.rest); return; }
             figure.localPosition=Vector3.zero;
             var facing=transform.rotation;

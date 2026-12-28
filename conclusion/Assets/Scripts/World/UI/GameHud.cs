@@ -303,6 +303,7 @@ namespace Conclusion.World
             if(Array.TrueForAll(host.Fields,f=>f.Plot.Stage==Phase.Empty)) return "Засійте поле за дорогою";
             if(Array.Exists(host.Fields,f=>f.Plot.Stage is Phase.Ready or Phase.Harvesting)) return "Пшениця достигла, час жати";
             if(host.folk.Length>0 && !host.MetFolk) return "Завітайте до слободи Криничне, там живуть майстри";
+            if(host.folk.Length>0 && !host.MetArmy) return "У таборі на півдні стоїть військо. Поговоріть із писарем";
             if(host.hunt && !host.HasHunted) return "Візьміть лук у руки й уполюйте козулю чи кабана";
             if(host.Hero.Fresh<=0) return "Відпочиньте вдома: праця піде швидше";
             if(host.Comfort(-1)<40) return "Обставте хату:  B, вкладка «У хаті»";
@@ -507,7 +508,7 @@ namespace Conclusion.World
                 folkSeen.Sort((a,b)=>(a.transform.position-eye).sqrMagnitude.CompareTo((b.transform.position-eye).sqrMagnitude));
                 foreach(var n1 in folkSeen)
                 {
-                    var head=n1.transform.position+Vector3.up*(n1.At && n1.At.act is Doing.Sit or Doing.Dine?1.65f:2.05f);
+                    var head=n1.transform.position+Vector3.up*(n1.At && n1.At.act is Doing.Sit or Doing.Dine or Doing.Read?1.65f:2.05f);
                     if(!Project(head,out var spot) || folkTags.Exists(o=>Mathf.Abs(o.x-spot.x)<190 && Mathf.Abs(o.y-spot.y)<30)) continue;
                     if(Physics.Linecast(eye,n1.transform.position+Vector3.up*1.5f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) continue;
                     folkTags.Add(spot);

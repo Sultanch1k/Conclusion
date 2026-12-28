@@ -206,7 +206,7 @@ namespace Conclusion.World
             }
             // Beside a work place E means the work, not an exchange with a neighbour who works there too.
             if(!Work) foreach(var c in Company) if(c.who) Consider(c.who,c.who.position,IsFallen(c.who)?.9f:-1.2f);
-            foreach(var n in folk) if(n) Consider(n.transform,n.transform.position,-.4f);
+            foreach(var n in folk) if(n) Consider(n.transform,n.Within(player.transform.position),-.4f);
             foreach(var b in Packs) if(b.Free || Mine(b)) Consider(b.transform,b.transform.position,b.Free?0:.4f);
             if(Visiting)
             {

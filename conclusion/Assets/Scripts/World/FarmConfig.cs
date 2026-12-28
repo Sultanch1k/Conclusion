@@ -49,6 +49,7 @@ namespace Conclusion.World
         public HouseholdRules home=new();
         public ComfortRules comfort=new();
         public FolkRules folk=new();
+        public CampRules camp=new();
         public Recipe[] recipes={
             new Recipe(Food,1,.25f,Grain,2),
             new Recipe(Board,1,.5f,Wood,2),

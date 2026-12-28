@@ -16,6 +16,10 @@ public class SettlementPlayTests : WirePlay
     const string Owner=HamletServer.Owner;
     FolkRules Rules=>host.farm.folk;
     Neighbour Who(string n)=>host.NeighbourNamed(n);
+    // The army in its camp has tests of its own.
+    Neighbour[] People=>host.folk.Where(n=>!host.HomeOf(n).Rule.army).ToArray();
+    FolkHouse[] Homes=>host.Houses.Where(h=>!h.Rule.army).ToArray();
+    static bool Ours(Component c) { for(var t=c.transform;t;t=t.parent) if(t.name=="Krynychne") return true; return false; }
     FolkHouse Of(string id)=>host.Houses.First(h=>h.Rule.id==id);
     int Service(string home,string id)=>Array.FindIndex(Of(home).Rule.services,s=>s.id==id);
     int Want(string home,Item i)=>Array.FindIndex(Of(home).Rule.wants,w=>w.item==i);
@@ -46,28 +50,28 @@ public class SettlementPlayTests : WirePlay
 
     [UnityTest] public IEnumerator EverybodyHasADayOfHisOwn()
     {
-        Assert.AreEqual(10,host.folk.Length);
-        Assert.AreEqual(5,host.Houses.Count);
-        foreach(var h in host.Houses) Assert.AreEqual(2,host.folk.Count(n=>n.home==h.Rule.id),h.Rule.id);
-        Assert.AreEqual(10,host.folk.Select(n=>n.called).Distinct().Count());
-        Assert.AreEqual(10,host.folk.Select(n=>n.GetComponent<VillagerPose>().visual.outfit).Distinct().Count(),"Ten faces");
+        Assert.AreEqual(10,People.Length);
+        Assert.AreEqual(5,Homes.Length);
+        foreach(var h in Homes) Assert.AreEqual(2,People.Count(n=>n.home==h.Rule.id),h.Rule.id);
+        Assert.AreEqual(10,People.Select(n=>n.called).Distinct().Count());
+        Assert.AreEqual(10,People.Select(n=>n.GetComponent<VillagerPose>().visual.outfit).Distinct().Count(),"Ten faces");
         // Twenty days in steps of ten minutes: never two in one place, everybody sleeps at midnight, works by day.
         for(double at=0;at<20*86400;at+=600)
         {
             float hour=(float)((at/3600+8)%24);
-            var spots=host.folk.Select(n=>n.Planned(at)).ToArray();
+            var spots=People.Select(n=>n.Planned(at)).ToArray();
             Assert.False(spots.Any(s=>!s));
             Assert.AreEqual(10,spots.Distinct().Count(),"Hour "+hour+" "+string.Join(", ",spots.Select(s=>s.name)));
             if(hour is <5 or >23) Assert.True(spots.All(s=>s.act==Doing.Sleep),"Hour "+hour);
             if(hour is >8 and <11.4f) Assert.AreEqual(Doing.Forge,Who("Гордій").Planned(at).act);
             // Somebody of every family is awake while they are open.
-            foreach(var h in host.Houses) if(hour>=h.Rule.opens && hour<h.Rule.closes) Assert.True(host.folk.Any(n=>n.home==h.Rule.id && n.Planned(at).act!=Doing.Sleep),h.Rule.id+" "+hour);
+            foreach(var h in Homes) if(hour>=h.Rule.opens && hour<h.Rule.closes) Assert.True(People.Any(n=>n.home==h.Rule.id && n.Planned(at).act!=Doing.Sleep),h.Rule.id+" "+hour);
         }
         foreach(var n in host.folk) for(int i=1;i<n.day.Length;i++) Assert.Greater(n.day[i].from-n.day[i-1].from,.5f,n.called);
         // Every bed and bench belongs to somebody, every talk has another side.
         foreach(var s in Object.FindObjectsByType<Standing>(FindObjectsSortMode.None))
         {
-            Assert.AreEqual(s.act is Doing.Sleep or Doing.Sit or Doing.Dine or Doing.Talk,(bool)s.rest,s.name);
+            Assert.AreEqual(s.act is Doing.Sleep or Doing.Sit or Doing.Dine or Doing.Talk or Doing.Read,(bool)s.rest,s.name);
             if(s.act==Doing.Talk) Assert.AreEqual(s.transform,s.rest.GetComponent<Standing>().rest,s.name);
         }
         yield break;
@@ -79,7 +83,7 @@ public class SettlementPlayTests : WirePlay
         yield return null; yield return null;
         var path=new NavMeshPath();
         Assert.True(NavMesh.SamplePosition(new Vector3(-16,0,70),out var from,1,NavMesh.AllAreas));
-        foreach(var s in host.folk.SelectMany(n=>n.day).SelectMany(d=>d.spots).Distinct())
+        foreach(var s in People.SelectMany(n=>n.day).SelectMany(d=>d.spots).Distinct())
         {
             float slack=s.act==Doing.Forge?1.3f:.45f;
             Assert.True(NavMesh.SamplePosition(s.transform.position,out var to,slack,NavMesh.AllAreas),s.name);
@@ -87,7 +91,7 @@ public class SettlementPlayTests : WirePlay
         }
         yield return Hour(6.5f);
         Stand(new Vector3(-20,0,64));
-        yield return Until(()=>host.folk.All(n=>n.Seen),5);
+        yield return Until(()=>People.All(n=>n.Seen),5);
         // Seven o'clock: he leaves the yard and goes to his anvil.
         var smith=Who("Гордій");
         Assert.AreEqual("Smith yard",smith.At.name);
@@ -247,7 +251,7 @@ public class SettlementPlayTests : WirePlay
         Assert.AreEqual(plain+Rules.edgeGain,host.Vigour(hero,tree),.001f);
         // At night they sleep and do not want to be woken.
         yield return Hour(23.7f);
-        Assert.True(host.folk.All(n=>n.Asleep));
+        Assert.True(People.All(n=>n.Asleep));
         yield return Visit("Палажка");
         Assert.False(host.Speak(Owner,Parley.Talk,Who("Палажка")));
         StringAssert.StartsWith("Працюють з",host.Refuses(Of("Healer"),brew));
@@ -262,7 +266,7 @@ public class SettlementPlayTests : WirePlay
     [UnityTest] public IEnumerator BenchesHousesAndTheMap()
     {
         // Benches of the settlement are for everybody.
-        var seats=host.sites.Where(s=>s.kind==SiteKind.Seat && s.Lot==House.Foreign).ToArray();
+        var seats=host.sites.Where(s=>s.kind==SiteKind.Seat && s.Lot==House.Foreign && Ours(s)).ToArray();
         Assert.AreEqual(7,seats.Length);
         foreach(var s in seats)
         {
@@ -290,9 +294,9 @@ public class SettlementPlayTests : WirePlay
         var place=host.land.places.Single(p=>p.name=="Криничне");
         Assert.True(place.chart);
         Assert.AreEqual(place,host.land.At(new Vector3(-20,0,70)));
-        foreach(var n in host.folk) Assert.Less(n.day.SelectMany(d=>d.spots).Min(s=>Vector2.Distance(place.at,new Vector2(s.transform.position.x,s.transform.position.z))),place.radius,n.called);
+        foreach(var n in People) Assert.Less(n.day.SelectMany(d=>d.spots).Min(s=>Vector2.Distance(place.at,new Vector2(s.transform.position.x,s.transform.position.z))),place.radius,n.called);
         // The linden and the roofs step aside when they hide the hero.
-        var linden=Object.FindObjectsByType<Shelter>(FindObjectsSortMode.None);
+        var linden=Object.FindObjectsByType<Shelter>(FindObjectsSortMode.None).Where(Ours).ToArray();
         Assert.AreEqual(3,linden.Length);
         foreach(var s in linden)
         {
@@ -333,7 +337,7 @@ public class SettlementPlayTests : WirePlay
         int coal=Of("Smith").Has(Item.Coal);
         var data=host.Capture();
         Assert.IsNull(data.Problem());
-        Assert.AreEqual(5,data.folk.homes.Length);
+        Assert.AreEqual(host.Houses.Count,data.folk.homes.Length);
         yield return Reopen(data);
         Assert.AreEqual(opinion,host.OpinionOf(Of("Smith")),.01f);
         Assert.AreEqual(coal,Of("Smith").Has(Item.Coal));

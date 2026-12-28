@@ -7,7 +7,8 @@ namespace Conclusion.World
     // From this hour on he is at one of these places. Which one depends only on the day, so every computer picks the same.
     [Serializable] public struct Stint { public float from; public Standing[] spots; }
     // A thing in a fist: where it is and how it lies in the space of the hand bone.
-    [Serializable] public struct Grip { public GameObject thing; public VillagerPose.Motion when; public bool left; public Vector3 at; public Quaternion lie; }
+    // What is always there he carries while he stands, walks and talks. What sits on the head stays there.
+    [Serializable] public struct Grip { public GameObject thing; public VillagerPose.Motion when; public bool left; public Vector3 at; public Quaternion lie; public bool always, head; }
 
     // Somebody who lives in the settlement: neither a relative nor a worker, a household of his own.
     // Where he should be follows from the calendar alone. Every computer walks him there itself and nothing is sent.
@@ -31,6 +32,14 @@ namespace Conclusion.World
         public bool Seen { get; private set; }
         public float SpeakUntil { get; internal set; }
         public string Name=>called;
+        // Whoever sits is spoken to where he sits, not where he steps up to the bench. The table before him is no wall.
+        public Vector3 Within(Vector3 from)
+        {
+            var here=transform.position;
+            if(!At || !At.rest || At.act is not (Doing.Sit or Doing.Dine or Doing.Read)) return here;
+            var seat=At.rest.position+Vector3.up*.35f;
+            return (seat-from).sqrMagnitude<(here-from).sqrMagnitude?seat:here;
+        }
 
         Neighbour partner;
         float ask, left, jam, slipUntil;
@@ -44,7 +53,7 @@ namespace Conclusion.World
             Agent.enabled=false;
         }
 
-        static int Mix(string who,int day,int n)
+        internal static int Mix(string who,int day,int n)
         {
             unchecked
             {
@@ -136,6 +145,7 @@ namespace Conclusion.World
         // ------------------------------------------------------------ what is in his hands
         [Tooltip("One metre in the space of a hand bone")] public float metre=1;
         GameObject[] held;
+        float grip;
         internal void Show(Animator body,VillagerPose.Motion doing)
         {
             if(held==null)
@@ -144,14 +154,25 @@ namespace Conclusion.World
                 for(int i=0;i<tools.Length;i++)
                 {
                     var t=tools[i];
-                    held[i]=Instantiate(t.thing,body.GetBoneTransform(t.left?HumanBodyBones.LeftHand:HumanBodyBones.RightHand));
+                    held[i]=Instantiate(t.thing,body.GetBoneTransform(t.head?HumanBodyBones.Head:t.left?HumanBodyBones.LeftHand:HumanBodyBones.RightHand));
                     held[i].name=t.thing.name;
                     held[i].transform.SetLocalPositionAndRotation(t.at,t.lie);
                     held[i].transform.localScale=Vector3.one*metre;
                     held[i].SetActive(false);
                 }
             }
-            for(int i=0;i<held.Length;i++) if(held[i].activeSelf!=(tools[i].when==doing)) held[i].SetActive(tools[i].when==doing);
+            bool free=doing is VillagerPose.Motion.Move or VillagerPose.Motion.Talk, carries=false;
+            for(int i=0;i<held.Length;i++)
+            {
+                var t=tools[i];
+                bool on=t.head || (t.always?free:t.when==doing);
+                carries|=on && t.always;
+                if(held[i].activeSelf!=on) held[i].SetActive(on);
+            }
+            // The right arm holds it still, whatever the rest of the body does.
+            if(!carries && grip<=0) return;
+            grip=Mathf.MoveTowards(grip,carries?1:0,Time.deltaTime*6);
+            body.SetLayerWeight(1,grip);
         }
         // In a talk of two they take turns. Whoever came first only waits. Rest is the place of the other one.
         internal bool Speaks=>partner && Mathf.FloorToInt(Time.time*.24f)%2==(string.CompareOrdinal(called,partner.called)<0?0:1);

@@ -4,20 +4,24 @@ using UnityEngine;
 
 namespace Conclusion.World
 {
-    public enum Parley : byte { Greet, Leave, Talk, News, Serve, Give }
+    public enum Parley : byte { Greet, Leave, Talk, News, Serve, Give, Accept, Decline, Account }
 
     // How one family regards one household.
-    [Serializable] public sealed class Regard { public string home=""; public float opinion, deals, goods; public int day=-1; public bool talked; }
+    [Serializable] public sealed class Regard { public string home=""; public float opinion, deals, goods; public int day=-1; public bool talked;
+        // Added later, for the leaders of the army: errands of this day, all that were done, and the writ of the hetman.
+        public int served, done; public bool writ; }
     // A household of craftsmen as it changes: what lies in the house and what was made today.
     [Serializable] public sealed class HomeData { public string id=""; public Amount[] stock={}, sold={}; }
     [Serializable] public sealed class FolkData { public int day=-1; public HomeData[] homes={}; public Regard[] regards={}; }
     // The same for the eyes of one guest, with the last words he has heard.
-    [Serializable] public sealed class FolkLetter { public FolkData now=new(); public string speaker="", words=""; public int spoken; }
+    [Serializable] public sealed class FolkLetter { public FolkData now=new(); public string speaker="", words=""; public int spoken; public Quest[] offers={}; }
 
     // Everything between one player and the settlement.
     public sealed class Ties
     {
         internal readonly Dictionary<string,Regard> regards=new();
+        // What the leaders of the army ask him for now.
+        internal readonly Dictionary<string,Quest> offers=new();
         // The last answer, for the bubble over the counter.
         public string Speaker { get; internal set; }="";
         public string Words { get; internal set; }="";
@@ -46,7 +50,7 @@ namespace Conclusion.World
         public IReadOnlyList<FolkHouse> Houses=>houses;
         int folkDay=-1;
         public int FolkRevision { get; private set; }
-        public bool MetFolk=>ties.regards.Count>0;
+        public bool MetFolk { get { foreach(var h in houses) if(!h.Rule.army && ties.regards.ContainsKey(h.Rule.id)) return true; return false; } }
         // Their day begins at dawn, not at midnight.
         int FolkDays=>Mathf.FloorToInt((float)((Seconds/3600+8-Folk.dawn)/24));
 
@@ -66,13 +70,21 @@ namespace Conclusion.World
         {
             houses.Clear();
             ties.regards.Clear();
-            foreach(var rule in Folk.homes)
+            ties.offers.Clear();
+            foreach(var rule in Everybody())
             {
                 var h=new FolkHouse(rule);
                 foreach(var w in rule.wants) h.stock[(int)w.item]=w.full/2;
                 houses.Add(h);
             }
             folkDay=FolkDays;
+            FolkRevision++;
+        }
+        IEnumerable<Homefolk> Everybody() { foreach(var h in Folk.homes) yield return h; foreach(var h in Camp.homes) yield return h; }
+        void Stow(FolkHouse h,Item item,int n)
+        {
+            var w=Array.Find(h.Rule.wants,x=>x.item==item);
+            if(w!=null) h.stock[(int)item]=Mathf.Min(w.full,h.stock[(int)item]+n);
             FolkRevision++;
         }
         // Every morning a day of living is gone from the store. Some mornings they have got something themselves.
@@ -107,6 +119,7 @@ namespace Conclusion.World
             r.day=FolkDays;
             r.talked=false;
             r.deals=r.goods=0;
+            r.served=0;
             return r;
         }
         public float OpinionOf(FolkHouse h)=>ties.regards.TryGetValue(h.Rule.id,out var r)?r.opinion:Folk.start;
@@ -121,13 +134,14 @@ namespace Conclusion.World
         }
         public int PriceOf(FolkHouse h,Service s)=>PriceOf(Hero,OpinionOf(h),s);
         // Null when it can be done at once, otherwise the reason in plain words.
-        public string Refuses(FolkHouse h,int service)=>Refuses(Hero,OpinionOf(h),h,service);
-        string Refuses(Fighter f,float opinion,FolkHouse h,int service)
+        public string Refuses(FolkHouse h,int service)=>Refuses(Hero,ties,OpinionOf(h),h,service);
+        string Refuses(Fighter f,Ties t,float opinion,FolkHouse h,int service)
         {
             var s=h.Rule.services[service];
+            if(s.kind==Favour.Writ && Writ(t)) return "Універсал уже у вас";
             var bag=f.Bag;
             if(opinion<s.trust) return $"Потрібна приязнь {s.trust:0}";
-            if(!Works(h)) return $"Працюють з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00";
+            if(!Works(h)) return h.Rule.army?$"Приймає з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00":$"Працюють з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00";
             if(s.daily>0 && h.sold[service]>=s.daily) return "На сьогодні досить, приходьте завтра";
             if(s.uses!=Item.Count && h.Has(s.uses)<s.Spends) return "Самим забракло:  "+Labels.Name(s.uses).ToLower();
             switch(s.kind)
@@ -171,6 +185,7 @@ namespace Conclusion.World
                     f.Health=Mathf.Min(hunt.health,f.Health+Folk.supperHealth);
                     return $"Смачного!  Праця +{Mathf.RoundToInt(Rest.fullGain*100)}% на {Mathf.RoundToInt(Folk.supper/60)} хв";
                 case Favour.Cure: f.Health=hunt.health; return "Рани загоєно";
+                case Favour.Writ: r.writ=true; return "Охоронний універсал ваш  •  розбійники обходитимуть двір";
                 case Favour.Teach:
                     Train(f,s.skill,s.xp);
                     return $"Ви багато побачили  •  {Labels.Name(s.skill)}";
@@ -209,9 +224,10 @@ namespace Conclusion.World
         }
 
         // ------------------------------------------------------------ talk
-        string Chat(Ties t,Regard r,FolkHouse h,Neighbour n)
+        string Chat(Fighter f,Ties t,Errands e,Regard r,FolkHouse h,Neighbour n)
         {
             string hello=r.opinion>=65?(n.feminine?"Рада вас бачити, мов рідних!":"Радий вас бачити, мов рідних!"):Hour<11?"Доброго ранку!":Hour<18?"День добрий!":"Добрий вечір!";
+            if(Leads(h)) return Audience(f,t,e,r,h,hello);
             // What hurts comes first: an empty store is on everybody's mind.
             foreach(var w in h.Rule.wants)
                 if(h.Has(w.item)<w.use && (t.tale+w.use)%2==0) return $"{hello} {Labels.Name(w.item)} у нас закінчується. Принесете, заплатимо по {w.pay}.";
@@ -253,14 +269,14 @@ namespace Conclusion.World
 
         // ------------------------------------------------------------ one door for all wishes
         // True when it was done. The note is for the visitor, the words are what the neighbour says.
-        bool Converse(Fighter f,Ties t,Parley act,Neighbour n,int index,int count,float reach,out string note)
+        bool Converse(Fighter f,Ties t,Errands e,Parley act,Neighbour n,int index,int count,float reach,out string note)
         {
             note=null;
             var h=HomeOf(n);
             if(h==null) return false;
             if(act==Parley.Leave) { n.Release(f.At); return true; }
             if(f.Helpless) { note="Ви поранені"; return false; }
-            if(Vector3.Distance(f.Place,n.transform.position)>reach) { note="Підійдіть ближче"; return false; }
+            if(Vector3.Distance(f.Place,n.Within(f.Place))>reach) { note="Підійдіть ближче"; return false; }
             if(n.Asleep) { note=n.Name+" спить. Приходьте зранку"; return false; }
             n.Attend(f.At,f==Hero?.4f:60);
             if(act==Parley.Greet) return true;
@@ -270,7 +286,7 @@ namespace Conclusion.World
             switch(act)
             {
                 case Parley.Talk:
-                    t.Hear(n.called,Chat(t,r,h,n));
+                    t.Hear(n.called,Chat(f,t,e,r,h,n));
                     t.tale++;
                     if(!r.talked) { r.talked=true; Warm(r,Folk.talk*Warmth(f)); Deed(f,Course.Diplomacy,1); }
                     break;
@@ -281,13 +297,28 @@ namespace Conclusion.World
                     break;
                 case Parley.Serve:
                     if((uint)index>=h.Rule.services.Length) return false;
-                    note=Refuses(f,r.opinion,h,index);
+                    note=Refuses(f,t,r.opinion,h,index);
                     ok=note==null;
                     if(ok) { note=Provide(f,r,h,index); t.Hear(n.called,h.Rule.services[index].kind switch
                     {
                         Favour.Sharpen=>"Тепер вона й камінь візьме.", Favour.Mend=>"Носіть здорові. Краще, щоб не знадобилося.", Favour.Supper=>"Їжте, поки гаряче!",
                         Favour.Cure=>"До весілля загоїться. Бережіть себе.", Favour.Brew=>"Пийте помалу, воно гірке.", Favour.Teach=>"Руки запам’ятають. Приходьте ще.", _=>"Беріть, на здоров’я."
                     }); }
+                    break;
+                case Parley.Accept:
+                    if(!Leads(h)) return false;
+                    note=TakeOn(f,t,e,h,out ok);
+                    if(ok) t.Hear(n.called,"Добре. Чекатиму на вас.");
+                    break;
+                case Parley.Decline:
+                    if(!Leads(h)) return false;
+                    note=Decline(t,h);
+                    t.Hear(n.called,"Що ж, пошукаю когось іншого.");
+                    break;
+                case Parley.Account:
+                    if(!Leads(h)) return false;
+                    note=Account(f,t,e,h,out ok);
+                    if(ok) t.Hear(n.called,e.taken.Exists(q=>q.by==h.Rule.id)?"Добрий початок. Чекаю на решту.":"Добра робота. Військо цього не забуде.");
                     break;
                 case Parley.Give:
                     if((uint)index>=h.Rule.wants.Length) return false;
@@ -310,7 +341,7 @@ namespace Conclusion.World
                 Link.Current.AskFolk(act,n.called,index,count);
                 return true;
             }
-            bool ok=Converse(Hero,ties,act,n,index,count,Folk.reach+1.5f,out var note);
+            bool ok=Converse(Hero,ties,mine,act,n,index,count,Folk.reach+1.5f,out var note);
             if(note!=null) Report(note);
             return ok;
         }
@@ -318,7 +349,7 @@ namespace Conclusion.World
         {
             var n=NeighbourNamed(who);
             if(!n || !Enum.IsDefined(typeof(Parley),act)) return null;
-            Converse(v.Fighter,v.Ties,act,n,index,count,Folk.slack,out var note);
+            Converse(v.Fighter,v.Ties,v.Errands,act,n,index,count,Folk.slack,out var note);
             return note;
         }
 
@@ -363,11 +394,14 @@ namespace Conclusion.World
             Unpack(d.regards,ties);
             FolkRevision++;
         }
-        internal FolkLetter LetterFor(Visitor v)=>new(){now=CaptureFolk(v.Ties),speaker=v.Ties.Speaker,words=v.Ties.Words,spoken=v.Ties.Spoken};
+        internal FolkLetter LetterFor(Visitor v)=>new(){now=CaptureFolk(v.Ties),speaker=v.Ties.Speaker,words=v.Ties.Words,spoken=v.Ties.Spoken,offers=List(v.Ties.offers)};
+        static Quest[] List(Dictionary<string,Quest> d) { var all=new Quest[d.Count]; d.Values.CopyTo(all,0); return all; }
         internal void Own(FolkLetter l)
         {
             if(l?.now==null || !SaveData.Fine(l.now)) return;
             RestoreFolk(l.now);
+            ties.offers.Clear();
+            if(l.offers!=null) foreach(var q in l.offers) if(q!=null && q.Good() && !q.Board && Somebodys(q)) ties.offers[q.by]=q;
             ties.Speaker=l.speaker ?? "";
             ties.Words=l.words ?? "";
             ties.Spoken=l.spoken;
