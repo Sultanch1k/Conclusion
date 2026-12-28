@@ -91,6 +91,7 @@ namespace Conclusion.World
         NavMeshObstacle hole;
         // The house it is, or null.
         public House House { get; private set; }
+        public Premises Premises { get; private set; }
         // How many times it has been made better, and the hours of the work on the next step. It serves as before until that is done.
         public int Level { get; private set; }
         public double UpFrom { get; private set; }
@@ -119,10 +120,12 @@ namespace Conclusion.World
             var old=look.gameObject;
             look=Model(Rule,transform,host.SideOf(Lot),Level).transform;
             House=look.GetComponent<House>();
+            Premises=look.GetComponent<Premises>();
             Dress();
             old.SetActive(false);
             Destroy(old);
             if(House && Ready) House.Stand(Lot);
+            if(Premises && Ready) Settle();
         }
         // What a look brings along: a roof that steps aside when it hides the hero, a fire that burns while something is being made.
         void Dress()
@@ -143,6 +146,7 @@ namespace Conclusion.World
             Strength=rule.strength;
             look=Model(rule,transform,server.SideOf(lot),Level).transform;
             House=look.GetComponent<House>();
+            Premises=look.GetComponent<Premises>();
             var box=body=gameObject.AddComponent<BoxCollider>();
             box.size=rule.size;
             box.center=Vector3.up*rule.size.y*.5f;
@@ -185,11 +189,16 @@ namespace Conclusion.World
         // A finished house is walls and a doorway, not a block any more.
         internal void Inhabit()
         {
-            if(!House) return;
+            if(!House && !Premises) return;
             Destroy(body);
             Destroy(hole);
             body.enabled=hole.enabled=false;
-            House.Stand(Lot);
+            if(House) House.Stand(Lot); else Settle();
+        }
+        void Settle()
+        {
+            Premises.Open(host,this);
+            if(Site) Site.Premises=Premises;
         }
         internal void Shift(Vector3 at,float turn)
         {
@@ -348,6 +357,8 @@ namespace Conclusion.World
                 for(int s=-1;s<=1;s+=2) for(int e=-1;e<=1;e+=2) if((at+arm*s-f.End(e)).sqrMagnitude<.04f) return (f.transform.position-at).sqrMagnitude>.6f;
                 return false;
             }
+            // Nothing else stands among the tables of a tavern.
+            if(!b.flat || field) foreach(var x in buildings) if(x!=moved && x.Premises && x.Ready && Building.Over(at,rotation,b.size,x)) return "Місце зайняте";
             foreach(var x in buildings) if(x!=moved && (field || x.Field || b.flat && x.Rule.flat) && Building.Over(at,rotation,b.size,x)) return x.Field?"Тут поле":"Місце зайняте";
             if(!field && !b.flat) foreach(var r in family)
             {
@@ -543,6 +554,7 @@ namespace Conclusion.World
             if(!b.Site) return;
             if(b.Site.kind==SiteKind.Pantry) b.Site.FoodStore=StoreOf(b.Lot);
             if(b.Field) Plough(b);
+            if(b.Site.kind==SiteKind.Hive && !Visiting) b.Site.units=farm.hive;
             Array.Resize(ref sites,sites.Length+1);
             sites[^1]=b.Site;
         }
@@ -561,6 +573,7 @@ namespace Conclusion.World
             if(b.Rule.gift) return "Скриня лишається на своєму місці";
             if(b.name==YardHouse) return "Ця хата стоїть тут споконвіку";
             if(b.Improving) return "Спершу дочекайтеся кінця роботи";
+            if(VenueAt(b) is {} venue && venue.Data.till>0) return "Спершу заберіть виторг";
             var from=who.body.position;
             var store=who.store;
             if(Vector3.Distance(b.Closest(from),from)>farm.build.reach) return "Підійдіть ближче";

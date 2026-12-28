@@ -6,7 +6,8 @@ namespace Conclusion.World
 {
     public enum Item { Food, Wood, Stone, Ore, Coal, Seeds, Grain, Board, Ingot, Axe, Bow, Arrow,
         Hide, Leather, Armour, Bullet, Powder, Saltpeter, Sulfur, Coin, Sabre, Musket,
-        Clay, Lime, Brick, Steel, Nails, Oak, Glass, Pick, Saw, Sickle, SteelAxe, SteelPick, Count }
+        Clay, Lime, Brick, Steel, Nails, Oak, Glass, Pick, Saw, Sickle, SteelAxe, SteelPick,
+        Comb, Mead, Beer, Candle, Count }
 
     [System.Serializable] public struct Price { public Item item; public int n; public Price(Item item,int n) { this.item=item; this.n=n; } }
 
@@ -63,6 +64,9 @@ namespace Conclusion.World
         public SideRules sides=new();
         public ToolRules tools=new();
         public LadderRules ladder=new();
+        public VenueRules venues=new();
+        // Combs in a full hive.
+        [System.NonSerialized] public int hive=8;
         // Not in the assets: the numbers are here and nowhere else. New ones go to the end, a letter names a recipe by its place.
         public Recipe[] recipes={
             new(Food,1,.25f,Grain,2,at:SiteKind.Oven),
@@ -88,6 +92,10 @@ namespace Conclusion.World
             new(Brick,4,1,Clay,4,Wood,1,SiteKind.Kiln),
             new(Lime,2,1,Stone,3,Wood,1,SiteKind.Kiln),
             new(Coal,3,1.5f,Wood,4,at:SiteKind.Kiln),
+            // Block 34. What a shop and a tavern live on.
+            new(Beer,4,1,Grain,4,Wood,1,SiteKind.Brew),
+            new(Mead,3,1.5f,Comb,2,Wood,1,SiteKind.Brew),
+            new(Item.Candle,4,.5f,Comb,1),
             // [ТЕСТ] By hand, anywhere and without a workshop: slower and more wood, but nobody is ever stuck.
             new(Board,1,2,Wood,3,at:SiteKind.Hands),
             new(Arrow,3,2,Wood,1,Stone,1,SiteKind.Hands),

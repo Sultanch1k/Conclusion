@@ -228,8 +228,8 @@ namespace Conclusion.World
         // ------------------------------------------------------------ learning goes on while the pupil lives
         void StudyTick(double elapsed)
         {
-            if(Hosted) StudyTick(Hero,study,elapsed);
-            foreach(var v in Visitors) StudyTick(v.Fighter,v.Study,elapsed);
+            if(Hosted) StudyTick(Hero,study,elapsed*Schooled(HomeLot));
+            foreach(var v in Visitors) StudyTick(v.Fighter,v.Study,elapsed*Schooled(EstateOf(v)?.Lot ?? Nowhere));
         }
         void StudyTick(Fighter f,StudyData s,double elapsed)
         {

@@ -3,7 +3,7 @@ using Conclusion.AI;
 
 namespace Conclusion.World
 {
-    public enum SiteKind { Pantry, Bed, Berries, Timber, Field, Bench, Stone, Ore, Coal, Snare, Oven, Sulfur, Saltpeter, Merchant, Hunt, Office, Seat, Learn, Forge, Kiln, Trestle, Clay, Oak, Vein, Hands }
+    public enum SiteKind { Pantry, Bed, Berries, Timber, Field, Bench, Stone, Ore, Coal, Snare, Oven, Sulfur, Saltpeter, Merchant, Hunt, Office, Seat, Learn, Forge, Kiln, Trestle, Clay, Oak, Vein, Shop, Tavern, School, Hive, Brew, Hands }
     public sealed class WorldSite : MonoBehaviour, INeedStation
     {
         public SiteKind kind;
@@ -18,7 +18,9 @@ namespace Conclusion.World
         [SerializeField] int lot=-1;
         Workshop shop;
         public Workshop Shop => Makes(kind)?shop??=new Workshop():null;
-        public static bool Makes(SiteKind k) => k is SiteKind.Bench or SiteKind.Oven or SiteKind.Forge or SiteKind.Kiln or SiteKind.Trestle;
+        public static bool Makes(SiteKind k) => k is SiteKind.Bench or SiteKind.Oven or SiteKind.Forge or SiteKind.Kiln or SiteKind.Trestle or SiteKind.Brew;
+        // The counter, the tables and the benches of a shop, a tavern or a school.
+        public Premises Premises { get; internal set; }
         // The soil of a field somebody has laid out. It is worked from any place on it, not only from the one where relatives stand.
         internal Collider Ground;
         // A tree, a boulder or a bush of the forest: its number there and half of its width. People work from any side of it.
@@ -75,7 +77,7 @@ namespace Conclusion.World
             SiteKind.Berries=>Item.Food, SiteKind.Timber=>Item.Wood, SiteKind.Stone=>Item.Stone,
             SiteKind.Ore=>Item.Ore, SiteKind.Coal=>Item.Coal, SiteKind.Snare=>Item.Hide,
             SiteKind.Sulfur=>Item.Sulfur, SiteKind.Saltpeter=>Item.Saltpeter,
-            SiteKind.Clay=>Item.Clay, SiteKind.Oak=>Item.Oak, SiteKind.Vein=>vein,
+            SiteKind.Clay=>Item.Clay, SiteKind.Oak=>Item.Oak, SiteKind.Vein=>vein, SiteKind.Hive=>Item.Comb,
             _=>Item.Count
         };
         internal void Refresh(double now,FarmConfig config)
@@ -143,7 +145,7 @@ namespace Conclusion.World
             Act.Sleep => kind == SiteKind.Bed,
             Act.Idle => kind == SiteKind.Seat,
             Act.Eat => kind == SiteKind.Pantry && units > 0,
-            Act.Work => kind==SiteKind.Field || Product!=Item.Count && units>0,
+            Act.Work => kind==SiteKind.Field || HamletServer.Keeps(kind) || Product!=Item.Count && units>0,
             _ => false
         };
         public bool CanReserve(string id, Act action, out string reason)

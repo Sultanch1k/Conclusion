@@ -290,6 +290,7 @@ namespace Conclusion.World
             if(r.Defending) return "Захищає вас";
             if(r.Quarry) return (r.Aiming?"Цілиться в ":"Вистежує ")+r.Quarry.Victim;
             if(r.Reading && r.Learns is {} book) return $"Читає: {Labels.Name(book).ToLower()}, {Mathf.FloorToInt(ReadShare(r)*100)}%";
+            if(r.Keeps) return r.Keeps.kind==SiteKind.School?"Веде урок":"Стоїть за прилавком";
             if(r.ActiveSite) return Doing(r.ActiveSite,r);
             if(r.State.ActivityMode==NPCActivityMode.Sleeping)
                 return "Спить  "+Eta((needsConfig.Thresholds.EnergyTarget-r.State.Energy)*3600/needsConfig.EnergySleepRecovery);

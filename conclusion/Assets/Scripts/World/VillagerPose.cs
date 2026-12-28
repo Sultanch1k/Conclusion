@@ -18,6 +18,7 @@ namespace Conclusion.World
         [Tooltip("From the middle of a bench to the feet of the figure")] public float seatShift;
         [Tooltip("What is in the hands while reading")] public Grip book;
         [Tooltip("One metre in the space of a hand bone")] public float metre=1;
+        [Tooltip("A figure without a life of its own: it only does what is written on this place")] public Standing post;
         GameObject opened;
         public Motion Current { get; private set; }
         static readonly int speedId=Animator.StringToHash("Speed"), rateId=Animator.StringToHash("Rate"), actId=Animator.StringToHash("Act");
@@ -62,6 +63,7 @@ namespace Conclusion.World
         void LateUpdate()
         {
             if(!animator) return;
+            if(post) { Pose(); return; }
             if(neighbour) { Live(neighbour); return; }
             if(!puppet) TryGetComponent(out puppet);
             if(puppet) { Mimic(puppet.Now); return; }
@@ -78,6 +80,8 @@ namespace Conclusion.World
             bool rest=bed;
             var (motion,tool)=rest?(Motion.Sleep,null):WorkFor(site,!site || f==null && !relative?Item.Count:(relative?relative.Host:f.Host).ToolFor(site,f,relative));
             if(!agent && !controller) motion=Motion.Trade;
+            var counter=relative && relative.Keeps && relative.Keeps.Premises?relative.Keeps.Premises.keeper:null;
+            if(counter) { motion=counter.act==Doing.Talk?Motion.Talk:Motion.Trade; tool=null; }
             if(speed>.6f && motion!=Motion.Sleep) { motion=Motion.Move; tool=null; }
             if(f!=null && f.Airborne) { motion=Motion.Jump; tool=null; }
             bool over=(relative || bandit) && agent.enabled && agent.isOnOffMeshLink;
@@ -134,7 +138,7 @@ namespace Conclusion.World
                 hop=whole<.1f?0:Mathf.Sin(Mathf.Clamp01(Vector3.Distance(transform.position,link.startPos)/whole)*Mathf.PI)*.95f;
             }
             figure.localPosition=Vector3.up*hop;
-            var facing=transform.rotation;
+            var facing=counter?counter.transform.rotation:transform.rotation;
             if(site && motion!=Motion.Move)
             {
                 var d=site.transform.position-transform.position;
@@ -163,6 +167,17 @@ namespace Conclusion.World
             }
             figure.rotation=Quaternion.Slerp(figure.rotation,facing,1-Mathf.Exp(-12*Time.deltaTime));
             Record(tool,item,swings?Look.Swings:(byte)0,hop,figure.eulerAngles.y);
+        }
+
+        void Pose()
+        {
+            Current=post.act==Doing.Read?Motion.Read:Motion.Sit;
+            animator.SetFloat(speedId,0);
+            animator.SetInteger(actId,(int)Current);
+            visual.Hold(null);
+            Open(Current==Motion.Read);
+            // A child takes less of the bench.
+            figure.SetPositionAndRotation(post.rest.position+post.rest.forward*(seatShift*figure.localScale.x),post.rest.rotation);
         }
 
         // Somebody of the settlement. What he does is written on the place where he stands.

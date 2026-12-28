@@ -70,7 +70,8 @@ public class CraftPlayTests : WirePlay
         Assert.AreEqual((int)Item.Count,kit.items.Length);
         var got=Farm.recipes.Select(r=>r.product).Concat(host.sites.Select(s=>s.Product)).Concat(host.Houses.SelectMany(h=>h.Rule.services).Select(s=>s.gives)).ToHashSet();
         if(host.Woods.kinds.Any(k=>k.gives==SiteKind.Oak && k.units>0)) got.Add(Item.Oak);
-        var used=Farm.recipes.SelectMany(FarmConfig.CostOf).Concat(Farm.build.list.SelectMany(b=>b.Cost)).Concat(Farm.build.list.SelectMany(b=>b.steps).SelectMany(s=>s.cost)).Select(p=>p.item).Concat(Gear.Worn).Append(Item.Sickle).ToHashSet();
+        if(Farm.build.list.Any(b=>b.kind==SiteKind.Hive)) got.Add(Item.Comb);
+        var used=Farm.recipes.SelectMany(FarmConfig.CostOf).Concat(Farm.build.list.SelectMany(b=>b.Cost)).Concat(Farm.build.list.SelectMany(b=>b.steps).SelectMany(s=>s.cost)).Select(p=>p.item).Concat(Gear.Worn).Append(Item.Sickle).Concat(Farm.venues.fare.Concat(Farm.venues.everyday).Select(g=>g.item)).ToHashSet();
         for(var i=Item.Clay;i<Item.Count;i++)
         {
             Assert.IsNotEmpty(Labels.Name(i)); Assert.IsNotEmpty(Labels.Note(i),i.ToString()); Assert.IsNotNull(kit.Of(i),i.ToString());

@@ -46,6 +46,8 @@ namespace Conclusion.World
         public string[] rungs={};
         // The settlement by the well. No homes means the file is older than it.
         public FolkData folk=new();
+        // Shops, taverns and schools of the players.
+        public VenueData[] venues={};
 
         // Null when the file can be used. Checked in full before anything in the world changes.
         public string Problem()
@@ -53,7 +55,7 @@ namespace Conclusion.World
             if(saveVersion<1 || string.IsNullOrEmpty(worldId)) return "Файл пошкоджено";
             if(saveVersion>Current) return "Збереження зроблено новішою версією гри";
             bool ok=Good(seconds) && seconds>=0 && Good(pace) && hero!=null && market!=null && craft!=null &&
-                bag!=null && store!=null && plots!=null && sites!=null && family!=null && animals!=null && quests!=null && asked!=null && buildings!=null && crafts!=null && guests!=null && packs!=null && estates!=null && folk!=null;
+                bag!=null && store!=null && plots!=null && sites!=null && family!=null && animals!=null && quests!=null && asked!=null && buildings!=null && crafts!=null && guests!=null && packs!=null && estates!=null && folk!=null && venues!=null;
             if(!ok) return "Файл пошкоджено";
             ok=Near(hero.at) && Good(hero.turn) && Good(hero.yaw) && Good(hero.pitch) && Share(hero.health) && Good(hero.downFor) && Good(hero.load) && hero.armour>0 && hero.armour<=1 && Worth(hero.fresh,hero.freshGain,hero.full) && Worth(hero.keen,0,0) && hero.side<=(byte)Side.Crown && home>=0 && Fine(folk) && Fine(hero.skills) &&
                 Fine(bag) && Fine(store) && Fine(market.goods) && Fine(market.bought) && Fine(market.sold) && Fine(market.aim) && Fine(market.taken) && Good(market.looked) && market.homes>=0 && market.trip!=null && Good(market.trip.back) && market.trip.cash>=0 && Fine(market.trip.goods) && market.cash>=0 && market.experience>=0 &&
@@ -65,6 +67,7 @@ namespace Conclusion.World
                 Array.TrueForAll(estates,e=>e!=null && e.lot>=0 && e.owner!=null && e.name!=null && e.rungs!=null && Fine(e.store) && Fine(e.raid)) && rungs!=null && Whole(hero.tools) &&
                 Array.TrueForAll(guests,g=>g!=null && !string.IsNullOrEmpty(g.id) && Whole(g.tools) && Near(g.at) && Fine(g.bag) && Fine(g.skills) && g.trade>=0 && Good(g.health) && g.health<=100 && Good(g.reputation) && g.reputation<=100 && g.quests!=null && Array.TrueForAll(g.quests,q=>q!=null && q.Good()) && g.armour>0 && g.armour<=1 && g.load>=0 && g.load<=1 && Worth(g.fresh,g.freshGain,g.full) && Worth(g.keen,0,0) && g.side<=(byte)Side.Crown && Fine(g.regards) && g.study!=null && g.study.Good()) &&
                 Array.TrueForAll(packs,p=>p!=null && !string.IsNullOrEmpty(p.id) && p.owner!=null && Near(p.at) && Fine(p.goods) && Good(p.until) && p.wear>0 && p.wear<=1) &&
+                Array.TrueForAll(venues,v=>v!=null && v.Good()) &&
                 Array.TrueForAll(crafts,c=>c!=null && Good(c.started) && Good(c.finish)) && built>=0 &&
                 Array.TrueForAll(quests,q=>q!=null && q.Good()) && study!=null && study.Good() && Fine(raid) && Good(reputation) && reputation<=100 && Good(nextEvent) &&
                 Array.TrueForAll(animals,a=>Near(a.at) && Good(a.turn) && Good(a.health) && a.health>=0 && a.loot>=0 && a.more>=0 && a.arrows>=0 && Good(a.goneAt));
@@ -82,12 +85,12 @@ namespace Conclusion.World
         static bool Fine(RaidData r)=>r!=null && Good(r.at) && r.quiet>=0 && r.seen>=0;
         static bool Fine(PersonData p)=>p.traits!=null && p.talents!=null && Array.TrueForAll(p.talents,t=>t>=.5f && t<=1.5f) && Good(p.mood) && p.mood<=100 &&
             Math.Abs(p.everyday)<=100 && Math.Abs(p.deep)<=100 && p.memories!=null && Array.TrueForAll(p.memories,m=>m.what!=null && Good(m.change) && Good(m.at));
-        static bool Fine(SkillData s)=>s!=null && s.crafting>=0 && Good(s.crafting) && s.melee>=0 && Good(s.melee) && s.drill>=0 && Good(s.drill) && s.farming>=0 && Good(s.farming) && s.mining>=0 && Good(s.mining) &&
+        static bool Fine(SkillData s)=>s!=null && s.crafting>=0 && s.trade>=0 && Good(s.trade) && Good(s.crafting) && s.melee>=0 && Good(s.melee) && s.drill>=0 && Good(s.drill) && s.farming>=0 && Good(s.farming) && s.mining>=0 && Good(s.mining) &&
             s.survival>=0 && Good(s.survival) && s.shooting>=0 && Good(s.shooting) && Fine(s.unfinished);
     }
 
     [Serializable] public struct Amount { public string item; public double n; }
-    [Serializable] public sealed class SkillData { public double farming, mining, survival, shooting, crafting, melee, drill; public int drillDay=-1; public Amount[] unfinished={}; }
+    [Serializable] public sealed class SkillData { public double farming, mining, survival, shooting, crafting, melee, trade, drill; public int drillDay=-1; public Amount[] unfinished={}; }
     [Serializable] public sealed class HeroData
     {
         public Vector3 at;

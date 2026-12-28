@@ -152,7 +152,7 @@ namespace Conclusion.World
             foreach(var s in sites)
             {
                 // Beds, stores and fields belong to a household. The forest and the rocks belong to nobody.
-                if(!s || s.kind!=kind || s.Lot!=r.Lot && s.Product==Item.Count || !s.CanReserve(r.id,action,out _) || home && (s.access.position-home.access.position).sqrMagnitude>range*range) continue;
+                if(!s || s.kind!=kind || s.Lot!=r.Lot && (s.Product==Item.Count || kind==SiteKind.Hive) || !s.CanReserve(r.id,action,out _) || home && (s.access.position-home.access.position).sqrMagnitude>range*range) continue;
                 nearby.Add((Way(s.access.position),s,-1));
             }
             // Of two trees equally near, the one closer to home, so that nobody wanders off from one to the next.
@@ -220,13 +220,13 @@ namespace Conclusion.World
             if(Visiting || HomeLot>=0)
             {
                 foreach(var r in family) if(r.gameObject.activeSelf && (IsFallen(r.transform) || Ours(r.Lot))) Consider(r.transform,r.transform.position,IsFallen(r.transform)?.9f:0);
-                foreach(var s in sites) if(s==trader || s==office || s.Product!=Item.Count && s.units>0 || s.kind==SiteKind.Seat || s.Lot>=0 && Ours(s.Lot)) AtWork(s);
+                foreach(var s in sites) if(s==trader || s==office || Keeps(s.kind) || s.Product!=Item.Count && s.units>0 && (s.kind!=SiteKind.Hive || Ours(s.Lot)) || s.kind==SiteKind.Seat || s.Lot>=0 && Ours(s.Lot)) AtWork(s);
                 Game();
                 Thicket();
                 return result;
             }
             foreach(var r in family) Consider(r.transform,r.transform.position,r.Plight.Down?.9f:0);
-            foreach(var s in sites) if(s.Lot<0) AtWork(s);
+            foreach(var s in sites) if(s.Lot<0 || Keeps(s.kind)) AtWork(s);
             Game();
             Thicket();
             return result;

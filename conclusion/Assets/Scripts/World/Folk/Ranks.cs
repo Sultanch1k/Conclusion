@@ -22,6 +22,7 @@ namespace Conclusion.World
     {
         [Header("LOGIC 11.2, the score of a candidate")] public float skill=10;
         public float trust=.3f, regard=.2f, term=5, ally=10, scandal=20;
+        [Tooltip("What the shop, the tavern and the school of a man add: points for one of their fame, and at most")] public float renown=.1f, renownMost=12;
         [Tooltip("A certificate is one point of skill, and so are these many errands for the leader")] public int errands=2;
         public int skillMost=5;
         [Tooltip("From here on the hetman himself speaks for a man")] public float allied=60;
@@ -83,9 +84,9 @@ namespace Conclusion.World
     }
     public readonly struct Merit
     {
-        public readonly float skill, trust, regard, terms, ally, scandals;
-        public float Total=>skill+trust+regard+terms+ally-scandals;
-        public Merit(float skill,float trust,float regard,float terms,float ally,float scandals) { this.skill=skill; this.trust=trust; this.regard=regard; this.terms=terms; this.ally=ally; this.scandals=scandals; }
+        public readonly float skill, trust, regard, terms, ally, scandals, renown;
+        public float Total=>skill+trust+regard+terms+ally+renown-scandals;
+        public Merit(float skill,float trust,float regard,float terms,float ally,float scandals,float renown=0) { this.renown=renown; this.skill=skill; this.trust=trust; this.regard=regard; this.terms=terms; this.ally=ally; this.scandals=scandals; }
     }
 
     // Ranks of the army. The same rules for the hero, for a guest and on a dedicated server.
@@ -182,10 +183,10 @@ namespace Conclusion.World
         float RivalOf(Rank k)=>Duty.rival+Duty.spread*(Neighbour.Mix(k.id+k.man,worldSeed,7)%201/100f-1);
 
         // ------------------------------------------------------------ the score. LOGIC 11.2
-        Merit MeritOf(Rank k,Ties t,StudyData s)=>MeritOf(k,home=>t.regards.TryGetValue(home,out var r)?r:null,s);
+        Merit MeritOf(Rank k,Ties t,StudyData s,string who)=>MeritOf(k,home=>t.regards.TryGetValue(home,out var r)?r:null,s,who);
         // Of anybody who has ever been here, from the file when he is away.
-        Merit MeritOf(Rank k,string who)=>TiesOf(who) is {} t?MeritOf(k,t,StudyOf(who)):MeritOf(k,home=>Absent(who,home),StudyOf(who) ?? new StudyData());
-        Merit MeritOf(Rank k,Func<string,Regard> regards,StudyData s)
+        Merit MeritOf(Rank k,string who)=>TiesOf(who) is {} t?MeritOf(k,t,StudyOf(who),who):MeritOf(k,home=>Absent(who,home),StudyOf(who) ?? new StudyData(),who);
+        Merit MeritOf(Rank k,Func<string,Regard> regards,StudyData s,string who)
         {
             var r=regards(k.home);
             float all=0;
@@ -195,9 +196,9 @@ namespace Conclusion.World
             int papers=Array.FindAll(k.courses,c=>Has(s,c)).Length, skill=Mathf.Min(Duty.skillMost,papers+(r==null?0:r.done/Mathf.Max(1,Duty.errands)));
             // Nobody is kept out for his birth or faith in this version, so the historical share is always one.
             return new Merit(Duty.skill*skill,Duty.trust*all/Mathf.Max(1,leaders),Duty.regard*(r?.opinion ?? Folk.start),Duty.term*(r?.terms ?? 0),
-                regards(Chief(side)) is {} chief && chief.opinion>=Duty.allied?Duty.ally:0,Duty.scandal*(r?.scandals ?? 0));
+                regards(Chief(side)) is {} chief && chief.opinion>=Duty.allied?Duty.ally:0,Duty.scandal*(r?.scandals ?? 0),Mathf.Min(Duty.renownMost,Duty.renown*RenownOf(who)));
         }
-        public Merit MeritOf(Rank k)=>MeritOf(k,ties,study);
+        public Merit MeritOf(Rank k)=>MeritOf(k,ties,study,Owner);
         // What a man still lacks before he may ask. Null when the leader will hear him.
         string Unfit(Fighter f,Rank k,Ties t,StudyData s,bool serves)
         {
@@ -222,7 +223,7 @@ namespace Conclusion.World
             // One wish at a time: a new plea takes back the older one.
             foreach(var x in ranks) x.pleas=Array.FindAll(x.pleas,p=>p.who!=f.Key);
             Array.Resize(ref d.pleas,d.pleas.Length+1);
-            d.pleas[^1]=new Plea{who=f.Key,name=CallName(f),score=MeritOf(k,t,s).Total,at=Seconds};
+            d.pleas[^1]=new Plea{who=f.Key,name=CallName(f),score=MeritOf(k,t,s,f.Key).Total,at=Seconds};
             RegardOf(t,k.home).verdict="";
             FolkRevision++;
             ok=true;

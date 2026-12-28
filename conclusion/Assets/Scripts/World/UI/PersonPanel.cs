@@ -8,11 +8,11 @@ namespace Conclusion.World
     {
         // The second page of the family window. The hero is the last tab and has only skills.
         bool nature;
-        static readonly Skill[] shown={Skill.Farming,Skill.Mining,Skill.Survival,Skill.Melee,Skill.Shooting,Skill.Crafting};
+        static readonly Skill[] shown={Skill.Farming,Skill.Mining,Skill.Survival,Skill.Melee,Skill.Shooting,Skill.Crafting,Skill.Trade};
 
         static string SkillIcon(Skill s)=>s switch
         {
-            Skill.Farming=>"Grain", Skill.Mining=>"Stone", Skill.Survival=>"a_Berries", Skill.Melee=>"Axe", Skill.Shooting=>"Bow", _=>"a_Work"
+            Skill.Farming=>"Grain", Skill.Mining=>"Stone", Skill.Survival=>"a_Berries", Skill.Melee=>"Axe", Skill.Shooting=>"Bow", Skill.Trade=>"a_Market", _=>"a_Work"
         };
         internal static string OpinionWord(float v)=>v<-40?"Ображається на вас":v<-10?"Тримається осторонь":v<10?"Ставиться спокійно":v<35?"Приязно":v<65?"Довіряє вам":"Готові одне за одного горою";
         internal static string MoodWord(float v)=>v<10?"У розпачі":v<20?"Дуже зле на душі":v<40?"Сумно":v<65?"Спокійно":v<85?"Добрий настрій":"Радість";
@@ -51,6 +51,7 @@ namespace Conclusion.World
             foreach(var skill in shown)
             {
                 var s=skill;
+                if(!r && s==Skill.Trade) continue; // his own practice is with the merchant, the row below
                 if(r && s==Skill.Crafting) continue; // relatives do not work at the bench yet
                 Row(kit.Of(SkillIcon(s))??kit.Of(Enum.TryParse<Item>(SkillIcon(s),out var i)?i:Item.Count),Labels.Name(s),r?host.TalentOf(r,s):1,()=>host.PracticeOf(r,s),s);
             }

@@ -66,6 +66,7 @@ MonoBehaviour:
     always: 0
     head: 0
   metre: 1.020408
+  post: {fileID: 0}
 --- !u!195 &8313843675225606034
 NavMeshAgent:
   m_ObjectHideFlags: 0

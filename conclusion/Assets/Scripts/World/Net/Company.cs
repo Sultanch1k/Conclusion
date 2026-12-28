@@ -226,6 +226,7 @@ namespace Conclusion.World
             RestorePlots(l.plots);
             SeeCrafts(l.crafts);
             RestorePacks(l.packs);
+            SeeVenues(heardVenues);
             greened=double.NegativeInfinity;
         }
         internal void Loose(int number,Vector3 from,Vector3 to,int prey,bool whole,float air)

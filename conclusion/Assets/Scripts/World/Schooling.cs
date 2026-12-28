@@ -165,7 +165,7 @@ namespace Conclusion.World
         internal bool Read(Relative r,double elapsed)
         {
             if(r.Learns is not {} s) return true;
-            r.LearnLeft-=elapsed*(r.Nature.Has("Smart")?Kin.smart:1)*MoodPace(r);
+            r.LearnLeft-=elapsed*(r.Nature.Has("Smart")?Kin.smart:1)*MoodPace(r)*Schooled(r.Lot);
             if(r.LearnLeft>0) return false;
             // The book is worth the level that was paid for. Whoever has got there by work meanwhile finds a little more in it.
             int to=Mathf.Clamp(r.LearnTo,1,Mathf.Min(School.most,farm.levels.Length));

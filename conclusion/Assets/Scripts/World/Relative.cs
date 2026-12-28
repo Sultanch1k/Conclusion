@@ -37,6 +37,8 @@ namespace Conclusion.World
         public int Wounds { get; internal set; }
         public Character Nature { get; }=new Character();
         public WorldSite ActiveSite { get; internal set; }
+        // The shop, the tavern or the school he keeps at this moment.
+        public WorldSite Keeps { get; internal set; }
         internal float walkSpeed, acceleration;
         internal double LastTalk = -10000;
         // Set while the owner holds a conversation. The body waits, the simulation goes on.

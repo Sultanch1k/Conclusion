@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Conclusion.World
 {
-    public enum Skill { Farming, Mining, Survival, Crafting, Melee, Shooting }
+    public enum Skill { Farming, Mining, Survival, Crafting, Melee, Shooting, Trade }
 
     [Serializable]
     public sealed class KinRules
@@ -75,7 +75,7 @@ namespace Conclusion.World
             for(int i=0;i<r.Skills.talent.Length;i++) r.Skills.talent[i]=Character.Talent(dice,Kin);
             if(past==null) return;
             if(Character.Fits(past.traits)) c.Traits=past.traits;
-            if(past.talents.Length==r.Skills.talent.Length) Array.Copy(past.talents,r.Skills.talent,past.talents.Length);
+            Array.Copy(past.talents,r.Skills.talent,Math.Min(past.talents.Length,r.Skills.talent.Length));
             if(past.mood<0) return;
             c.Mood=past.mood;
             c.everyday=past.everyday;
@@ -104,7 +104,7 @@ namespace Conclusion.World
         }
 
         // ------------------------------------------------------------ skills
-        static Skill SkillOf(SiteKind kind)=>kind==SiteKind.Field?Skill.Farming:kind is SiteKind.Berries or SiteKind.Snare?Skill.Survival:Skill.Mining;
+        static Skill SkillOf(SiteKind kind)=>kind==SiteKind.Field?Skill.Farming:kind is SiteKind.Berries or SiteKind.Snare or SiteKind.Hive?Skill.Survival:Skill.Mining;
         public int LevelOf(Relative r,Skill s)=>farm.Level((r?r.Skills:hero).xp[(int)s]);
         public double PracticeOf(Relative r,Skill s)=>(r?r.Skills:hero).xp[(int)s];
         public float TalentOf(Relative r,Skill s)=>(r?r.Skills:hero).talent[(int)s];

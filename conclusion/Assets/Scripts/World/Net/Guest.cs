@@ -243,6 +243,7 @@ namespace Conclusion.World
             if(s.Lot>=0 && !Holds(v,s)) return "Це садиба гравця "+(EstateAt(s.Lot)?.Name ?? "");
             if(s.Lot>=0)
                 return s.Plot!=null?Till(v,s):s.kind switch { SiteKind.Bed or SiteKind.Seat=>Settle(v.Fighter,s), SiteKind.Pantry=>"Ваша скриня", _=>Labels.Station(s.kind) };
+            if(s.kind==SiteKind.Hive) return "Це чужа пасіка";
             if(s.Product==Item.Count) return Hosted && HomeLot<0?"Це належить господарю":"Це належить громаді";
             if(v.Work==s) { Halt(v); return "Роботу призупинено"; }
             Halt(v);

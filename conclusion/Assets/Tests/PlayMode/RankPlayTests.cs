@@ -384,7 +384,7 @@ public class RankPlayTests : WirePlay
         Regarded(host.Ties,"Scribe",80,10);
         Assert.True(host.Speak(Owner,Parley.Plead,Who(Scribe)));
         double asked=host.Seconds;
-        for(int i=0;i<200 && !News("Penman").mine;i++) host.Advance(10800);
+        for(int i=0;i<(Rules.waits+2)*8 && !News("Penman").mine;i++) host.Advance(10800);
         Assert.Less(host.Seconds-asked,(Rules.waits+1)*86400); Assert.Greater(host.Seconds-asked,(Rules.waits-2)*86400);
         Assert.True(News("Penman").mine,host.Ties.Regards["Scribe"].verdict);
         // Nonsense in a file is found.

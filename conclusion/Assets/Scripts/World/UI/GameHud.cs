@@ -17,7 +17,7 @@ namespace Conclusion.World
         public UiKit kit { get; private set; }
         public UIDocument Document { get; private set; }
         public AudioSource source;
-        public enum Panel { None, Bag, Craft, Orders, Market, Quests, Build, Settings, Study, Together, Deal, Map, Folk, Begin }
+        public enum Panel { None, Bag, Craft, Orders, Market, Quests, Build, Settings, Study, Together, Deal, Map, Folk, Begin, Venue }
         public Panel Shown { get; private set; }
         public bool Busy => Shown!=Panel.None;
         const string Me=HamletServer.Owner;
@@ -284,13 +284,20 @@ namespace Conclusion.World
             if(s.Product!=Item.Count) return Labels.Resource(s)+"  ("+s.units+")";
             return s.kind switch
             {
-                SiteKind.Merchant=>"Торгувати", SiteKind.Office=>"Говорити з писарем", SiteKind.Pantry=>s.Lot>=0?"Відкрити скриню":"Відкрити комору", SiteKind.Bed=>host.Hero.Seat==s?"Підвестися":"Лягти відпочити", SiteKind.Seat=>host.Hero.Seat==s?"Підвестися":host.Dines(s)?"Пообідати за столом":"Сісти відпочити", SiteKind.Bench=>"Майструвати", SiteKind.Oven=>"Пекти хліб", SiteKind.Forge=>"Кувати й лагодити", SiteKind.Kiln=>"Випалювати цеглу, вапно й вугілля", SiteKind.Trestle=>"Розпилювати колоди",
+                SiteKind.Merchant=>"Торгувати", SiteKind.Office=>"Говорити з писарем", SiteKind.Shop or SiteKind.Tavern or SiteKind.School=>Welcome(s), SiteKind.Pantry=>s.Lot>=0?"Відкрити скриню":"Відкрити комору", SiteKind.Bed=>host.Hero.Seat==s?"Підвестися":"Лягти відпочити", SiteKind.Seat=>host.Hero.Seat==s?"Підвестися":host.Dines(s)?"Пообідати за столом":"Сісти відпочити", SiteKind.Bench=>"Майструвати", SiteKind.Oven=>"Пекти хліб", SiteKind.Forge=>"Кувати й лагодити", SiteKind.Kiln=>"Випалювати цеглу, вапно й вугілля", SiteKind.Trestle=>"Розпилювати колоди",
                 SiteKind.Field=>s.Plot.Stage switch
                 {
                     Phase.Empty or Phase.Sowing=>"Сіяти", Phase.Growing=>"Достигне за "+host.Eta(s.Plot.RipeAt-host.Seconds), _=>"Жати"
                 },
                 _=>"Оглянути"
             };
+        }
+
+        string Welcome(WorldSite s)
+        {
+            var v=host.VenueAt(s);
+            if(v==null) return Labels.Station(s.kind);
+            return v.Name+(host.Ours(s.Lot)?v.Data.till>0?$":  виторг {v.Data.till}":":  господарювати":"  •  "+host.OwnerOf(s.Lot));
         }
 
         string Goal()
@@ -588,7 +595,7 @@ namespace Conclusion.World
                         if(s.kind is SiteKind.Bed or SiteKind.Seat || s.Product!=Item.Count && s.units<=0 || d>40 || s.kind is SiteKind.Berries or SiteKind.Timber && d>9) continue;
                         Put(s.access.position+Vector3.up*1.35f,s.kind switch
                         {
-                            SiteKind.Merchant=>"Купець", SiteKind.Office=>"Писар", SiteKind.Pantry=>s.Lot>=0?"Скриня":"Комора", SiteKind.Oven or SiteKind.Bench or SiteKind.Forge or SiteKind.Kiln or SiteKind.Trestle=>Labels.Station(s.kind),
+                            SiteKind.Merchant=>"Купець", SiteKind.Office=>"Писар", SiteKind.Pantry=>s.Lot>=0?"Скриня":"Комора", SiteKind.Oven or SiteKind.Bench or SiteKind.Forge or SiteKind.Kiln or SiteKind.Trestle or SiteKind.Brew=>Labels.Station(s.kind), SiteKind.Shop or SiteKind.Tavern or SiteKind.School=>host.VenueAt(s)?.Name ?? Labels.Station(s.kind),
                             SiteKind.Field=>s==host.Fields[0]?"Поле 1":s==host.Fields[1]?"Поле 2":"Поле", _=>Labels.Resource(s)
                         },"place");
                     }
@@ -660,9 +667,10 @@ namespace Conclusion.World
             if(!t.TryGetComponent<WorldSite>(out var s)) return false;
             var p=s.kind switch
             {
-                SiteKind.Merchant=>Panel.Market, SiteKind.Office=>Panel.Study, SiteKind.Pantry=>Panel.Bag, _ when s.Shop!=null=>Panel.Craft, _=>Panel.None
+                SiteKind.Merchant=>Panel.Market, SiteKind.Office=>Panel.Study, SiteKind.Pantry=>Panel.Bag, SiteKind.Shop or SiteKind.Tavern or SiteKind.School=>Panel.Venue, _ when s.Shop!=null=>Panel.Craft, _=>Panel.None
             };
             if(p==Panel.None) return false;
+            if(p==Panel.Venue) { OpenVenue(s); Sound(kit.sounds.open); return true; }
             if(p==Panel.Study) { OpenStudy(); Sound(kit.sounds.open); return true; }
             Show(p);
             Sound(kit.sounds.open);

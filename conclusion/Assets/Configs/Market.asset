@@ -198,3 +198,23 @@ MonoBehaviour:
     target: 1
     initial: 0
     daily: 1
+  - item: 34
+    price: 6
+    target: 8
+    initial: 3
+    daily: 8
+  - item: 35
+    price: 9
+    target: 8
+    initial: 3
+    daily: 8
+  - item: 36
+    price: 4
+    target: 12
+    initial: 6
+    daily: 14
+  - item: 37
+    price: 4
+    target: 12
+    initial: 6
+    daily: 14

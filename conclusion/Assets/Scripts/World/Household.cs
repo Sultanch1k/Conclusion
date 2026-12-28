@@ -7,8 +7,8 @@ namespace Conclusion.World
     internal sealed class Worker
     {
         internal readonly double[] fraction=new double[(int)Item.Count];
-        internal readonly double[] xp=new double[6];
-        internal readonly float[] talent={1,1,1,1,1,1};
+        internal readonly double[] xp=new double[7];
+        internal readonly float[] talent={1,1,1,1,1,1,1};
         // Fighting practice of the current day.
         internal double drill;
         internal int drillDay=-1;
@@ -178,7 +178,7 @@ namespace Conclusion.World
             {
                 SiteKind.Berries=>berryRate, SiteKind.Timber=>timberRate, SiteKind.Stone=>stoneRate,
                 SiteKind.Ore=>farm.oreRate, SiteKind.Snare=>farm.snareRate, SiteKind.Field=>1,
-                SiteKind.Clay=>farm.clayRate, SiteKind.Oak=>timberRate*farm.oakShare, SiteKind.Vein=>farm.oreRate*farm.veinShare,
+                SiteKind.Clay=>farm.clayRate, SiteKind.Hive=>berryRate, SiteKind.Oak=>timberRate*farm.oakShare, SiteKind.Vein=>farm.oreRate*farm.veinShare,
                 _=>farm.mineralRate
             });
         }
@@ -268,6 +268,7 @@ namespace Conclusion.World
             // The last hour of a day belongs to that day.
             RankTick(elapsed);
             FolkTick();
+            VenueTick(elapsed);
             foreach(var v in Visitors.ToArray()) GuestTick(v,elapsed);
             if(!Work) return;
             // Whoever has put the axe away does not chop any more.

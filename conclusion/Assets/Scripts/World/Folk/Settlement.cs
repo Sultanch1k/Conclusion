@@ -16,7 +16,7 @@ namespace Conclusion.World
     [Serializable] public sealed class HomeData { public string id=""; public Amount[] stock={}, sold={}; }
     [Serializable] public sealed class FolkData { public int day=-1; public HomeData[] homes={}; public Regard[] regards={}; public RankData[] ranks={}; }
     // The same for the eyes of one guest, with the last words he has heard.
-    [Serializable] public sealed class FolkLetter { public FolkData now=new(); public string speaker="", words=""; public int spoken; public Quest[] offers={}; public RankNews[] ranks={}; public bool fair; }
+    [Serializable] public sealed class FolkLetter { public FolkData now=new(); public string speaker="", words=""; public int spoken; public Quest[] offers={}; public RankNews[] ranks={}; public bool fair; public VenueData[] venues={}; }
 
     // Everything between one player and the settlement.
     public sealed class Ties
@@ -253,6 +253,8 @@ namespace Conclusion.World
             if(Held(f) is {} rank && hello.Length<16) hello=hello[..^1]+", "+Named(rank.id).address+"!";
             if(Leads(h)) return Audience(f,t,e,r,h,hello);
             if(h.Rule.side==Side.Crown && Fair && t.tale%3==0) return hello+" Сьогодні торг, беремо більше й платимо краще.";
+            // Whoever has been to a shop or a tavern of the player tells him how it was.
+            if(t.tale%2==0 && VenueTalk.About(venues,LotOf(f),n,t.tale/2,Seconds) is {} word) return hello+" "+word;
             // What hurts comes first: an empty store is on everybody's mind.
             foreach(var w in h.Rule.wants)
                 if(h.Has(w.item)<w.use && (t.tale+w.use)%2==0) return $"{hello} {Labels.Name(w.item)} у нас закінчується. Принесете, заплатимо по {PayFor(h,w)}.";
@@ -431,7 +433,7 @@ namespace Conclusion.World
             if(!Visiting) RestoreRanks(d.ranks);
             FolkRevision++;
         }
-        internal FolkLetter LetterFor(Visitor v)=>new(){now=CaptureFolk(v.Ties),speaker=v.Ties.Speaker,words=v.Ties.Words,spoken=v.Ties.Spoken,offers=List(v.Ties.offers),ranks=NewsFor(v.Key,v.Slot),fair=FairOpen};
+        internal FolkLetter LetterFor(Visitor v)=>new(){now=CaptureFolk(v.Ties),speaker=v.Ties.Speaker,words=v.Ties.Words,spoken=v.Ties.Spoken,offers=List(v.Ties.offers),ranks=NewsFor(v.Key,v.Slot),fair=FairOpen,venues=VenuesFor(v.Key)};
         static Quest[] List(Dictionary<string,Quest> d) { var all=new Quest[d.Count]; d.Values.CopyTo(all,0); return all; }
         internal void Own(FolkLetter l)
         {
@@ -444,6 +446,9 @@ namespace Conclusion.World
             ties.Words=l.words ?? "";
             ties.Spoken=l.spoken;
             FairOpen=l.fair;
+            SeeVenues(heardVenues=l.venues);
         }
+        // The letter may come before the walls it speaks of.
+        VenueData[] heardVenues;
     }
 }

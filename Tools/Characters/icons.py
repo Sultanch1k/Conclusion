@@ -79,7 +79,23 @@ oakl=lambda c,a,s:(lambda p:rot(both(lambda q:np.hypot(q[:,0]/1.0,q[:,2]/2.05)-(
 ingl=lambda c,a:(lambda p:rot(both(both(lambda q:np.abs(q[:,0])-(.74-.22*(q[:,2])),lambda q:np.abs(q[:,1])-(.185-.24*q[:,2])),lambda q:np.abs(q[:,2])-.125,k=.03),'z',a)(p-np.array(c)))
 lat=un(*[(lambda p,k=k,s=s:np.maximum(np.maximum(np.abs((p[:,0]+s*p[:,2])/1.4142-k*.42)-.026,np.abs(p[:,1])-.060),np.maximum(np.abs(p[:,0])-.62,np.abs(p[:,2])-.80))) for k in(-1.5,-.5,.5,1.5) for s in(-1,1)],k=0)
 pane=box((0,0,0),(.62,.030,.80),.01); fr=cut(box((0,0,0),(.76,.085,.94),.03),box((0,0,0),(.62,.3,.80),.01),k=.01)
+# block 34: honey in the comb, mead, beer, candles
+C.update(wax='E9B655',honey='D07F16',ale='B4702A',tallow='F3E3BC',flame='FFA62B',jug='A9583A')
+def _cells(p,s=.335):
+    h=s*3**.5; x,z=p[:,0],p[:,2]; a=np.hypot(x-np.round(x/s)*s,z-np.round(z/h)*h); b=np.hypot(x-(np.floor(x/s)+.5)*s,z-(np.floor(z/h)+.5)*h); return np.minimum(a,b)-.40*s
+combo=lambda p:np.hypot(np.maximum(np.abs(p[:,0])-.52,0),np.maximum(np.abs(p[:,2]-.12)-.36,0))-.36+.05*np.sin(p[:,0]*7+p[:,2]*3)
+cbody=cut(both(combo,lambda p:np.abs(p[:,1])-.20,k=.04),lambda p:np.maximum(_cells(p),p[:,1]+.06),k=.02)
+chon=un(both(both(combo,lambda p:np.abs(p[:,1]+.02)-.07),lambda p:-(np.hypot(p[:,0]-.35,p[:,2]-.45)-.36),k=.02),tube([(-.42,-.20,-.05),(-.44,-.22,-.45),(-.43,-.21,-.80)],[.15,.085,.115]),tube([(.05,-.20,-.2),(.06,-.22,-.50),(.06,-.21,-.66)],[.12,.07,.09]),ell((-.18,-.10,-1.0),(.58,.34,.075)),k=.06)
+jugb=loft([(-.92,0,0,.40,.40),(-.55,0,0,.62,.62),(-.12,0,0,.66,.66),(.26,0,0,.44,.44),(.44,0,0,.27,.27),(.66,0,0,.29,.29)])
+jug=un(jugb,tube([(.40,0,.40),(.86,0,.28),(.84,0,-.16),(.58,0,-.32)],[.075,.080,.080,.070]),k=.03)
+mugb=loft([(-.86,-.12,0,.60,.60),(.34,-.12,0,.52,.52)])
+mug_=un(bump(mugb,lambda p:-.022*(np.abs(np.sin(np.arctan2(p[:,1],p[:,0]+.12)*7))<.16)),tube([(.36,0,.10),(.90,0,.12),(.94,0,-.46),(.42,0,-.58)],[.085,.085,.085,.085]),k=.015)
+taper=lambda x,y,a,b,r:cone((x,y,a),(x,y,b),r,r*.86)
 ICONS={
+ 'Comb':[(cbody,'wax'),(chon,'honey')],
+ 'Mead':[(jug,'jug'),(both(grow(jugb,.022),lambda p:np.abs(p[:,2]+.20)-.085,k=.01),'cream'),(un(ell((0,0,.74),(.40,.40,.15)),bump(loft([(.44,0,0,.36,.36),(.72,0,0,.33,.33)]),lambda p:.035*np.sin(np.arctan2(p[:,1],p[:,0])*9)),k=.05),'wax'),(both(grow(loft([(.44,0,0,.36,.36),(.72,0,0,.33,.33)]),.04),lambda p:np.abs(p[:,2]-.58)-.045,k=.01),'red'),(un(ell((-.10,-.66,-.20),(.13,.06,.075)),k=0),'honey')],
+ 'Beer':[(mug_,'wood'),(un(*[both(grow(mugb,.030),lambda p,z=z:np.abs(p[:,2]-z)-.055,k=.01) for z in(-.66,.10)],k=0),'coal2'),(un(*[ell((-.12+x,y,z),(r,r,r*.8)) for x,y,z,r in((-.28,-.12,.42,.30),(.10,-.26,.46,.31),(.30,.05,.44,.28),(-.05,.25,.44,.32),(-.02,-.02,.66,.33),(-.42,-.34,.22,.16),(-.44,-.36,.04,.10))],k=.07),'white')],
+ 'Candle':[(un(taper(-.40,0,-.95,.28,.17),taper(.02,-.14,-.95,.52,.17),taper(.42,.02,-.95,.10,.17),*[ell((x,y,z),(.05,.04,.13)) for x,y,z in((-.50,-.13,.02),(.12,-.28,.26),(.34,-.12,-.12))],k=.02),'tallow'),(un(*[tube([(x,y,z),(x+.01,y,z+.13)],[.022,.018]) for x,y,z in((-.40,0,.26),(.02,-.14,.50),(.42,.02,.08))],k=0),'dark'),(un(*[cone((x,y,z),(x+.02,y,z+.22),.085,.012) for x,y,z in((-.40,0,.42),(.02,-.14,.66),(.42,.02,.24))],k=0),'flame'),(un(*[tube([(-.62,-.05,z),(-.36,-.24,z),(.02,-.33,z),(.40,-.20,z),(.62,0,z)],[.05]*5) for z in(-.62,)],k=0),'red')],
  'Clay':[(un(cut(cut(cut(bump(rot(box((-.10,0,-.18),(.66,.50,.46),.20),'y',-7),lambda p:.045*np.sin(p[:,0]*3.9+1)*np.sin(p[:,1]*4.3)*np.sin(p[:,2]*4.6+.5)),ell((-.42,-.34,.36),(.115,.25,.17)),k=.05),ell((-.10,-.36,.41),(.115,.25,.17)),k=.05),ell((.22,-.34,.40),(.115,.25,.17)),k=.05),bump(ell((.66,-.30,-.50),(.30,.27,.23)),lambda p:.03*np.sin(p[:,0]*9)*np.sin(p[:,2]*8)),k=.03),'clay')],
  'Lime':[(cut(loft([(-.82,0,0,.50,.50),(.10,0,0,.66,.66)]),loft([(-.60,0,0,.42,.42),(.30,0,0,.62,.62)]),k=.02),'wood'),(un(*[both(grow(loft([(-.82,0,0,.50,.50),(.10,0,0,.66,.66)]),.035),lambda p,z=z:np.abs(p[:,2]-z)-.060,k=.01) for z in(-.62,-.12)],k=0),'coal2'),(bump(un(ell((0,0,.02),(.58,.58,.30)),ell((-.10,-.05,.28),(.32,.32,.24)),k=.12),lambda p:.02*np.sin(p[:,0]*17)*np.sin(p[:,1]*19)*np.sin(p[:,2]*15)),'white')],
  'Brick':[(un(brk(-.30,.02,-.52,4),brk(.46,.20,-.52,-6),k=0),'brick'),(brk(.02,.02,-.20,12),'brickpale'),(brk(.10,-.02,.12,-8),'brick')],
@@ -177,7 +193,7 @@ for n,subs in ICONS.items():
     e=(-2.2,-6,2.6) if not n.startswith('a_') or n in('a_Retreat','a_Market','a_Bag') else (-1.2,-6,1.0)
     if n in('Wood','Board','Oak') : e=(-3.4,-5,3.2)
     if n=='Oak': e=(1.6,-6,1.9)
-    if n in('Axe','Bow','Sabre','Musket','Arrow','Grain','Hide','Coin','a_Work','Nails','Pick','SteelPick','SteelAxe','Saw','Sickle','Glass','a_Yes'): e=(-.8,-6,.9)
+    if n in('Axe','Bow','Sabre','Musket','Arrow','Grain','Hide','Coin','a_Work','Nails','Pick','SteelPick','SteelAxe','Saw','Sickle','Glass','a_Yes','Mead','Comb','Candle'): e=(-.8,-6,.9)
     shot(IC+n+'.png',e,(0,0,-.05),160,2.35)
     for o in obs: bpy.data.objects.remove(o)
 if not only or 'portraits' in only or any(n.startswith('p_') for n in only):

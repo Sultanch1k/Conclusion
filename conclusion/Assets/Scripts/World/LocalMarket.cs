@@ -111,6 +111,16 @@ namespace Conclusion.World
 
         // A guest has a trading practice of his own, the goods and the money of the merchant are the same for all.
         int SkillOf(int[] own)=>own==null?Skill+Bargain:farm.Level(own[0])+own[1];
+        internal void Practise(int by) { int was=Skill; Experience+=by; if(Skill!=was) Revision++; }
+        // What anybody without practice pays here for one piece, 0 when there is none.
+        internal int Asks(Item item)
+        {
+            int at=Array.FindIndex(rules.goods,g=>g.item==item);
+            if(at<0 || Goods[item]<1) return 0;
+            var good=rules.goods[at];
+            good.target=Target(at);
+            return Price(good,Goods[item],0,true,1);
+        }
         internal void Stamp(int revision)=>Revision=revision;
         public int Quote(int index,bool buy,int quantity,int[] own=null)
         {

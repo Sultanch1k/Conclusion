@@ -34,7 +34,7 @@ namespace Conclusion.World
 
         void Show(Panel p)
         {
-            if(p==Panel.Folk && !facing) p=Panel.None;
+            if(p==Panel.Folk && !facing || p==Panel.Venue && counterName==null) p=Panel.None;
             // Nothing else happens before the first question is answered.
             if(host.Choosing && p!=Panel.Together) p=Panel.Begin;
             // Whoever goes back to the choice does not want to be led away by a late answer.
@@ -53,8 +53,8 @@ namespace Conclusion.World
             if(p==Panel.Craft) At(Array.Exists(host.farm.recipes,r=>r.station==Station)?Station:Owns(craftAt)?craftAt:SiteKind.Hands);
             if(p==Panel.None) return;
             var tab=Array.Find(tabs,t=>t.panel==p);
-            windowIcon.style.backgroundImage=p==Panel.Folk?kit.Of("a_Talk"):kit.Of(p==Panel.Begin?"a_Map":p==Panel.Study?"a_Orders":p is Panel.Together or Panel.Deal?"a_Talk":tab.icon);
-            windowTitle.Set(p switch { Panel.Folk=>host.HomeOf(facing)?.Rule.place ?? "", Panel.Bag=>"Запаси", Panel.Craft=>"Ремесло", Panel.Orders=>"Родина", Panel.Market=>"Крамниця Микити", Panel.Quests=>"Доручення", Panel.Build=>"Будівництво", Panel.Study=>"Наука в писаря", Panel.Together=>"Спільна гра", Panel.Deal=>"Обмін", Panel.Map=>"Карта околиць", Panel.Begin=>"Осінь 1648 року. Де ваш дім?", _=>"Меню" });
+            windowIcon.style.backgroundImage=p==Panel.Venue?kit.Of("a_Market"):p==Panel.Folk?kit.Of("a_Talk"):kit.Of(p==Panel.Begin?"a_Map":p==Panel.Study?"a_Orders":p is Panel.Together or Panel.Deal?"a_Talk":tab.icon);
+            windowTitle.Set(p switch { Panel.Venue=>Venue?.Name ?? "Заклад", Panel.Folk=>host.HomeOf(facing)?.Rule.place ?? "", Panel.Bag=>"Запаси", Panel.Craft=>"Ремесло", Panel.Orders=>"Родина", Panel.Market=>"Крамниця Микити", Panel.Quests=>"Доручення", Panel.Build=>"Будівництво", Panel.Study=>"Наука в писаря", Panel.Together=>"Спільна гра", Panel.Deal=>"Обмін", Panel.Map=>"Карта околиць", Panel.Begin=>"Осінь 1648 року. Де ваш дім?", _=>"Меню" });
             windowClose.Show(p!=Panel.Begin);
             window.EnableInClassList("window-small",p is Panel.Settings or Panel.Together);
             window.AddToClassList("folded");
@@ -74,6 +74,7 @@ namespace Conclusion.World
             sign.Add(Station); sign.Add(craftAt); sign.Add(host.RungCount); sign.Add(host.AtForge); sign.Add(host.Making?.left ?? 0); sign.Add(host.ByTheStash);
             foreach(var i in Gear.Worn) sign.Add(Mathf.CeilToInt(host.Hero.ToolLeft(i)*25));
             if(Shown==Panel.Folk) sign.Add(FolkSign());
+            if(Shown==Panel.Venue) sign.Add(VenueSign());
             if(Shown==Panel.Quests) sign.Add(host.FolkRevision);
             if(Shown==Panel.Study) sign.Add(StudySign());
             if(Shown==Panel.Map) { sign.Add(host.Company.Count); sign.Add(host.Packs.Count); }
@@ -98,6 +99,7 @@ namespace Conclusion.World
                     case Panel.Deal: DrawDeal(); break;
                     case Panel.Map: DrawMap(); break;
                     case Panel.Folk: DrawFolk(); break;
+                    case Panel.Venue: DrawVenue(); break;
                     case Panel.Settings: DrawSettings(); break;
                     case Panel.Begin: DrawBegin(); break;
                 }
@@ -349,7 +351,7 @@ namespace Conclusion.World
         int recipe;
         // The workshop whose work is shown.
         SiteKind craftAt=SiteKind.Bench;
-        static readonly (SiteKind kind,string icon)[] workshops={(SiteKind.Hands,"a_Work"),(SiteKind.Bench,"b_Bench"),(SiteKind.Oven,"b_Oven"),(SiteKind.Forge,"b_Forge"),(SiteKind.Trestle,"b_Trestle"),(SiteKind.Kiln,"b_Kiln")};
+        static readonly (SiteKind kind,string icon)[] workshops={(SiteKind.Hands,"a_Work"),(SiteKind.Bench,"b_Bench"),(SiteKind.Oven,"b_Oven"),(SiteKind.Forge,"b_Forge"),(SiteKind.Trestle,"b_Trestle"),(SiteKind.Kiln,"b_Kiln"),(SiteKind.Brew,"b_Brew")};
         SiteKind Station => player.Near && player.Near.TryGetComponent<WorldSite>(out var s) ? s.kind : SiteKind.Bed;
         bool Owns(SiteKind kind)=>kind==SiteKind.Hands || Array.Exists(host.sites,s=>s.kind==kind && host.Ours(s.Lot));
         void At(SiteKind kind)
@@ -577,6 +579,9 @@ namespace Conclusion.World
             Job(jobs,kit.Of(Item.Ore),"Руда","Ore",()=>r.job==SiteKind.Ore);
             Job(jobs,kit.Of(Item.Clay),"Глина","Clay",()=>r.job==SiteKind.Clay);
             Job(jobs,kit.Of("a_Snare"),"Сильця","Snare",()=>r.job==SiteKind.Snare);
+            if(host.Owns(SiteKind.Hive)) Job(jobs,kit.Of(Item.Comb),"Пасіка","Hive",()=>r.job==SiteKind.Hive);
+            foreach(var k in new[]{SiteKind.Shop,SiteKind.Tavern,SiteKind.School})
+                if(host.Owns(k)) { var kind=k; Job(jobs,VenueIcon(kit,k),Labels.Station(k),k.ToString(),()=>r.job==kind); }
             Job(jobs,kit.Of(Item.Bow),"Полювання","Hunt",()=>r.job==SiteKind.Hunt,host.Store[Item.Bow]>0 && host.Store[Item.Arrow]>0);
             // Books are given on the other page, here he only goes on with one.
             if(r.Learns!=null) Job(jobs,kit.Of("a_Book"),"Читання","Learn",()=>r.job==SiteKind.Learn);

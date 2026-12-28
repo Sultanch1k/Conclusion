@@ -115,11 +115,11 @@ namespace Conclusion.World
         public static bool Known(string name,out Item item)
             => Enum.TryParse(name,out item) && Enum.IsDefined(typeof(Item),item) && item!=Item.Count;
         static SkillData Pack(Worker w)=>new(){farming=w.xp[(int)Skill.Farming],mining=w.xp[(int)Skill.Mining],survival=w.xp[(int)Skill.Survival],shooting=w.xp[(int)Skill.Shooting],
-            crafting=w.xp[(int)Skill.Crafting],melee=w.xp[(int)Skill.Melee],drill=w.drill,drillDay=w.drillDay,unfinished=List(i=>w.fraction[(int)i])};
+            crafting=w.xp[(int)Skill.Crafting],melee=w.xp[(int)Skill.Melee],trade=w.xp[(int)Skill.Trade],drill=w.drill,drillDay=w.drillDay,unfinished=List(i=>w.fraction[(int)i])};
         static void Unpack(SkillData s,Worker w)
         {
             w.xp[(int)Skill.Farming]=s.farming; w.xp[(int)Skill.Mining]=s.mining; w.xp[(int)Skill.Survival]=s.survival; w.xp[(int)Skill.Shooting]=s.shooting;
-            w.xp[(int)Skill.Crafting]=s.crafting; w.xp[(int)Skill.Melee]=s.melee; w.drill=s.drill; w.drillDay=s.drillDay;
+            w.xp[(int)Skill.Crafting]=s.crafting; w.xp[(int)Skill.Melee]=s.melee; w.xp[(int)Skill.Trade]=s.trade; w.drill=s.drill; w.drillDay=s.drillDay;
             Each(s.unfinished,(i,n)=>w.fraction[(int)i]=n);
         }
 
@@ -142,6 +142,7 @@ namespace Conclusion.World
             d.packs=CapturePacks();
             d.folk=CaptureFolk(ties);
             d.folk.ranks=CaptureRanks();
+            d.venues=CaptureVenues();
             if(Shop.Busy) d.craft=new CraftData{product=Shop.Current.product.ToString(),started=Shop.Started,finish=Shop.Finish};
             d.family=Array.ConvertAll(family,Portray);
             return d;
@@ -191,6 +192,7 @@ namespace Conclusion.World
             RestoreGuests(d);
             RestorePacks(d.packs);
             RestoreFolk(d.folk);
+            RestoreVenues(d.venues);
             raid=d.raid;
 
             var h=d.hero;

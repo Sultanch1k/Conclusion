@@ -70,6 +70,7 @@ namespace Conclusion.World
                 Part("Приязнь",m.regard,"до вас "+h.Rule.office.to);
                 Part("Служба",m.terms,"відслужені строки");
                 Part(Town(h)?"Слово урядника":"Слово гетьмана",m.ally,m.ally>0?Town(h)?"урядник за вас":"гетьман за вас":$"з приязні {rules.allied:0}");
+                if(m.renown>0) Part("Заклади",m.renown,"слава вашої торгівлі й школи");
                 if(m.scandals>0) Part("Звільнення",-m.scandals,"про це пам’ятають");
                 float most=Mathf.Max(60,Mathf.Max(m.Total,d.rival));
                 var duel=card.Box("row rank-duel",true);

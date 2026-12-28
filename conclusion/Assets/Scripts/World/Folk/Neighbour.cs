@@ -69,14 +69,18 @@ namespace Conclusion.World
         }
         // Nobody is exact to the minute: up to a quarter of an hour sooner or later.
         float Begins(int day,int i)=>this.day[i].from+(Mix(called,day,i*2)%1000/1000f-.5f)*.5f;
-        public Standing Planned(double seconds)
+        public Standing Planned(double seconds)=>host.CallOf(this,seconds) is {} call && call?call:Ordinary(seconds,out _);
+        // Where he would be with nobody to visit.
+        internal Standing Ordinary(double seconds,out bool duty)
         {
+            duty=false;
             if(day.Length==0) return null;
             double hours=seconds/3600+8;
             int today=(int)Math.Floor(hours/24);
             float hour=(float)(hours-today*24.0);
             int at=day.Length-1, when=today-1;
             for(int i=0;i<day.Length && Begins(today,i)<=hour;i++) { at=i; when=today; }
+            duty=day[at].duty;
             if(day[at].duty && host.Beat(beat) is {} post && post) return post;
             var spots=day[at].spots;
             return spots.Length==0?null:spots[Mix(called,when,at*2+1)%spots.Length];
