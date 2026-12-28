@@ -242,3 +242,21 @@ Label { padding: 0; margin: 0; }
 .ladder { flex-grow: 1; align-items: stretch; margin-top: 10px; } .stage { flex-grow: 1; flex-basis: 0; margin-right: 10px; padding: 12px; } .stage.now { border-color: rgb(240,170,62); background-color: rgba(247,196,96,.16); } .stage.done { background-color: rgba(112,166,72,.18); } .stage.later { opacity: .78; }
 .stage .gain { color: rgb(38,122,72); min-height: 36px; margin-top: 2px; flex-shrink: 0; } .rung { flex-direction: row; align-items: center; -unity-text-align: middle-left; margin-top: 6px; padding: 4px 9px; min-height: 74px; flex-shrink: 0; border-radius: 16px; background-color: rgb(255,252,243); border-width: 3px; border-bottom-width: 5px; border-color: rgba(150,118,70,.28); } .rung:hover { border-color: rgb(240,170,62); }
 .rung.have { background-color: rgb(224,240,214); border-color: rgba(84,152,74,.5); } .rung.on { border-color: rgb(240,170,62); } .rung-body { margin-left: 9px; } .rung .name { font-size: 16px; } .rung .note { font-size: 13px; }
+
+/* the navigator */
+.compass { position: absolute; right: 22px; top: 124px; width: 236px; align-items: flex-end; }
+.glass { width: 196px; height: 196px; border-radius: 98px; overflow: hidden; border-width: 4px; border-color: rgb(150,112,66); background-color: rgb(196,186,150); padding: 0; margin: 0; } .glass:hover { border-color: rgb(247,196,96); }
+.glass-sheet { position: absolute; background-size: cover; }
+.glass-me { left: 94px; top: 94px; width: 20px; height: 24px; }
+.glass-home { position: absolute; width: 26px; height: 26px; translate: -50% -50%; background-size: contain; }
+.glass-key { position: absolute; left: 50%; bottom: 5px; translate: -50% 0; }
+.glass-north { position: absolute; left: 50%; top: 2px; translate: -50% 0; font-size: 12px; color: rgb(60,36,18); }
+.mark.flag { width: 20px; height: 20px; border-radius: 10px; border-width: 5px; border-color: rgb(247,176,50); background-color: rgb(120,44,24); }
+.strip { flex-direction: row; align-items: center; width: 236px; min-height: 52px; margin-top: 8px; padding: 5px 8px 5px 8px; border-radius: 20px; background-color: rgba(31,66,68,.94); border-bottom-width: 4px; border-color: rgba(12,30,32,.6); } .strip.alarm { background-color: rgba(150,40,28,.95); }
+.needle { width: 34px; height: 38px; margin-right: 9px; align-items: center; justify-content: center; } .turn { width: 26px; height: 32px; transform-origin: center; }
+.bound { font-size: 15px; color: rgb(252,244,224); white-space: normal; } .stretch { font-size: 17px; color: rgb(247,196,96); }
+.strip-close { width: 28px; height: 28px; border-radius: 14px; padding: 0; font-size: 18px; color: rgb(252,244,224); background-color: rgba(255,255,255,.14); border-width: 0; }
+.crumb { position: absolute; translate: -50% -50%; border-radius: 13px; background-color: rgb(255,196,40); border-width: 2px; border-color: rgb(110,52,8); }
+.quick { flex-wrap: wrap; margin-top: 6px; } .heading { margin-top: 10px; white-space: normal; }
+.near-go { background-color: rgba(47,115,118,.10); border-width: 0; border-radius: 9px; padding: 3px 9px; -unity-text-align: middle-left; margin: 0 0 4px 0; } .near-go:hover { background-color: rgba(47,115,118,.24); }
+.hand-row { margin-top: 8px; } .hand-row .action { margin-left: 0; margin-right: 8px; }

@@ -36,8 +36,11 @@ namespace Conclusion.World
             var land=host.land;
             if(!land) { page.Text("Карти ще немає.","note"); return; }
             var row=page.Box("row columns",true);
-            var paper=row.Box("paper",true);
+            var paper=row.Box("paper");
             paper.style.backgroundImage=land.chart;
+            paper.RegisterCallback<PointerDownEvent>(e=>PickOnMap(e.localPosition));
+            paper.Add(new RouteLine(()=>WayKnown?route:null,p=>{ var c=land.OnChart(p); return new Vector2(c.x*Paper,(1-c.y)*Paper); }),"route");
+            var line=paper.Q(className:"route");
             VisualElement Mark(string classes) => paper.Box("mark "+classes,true);
             void Set(VisualElement e,Vector3 at) { var p=land.OnChart(at); e.style.left=p.x*Paper; e.style.top=(1-p.y)*Paper; }
             foreach(var p in land.places)
@@ -56,6 +59,11 @@ namespace Conclusion.World
             var info=row.Box("map-info",true);
             var here=info.Text("","subtitle");
             var way=info.Text("","note");
+            var heading=info.Text("","note dark heading");
+            var quick=info.Box("row quick",true);
+            if(HomeSpot() is {} home0) Push(quick,"chip small",()=>GoTo(home0,"Додому"),"Додому");
+            if(host.trader) Push(quick,"chip small",()=>GoTo(host.trader.access.position,"Ринок"),"На ринок");
+            var stop=Push(quick,"chip small",GoNowhere,"Прибрати позначку");
             info.Text("Ваше місце","note legend mine");
             if(host.Household.Length>0) info.Text("Ваша родина","note legend kin");
             if(host.Company.Count>0) info.Text("Інші гравці","note legend others");
@@ -63,8 +71,9 @@ namespace Conclusion.World
             var target=info.Text("Місце доручення","note legend errand");
             var alarm=info.Text("Напад розбійників","note legend raid");
             info.Text("Найближчі місця","subtitle spaced");
-            var near=new Label[6];
-            for(int i=0;i<near.Length;i++) near[i]=info.Text("","note near");
+            var near=new Button[6];
+            var spots=new Lands.Place[near.Length];
+            for(int i=0;i<near.Length;i++) { int n0=i; near[i]=Push(info,"note near near-go",()=>{ if(spots[n0]!=null) GoTo(new Vector3(spots[n0].at.x,0,spots[n0].at.y),spots[n0].name); }); }
             info.Box("grow",true);
             info.Text(host.HomeLot<0 && !host.Visiting?"Червоним обведено ділянки. На вільних оселяються гравці, які приходять у ваш світ.":!host.Settled?"Червоним обведено ділянки. Станьте на вільну у своїй країні й натисніть E, щоб оселитися. За річкою на схід земля Речі Посполитої.":"На вашій ділянці можна будувати, майструвати й сіяти.","note");
 
@@ -74,6 +83,7 @@ namespace Conclusion.World
             var hunts=new List<VisualElement>();
             var goods=Mark("goods");
             var fire=Mark("raid");
+            var post=Mark("flag");
             var me=paper.Add(new MapArrow(),"me");
             var sorted=new List<Lands.Place>(land.places);
             void Now()
@@ -96,6 +106,12 @@ namespace Conclusion.World
                 var mine=host.Packs.Find(host.Mine);
                 goods.Show(mine);
                 if(mine) Set(goods,mine.transform.position);
+                bool led=Leading is not (Guide.None or Guide.Home);
+                post.Show(led);
+                if(led) Set(post,BoundFor);
+                stop.Show(Leading==Guide.Chosen);
+                heading.Set(led?$"Навігатор:  {Bound},  {Metres(Distance)}":"Клацніть місце на карті, і навігатор поведе туди");
+                line.MarkDirtyRepaint();
                 int n=0;
                 foreach(var q in host.Quests)
                 {
@@ -119,7 +135,8 @@ namespace Conclusion.World
                 {
                     if(sorted[i]==place) continue;
                     var to=sorted[i].at-new Vector2(man.x,man.z);
-                    near[k++].Set($"{sorted[i].name}  {Mathf.RoundToInt(to.magnitude/10)*10} м, {Compass(to)}");
+    spots[k]=sorted[i];
+                    near[k++].text=string.Concat($"{sorted[i].name}  {Mathf.RoundToInt(to.magnitude/10)*10} м, {Compass(to)}");
                 }
                 float Gap(Lands.Place p)=>(p.at-new Vector2(man.x,man.z)).sqrMagnitude;
             }

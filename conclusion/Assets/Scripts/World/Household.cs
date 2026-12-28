@@ -114,6 +114,7 @@ namespace Conclusion.World
         public bool Craft(string sender,int index)
         {
             if(!Active || sender!=Owner || Helpless || (uint)index>=farm.recipes.Length) return false;
+            if(farm.recipes[index].station==SiteKind.Hands) return MakeByHand(sender,index,1)==null;
             var near=Nearby();
             var recipe=farm.recipes[index];
             if(!near || !near.TryGetComponent<WorldSite>(out var s) || s.kind!=recipe.station || !Ours(s.Lot) || LevelOf(null,Skill.Crafting)<recipe.level) return false;
@@ -258,6 +259,7 @@ namespace Conclusion.World
                 s.Refresh(Seconds,farm);
                 if(stage==Phase.Growing && s.Plot.Stage==Phase.Ready) Herald(s.Lot,"Урожай достиг • час жнив");
             }
+            HandTick();
             ShopTick();
             BuildTick();
             LadderTick();

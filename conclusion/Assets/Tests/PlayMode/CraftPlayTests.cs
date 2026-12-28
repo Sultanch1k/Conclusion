@@ -78,7 +78,7 @@ public class CraftPlayTests : WirePlay
         }
         foreach(var r in Farm.recipes)
         {
-            Assert.True(Farm.build.list.Any(b=>b.station && b.kind==r.station),"No place to make "+r.product);
+            Assert.True(r.station==SiteKind.Hands || Farm.build.list.Any(b=>b.station && b.kind==r.station),"No place to make "+r.product);
             foreach(var p in FarmConfig.CostOf(r)) Assert.True(p.n>0 && p.item<Item.Count,r.product.ToString());
         }
         foreach(var b in Farm.build.list)

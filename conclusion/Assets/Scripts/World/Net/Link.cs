@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=21, Most=4;
+        public const int Protocol=22, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -266,7 +266,7 @@ namespace Conclusion.World
             });
         }
 
-        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand, Drop, Hew, Shift, Folk, Lecture, Book, Improve, Fix }
+        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand, Drop, Hew, Shift, Folk, Lecture, Book, Improve, Fix, Handmade }
         void Answer(ulong client,FastBufferReader data)
         {
             var m=members.Find(x=>x.client==client);
@@ -293,6 +293,7 @@ namespace Conclusion.World
                     Ask.Settle=>host.ServeSettle(m.who,r.ReadByte()),
                     Ask.Move=>host.ServeMove(m.who,(Item)r.ReadByte(),r.ReadBoolean(),r.ReadInt32()),
                     Ask.Craft=>host.ServeCraft(m.who,r.ReadByte()),
+                    Ask.Handmade=>host.ServeHandmade(m.who,r.ReadByte(),r.ReadByte()),
                     Ask.Build=>host.ServeBuild(m.who,r.ReadString(),Look.Point(r),r.ReadSingle()),
                     Ask.Demolish=>host.ServeDemolish(m.who,r.ReadString()),
                     Ask.Order=>host.ServeOrder(m.who,r.ReadString(),r.ReadString()),
@@ -678,6 +679,7 @@ namespace Conclusion.World
         internal void AskEat() => Beg(w=>w.Write((byte)Ask.Eat));
         internal void AskSettle(int lot) => Beg(w=>{ w.Write((byte)Ask.Settle); w.Write((byte)lot); });
         internal void AskMove(Item item,bool deposit,int n) => Beg(w=>{ w.Write((byte)Ask.Move); w.Write((byte)item); w.Write(deposit); w.Write(n); });
+        internal void AskHandmade(int index,int n) => Beg(w=>{ w.Write((byte)Ask.Handmade); w.Write((byte)index); w.Write((byte)n); });
         internal void AskCraft(int index) => Beg(w=>{ w.Write((byte)Ask.Craft); w.Write((byte)index); });
         internal void AskBuild(string id,Vector3 at,float turn) => Beg(w=>{ w.Write((byte)Ask.Build); w.Write(id); Look.Put(w,at); w.Write(turn); });
         internal void AskDemolish(string name) => Beg(w=>{ w.Write((byte)Ask.Demolish); w.Write(name); });

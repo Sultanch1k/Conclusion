@@ -271,9 +271,9 @@ MonoBehaviour:
       name: "\u041C\u0430\u0439\u0441\u0442\u0435\u0440\u043D\u044F"
       note: "\u0429\u0435 \u043E\u0434\u0438\u043D \u0432\u0435\u0440\u0441\u0442\u0430\u0442 \u0456\u0437 \u0432\u043B\u0430\u0441\u043D\u043E\u044E \u0447\u0435\u0440\u0433\u043E\u044E"
       first: 7
-      second: 2
-      a: 30
-      b: 10
+      second: 1
+      a: 8
+      b: 6
       hours: 2
       look: {fileID: 891208152028170700, guid: 87de91a202943924180717b4634bbc43, type: 3}
       scale: 1

@@ -87,7 +87,11 @@ namespace Conclusion.World
             new(SteelPick,1,5,Steel,2,Board,1,SiteKind.Forge,2),
             new(Brick,4,1,Clay,4,Wood,1,SiteKind.Kiln),
             new(Lime,2,1,Stone,3,Wood,1,SiteKind.Kiln),
-            new(Coal,3,1.5f,Wood,4,at:SiteKind.Kiln)
+            new(Coal,3,1.5f,Wood,4,at:SiteKind.Kiln),
+            // [ТЕСТ] By hand, anywhere and without a workshop: slower and more wood, but nobody is ever stuck.
+            new(Board,1,2,Wood,3,at:SiteKind.Hands),
+            new(Arrow,3,2,Wood,1,Stone,1,SiteKind.Hands),
+            new(Bow,1,6,Wood,8,Hide,2,SiteKind.Hands)
         };
         // An asset keeps the number that meant "nothing" on the day it was saved. What costs nothing is nothing, whatever the list has grown to.
         void OnEnable()

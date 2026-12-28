@@ -238,7 +238,7 @@ namespace Conclusion.World
             if(f.Helpless || f.Airborne || !(f.Gun || f.InHand==Item.Bow) || Time.time<f.nextShot-f.Spare) return false;
             if(f.Gun && !f.Armed) { Say(f,"Для пострілу потрібні куля й порох у наплічнику"); return false; }
             if(f.Gun && f.Load<1-f.Spare*.2f) { Say(f,"Мушкет ще заряджається"); return false; }
-            if(!f.Gun && f.Bag[Item.Arrow]==0) { Say(f,"Немає стріл. Їх роблять на верстаті"); return false; }
+            if(!f.Gun && f.Bag[Item.Arrow]==0) { Say(f,"Немає стріл. Зробіть їх руками або на верстаті (C)"); return false; }
             Quiet(f);
             f.Drawing=true;
             f.drawStart=Time.time;

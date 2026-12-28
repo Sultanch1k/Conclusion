@@ -32,6 +32,8 @@ namespace Conclusion.World
         public bool Helpless=>Plight.State!=Life.Active;
         public bool Airborne=>Mine?host.Airborne:guest.Legs.Airborne;
         public WorldSite Work=>Mine?host.Work:guest.Work;
+        // What he makes with his bare hands, or null.
+        public Handwork Making { get; internal set; }
 
         public float Health { get; internal set; }
         public int Harmed { get; internal set; }

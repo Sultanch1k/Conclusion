@@ -50,7 +50,7 @@ namespace Conclusion.World
             live.Clear();
             page.Clear();
             drawn=0;
-            if(p==Panel.Craft && Array.Exists(host.farm.recipes,r=>r.station==Station)) At(Station);
+            if(p==Panel.Craft) At(Array.Exists(host.farm.recipes,r=>r.station==Station)?Station:Owns(craftAt)?craftAt:SiteKind.Hands);
             if(p==Panel.None) return;
             var tab=Array.Find(tabs,t=>t.panel==p);
             windowIcon.style.backgroundImage=p==Panel.Folk?kit.Of("a_Talk"):kit.Of(p==Panel.Begin?"a_Map":p==Panel.Study?"a_Orders":p is Panel.Together or Panel.Deal?"a_Talk":tab.icon);
@@ -71,7 +71,7 @@ namespace Conclusion.World
             sign.Add(host.AtOffice); sign.Add(host.Armoured); sign.Add(Mathf.CeilToInt(host.Hero.ArmourLeft*100)); sign.Add(host.Store.Capacity);
             sign.Add(chosen); sign.Add(chosenInBag); sign.Add(shelf); sign.Add(recipe); sign.Add(amount); sign.Add(warehouse); sign.Add(member); sign.Add(nature); foreach(var r in host.family) { sign.Add(r.Nature.Memories.Count); sign.Add(r.Learns); }
             foreach(var f in host.Fields) sign.Add(f.Plot.Stage);
-            sign.Add(Station); sign.Add(craftAt); sign.Add(host.RungCount); sign.Add(host.AtForge);
+            sign.Add(Station); sign.Add(craftAt); sign.Add(host.RungCount); sign.Add(host.AtForge); sign.Add(host.Making?.left ?? 0); sign.Add(host.ByTheStash);
             foreach(var i in Gear.Worn) sign.Add(Mathf.CeilToInt(host.Hero.ToolLeft(i)*25));
             if(Shown==Panel.Folk) sign.Add(FolkSign());
             if(Shown==Panel.Quests) sign.Add(host.FolkRevision);
@@ -349,9 +349,9 @@ namespace Conclusion.World
         int recipe;
         // The workshop whose work is shown.
         SiteKind craftAt=SiteKind.Bench;
-        static readonly (SiteKind kind,string icon)[] workshops={(SiteKind.Bench,"b_Bench"),(SiteKind.Oven,"b_Oven"),(SiteKind.Forge,"b_Forge"),(SiteKind.Trestle,"b_Trestle"),(SiteKind.Kiln,"b_Kiln")};
+        static readonly (SiteKind kind,string icon)[] workshops={(SiteKind.Hands,"a_Work"),(SiteKind.Bench,"b_Bench"),(SiteKind.Oven,"b_Oven"),(SiteKind.Forge,"b_Forge"),(SiteKind.Trestle,"b_Trestle"),(SiteKind.Kiln,"b_Kiln")};
         SiteKind Station => player.Near && player.Near.TryGetComponent<WorldSite>(out var s) ? s.kind : SiteKind.Bed;
-        bool Owns(SiteKind kind)=>Array.Exists(host.sites,s=>s.kind==kind && host.Ours(s.Lot));
+        bool Owns(SiteKind kind)=>kind==SiteKind.Hands || Array.Exists(host.sites,s=>s.kind==kind && host.Ours(s.Lot));
         void At(SiteKind kind)
         {
             craftAt=kind;
@@ -362,6 +362,39 @@ namespace Conclusion.World
         {
             float left=host.Hero.ToolLeft(tool);
             on.Bar(left<host.farm.tools.warn?"red":left<.45f?"gold":"green","bar wear").Fill(left);
+        }
+
+        // Work without a workshop goes on wherever the hero walks, so the window may be closed.
+        void ByHand(VisualElement info,Label status,VisualElement bar,Recipe c)
+        {
+            var row=info.Box("row hand-row",true);
+            int most=host.Enough(c);
+            foreach(int n in new[]{1,5,HamletServer.MostByHand})
+            {
+                int k=n;
+                var b=Push(row,"action strong big grow",()=>
+                {
+                    var no=host.MakeByHand(Me,recipe,k);
+                    if(no==null) host.Report("Роботу розпочато, можна йти далі");
+                    else { host.Report(no); Sound(kit.sounds.error); }
+                },k==HamletServer.MostByHand?"Усе":k==1?"Зробити ×"+c.count:"×"+k*c.count);
+                b.SetEnabled(most>=(k==5?5:1));
+                b.Show(host.Making==null);
+            }
+            var stop=Push(row,"action big",host.QuitHandwork,"Досить, це остання");
+            stop.Show(host.Making!=null);
+            stop.SetEnabled(host.Making!=null && host.Making.left>1);
+            live.Add(()=>
+            {
+                var m=host.Making;
+                bar.parent.Show(m!=null);
+                if(m!=null)
+                {
+                    bar.Fill((float)((host.Seconds-m.started)/(m.finish-m.started)));
+                    status.Set("Робиться:  "+Labels.Name(m.recipe.product)+(m.left>1?", лишилося "+m.left:"")+"  "+host.Eta(m.finish-host.Seconds));
+                }
+                else status.Set(most>0?$"Матеріалу на {most} р.  •  готове лягає {(host.ByTheStash?host.HasChest?"у скриню":"у комору":"у наплічник")}":"Бракує матеріалів");
+            });
         }
 
         void DrawCraft()
@@ -384,7 +417,7 @@ namespace Conclusion.World
                 int n=i;
                 var r=host.farm.recipes[i];
                 if(r.station!=craftAt) continue;
-                var b=Push(list,"recipe"+(count>9?" small":"")+(recipe==i?" on":"")+(host.Store.CanMake(r)?"":" lacking"),()=>recipe=n);
+                var b=Push(list,"recipe"+(count>9?" small":"")+(recipe==i?" on":"")+((craftAt==SiteKind.Hands?host.Enough(r)>0:host.Store.CanMake(r))?"":" lacking"),()=>recipe=n);
                 b.Icon(kit.Of(r.product),"recipe-icon");
                 b.Text((r.product==Item.Food?"Хліб":Labels.Name(r.product))+(r.count>1?" ×"+r.count:""),"recipe-name");
             }
@@ -399,18 +432,20 @@ namespace Conclusion.World
             var words=top.Box("grow",true);
             words.Text((bread?"Хліб":Labels.Name(c.product))+(c.count>1?"  ×"+c.count:""),"title");
             words.Text(Labels.Note(c.product),"note");
-            words.Text("Час:  "+host.Eta(c.hours*3600/host.CraftPace),"note");
+            bool bare=craftAt==SiteKind.Hands;
+            words.Text("Час:  "+host.Eta(c.hours*3600/(bare?host.farm.workPace:host.CraftPace)),"note");
             if(c.level>0) words.Text($"Ремесло рівня {c.level}, у вас {level}",able?"note":"note alert");
-            info.Text(host.HasChest?"Потрібно зі скрині":"Потрібно з комори","subtitle spaced");
+            info.Text(bare?host.ByTheStash?"Потрібно з наплічника чи "+(host.HasChest?"скрині":"комори"):"Потрібно з наплічника":host.HasChest?"Потрібно зі скрині":"Потрібно з комори","subtitle spaced");
             var needs=info.Box("row needs",true);
             string missing="";
             foreach(var p in FarmConfig.CostOf(c))
             {
-                bool has=host.Store[p.item]>=p.n;
+                int got=bare?host.AtHand(p.item):host.Store[p.item];
+                bool has=got>=p.n;
                 var e=needs.Box("ingredient"+(has?"":" missing"),true);
                 e.Icon(kit.Of(p.item),"icon-l");
                 e.Text(Labels.Name(p.item),"note dark");
-                e.Text(host.Store[p.item]+" / "+p.n,"number");
+                e.Text(got+" / "+p.n,"number");
                 if(!has) missing+=(missing==""?"":"\n")+Labels.Name(p.item)+":  "+Labels.From(p.item);
             }
             if(missing!="") info.Text(missing,"note where");
@@ -419,6 +454,7 @@ namespace Conclusion.World
             info.Box("grow",true);
             var status=info.Text("","note status");
             var bar=info.Bar("gold");
+            if(bare) { ByHand(info,status,bar,c); return; }
             if(!owned)
             {
                 status.Set("Такої майстерні у вас ще немає");
@@ -696,7 +732,7 @@ namespace Conclusion.World
             page.Text("Керування","subtitle spaced");
             var keys=page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll").Box("keys",true);
             foreach(var (key,what) in new[]{("WASD","Рух"),("Shift","Біг"),("Пробіл","Стрибок"),("E","Дія поруч"),("Ліва кнопка","Дія предметом"),("Тримати її","Рубати, добувати, бити"),("Тримати й відпустити","Постріл із лука"),("Права кнопка","Поворот камери"),
-                ("Коліщатко","Наближення"),("Q  E, коліщатко","Повернути споруду"),("1  2  3  6","Сокира, лук, їжа, кайло"),("F1  F2","Оксана, Остап"),("Q","Узяти чи прибрати з рук"),("Tab","Назви місць"),("I","Запаси, викинути річ"),("T","Темп часу"),("J","Доручення"),("B","Будівництво"),("N","Карта"),("H","Швидке очікування"),("Esc","Закрити")})
+                ("Коліщатко","Наближення"),("Q  E, коліщатко","Повернути споруду"),("1  2  3  6","Сокира, лук, їжа, кайло"),("F1  F2","Оксана, Остап"),("Q","Узяти чи прибрати з рук"),("Tab","Назви місць"),("I","Запаси, викинути річ"),("T","Темп часу"),("J","Доручення"),("B","Будівництво"),("M","Карта, навігатор"),("N","Ринок"),("C","Ремесло, робота руками"),("H","Швидке очікування"),("Esc","Закрити")})
             {
                 var row=keys.Box("row key-row",true);
                 row.Text(key,"key");
