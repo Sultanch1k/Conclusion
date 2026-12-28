@@ -54,7 +54,7 @@ namespace Conclusion.World
             if(p==Panel.None) return;
             var tab=Array.Find(tabs,t=>t.panel==p);
             windowIcon.style.backgroundImage=p==Panel.Venue?kit.Of("a_Market"):p==Panel.Folk?kit.Of("a_Talk"):kit.Of(p==Panel.Begin?"a_Map":p==Panel.Study?"a_Orders":p is Panel.Together or Panel.Deal?"a_Talk":tab.icon);
-            windowTitle.Set(p switch { Panel.Venue=>Venue?.Name ?? "Заклад", Panel.Folk=>host.HomeOf(facing)?.Rule.place ?? "", Panel.Bag=>"Запаси", Panel.Craft=>"Ремесло", Panel.Orders=>"Родина", Panel.Market=>"Крамниця Микити", Panel.Quests=>"Доручення", Panel.Build=>"Будівництво", Panel.Study=>"Наука в писаря", Panel.Together=>"Спільна гра", Panel.Deal=>"Обмін", Panel.Map=>"Карта околиць", Panel.Begin=>"Осінь 1648 року. Де ваш дім?", _=>"Меню" });
+            windowTitle.Set(p switch { Panel.Venue=>Venue?.Name ?? "Заклад", Panel.Folk=>host.HomeOf(facing)?.Rule.place ?? "", Panel.Bag=>"Запаси", Panel.Craft=>"Ремесло", Panel.Orders=>"Родина", Panel.Market=>"Крамниця Микити", Panel.Quests=>"Доручення", Panel.Build=>"Будівництво", Panel.Study=>"Наука в писаря", Panel.Together=>"Спільна гра", Panel.Deal=>"Обмін", Panel.Map=>"Карта околиць", Panel.Realm=>"Громада", Panel.Begin=>"Осінь 1648 року. Де ваш дім?", _=>"Меню" });
             windowClose.Show(p!=Panel.Begin);
             window.EnableInClassList("window-small",p is Panel.Settings or Panel.Together);
             window.AddToClassList("folded");
@@ -75,6 +75,7 @@ namespace Conclusion.World
             foreach(var i in Gear.Worn) sign.Add(Mathf.CeilToInt(host.Hero.ToolLeft(i)*25));
             if(Shown==Panel.Folk) sign.Add(FolkSign());
             if(Shown==Panel.Venue) sign.Add(VenueSign());
+            if(Shown==Panel.Realm) sign.Add(RealmSign());
             if(Shown==Panel.Quests) sign.Add(host.FolkRevision);
             if(Shown==Panel.Study) sign.Add(StudySign());
             if(Shown==Panel.Map) { sign.Add(host.Company.Count); sign.Add(host.Packs.Count); }
@@ -100,6 +101,7 @@ namespace Conclusion.World
                     case Panel.Map: DrawMap(); break;
                     case Panel.Folk: DrawFolk(); break;
                     case Panel.Venue: DrawVenue(); break;
+                    case Panel.Realm: DrawRealm(); break;
                     case Panel.Settings: DrawSettings(); break;
                     case Panel.Begin: DrawBegin(); break;
                 }

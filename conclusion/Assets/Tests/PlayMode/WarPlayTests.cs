@@ -57,7 +57,7 @@ public class WarPlayTests : WirePlay
     [UnityTest] public IEnumerator TheHetmanCallsAndAPostChangesHands()
     {
         Safe();
-        Assert.AreEqual(16,All.Length); Assert.True(All.All(t=>!t.gameObject.activeSelf),"At first nobody is about");
+        Assert.AreEqual(24,All.Length); Assert.True(All.All(t=>!t.gameObject.activeSelf),"At first nobody is about");
         Assert.AreEqual(1,host.Held(Side.Host)); Assert.AreEqual(2,host.Held(Side.Crown));
         Assert.AreEqual(3,Object.FindObjectsByType<PostView>(FindObjectsSortMode.None).Length);
         for(int i=0;i<400 && Now.stage==March.Peace;i++) { host.Advance(600); yield return null; }

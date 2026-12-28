@@ -8,7 +8,7 @@ exec(_C.split(_L+'the tent of the hetman')[0])
 _B=_C.split(_L+'the banner')[1].split(_L+'the fire')[0].split('\n',1)[1]
 exec(_B.split("prop('Banner'")[0])
 PR.clear(); LOD.clear()
-for m,c in dict(Cream='EFE6CE',Red='A8322E',Earth='6E5840').items():
+for m,c in dict(Cream='EFE6CE',Red='A8322E',Earth='6E5840',Banner='F2EFE6').items():
     COLORS[m]=c
     if m not in bpy.data.materials: material(m,hexc(c),RAMP)
 
@@ -25,6 +25,13 @@ def low(g):
 prop('FlagHost',(low(flagG()),'Crimson',(-.02,-.2,-.87),(2.05,.2,.83),.026,2400),(at(on_flag(cross)),'Yellow',(.4,-.2,-.52),(1.15,.2,.53),.014,1100),(at(on_flag(hem)),'Yellow',(0,-.2,-.87),(2.05,.2,.83),.018,1500),lod=.3)
 stripe=lambda p:np.maximum(np.abs(p[:,2]-3.92+.05*p[:,0]**2*.25)-.22,flag(p)-.012)
 prop('FlagCrown',(low(flagG()),'Cream',(-.02,-.2,-.87),(2.05,.2,.83),.026,2400),(at(on_flag(stripe)),'Red',(0,-.2,-.30),(2.05,.2,.30),.016,1300),(at(on_flag(hem)),'Red',(0,-.2,-.87),(2.05,.2,.83),.018,1500),lod=.3)
+
+# the flag of a free community: one colour of its own, put on in the game, with a sun of eight rays (block 36)
+def sun(p):
+    x=p[:,0]-.80; z=p[:,2]-3.94; r=np.hypot(x,z); a=np.arctan2(z,x)
+    s=np.abs((a/(math.pi/4)+.5)%1-.5)*(math.pi/4)*r                      # how far from the nearest ray
+    return np.minimum(r-.185,np.maximum(s-.052*np.clip((.47-r)/.22,0,1),np.maximum(r-.47,.235-r)))
+prop('FlagFree',(low(flagG()),'Banner',(-.02,-.2,-.87),(2.05,.2,.83),.026,2400),(at(on_flag(sun)),'Cream',(.25,-.2,-.52),(1.35,.2,.56),.013,1700),(at(on_flag(hem)),'Cream',(0,-.2,-.87),(2.05,.2,.83),.018,1500),lod=.3)
 
 # a barrier: a log with sharpened stakes through it, crosswise
 def stakes():

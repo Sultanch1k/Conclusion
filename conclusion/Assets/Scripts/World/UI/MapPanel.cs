@@ -61,9 +61,18 @@ namespace Conclusion.World
             {
                 var p=host.farm.war.posts[i];
                 var fort=Mark("fort"+(host.HolderOf(p)==Side.Crown?" crown":""));
+                if(host.HolderOf(p)==Side.Free && host.RealmNamed(host.RealmHolding(p)) is {} free) fort.style.backgroundColor=host.ColorOf(free);
                 Set(fort,host.SpotOf(p));
                 Set(paper.Text(p.name,"place-name fort-name"),host.SpotOf(p)+Vector3.back*11);
             }
+            // The banners of the communities, large where the head lives.
+            foreach(var r in host.Realms)
+                foreach(int lot in r.lots)
+                {
+                    var flag=Mark("banner-dot"+(lot==r.lot?" seat":""));
+                    flag.style.backgroundColor=host.ColorOf(r);
+                    Set(flag,host.BannerOf(lot));
+                }
             var info=row.Box("map-info",true);
             var here=info.Text("","subtitle");
             var way=info.Text("","note");
@@ -78,6 +87,7 @@ namespace Conclusion.World
             if(host.Packs.Exists(host.Mine)) info.Text("Ваші речі","note legend goods");
             info.Text("Застави Війська","note legend host-fort");
             info.Text("Застави Речі Посполитої","note legend crown-fort");
+            foreach(var r in host.Realms) info.Text($"Громада «{r.name}»","note legend").style.borderLeftColor=host.ColorOf(r);
             var target=info.Text("Місце доручення","note legend errand");
             var alarm=info.Text("Напад розбійників","note legend raid");
             info.Text("Найближчі місця","subtitle spaced");

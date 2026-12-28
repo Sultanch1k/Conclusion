@@ -55,7 +55,9 @@ namespace Conclusion.World
         [Tooltip("People see the guards from this near, metres")] public float wake=95, sleep=125;
     }
 
-    [Serializable] public sealed class PostData { public string id=""; public Side side; }
+    [Serializable] public sealed class PostData { public string id=""; public Side side;
+        // Which community holds it under the third banner.
+        public string realm=""; }
     // What stays in the file. A party that was on its way gathers anew after a load.
     [Serializable] public sealed class WarData
     {
@@ -67,17 +69,19 @@ namespace Conclusion.World
         public double at, next=-1;
         public string[] joined={};
         // The one who has called it himself.
-        public string leader="";
+        public string leader="", realm="";
         public int count;
-        internal bool Good()=>posts!=null && Array.TrueForAll(posts,p=>p!=null && p.id!=null && Enum.IsDefined(typeof(Side),p.side)) && Enum.IsDefined(typeof(March),stage) && Enum.IsDefined(typeof(Side),side) &&
-            goal!=null && leader!=null && joined!=null && Array.TrueForAll(joined,j=>j!=null) && !double.IsNaN(at+next) && !double.IsInfinity(at+next) && count>=0;
+        internal bool Good()=>posts!=null && Array.TrueForAll(posts,p=>p!=null && p.id!=null && p.realm!=null && Enum.IsDefined(typeof(Side),p.side)) && Enum.IsDefined(typeof(March),stage) && Enum.IsDefined(typeof(Side),side) &&
+            goal!=null && realm!=null && leader!=null && joined!=null && Array.TrueForAll(joined,j=>j!=null) && !double.IsNaN(at+next) && !double.IsInfinity(at+next) && count>=0;
     }
     // The same for the eyes of one player, without anybody's identity.
     [Serializable] public sealed class WarNews
     {
         public Side[] posts={};
+        // Which community holds a post, and which one is on the march.
+        public string[] realms={};
         public March stage;
-        public string goal="", captain="";
+        public string goal="", captain="", realm="";
         public Side side;
         public double at, next;
         public bool joined, leads, calls;

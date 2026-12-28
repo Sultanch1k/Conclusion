@@ -144,6 +144,7 @@ namespace Conclusion.World
             d.folk.ranks=CaptureRanks();
             d.venues=CaptureVenues();
             d.war=CaptureWar();
+            d.realms=CaptureRealms();
             if(Shop.Busy) d.craft=new CraftData{product=Shop.Current.product.ToString(),started=Shop.Started,finish=Shop.Finish};
             d.family=Array.ConvertAll(family,Portray);
             return d;
@@ -194,6 +195,7 @@ namespace Conclusion.World
             RestorePacks(d.packs);
             RestoreFolk(d.folk);
             RestoreVenues(d.venues);
+            RestoreRealms(d.realms);
             RestoreWar(d.war);
             raid=d.raid;
 

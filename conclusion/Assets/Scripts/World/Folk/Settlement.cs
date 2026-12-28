@@ -4,7 +4,9 @@ using UnityEngine;
 
 namespace Conclusion.World
 {
-    public enum Parley : byte { Greet, Leave, Talk, News, Serve, Give, Accept, Decline, Account, Plead, Decree, PassOn, Wage, Resign, Enlist, Lead }
+    public enum Parley : byte { Greet, Leave, Talk, News, Serve, Give, Accept, Decline, Account, Plead, Decree, PassOn, Wage, Resign, Enlist, Lead,
+        // A family is asked to join, and the ruler is asked for liberties.
+        Sway, Treat, Agree }
 
     // How one family regards one household.
     [Serializable] public sealed class Regard { public string home=""; public float opinion, deals, goods; public int day=-1; public bool talked;
@@ -16,7 +18,7 @@ namespace Conclusion.World
     [Serializable] public sealed class HomeData { public string id=""; public Amount[] stock={}, sold={}; }
     [Serializable] public sealed class FolkData { public int day=-1; public HomeData[] homes={}; public Regard[] regards={}; public RankData[] ranks={}; }
     // The same for the eyes of one guest, with the last words he has heard.
-    [Serializable] public sealed class FolkLetter { public FolkData now=new(); public string speaker="", words=""; public int spoken; public Quest[] offers={}; public RankNews[] ranks={}; public WarLetter war=new(); public bool fair; public VenueData[] venues={}; }
+    [Serializable] public sealed class FolkLetter { public FolkData now=new(); public string speaker="", words=""; public int spoken; public Quest[] offers={}; public RankNews[] ranks={}; public WarLetter war=new(); public RealmNews[] realms={}; public bool fair; public VenueData[] venues={}; }
 
     // Everything between one player and the settlement.
     public sealed class Ties
@@ -57,7 +59,7 @@ namespace Conclusion.World
         public int FolkRevision { get; private set; }
         public bool MetFolk { get { foreach(var h in houses) if(!h.Rule.army && h.Rule.side==Side.Host && ties.regards.ContainsKey(h.Rule.id)) return true; return false; } }
         // Their day begins at dawn, not at midnight.
-        int FolkDays=>Mathf.FloorToInt((float)((Seconds/3600+8-Folk.dawn)/24));
+        public int FolkDays=>Mathf.FloorToInt((float)((Seconds/3600+8-Folk.dawn)/24));
 
         internal bool Watched(Vector3 at,float range)
         {
@@ -118,6 +120,7 @@ namespace Conclusion.World
             int ended=folkDay;
             folkDay=today;
             RankDawn(ended);
+            RealmDawn();
         }
 
         // ------------------------------------------------------------ how they regard a visitor
@@ -363,6 +366,13 @@ namespace Conclusion.World
                     note=act==Parley.Enlist?Enlist(f,out ok):Lead(f,t,index,out ok);
                     if(ok) t.Hear(n.called,act==Parley.Lead?"Люди ваші. Бережіть їх.":Joined(f)?"Добре. Ставайте до гурту.":"Що ж, діла й тут не бракує.");
                     break;
+                case Parley.Sway:
+                    note=Invite(f,h,n,t,out ok);
+                    break;
+                case Parley.Treat: case Parley.Agree:
+                    if(!Leads(h)) return false;
+                    note=act==Parley.Treat?Treat(f,h,n,t,out ok):Settle(f,h,n,t,index==1,out ok);
+                    break;
                 case Parley.Give:
                     if((uint)index>=h.Rule.wants.Length) return false;
                     note=Bring(f,t,r,h,index,count,out ok);
@@ -438,7 +448,7 @@ namespace Conclusion.World
             if(!Visiting) RestoreRanks(d.ranks);
             FolkRevision++;
         }
-        internal FolkLetter LetterFor(Visitor v)=>new(){now=CaptureFolk(v.Ties),speaker=v.Ties.Speaker,words=v.Ties.Words,spoken=v.Ties.Spoken,offers=List(v.Ties.offers),ranks=NewsFor(v.Key,v.Slot),fair=FairOpen,venues=VenuesFor(v.Key),war=WarFor(v)};
+        internal FolkLetter LetterFor(Visitor v)=>new(){now=CaptureFolk(v.Ties),speaker=v.Ties.Speaker,words=v.Ties.Words,spoken=v.Ties.Spoken,offers=List(v.Ties.offers),ranks=NewsFor(v.Key,v.Slot),fair=FairOpen,venues=VenuesFor(v.Key),war=WarFor(v),realms=RealmsFor(v.Key)};
         static Quest[] List(Dictionary<string,Quest> d) { var all=new Quest[d.Count]; d.Values.CopyTo(all,0); return all; }
         internal void Own(FolkLetter l)
         {
@@ -452,6 +462,7 @@ namespace Conclusion.World
             ties.Spoken=l.spoken;
             FairOpen=l.fair;
             SeeVenues(heardVenues=l.venues);
+            Own(l.realms);
             Own(l.war);
         }
         // The letter may come before the walls it speaks of.

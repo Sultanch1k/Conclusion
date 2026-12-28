@@ -228,7 +228,7 @@ Label { padding: 0; margin: 0; }
 /* ---------------------------------------------------------------- service in the army */
 .rank { width: 99%; padding: 14px 16px; margin-bottom: 9px; flex-shrink: 0; } .rank.mine { background-color: rgba(247,196,96,.2); border-color: rgb(232,184,92); } .rank .folk-side { width: 190px; }
 .rank-today { font-size: 16px; color: rgb(38,122,72); margin-top: 4px; white-space: normal; } .rank-verdict { margin-top: 10px; padding: 8px 16px; border-radius: 14px; background-color: rgba(47,115,118,.12); font-size: 16px; color: rgb(47,82,84); white-space: normal; }
-.rank-sum { margin-top: 10px; } .rank-part { flex-grow: 1; flex-basis: 0; margin-right: 8px; padding: 6px 10px; border-radius: 12px; background-color: rgba(255,255,255,.55); } .rank-part.wide { flex-grow: 1.7; } .rank-part .name { font-size: 15px; } .rank-part .note { font-size: 13px; white-space: normal; }
+.rank-sum { margin-top: 10px; align-items: stretch; flex-shrink: 0; } .rank-part { flex-grow: 1; flex-basis: 0; margin-right: 8px; padding: 6px 10px; border-radius: 12px; background-color: rgba(255,255,255,.55); } .rank-part.wide { flex-grow: 1.7; } .rank-part .name { font-size: 15px; } .rank-part .note { font-size: 13px; white-space: normal; }
 .rank-duel { margin-top: 9px; } .rank-side { flex-basis: 0; margin-right: 14px; } .rank-side .bar { flex-grow: 0; height: 12px; margin-top: 4px; }
 .rank-ask { margin-top: 12px; } .rank-choices { flex-wrap: wrap; margin-top: 2px; } .rank-choice { flex-direction: row; align-items: center; margin-left: 0; margin-right: 8px; margin-top: 6px; padding: 0 12px; font-size: 15px; } .rank-choice .icon-s { margin-right: 5px; } .rank-choice.on { background-color: rgb(47,115,118); color: rgb(252,244,224); }
 
@@ -273,6 +273,9 @@ Label { padding: 0; margin: 0; }
 /* block 35 */
 .mark.fort { width: 18px; height: 18px; border-radius: 3px; border-width: 3px; background-color: rgb(176,42,48); rotate: 45deg; } .mark.fort.crown { background-color: rgb(52,84,150); }
 .fort-name { font-size: 12px; }
+.mark.banner-dot { width: 13px; height: 13px; border-radius: 2px; border-width: 2px; border-color: rgb(255,250,236); } .mark.banner-dot.seat { width: 20px; height: 15px; }
+.swatch { width: 34px; height: 34px; border-radius: 10px; border-width: 3px; border-color: rgba(255,250,236,.9); margin-right: 8px; padding: 0; flex-shrink: 0; } .swatch.pick:hover { scale: 1.1; } .swatch.pick.on { border-color: rgb(43,58,58); scale: 1.12; }
+.swatch.banner { width: 58px; height: 44px; border-radius: 4px 16px 16px 4px; } .rank .setting { margin-top: 10px; } .rank .setting-name { width: 170px; }
 .legend.host-fort { border-color: rgb(176,42,48); } .legend.crown-fort { border-color: rgb(52,84,150); }
 .front { position: absolute; top: 124px; left: 50%; translate: -50% 0; min-width: 380px; align-items: center; padding: 8px 20px 10px 20px; border-radius: 18px; background-color: rgba(31,66,68,.94); border-bottom-width: 4px; border-color: rgba(12,30,32,.6); }
 .front.foe { background-color: rgba(140,42,30,.94); }

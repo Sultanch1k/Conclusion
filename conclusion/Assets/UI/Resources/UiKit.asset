@@ -162,4 +162,5 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 77f6df5f9e01490e8a714a50bb01c7b9, type: 3}
   - {fileID: 2800000, guid: a5fe35d2f2c64e658dbabce5b35004d5, type: 3}
   - {fileID: 2800000, guid: 85a4b0f49fc64a15a394d01fed91b9c7, type: 3}
+  - {fileID: 2800000, guid: e2088a31ac574a758ac99bdcfc44c848, type: 3}
   sounds: {fileID: 11400000, guid: 7051d65da0ea0a34692a4d450930435a, type: 2}

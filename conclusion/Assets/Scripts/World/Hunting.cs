@@ -497,7 +497,7 @@ namespace Conclusion.World
 
         string TakeCarcass(Fighter f,Prey p)
         {
-            if(p is Trooper t && t.side==f.Side) return Raise(f,t);
+            if(p is Trooper t && t.side==Flag(f)) return Raise(f,t);
             if(p.Alive) return "Ще живий";
             var bag=f.Bag;
             int arrows=0;

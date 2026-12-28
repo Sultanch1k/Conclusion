@@ -175,6 +175,9 @@ namespace Conclusion.World
             d.reputation=-1;
             d.questsDone=0;
             d.study=new StudyData();
+            // Who has joined and who belongs where is told without anybody's key.
+            d.realms=Array.Empty<RealmData>();
+            d.war=new WarData{posts=Array.ConvertAll(war.posts,p=>new PostData{id=p.id,side=p.side}),next=war.next,count=war.count};
             d.packs=CapturePacks(false);
             d.folk=CaptureFolk(null);
             d.estates=CaptureEstates(false);

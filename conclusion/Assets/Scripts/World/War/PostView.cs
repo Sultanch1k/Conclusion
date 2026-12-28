@@ -12,6 +12,7 @@ namespace Conclusion.World
         Outpost post;
         float height, look;
         Side shown;
+        string whose="";
 
         void Start()
         {
@@ -20,7 +21,11 @@ namespace Conclusion.World
             shown=post==null?Side.Host:host.HolderOf(post);
             Show();
         }
-        void Show() { for(int i=0;i<flags.Length;i++) flags[i].gameObject.SetActive(i==(int)shown); }
+        void Show()
+        {
+            if(shown==Side.Free && flags.Length>2 && host.RealmNamed(whose=host.RealmHolding(post)) is {} r) Banners.Dye(host,flags[2].gameObject,r.color);
+            for(int i=0;i<flags.Length;i++) flags[i].gameObject.SetActive(i==(int)shown);
+        }
         void Update()
         {
             if(post==null) return;
@@ -28,15 +33,13 @@ namespace Conclusion.World
             {
                 look=Time.time+.25f;
                 var now=host.HolderOf(post);
-                if(now!=shown) { shown=now; height=bottom; Show(); }
+                if(now!=shown || now==Side.Free && whose!=host.RealmHolding(post)) { shown=now; height=bottom; Show(); }
             }
             var w=host.Campaign;
             float want=w.stage==March.Fight && w.goal==id?Mathf.Lerp(top,bottom,w.taken):top;
             height=Mathf.MoveTowards(height,want,Time.deltaTime*1.1f);
             var f=flags[(int)shown];
-            f.localPosition=new Vector3(0,height,0);
-            float t=Time.time+post.at.x;
-            f.localRotation=Quaternion.Euler(0,90+Mathf.Sin(t*.7f)*9+Mathf.Sin(t*2.3f)*3,Mathf.Sin(t*1.7f)*1.5f);
+            Banners.Wave(f,height,post.at.x);
         }
     }
 }

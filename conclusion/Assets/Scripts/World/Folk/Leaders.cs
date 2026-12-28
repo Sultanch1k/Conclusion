@@ -86,8 +86,9 @@ namespace Conclusion.World
         public bool HasWrit=>Writ(ties);
         static bool Writ(Ties t)=>t!=null && (t.regards.TryGetValue(Chief(Side.Host),out var r) && r.writ || t.regards.TryGetValue(Chief(Side.Crown),out r) && r.writ);
         // The household of the first man of each side.
+        public static string RulerOf(Side side)=>Chief(side);
         static string Chief(Side side)=>side==Side.Crown?"Castle":"Hetman";
-        internal float Boldness(int lot)=>(Writ(TiesOf(HouseholdOf(lot)))?Camp.writ:1)*(1-War.calm*Posts(SideOf(lot)));
+        internal float Boldness(int lot)=>(Writ(TiesOf(HouseholdOf(lot)))?Camp.writ:1)*(1-War.calm*(RealmOf(HouseholdOf(lot)) is {stage:Bond.Free} d?Forts(d):Posts(SideOf(lot))));
 
         // ------------------------------------------------------------ what a leader has for one visitor
         // For the player at this computer: what he has promised to this leader, and what he is asked for.

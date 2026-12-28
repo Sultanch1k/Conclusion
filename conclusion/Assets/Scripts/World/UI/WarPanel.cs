@@ -11,7 +11,7 @@ namespace Conclusion.World
         VisualElement front, frontBar;
         Label frontTitle, frontNote, frontOrder;
 
-        static string ArmyOf(Side side)=>side==Side.Crown?"Річ Посполита":"Військо Запорозьке";
+        static string ArmyOf(Side side)=>side==Side.Free?"вільна громада":side==Side.Crown?"Річ Посполита":"Військо Запорозьке";
         static string OrderWord(WarOrder o)=>o switch { WarOrder.Attack=>"уперед", WarOrder.Hold=>"тримати стрій", _=>"відхід" };
 
         // In the window of the hetman and of the steward of the castle.
@@ -21,7 +21,7 @@ namespace Conclusion.World
             var w=host.Campaign;
             var rules=host.farm.war;
             var side=h.Rule.side;
-            bool ours=side==host.MySide;
+            bool ours=side==host.MyFlag;
             into.Text("Похід","subtitle spaced");
             var card=into.Box("section",true);
             var top=card.Box("row",true);
@@ -30,8 +30,8 @@ namespace Conclusion.World
             var right=top.Box("folk-side",true);
             if(!ours)
             {
-                body.Text("У похід беруть лише своїх","name");
-                body.Text("Присягніть цій стороні, і вас покличуть","note");
+                body.Text(host.MyFlag==Side.Free?"Ваша земля вільна":"У похід беруть лише своїх","name");
+                body.Text(host.MyFlag==Side.Free?"Свій загін збирайте у вікні громади, клавіша K":"Присягніть цій стороні, і вас покличуть","note");
             }
             else if(w.stage==March.Peace)
             {
@@ -43,7 +43,7 @@ namespace Conclusion.World
             {
                 var goal=host.Goal;
                 bool mine=w.side==side;
-                body.Text(mine?$"Похід на заставу «{goal.name}»":$"Чужі йдуть на заставу «{goal.name}»","name");
+                body.Text((mine?"Похід на ":"Чужі йдуть на ")+GoalInto(goal),"name");
                 if(w.stage==March.Called)
                 {
                     var time=body.Text("","note dark");
@@ -80,7 +80,7 @@ namespace Conclusion.World
         void WatchWar()
         {
             var w=host.Campaign;
-            bool own=w.joined || host.Company.Count==0 && w.side!=host.MySide;
+            bool own=w.joined || host.Company.Count==0 && w.side!=host.MyFlag;
             var goal=host.Goal;
             bool near=goal!=null && w.stage!=March.Called && Vector3.Distance(host.player.transform.position,host.SpotOf(goal))<90;
             bool on=goal!=null && !Busy && (w.stage==March.Called?w.joined:w.joined && w.stage!=March.Peace || near);
@@ -95,17 +95,17 @@ namespace Conclusion.World
             }
             front.Show(on);
             if(!on) return;
-            front.EnableInClassList("foe",w.side!=host.MySide);
+            front.EnableInClassList("foe",w.side!=host.MyFlag);
             frontTitle.Set(w.stage switch
             {
-                March.Called=>$"Похід на заставу «{goal.name}»", March.Way=>w.side==host.MySide?$"Загін іде:  «{goal.name}»":$"Чужий загін іде:  «{goal.name}»",
-                _=>w.side==host.MySide?$"Бій за заставу «{goal.name}»":$"Обороняємо «{goal.name}»"
+                March.Called=>$"Похід на {GoalInto(goal)}", March.Way=>w.side==host.MyFlag?$"Загін іде:  «{goal.name}»":$"Чужий загін іде:  «{goal.name}»",
+                _=>w.side==host.MyFlag?$"Бій за {GoalInto(goal)}":$"Обороняємо «{goal.name}»"
             });
-            bool mine=w.side==host.MySide;
+            bool mine=w.side==host.MyFlag;
             frontNote.Set(w.stage switch
             {
                 March.Called=>$"Збір о {HamletServer.ClockOf(w.at)}  •  ще {RealTime(System.Math.Max(0,w.at-host.Seconds))}",
-                March.Way=>w.captain!=""?$"Веде {w.captain}":"Тримайтеся загону",
+                March.Way=>w.captain!=""?$"Веде {w.captain}":w.side==host.MyFlag?"Тримайтеся загону":goal.side==Side.Free?"Станьте коло прапора зі зброєю":"Хочете боронити, ставайте зі зброєю",
                 _=>$"Наших {(mine?w.ours:w.theirs)}  •  чужих {(mine?w.theirs:w.ours)}"+(w.taken>0?mine?"  •  прапор опускають":"  •  вони коло прапора!":"")
             });
             frontBar.parent.Show(w.stage==March.Fight);

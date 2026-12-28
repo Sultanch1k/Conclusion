@@ -17,13 +17,13 @@ namespace Conclusion.World
         public UiKit kit { get; private set; }
         public UIDocument Document { get; private set; }
         public AudioSource source;
-        public enum Panel { None, Bag, Craft, Orders, Market, Quests, Build, Settings, Study, Together, Deal, Map, Folk, Begin, Venue }
+        public enum Panel { None, Bag, Craft, Orders, Market, Quests, Build, Settings, Study, Together, Deal, Map, Folk, Begin, Venue, Realm }
         public Panel Shown { get; private set; }
         public bool Busy => Shown!=Panel.None;
         const string Me=HamletServer.Owner;
         static readonly (Panel panel,string icon,string name,string key)[] tabs={
             (Panel.Bag,"a_Bag","Запаси","I"),(Panel.Craft,"a_Work","Ремесло","C"),(Panel.Orders,"a_Orders","Накази","O"),
-            (Panel.Market,"a_Market","Ринок","N"),(Panel.Quests,"a_Quest","Доручення","J"),(Panel.Build,"a_Build","Будова","B"),(Panel.Map,"a_Map","Карта","M"),(Panel.Settings,"a_Gear","Меню","Esc")};
+            (Panel.Market,"a_Market","Ринок","N"),(Panel.Quests,"a_Quest","Доручення","J"),(Panel.Build,"a_Build","Будова","B"),(Panel.Map,"a_Map","Карта","M"),(Panel.Realm,"a_Flag","Громада","K"),(Panel.Settings,"a_Gear","Меню","Esc")};
 
         VisualElement root, world, chrome, prompt, work, workFill, workIcon, toast, craft, craftFill, craftIcon, clockIcon;
         VisualElement healthFill, aim, aimFill, pain, veil;
@@ -238,7 +238,7 @@ namespace Conclusion.World
         Texture2D Face(Relative r)=>kit.Of("p_"+r.GetComponent<VillagerPose>().visual.outfit.name);
 
         // Visitors have fewer windows. A homestead of their own brings its work and its building.
-        bool Has(Panel p)=>!host.Visiting || p is Panel.Bag or Panel.Market or Panel.Map or Panel.Quests or Panel.Craft || host.Settled && p==Panel.Build || p==Panel.Orders && host.Household.Length>0;
+        bool Has(Panel p)=>!host.Visiting || p is Panel.Bag or Panel.Market or Panel.Map or Panel.Realm or Panel.Quests or Panel.Craft || host.Settled && p==Panel.Build || p==Panel.Orders && host.Household.Length>0;
         int estatesSeen=-1;
         void WatchEstate()
         {
@@ -614,6 +614,7 @@ namespace Conclusion.World
             if(k.iKey.wasPressedThisFrame) Toggle(Panel.Bag);
             if(k.mKey.wasPressedThisFrame) Toggle(Panel.Map);
             if(k.nKey.wasPressedThisFrame) Toggle(Panel.Market);
+            if(k.kKey.wasPressedThisFrame) Toggle(Panel.Realm);
             if(k.cKey.wasPressedThisFrame) Toggle(Panel.Craft);
             // The rest is the household of the host.
             if(host.Settled)

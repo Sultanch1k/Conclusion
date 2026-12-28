@@ -4,8 +4,8 @@ using UnityEngine.SceneManagement;
 
 namespace Conclusion.World
 {
-    // Whose subject somebody is. Older worlds know only the first one.
-    public enum Side : byte { Host, Crown }
+    // Whose subject somebody is. Older worlds know only the first one. Nobody is born under the third: it is the banner of a free community in a campaign.
+    public enum Side : byte { Host, Crown, Free }
 
     // What a new world begins with: the country, and the lot of the host or -1 for the ready homestead.
     public sealed class Beginning { public Side side; public int lot=-1; }
@@ -115,7 +115,7 @@ namespace Conclusion.World
 
         public bool Begin(string sender,Side side,int lot)
         {
-            if(!Choosing || Link.Current || sender!=Owner || lot<-1 || !Enum.IsDefined(typeof(Side),side)) return false;
+            if(!Choosing || Link.Current || sender!=Owner || lot<-1 || side>Side.Crown) return false;
             if(lot<0?side!=Side.Host:!land || lot>=land.lots.Length || land.lots[lot].side!=side) return false;
             if(lot<0) { Choosing=false; WriteNow(); return true; }
             // Everything is made anew, so that no trace of the other beginning is left.
@@ -159,7 +159,7 @@ namespace Conclusion.World
         // Everybody settles in his own country while it has room.
         public bool Allows(Side side,int lot)
         {
-            if(!land || (uint)lot>=(uint)land.lots.Length || EstateAt(lot)!=null || !Enum.IsDefined(typeof(Side),side)) return false;
+            if(!land || (uint)lot>=(uint)land.lots.Length || EstateAt(lot)!=null || side>Side.Crown) return false;
             if(land.lots[lot].side==side) return true;
             for(int i=0;i<land.lots.Length;i++) if(land.lots[i].side==side && EstateAt(i)==null) return false;
             return true;
@@ -174,7 +174,8 @@ namespace Conclusion.World
         static bool Citizen(Ties t)=>t.regards.TryGetValue("Reeve",out var r) && r.writ;
         public bool IsCitizen=>Citizen(ties);
         // The share a stranger leaves at the gate of the town with every deal.
-        float Toll(Fighter f,Ties t,FolkHouse h)=>h.Rule.side!=Side.Crown || f.Side==Side.Crown || Citizen(t)?0:TollNow;
+        // Who belongs to the community that governs Krynychne pays less there.
+        float Toll(Fighter f,Ties t,FolkHouse h)=>h.Rule.side==Side.Host && !h.Rule.army?Ruled(f)?-Commune.discount:0:h.Rule.side!=Side.Crown || f.Side==Side.Crown || Citizen(t)?0:TollNow;
         public float Toll(FolkHouse h)=>Toll(Hero,ties,h);
         public float TollNow=>Pick(Decree.Toll,Side.Crown) switch { Free=>0, Heavy=>Border.toll*Border.heavy, _=>Border.toll };
         static bool Tolled(Service s)=>s.kind is not (Favour.Writ or Favour.Citizen or Favour.Oath);

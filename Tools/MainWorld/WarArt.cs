@@ -26,9 +26,11 @@ public static partial class FolkArt
         Prop("Mast",.14f,.006f,B(0,1.5f,0,.5f,3,.5f));
         Prop("FlagHost",.05f,.003f);
         Prop("FlagCrown",.05f,.003f);
+        Prop("FlagFree",.05f,.003f);
         Prop("Cheval",.10f,.010f,B(0,.6f,0,3.2f,1.2f,.9f));
         Prop("Gabions",.10f,.010f,B(0,.55f,0,2.9f,1.1f,1.1f));
         Prop("Watch",.18f,.008f,B(-1.05f,1.3f,-1.05f,.25f,2.6f,.25f),B(1.05f,1.3f,-1.05f,.25f,2.6f,.25f),B(-1.05f,1.3f,1.05f,.25f,2.6f,.25f),B(1.05f,1.3f,1.05f,.25f,2.6f,.25f),B(0,2.55f,0,2.4f,.14f,2.4f));
+        BuildArt.Icon("a_Flag");
         AssetDatabase.SaveAssets();
         Debug.Log("ART war built");
     }
@@ -63,8 +65,8 @@ public static partial class FolkArt
             var mast=On("Mast",0,0,0).transform;
             var view=mast.gameObject.AddComponent<PostView>();
             view.host=host; view.id=p.id;
-            view.flags=new[]{"FlagHost","FlagCrown"}.Select(n=>{ var g=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Yard+n+".prefab"),mast); g.transform.localPosition=Vector3.up*view.top; return g.transform; }).ToArray();
-            for(int i=0;i<2;i++) view.flags[i].gameObject.SetActive(i==(int)p.side);
+            view.flags=new[]{"FlagHost","FlagCrown","FlagFree"}.Select(n=>{ var g=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Yard+n+".prefab"),mast); g.transform.localPosition=Vector3.up*view.top; return g.transform; }).ToArray();
+            for(int i=0;i<3;i++) view.flags[i].gameObject.SetActive(i==(int)p.side);
             // The front is closed by stakes and baskets, with a passage in the middle.
             On("Cheval",-4.3f,8.4f,8,true,1.4f,.5f); On("Cheval",4.3f,8.4f,-8,true,1.4f,.5f);
             On("Cheval",-8.2f,4.6f,62,true,1.4f,.5f); // The way to the ford itself stays free.
@@ -77,6 +79,12 @@ public static partial class FolkArt
             On("Kegs",1.6f,-6.6f,170,true,.7f,.3f); On("ArmsRack",2.9f,-2.6f,-70,true,.8f,.3f);
         }
 
+        // The banners of the communities appear in the game itself.
+        var poles=all.gameObject.AddComponent<Banners>();
+        poles.host=host;
+        poles.mast=AssetDatabase.LoadAssetAtPath<GameObject>(Yard+"Mast.prefab");
+        poles.cloth=AssetDatabase.LoadAssetAtPath<GameObject>(Yard+"FlagFree.prefab");
+
         var pack=new GameObject("Soldiers").transform;
         var hands=host.player.GetComponent<HandView>();
         var like=host.wild.OfType<Bandit>().First(b=>b is not Trooper);
@@ -85,16 +93,16 @@ public static partial class FolkArt
             for(int i=0;i<weapons.Length;i++)
             {
                 // The first guard wears blue, as the haiduks do, so he is left out.
-                string look=side==Side.Host?"Folk_Guard"+new[]{2,3,4}[i%3]:"Folk_Haiduk"+(i%4+1);
-                var g=new GameObject((side==Side.Host?"Cossack ":"Haiduk ")+(i+1));
+                string look=side==Side.Free?"Folk_"+new[]{"Carter","Miller","Potter","Weaver","Beekeeper","Stores","KeeperMan","Smith"}[i]:side==Side.Host?"Folk_Guard"+new[]{2,3,4}[i%3]:"Folk_Haiduk"+(i%4+1);
+                var g=new GameObject((side==Side.Free?"Guard ":side==Side.Host?"Cossack ":"Haiduk ")+(i+1));
                 g.transform.SetParent(pack,false);
-                var at=rules.muster[(int)side]+new Vector2((i%4-1.5f)*1.4f,i/4*1.4f);
+                var at=(side==Side.Free?new Vector2(rules.muster[0].x-7,rules.muster[0].y+7):rules.muster[(int)side])+new Vector2((i%4-1.5f)*1.4f,i/4*1.4f);
                 if(!NavMesh.SamplePosition(Rest(at.x,at.y),out var hit,4,NavMesh.AllAreas)) throw new Exception("No ground "+at);
                 g.transform.position=hit.position;
                 EditorUtility.CopySerialized(like.GetComponent<NavMeshAgent>(),g.AddComponent<NavMeshAgent>());
                 g.GetComponent<NavMeshAgent>().avoidancePriority=30+i*4;
                 var t=g.AddComponent<Trooper>();
-                t.weapon=weapons[i]; t.side=side; t.called=side==Side.Host?"Козак":"Гайдук";
+                t.weapon=weapons[i]; t.side=side; t.called=side==Side.Free?"Вартовий":side==Side.Host?"Козак":"Гайдук";
                 VillageArt.Wear(g,look);
                 var h=g.AddComponent<HandView>();
                 EditorUtility.CopySerialized(hands,h);
