@@ -35,7 +35,12 @@ public static class BuildWorld
         i.SaveAndReimport();
         return AssetDatabase.LoadAssetAtPath<Texture2D>(Dir+name+".png");
     }
-    static T Asset<T>(T thing,string file) where T:Object { AssetDatabase.DeleteAsset(Dir+file); AssetDatabase.CreateAsset(thing,Dir+file); return thing; }
+    // What is there already keeps its number, only its contents are new.
+    static T Asset<T>(T thing,string file) where T:Object
+    {
+        if(AssetDatabase.LoadAssetAtPath<T>(Dir+file) is {} old && old && thing is Mesh or Material) { EditorUtility.CopySerialized(thing,old); EditorUtility.SetDirty(old); Object.DestroyImmediate(thing); return old; }
+        AssetDatabase.DeleteAsset(Dir+file); AssetDatabase.CreateAsset(thing,Dir+file); return thing;
+    }
 
     static Shape Shape(string name)
     {
@@ -238,6 +243,49 @@ public static class BuildWorld
             Solid(g,"Rail",at+new Vector3(0,.6f,1.84f*s),new Vector3(20,1.2f,.12f),0,2);
             Shut(g,"Deep",at+new Vector3(0,.2f,3.35f*s),new Vector3(8.4f,4.4f,2.7f),0);
         }
+    }
+
+    // Block 41: the same water, rims, work and animals for a land that has grown.
+    internal static void Widen(JObject plan,Transform root,Transform hamlet,HamletServer host)
+    {
+        world=plan;
+        foreach(var n in new[]{"River","Lake","Deep water","Edges"}) if(root.Find(n) is {} old) Object.DestroyImmediate(old.gameObject);
+        Water(root); Edges(root);
+        var sites=root.Find("Work far from home");
+        foreach(var t in sites.Cast<Transform>().Where(t=>t.name.EndsWith("*")).ToArray()) Object.DestroyImmediate(t.gameObject);
+        if(GameObject.Find("Animals beyond") is {} beasts) Object.DestroyImmediate(beasts);
+        host.sites=host.sites.Where(s=>s).ToArray();
+        host.wild=host.wild.Where(p=>p).ToArray();
+        var count=new Dictionary<string,int>();
+        var added=new List<WorldSite>();
+        foreach(var s in world["sites"].Skip((int)world["oldSites"]))
+        {
+            var (from,name)=work[(string)s["kind"]];
+            var src=hamlet.Cast<Transform>().Single(t=>t.name==from && t.GetComponent<WorldSite>());
+            count[name]=count.TryGetValue(name,out int n)?n+1:1;
+            var c=Object.Instantiate(src.gameObject,sites);
+            c.name=$"{name} {count[name]} *";
+            c.transform.SetPositionAndRotation(host.land.Rest(new Vector3(F(s,"x"),0,F(s,"z"))),Quaternion.Euler(0,count[name]*137.5f%360,0));
+            added.Add(c.GetComponent<WorldSite>());
+        }
+        host.sites=host.sites.Concat(added).ToArray();
+        var g=new GameObject("Animals beyond").transform;
+        g.SetParent(GameObject.Find("Wild animals").transform,false);
+        int i=0;
+        var wild=host.wild.ToList();
+        foreach(var b in world["beasts"].Skip((int)world["oldBeasts"]))
+        {
+            var src=wild.First(p=>p.Breed==(string)b["breed"] && p.name.EndsWith("far"));
+            var c=Object.Instantiate(src.gameObject,g);
+            c.name=(string)b["breed"]+" beyond";
+            var p=c.GetComponent<Prey>();
+            p.herd=1000+(int)b["group"];
+            p.size=.94f+.05f*(i++%4);
+            c.transform.SetPositionAndRotation(host.land.Rest(new Vector3(F(b,"x"),0,F(b,"z"))),Quaternion.Euler(0,i*77,0));
+            wild.Add(p);
+        }
+        host.wild=wild.ToArray();
+        Debug.Log($"ART beyond {added.Count} places of work, {i} animals");
     }
 
     static void Edges(Transform root)

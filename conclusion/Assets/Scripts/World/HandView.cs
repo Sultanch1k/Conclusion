@@ -19,7 +19,7 @@ namespace Conclusion.World
 
     // Shows the carried item. The axe is part of the character model and is handled by CharacterVisual.
     [DefaultExecutionOrder(50)]
-    public sealed class HandView : MonoBehaviour
+    public sealed partial class HandView : MonoBehaviour
     {
         public HeldItem[] items;
         public VillagerPose pose;
@@ -204,6 +204,8 @@ namespace Conclusion.World
         void LateUpdate()
         {
             Archer();
+            if(Shown==Item.Rod && model.enabled && bob) { Rod(); return; }
+            HideRod();
             if(!model.enabled) return;
             if(current.wielded)
             {

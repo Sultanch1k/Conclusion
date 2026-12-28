@@ -63,7 +63,7 @@ namespace Conclusion.World
         WarNews WarNewsFor(Fighter f,Ties t)
         {
             var n=new WarNews{stage=war.stage,goal=war.goal,side=war.side,at=war.at,next=war.next,joined=Joined(f),order=order,calls=MayLead(f,t),taken=Mathf.Round(holding/War.take*10)/10,
-                ours=Standing(party),theirs=Standing(guards),players=war.joined.Length,relief=reliefIn>0 || Coming,captain=war.stage==March.Peace?"":CaptainName()};
+                ours=Standing(party),theirs=Standing(guards),players=war.joined.Length,court=CourtStage,king=Mathf.Round(kingShown*50)/50,sweep=king && king.Winding && KingFights,relief=reliefIn>0 || Coming,captain=war.stage==March.Peace?"":CaptainName()};
             n.leads=n.joined && captain==f.Key;
             n.posts=Array.ConvertAll(war.posts,p=>p.side);
             n.realms=Array.ConvertAll(war.posts,p=>p.realm);
@@ -99,6 +99,8 @@ namespace Conclusion.World
             troops=Array.ConvertAll(Array.FindAll(wild,p=>p is Trooper),p=>(Trooper)p);
             war=new WarData{posts=Array.ConvertAll(War.posts,p=>new PostData{id=p.id,side=p.side})};
             war.next=Clock(War.firstDay,War.hourFrom+1);
+            InitCourt();
+            FindPonds();
             StandDown();
         }
         static double Clock(int day,float hour)=>(day*24+hour-8)*3600d;
@@ -111,6 +113,7 @@ namespace Conclusion.World
             Orphans();
             war.next=d.next;
             war.count=d.count;
+            war.freed=d.freed;
             StandDown();
             if(d.stage!=March.Peace && PostNamed(d.goal) is {} goal && PostOf(goal).side!=d.side && (d.side!=Side.Free || realms.Exists(r=>r.id==d.realm)))
             {
@@ -123,6 +126,7 @@ namespace Conclusion.World
         void StandDown()
         {
             foreach(var t in troops) if(t.Alive) t.Vanish();
+            assault=null;
             party.Clear(); guards.Clear(); deeds.Clear(); angry.Clear(); way.Clear();
             war.stage=March.Peace; war.goal=war.realm=""; war.joined=Array.Empty<string>(); war.leader="";
             captain=""; order=WarOrder.Attack; ordered=ghost=false;
@@ -137,6 +141,7 @@ namespace Conclusion.World
         {
             if(war.stage!=March.Peace) return "Один похід уже готується";
             if(goal==null || PostOf(goal) is var held && held.side==side && held.realm==realm) return "Ця застава й так наша";
+            if(Reigns(goal) && !Gathered(side)) return "Спершу візьміть решту застав. До королівського двору йдуть останнім походом";
             war.stage=March.Called;
             war.side=side;
             war.goal=goal.id;
@@ -170,7 +175,7 @@ namespace Conclusion.World
             float near=float.MaxValue;
             foreach(var p in War.posts)
             {
-                if(PostOf(p).side==side) continue;
+                if(PostOf(p).side==side || Reigns(p) && !Gathered(side)) continue;
                 float d=(p.at-War.muster[(int)side]).sqrMagnitude;
                 if(d<near) { near=d; best=p; }
             }
@@ -233,7 +238,7 @@ namespace Conclusion.World
             if(speaker && Time.time>spokenAt+4) { speaker=null; warRevision++; }
             switch(war.stage)
             {
-                case March.Peace: CallTick(); break;
+                case March.Peace: CallTick(); ReturnTick(); break;
                 case March.Called:
                     if(Seconds>=war.at-1800 && party.Count==0 && Cared) Form();
                     if(Seconds>=war.at) SetOut();
@@ -248,17 +253,17 @@ namespace Conclusion.World
         }
         // Somebody will see this campaign.
         bool Cared { get { if(war.joined.Length>0) return true; return PostNamed(war.goal) is {} g && (Watched(SpotOf(g),War.wake) || Watched(MusterOf(war.side),War.wake)); } }
-        Trooper Idle(Side side) => Array.Find(troops,t=>t.side==side && !t.gameObject.activeSelf && !party.Contains(t) && !guards.Contains(t));
+        Trooper Idle(Side side) => Array.Find(troops,t=>!t.royal && t.side==side && !t.gameObject.activeSelf && !party.Contains(t) && !guards.Contains(t));
         static Vector3 Spread(Vector3 at) => NavMesh.SamplePosition(at,out var g,4,NavMesh.AllAreas)?g.position:at;
 
         void Form()
         {
             // Those who stand on some post of this side are called away from it.
-            foreach(var t in troops) if(t.side==war.side && t.gameObject.activeSelf && !(guards.Contains(t) && watchAt is {} w && Watched(SpotOf(w),War.wake))) { guards.Remove(t); t.Vanish(); }
+            foreach(var t in troops) if(!t.royal && t.side==war.side && t.gameObject.activeSelf && !(guards.Contains(t) && watchAt is {} w && Watched(SpotOf(w),War.wake))) { guards.Remove(t); t.Vanish(); }
             var at=MusterOf(war.side);
             var ahead=Vector3.Scale(SpotOf(PostNamed(war.goal))-at,new Vector3(1,0,1)).normalized;
             var side=Vector3.Cross(Vector3.up,ahead);
-            int squad=war.side==Side.Free?Mathf.Min(War.squad,realms.Find(r=>r.id==war.realm)?.guards ?? 0):War.squad;
+            int squad=war.side==Side.Free?Mathf.Min(War.squad,realms.Find(r=>r.id==war.realm)?.guards ?? 0):Reigns(PostNamed(war.goal))?War.courtSquad:War.squad;
             for(int i=0;i<squad;i++)
             {
                 if(Idle(war.side) is not {} t) break;
@@ -354,6 +359,7 @@ namespace Conclusion.World
             if(guards.Count==0 || watchAt!=goal) Man(goal);
             horn=false; reliefIn=reliefAt=0;
             Strengthen(goal);
+            Besiege(goal);
             foreach(var f in Fighters)
                 Say(f,Joined(f)?captain==f.Key?"Перед вами застава  •  G наказ, Shift+G відхід":"Ось і застава  •  тримайтеся своїх":WarTalk.News(war.side,goal.name,WarTalk.Event.Begun));
             Chatter(WarTalk.Moment.Before);
@@ -365,6 +371,7 @@ namespace Conclusion.World
         {
             var goal=PostNamed(war.goal);
             var flag=SpotOf(goal);
+            if(assault!=null && assault.Stage!=CapitalAssault.Phase.Banner) { CourtTick(dt); return; }
             if(captain!="" && !ordered && stageFor>War.ponder) { ordered=true; order=WarOrder.Attack; warRevision++; Shout(party,"Уперед!"); }
             int ours=Standing(party), theirs=Standing(guards);
             bool help=Fighters.Exists(f=>!f.Gone && !f.Helpless && Joined(f) && Vector3.Distance(f.Place,flag)<45);
@@ -390,7 +397,7 @@ namespace Conclusion.World
             if(Mathf.FloorToInt(was/War.take*10)!=Mathf.FloorToInt(holding/War.take*10)) warRevision++;
             if(holding<War.take) return;
             foreach(var f in Fighters) if(Joined(f) && Close(f.Place)) Count(f.Key,3);
-            End(true);
+            if(!OpenGate()) End(true);
             bool Close(Vector3 p)=>Vector3.Distance(p,flag)<War.flag;
         }
         // ------------------------------------------------------------ the guards against players
@@ -467,12 +474,22 @@ namespace Conclusion.World
             var goal=PostNamed(war.goal);
             float chance=War.odds+War.balance*(war.posts.Length/2f-Posts(war.side));
             bool won=new System.Random(unchecked(worldSeed*13+war.count*7919)).NextDouble()<chance;
-            End(won);
+            // Nobody takes the king while there is nobody to see it.
+            End(won && !Reigns(goal));
         }
 
         void End(bool won)
         {
             var goal=PostNamed(war.goal);
+            bool throne=assault!=null;
+            assault=null;
+            guards.RemoveAll(t=>t.royal);
+            if(throne && won)
+            {
+                war.freed=Seconds;
+                Speak(king,WarTalk.King(WarTalk.Throne.Yield,war.count));
+                foreach(var t in troops) if(t.royal) t.Leave(Spread(Within(0,24.5f)));
+            }
             var side=war.side;
             var flag=SpotOf(goal);
             var post=PostOf(goal);
@@ -483,7 +500,7 @@ namespace Conclusion.World
             {
                 bool joined=Joined(f), foe=Flag(f)!=side && angry.Contains(f.Key);
                 bool there=joined || foe;
-                if(there && !f.Gone && !ghost && Vector3.Distance(f.Place,flag)<War.sleep) Reward(f,goal,joined?won:!won,joined && captain==f.Key);
+                if(there && !f.Gone && !ghost && Vector3.Distance(f.Place,flag)<War.sleep) Reward(f,goal,joined?won:!won,joined && captain==f.Key,throne);
                 else Say(f,Fit(WarTalk.News(won?side:Flag(f)==side?side:old,goal.name,won?WarTalk.Event.Taken:Flag(f)==side?WarTalk.Event.Back:WarTalk.Event.Kept),goal));
             }
             if(!Hosted) Report(Fit(WarTalk.News(won?side:old,goal.name,won?WarTalk.Event.Taken:WarTalk.Event.Kept),goal));
@@ -494,8 +511,16 @@ namespace Conclusion.World
             // Nobody stays by a banner that has been taken down.
             if(seat!=null && won) { go.AddRange(stay); stay.Clear(); }
             foreach(var t in go) t.Leave(Spread(Vector3.MoveTowards(t.transform.position,home,70)));
-            Chatter(won?WarTalk.Moment.Won:WarTalk.Moment.Lost,won?party:go);
+            if(!(throne && won)) Chatter(won?WarTalk.Moment.Won:WarTalk.Moment.Lost,won?party:go);
+            if(throne && !won) Enthrone();
             war.next=Clock(Days,0)+War.every*86400+War.hourFrom*3600;
+            // Who fought best, said to everybody who was there.
+            if(war.joined.Length>1 && !ghost)
+            {
+                string first=""; int most=0;
+                foreach(var k in war.joined) if(deeds.TryGetValue(k,out int n) && n>most) { most=n; first=k; }
+                if(Fighters.Find(f=>f.Key==first) is {} hero) foreach(var f in Fighters) if(Joined(f)) Say(f,f==hero?"Сьогодні у війську говорять про вас  •  найбільше подвигів":$"Найславніший у бою:  {CallName(hero)}");
+            }
             string words=speech;
             var who=speaker;
             party.Clear(); guards.Clear(); deeds.Clear(); angry.Clear(); way.Clear();
@@ -511,11 +536,12 @@ namespace Conclusion.World
             FolkRevision++;
             SaveSoon();
         }
-        void Reward(Fighter f,Outpost goal,bool won,bool led)
+        void Reward(Fighter f,Outpost goal,bool won,bool led,bool throne=false)
         {
             deeds.TryGetValue(f.Key,out int did);
             did=Mathf.Min(did,War.mostDeeds);
-            int coins=won?War.pay+War.perDeed*did+(led?War.pay/2:0):War.consolation+War.perDeed*did/2;
+            int pay=throne?War.courtPay:War.pay;
+            int coins=won?pay+War.perDeed*did+(led?pay/2:0):War.consolation+War.perDeed*did/2;
             if(!f.Bag.Add(Item.Coin,coins)) coins=0;
             var t=TiesOf(f.Key);
             // Nobody above a free community thanks its people.
@@ -523,7 +549,7 @@ namespace Conclusion.World
             Deed(f,Course.Tactics,won?2:1);
             Train(f,Skill.Melee,War.xp*(won?1:.5));
             bool theirs=Flag(f)==war.side;
-            Say(f,Fit(won?theirs?$"Заставу «{goal.name}» взято":$"Заставу «{goal.name}» втримано":theirs?"Загін відступив":$"Заставу «{goal.name}» втрачено",goal)+(coins>0?$"  •  +{coins} монет":"")+(won?"  •  вам вірять більше":""));
+            Say(f,Fit(won?theirs?throne?"Короля переможено! Двір ваш":$"Заставу «{goal.name}» взято":$"Заставу «{goal.name}» втримано":theirs?"Загін відступив":$"Заставу «{goal.name}» втрачено",goal)+(coins>0?$"  •  +{coins} монет":"")+(won?"  •  вам вірять більше":""));
         }
 
         // ------------------------------------------------------------ the guards
@@ -533,6 +559,7 @@ namespace Conclusion.World
             foreach(var t in guards) if(t.Alive) t.Vanish();
             guards.Clear();
             watchAt=p;
+            if(Reigns(p)) Enthrone(); else Dethrone();
             var side=PostOf(p).side;
             for(int i=0;i<Watchmen(p);i++)
             {
@@ -543,11 +570,11 @@ namespace Conclusion.World
             warRevision++;
         }
         // By the banner of a community stand its own men, and when it is attacked some neighbours come too.
-        int Watchmen(Outpost p)=>RealmOfSeat(p) is {} d?Mathf.Min(5,d.guards+(war.goal==p.id && Marching && d.folds.Length>0?Commune.volunteers:0)):War.guard+(Marching && war.goal==p.id?War.perPlayer*Mathf.Max(0,Comers-1):0);
+        int Watchmen(Outpost p)=>RealmOfSeat(p) is {} d?Mathf.Min(5,d.guards+(war.goal==p.id && Marching && d.folds.Length>0?Commune.volunteers:0)):(Royal(p)?War.courtGuard:War.guard)+(Marching && war.goal==p.id?War.perPlayer*Mathf.Max(0,Comers-1):0);
         void Settle(Outpost p)
         {
             // One flag needs no more than the usual watch, the others go home.
-            while(guards.Count>War.guard) { guards[^1].Leave(Spread(Vector3.MoveTowards(guards[^1].transform.position,MusterOf(PostOf(p).side),70))); guards.RemoveAt(guards.Count-1); }
+            while(guards.Count>Watchmen(p)) { guards[^1].Leave(Spread(Vector3.MoveTowards(guards[^1].transform.position,MusterOf(PostOf(p).side),70))); guards.RemoveAt(guards.Count-1); }
             for(int i=0;i<guards.Count;i++)
             {
                 guards[i].Attacks=false;
@@ -558,7 +585,7 @@ namespace Conclusion.World
         // Where they stand: metres to the right and to the front of the flag, and where they look.
         static readonly Vector3[] Wards={new(-2.6f,5.2f,0),new(2.6f,5.2f,0),new(-5.4f,-1.2f,-90),new(4.8f,-2.4f,120),new(0,-4.6f,180),new(0,4.2f,0),new(-3.8f,2.2f,-60),new(3.8f,2.2f,60)};
         Vector3 Outlook(Outpost p,int i)=>SpotOf(p)+Quaternion.Euler(0,p.turn+Wards[i%Wards.Length].z,0)*Vector3.forward*20;
-        Vector3 Station(Outpost p,int i)=>Grounded(p.at)+Quaternion.Euler(0,p.turn,0)*new Vector3(Wards[i].x,0,Wards[i].y);
+        Vector3 Station(Outpost p,int i)=>Grounded(p.at)+Quaternion.Euler(0,p.turn,0)*new Vector3(Wards[i%Wards.Length].x+i/Wards.Length*1.3f,0,Wards[i%Wards.Length].y);
         IEnumerable<Outpost> Watched()
         {
             foreach(var p in War.posts) yield return p;
@@ -583,7 +610,7 @@ namespace Conclusion.World
                 if(want==null && watchAt!=null && Watched(SpotOf(watchAt),War.sleep)) want=watchAt;
             }
             if(want==watchAt) return;
-            if(want==null) { foreach(var t in guards) if(t.Alive) t.Vanish(); guards.Clear(); watchAt=null; return; }
+            if(want==null) { Dethrone(); foreach(var t in guards) if(t.Alive) t.Vanish(); guards.Clear(); watchAt=null; return; }
             Man(want);
         }
 
@@ -592,6 +619,8 @@ namespace Conclusion.World
         internal Transform Foe(Trooper me)
         {
             if(war.stage!=March.Fight || me.Notice<=0) return null;
+            if(me.royal && !KingFights) return null;
+            if(Truce) return me is King && KingFights?Fighters.Find(f=>f.Key==captain && !f.Gone && !f.Helpless)?.At:null;
             Transform best=null;
             float near=me.Notice;
             foreach(var t in me.Attacks?guards:party) if(t.Alive && t.gameObject.activeSelf && (t.Stands || Near(t.transform)<4)) Take(t.transform);
@@ -628,7 +657,15 @@ namespace Conclusion.World
         }
         // Peace is peace: nobody is struck on the road, and never one's own.
         // A guest hears from the host whether there is a fight.
-        internal bool MayStrike(Fighter f,Prey p)=>p is not Trooper t || t.side!=Flag(f) && Campaign.stage==March.Fight && (Visiting || party.Contains(t) || guards.Contains(t));
+        internal bool MayStrike(Fighter f,Prey p)
+        {
+            if(p is not Trooper t) return true;
+            if(t.side==Flag(f) || Campaign.stage!=March.Fight) return false;
+            // While two men settle it, the others keep their sabres down.
+            if(Visiting) return warNews.court switch { 2=>false, 3=>t is King && warNews.leads, 4=>true, _=>!t.royal };
+            if(Truce) return t is King && KingFights && f.Key==captain;
+            return party.Contains(t) || guards.Contains(t);
+        }
         public bool CanRaise(Trooper t)=>!t.Alive && !t.Raised && t.side==MyFlag && Campaign.stage is March.Way or March.Fight;
         void Angered(Fighter f,Prey p) { if(p is Trooper && angry.Add(f.Key)) warRevision++; if(p is Trooper) Count(f.Key,1); }
 

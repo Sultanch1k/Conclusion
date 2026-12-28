@@ -75,6 +75,8 @@ public class CraftPlayTests : WirePlay
         var used=Farm.recipes.SelectMany(FarmConfig.CostOf).Concat(Farm.build.list.SelectMany(b=>b.Cost)).Concat(Farm.build.list.SelectMany(b=>b.steps).SelectMany(s=>s.cost)).Select(p=>p.item).Concat(Gear.Worn).Append(Item.Sickle).Concat(Farm.venues.fare.Concat(Farm.venues.everyday).Select(g=>g.item)).ToHashSet();
         // A horse comes from the fair and from the stables, and he is ridden.
         got.Add(Item.Horse); used.Add(Item.Horse);
+        // The fish is caught with the rod.
+        got.Add(Item.Fish); used.Add(Item.Rod);
         for(var i=Item.Clay;i<Item.Count;i++)
         {
             Assert.IsNotEmpty(Labels.Name(i)); Assert.IsNotEmpty(Labels.Note(i),i.ToString()); Assert.IsNotNull(kit.Of(i),i.ToString());

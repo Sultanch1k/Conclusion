@@ -145,6 +145,7 @@ namespace Conclusion.World
             d.folk.ranks=CaptureRanks();
             d.venues=CaptureVenues();
             d.war=CaptureWar();
+            d.catches=records;
             d.realms=CaptureRealms();
             d.states=CaptureStates();
             d.family=Array.ConvertAll(family,Portray);
@@ -200,6 +201,7 @@ namespace Conclusion.World
             RestoreRealms(d.realms);
             RestoreStates(d.states);
             RestoreWar(d.war);
+            RestoreCatches(d.catches);
             raid=d.raid;
 
             var h=d.hero;

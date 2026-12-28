@@ -529,6 +529,34 @@ MonoBehaviour:
     wielded: 0
     grip: {x: 0, y: 0, z: 0}
     lie: {x: 0, y: 0, z: 0, w: 0}
+  - item: 39
+    mesh: {fileID: -6950411904106877779, guid: 87095ee410413124490b005a9518ba0c, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 7f4203fc8dd3548439252bf895deb73d, type: 2}
+    - {fileID: 2100000, guid: 0ccd19f2f6a35494ead68c310e565598, type: 2}
+    - {fileID: 2100000, guid: c7e84cf720ee6a345a6de5412c0c8d4a, type: 2}
+    bulky: 0
+    size: 0.5
+    offset: {x: 0, y: 0.1, z: 0.1}
+    turn: {x: 89.98022, y: 0, z: 0}
+    wielded: 0
+    grip: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
+  - item: 40
+    mesh: {fileID: -5041447157078123685, guid: 87095ee410413124490b005a9518ba0c, type: 3}
+    materials:
+    - {fileID: 2100000, guid: dfcf4ad84200c2346904703992afa40d, type: 2}
+    - {fileID: 2100000, guid: 341e27b6294037d4cbb252abe8f234d8, type: 2}
+    - {fileID: 2100000, guid: 2ae57ae3cb837354499c63419b87e4f3, type: 2}
+    - {fileID: 2100000, guid: a829f5d21b403994eacc2b24b676918e, type: 2}
+    - {fileID: 2100000, guid: 0ccd19f2f6a35494ead68c310e565598, type: 2}
+    bulky: 0
+    size: 0.2
+    offset: {x: 0, y: -0.02, z: 0.05}
+    turn: {x: 89.98022, y: 0, z: 0}
+    wielded: 0
+    grip: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
   pose: {fileID: 5852595214832396619}
   palm: 0.1
   arrow: {fileID: -7929139438592967118, guid: f741ee5dfe852ff408c41ef39ac8d983, type: 3}
@@ -550,6 +578,14 @@ MonoBehaviour:
   muzzle: {x: -0.000000035061287, y: 0.031000014, z: 0.713}
   level: {x: 0.61844957, y: -0.6184495, z: 0.34281224, w: 0.34281212}
   smoke: {fileID: 6700559419399183049, guid: aabf801694be42e478cfa0f44394c06a, type: 3}
+  rodButt: {x: -1.0132002, y: -0.017014366, z: 1.0593989}
+  rodTip: {x: 0.92005724, y: -0.0031838126, z: -0.93979377}
+  rodLong: 2.5
+  bob: {fileID: -1625119124308675421, guid: 87095ee410413124490b005a9518ba0c, type: 3}
+  bobMaterials:
+  - {fileID: 2100000, guid: a829f5d21b403994eacc2b24b676918e, type: 2}
+  - {fileID: 2100000, guid: af7b61017bb9f61449af6c6cc1ecc960, type: 2}
+  - {fileID: 2100000, guid: 0ccd19f2f6a35494ead68c310e565598, type: 2}
 --- !u!82 &1307202597263464680
 AudioSource:
   m_ObjectHideFlags: 0

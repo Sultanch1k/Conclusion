@@ -22,7 +22,7 @@ namespace Conclusion.World
             this.worn=worn;
         }
         internal void Grow(int slots) => Capacity=Math.Max(1,Capacity+slots);
-        public static bool Tool(Item i) => i is Axe or Bow or Armour or Sabre or Musket or Pick or Saw or Sickle or SteelAxe or SteelPick or Horse;
+        public static bool Tool(Item i) => i is Axe or Bow or Armour or Sabre or Musket or Pick or Saw or Sickle or SteelAxe or SteelPick or Horse or Rod;
         public static bool Shot(Item i) => i is Arrow or Bullet or Powder;
         // Corn lies in sacks: a slot holds five times as much of it.
         public static int Sack(Item i,int stack) => i is Grain or Seeds?stack*5:stack;

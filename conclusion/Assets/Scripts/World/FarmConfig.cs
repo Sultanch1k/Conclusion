@@ -7,7 +7,7 @@ namespace Conclusion.World
     public enum Item { Food, Wood, Stone, Ore, Coal, Seeds, Grain, Board, Ingot, Axe, Bow, Arrow,
         Hide, Leather, Armour, Bullet, Powder, Saltpeter, Sulfur, Coin, Sabre, Musket,
         Clay, Lime, Brick, Steel, Nails, Oak, Glass, Pick, Saw, Sickle, SteelAxe, SteelPick,
-        Comb, Mead, Beer, Candle, Horse, Count }
+        Comb, Mead, Beer, Candle, Horse, Rod, Fish, Count }
 
     [System.Serializable] public struct Price { public Item item; public int n; public Price(Item item,int n) { this.item=item; this.n=n; } }
 
@@ -71,6 +71,7 @@ namespace Conclusion.World
         public RealmRules realm=new();
         public NightRules nights=new();
         public TaxRules taxes=new();
+        public AngleRules angling=new();
         // Combs in a full hive.
         [System.NonSerialized] public int hive=8;
         // Not in the assets: the numbers are here and nowhere else. New ones go to the end, a letter names a recipe by its place.
@@ -105,7 +106,10 @@ namespace Conclusion.World
             // [ТЕСТ] By hand, anywhere and without a workshop: slower and more wood, but nobody is ever stuck.
             new(Board,1,2,Wood,3,at:SiteKind.Hands),
             new(Arrow,3,2,Wood,1,Stone,1,SiteKind.Hands),
-            new(Bow,1,6,Wood,8,Hide,2,SiteKind.Hands)
+            new(Bow,1,6,Wood,8,Hide,2,SiteKind.Hands),
+            // Block 40. The rod is made on the bank, the fish goes into the oven with a little flour.
+            new(Item.Rod,1,1.5f,Wood,3,at:SiteKind.Hands),
+            new(Food,3,.5f,Item.Fish,2,Grain,1,SiteKind.Oven)
         };
         // An asset keeps the number that meant "nothing" on the day it was saved. What costs nothing is nothing, whatever the list has grown to.
         void OnEnable()

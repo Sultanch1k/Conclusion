@@ -484,6 +484,8 @@ namespace Conclusion.World
             HerdTick();
             RaidTick();
             WarTick(dt);
+            RhythmTick();
+            AngleTick(dt);
             foreach(var r in family) r.Context.Threat=Foe(r);
             foreach(var f in Fighters)
             {
@@ -500,6 +502,7 @@ namespace Conclusion.World
 
         string TakeCarcass(Fighter f,Prey p)
         {
+            if(p is King k && k.Alive) return Audience(f,k);
             if(p is Trooper t && t.side==Flag(f)) return Raise(f,t);
             if(p.Alive) return "Ще живий";
             var bag=f.Bag;

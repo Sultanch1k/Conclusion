@@ -36,7 +36,7 @@ namespace Conclusion.World
             new Good(Hide,20,4,2,8),new Good(Leather,24,4,4,8),
             new Good(Armour,108,2,1,2),new Good(Bullet,2,15,12,30),
             new Good(Powder,6,5,5,10),new Good(Saltpeter,7,6,4,8),new Good(Sulfur,6,6,4,8),
-            new Good(Sabre,72,2,1,2),new Good(Musket,180,1,1,1),new Good(Horse,260,2,3,3)
+            new Good(Sabre,72,2,1,2),new Good(Musket,180,1,1,1),new Good(Horse,260,2,3,3),new Good(Rod,12,3,2,4),new Good(Fish,4,12,6,14)
         };
     }
 }

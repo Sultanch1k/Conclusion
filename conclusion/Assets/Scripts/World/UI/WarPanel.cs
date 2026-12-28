@@ -82,6 +82,8 @@ namespace Conclusion.World
             var w=host.Campaign;
             bool own=w.joined || host.Company.Count==0 && w.side!=host.MyFlag;
             var goal=host.Goal;
+            music??=WarMusic.Make(host.transform);
+            music.Tick(host,w,goal!=null && Vector3.Distance(host.player.transform.position,host.SpotOf(goal))<95,Time.deltaTime);
             bool near=goal!=null && w.stage!=March.Called && Vector3.Distance(host.player.transform.position,host.SpotOf(goal))<90;
             bool on=goal!=null && !Busy && (w.stage==March.Called?w.joined:w.joined && w.stage!=March.Peace || near);
             if(front==null)
@@ -110,12 +112,23 @@ namespace Conclusion.World
                 March.Way=>w.captain!=""?$"Веде {w.captain}":w.side==host.MyFlag?"Тримайтеся загону":goal.side==Side.Free?"Станьте коло прапора зі зброєю":"Хочете боронити, ставайте зі зброєю",
                 _=>$"Наших {(mine?w.ours:w.theirs)}  •  чужих {(mine?w.theirs:w.ours)}"+(w.taken>0?mine?"  •  прапор опускають":"  •  вони коло прапора!":"")+(w.relief?mine?"  •  до них біжить підмога!":"  •  до нас біжить підмога":"")
             });
-            frontBar.parent.Show(w.stage==March.Fight);
-            frontBar.Fill(w.taken);
+            frontBar.parent.Show(w.stage==March.Fight && w.court!=2);
+            frontBar.Fill(w.court>=3?w.king:w.taken);
+            if(w.stage==March.Fight && w.court>=2)
+            {
+                frontTitle.Set(w.court switch { 2=>"Двір короля", 3=>w.leads?"Двобій з королем":$"Двобій:  {w.captain} проти короля", _=>"Бій з королем" });
+                frontNote.Set(w.sweep?"Король заносить шаблю!  Відскочте!":w.court switch
+                {
+                    2=>w.leads?"Підійдіть до короля й натисніть E, щоб викликати його  •  G загальний штурм":"Ватажок вирішує: двобій чи загальний штурм",
+                    3=>w.leads?"Не виходьте з кола":"Не втручайтеся, доки вони б’ються",
+                    _=>$"Наших {(mine?w.ours:w.theirs)}  •  гвардії {(mine?w.theirs:w.ours)}"
+                });
+            }
             frontOrder.Show(w.leads && w.stage!=March.Called);
             if(w.leads) frontOrder.Set($"Наказ: {OrderWord(w.order)}  •  G {(w.order==WarOrder.Attack?"стій":"уперед")}, Shift+G відхід");
         }
         bool hornHeard;
+        WarMusic music;
         void WarKeys(Keyboard k)
         {
             if(!k.gKey.wasPressedThisFrame || !host.Campaign.leads) return;
@@ -136,6 +149,7 @@ namespace Conclusion.World
             if(!string.IsNullOrEmpty(words)) { Put(head,words,ally?"":"goal"); return; }
             bool fight=host.Campaign.stage==March.Fight;
             if(!fight && far>15) return;
+            if(t is King) { Put(head+Vector3.up*.25f,"Король",host.Campaign.court>=2?"goal":""); return; }
             Put(head,(ally?t.called:"Чужий  •  "+t.called.ToLower())+(t.Hits>0?"  "+Mathf.CeilToInt(t.Health):""),ally || !fight?"":"goal");
         }
         bool WarGuide(out Vector3 at,out string name)

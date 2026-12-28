@@ -247,7 +247,7 @@ namespace Conclusion.World
             if(!Alive || !gameObject.activeSelf) return;
             Suffer(amount,helper?helper.transform.position:hunter is {Gone:false}?hunter.Place:transform.position+transform.forward,hunter,helper);
         }
-        internal void Suffer(float amount,Vector3 by,Fighter hunter=null,Relative helper=null)
+        internal virtual void Suffer(float amount,Vector3 by,Fighter hunter=null,Relative helper=null)
         {
             if(!Alive || !gameObject.activeSelf) return;
             Health-=amount;

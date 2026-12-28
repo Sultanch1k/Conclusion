@@ -183,6 +183,8 @@ namespace Conclusion.World
             if(Helpless) input=Vector3.zero;
             Handle(Hero,dt);
             DigTick(Hero,dt);
+            RhythmTick();
+            LineShow(dt);
             HandShow();
             if(Hero.Seat && input!=Vector3.zero) { Hero.Seat=null; roseAt=Time.time; }
             Hero.Fresh=Mathf.Max(0,Hero.Fresh-dt);

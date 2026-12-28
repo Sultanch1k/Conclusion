@@ -322,8 +322,9 @@ namespace Conclusion.World
             bool aims=false;
             if(Fighter is {} h)
             {
-                aims=h.Drawing;
-                if(aims) { l.Way=h.AimWay; l.pull=h.DrawShare; }
+                aims=h.Drawing || h.Line!=null;
+                if(h.Line is {} line) { l.Way=line.at-chest; l.pull=Mathf.Min(1,Vector3.Distance(line.at,chest)/14); }
+                else if(aims) { l.Way=h.AimWay; l.pull=h.DrawShare; }
                 l.shots=(byte)h.Shots; l.hurts=(byte)h.Harmed;
                 if(armoured && h.Armoured) l.flags|=Look.Armoured;
             }

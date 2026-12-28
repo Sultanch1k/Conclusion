@@ -1,0 +1,125 @@
+// Temporary views of blocks 40 and 41 in a player build: the royal court, the king, the duel, fishing, the rhythm of the pick; with -wide-tour the new lands. CHECK COPY only: copy to Assets/TourTemp, build, run with -court-tour or -wide-tour
+using System;
+using System.Collections;
+using System.Linq;
+using System.Reflection;
+using UnityEngine;
+using UnityEngine.AI;
+using Conclusion.World;
+using Object=UnityEngine.Object;
+public class CourtTemp : MonoBehaviour
+{
+    static bool Asked(string s)=>Environment.GetCommandLineArgs().Contains(s);
+    [RuntimeInitializeOnLoadMethod] static void Begin() { if(Asked("-court-tour") || Asked("-wide-tour") || Asked("-tap-tour")) DontDestroyOnLoad(new GameObject("court").AddComponent<CourtTemp>().gameObject); }
+    const string Me=HamletServer.Owner;
+    const BindingFlags F=BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance|BindingFlags.Static;
+    HamletServer host; PlayerView view;
+    string pre="k";
+    IEnumerator Shot(string n) { yield return null; yield return null; yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot("D:/CONCLUSION/Checks/Shots/"+pre+"-"+n+".png"); yield return null; yield return null; }
+    void Put(Vector3 p,float turn) { host.player.enabled=false; host.player.transform.position=host.land.Rest(p)+Vector3.up*.05f; host.player.transform.rotation=Quaternion.Euler(0,turn,0); host.player.enabled=true; Physics.SyncTransforms(); }
+    void Face(Vector3 p,Vector3 to) { var d=to-p; Put(p,Mathf.Atan2(d.x,d.z)*Mathf.Rad2Deg); }
+    void Set(string f,object v) => typeof(PlayerView).GetField(f,F).SetValue(view,v);
+    IEnumerator Eye(float yaw,float pitch,float wait=1) { view.enabled=true; Hud(true); Set("yaw",yaw); Set("pitch",pitch); yield return new WaitForSeconds(wait); }
+    IEnumerator Cam(Vector3 from,Vector3 to,float wait=.7f) { view.enabled=false; Hud(false); var c=view.view.transform; from=host.land.Rest(from)+Vector3.up*from.y; to=host.land.Rest(to)+Vector3.up*to.y; c.position=from; c.rotation=Quaternion.LookRotation(to-from); yield return new WaitForSeconds(wait); }
+    void Hud(bool on)=>view.hud.Document.rootVisualElement.visible=on;
+    object Call(string name,params object[] a)
+    {
+        var m=typeof(HamletServer).GetMethods(F).First(x=>x.Name==name && x.GetParameters().Length>=a.Length && a.Zip(x.GetParameters(),(v,p)=>v==null || p.ParameterType.IsInstanceOfType(v)).All(q=>q));
+        return m.Invoke(m.IsStatic?null:host,m.GetParameters().Select((p,i)=>i<a.Length?a[i]:p.DefaultValue).ToArray());
+    }
+    void Go(double s)=>Call("Advance",s);
+    void Hold(Item i,int n=1)=>typeof(Stock).GetMethod("Add",F).Invoke(host.Bag,new object[]{i,n});
+    float Clock=>(float)((host.Seconds/3600+8)%24);
+    IEnumerator Hour(float h) { for(int i=0;i<3000 && Mathf.Abs(Mathf.DeltaAngle(Clock*15,h*15))>1.6f;i++) Go(300); yield return new WaitForSeconds(1.5f); }
+    Vector3 In(float x,float z)=>host.Within(x,z);
+    Trooper[] Crowns=>host.wild.OfType<Trooper>().Where(t=>t.side==Side.Crown && t.gameObject.activeSelf && t.Alive).ToArray();
+    static void Hurt(Prey p,float n)=>typeof(Prey).GetMethods(F).First(m=>m.Name=="Wound" && m.GetParameters()[1].ParameterType==typeof(Fighter)).Invoke(p,new object[]{n,null,null});
+
+    IEnumerator Start()
+    {
+        Application.runInBackground=true; AudioListener.volume=0;
+        yield return new WaitForSecondsRealtime(4);
+        host=FindAnyObjectByType<HamletServer>(); view=host.player.GetComponent<PlayerView>();
+        host.hunt.raid.firstDay=9999;
+        yield return Hour(10);
+        if(Asked("-tap-tour")) yield return Rock(); else if(Asked("-wide-tour")) yield return Wide(); else yield return Royal();
+        Debug.Log("TOUR done"); Application.Quit();
+    }
+    IEnumerator Royal()
+    {
+        yield return Cam(new Vector3(-108,16,-70),new Vector3(-152,2,-93),2); yield return Shot("0-court");
+        var gate=In(0,-14); yield return Cam(gate+Vector3.up*2.2f,In(0,20)+Vector3.up*3); yield return Shot("1-gate");
+        var war=typeof(HamletServer).GetField("war",F).GetValue(host);
+        foreach(var p in (Array)war.GetType().GetField("posts",F).GetValue(war)) if((string)p.GetType().GetField("id",F).GetValue(p)!=HamletServer.Court) p.GetType().GetField("side",F).SetValue(p,Side.Host);
+        var man=host.NeighbourNamed("Богдан Хмельницький"); Put(man.transform.position+man.transform.right*1.5f,0); yield return new WaitForSeconds(2.5f);
+        foreach(var h in host.Houses.Where(HamletServer.Leads)) { var r=Call("RegardOf",host.Ties,h.Rule.id); r.GetType().GetField("opinion",F).SetValue(r,95f); }
+        host.farm.war.leads=20;
+        Debug.Log("TOUR lead "+host.Speak(Me,Parley.Lead,man,Array.FindIndex(host.farm.war.posts,p=>p.id==HamletServer.Court))+" "+man.Seen);
+        Put(host.MusterOf(Side.Host)+Vector3.forward*3,0);
+        for(int i=0;i<400 && host.Campaign.stage==March.Called;i++) { Go(120); if(i%5==0) yield return null; }
+        Debug.Log("TOUR stage "+host.Campaign.stage+" "+host.Campaign.goal);
+        Time.timeScale=4; float look=0;
+        for(float end=Time.realtimeSinceStartup+130;host.Campaign.stage==March.Way && Time.realtimeSinceStartup<end;)
+        {
+            if(Time.time>look && host.wild.OfType<Trooper>().FirstOrDefault(t=>t.side==Side.Host && t.gameObject.activeSelf && t.Alive) is {} t) { look=Time.time+2; Put(t.transform.position-t.transform.forward*5,0); }
+            yield return null;
+        }
+        Time.timeScale=1; Debug.Log("TOUR stage "+host.Campaign.stage+" court "+host.Campaign.court);
+        yield return new WaitForSeconds(2); var flag=host.SpotOf(host.farm.war.posts.First(p=>p.id==HamletServer.Court));
+        Face(flag-Vector3.left*7,In(0,10)); host.Hero.GetType().GetProperty("Health",F).SetValue(host.Hero,100f); yield return Eye(270,8,1); yield return Shot("2-battle");
+        for(float end=Time.realtimeSinceStartup+90;host.Campaign.court==1 && Time.realtimeSinceStartup<end;) { host.Hero.GetType().GetProperty("Health",F).SetValue(host.Hero,100f); Face(flag+Vector3.right,In(0,10)); foreach(var t in Crowns.Where(t=>!t.royal)) Hurt(t,1000); yield return null; }
+        yield return Cam(In(0,-9)+Vector3.up*2.4f,In(0,14)+Vector3.up*2,2); yield return Shot("3-open");
+        var king=host.Crowned.transform; yield return new WaitForSeconds(2);
+        yield return Cam(king.position-Vector3.up*king.position.y+king.forward*2.3f+Vector3.up*1.75f+king.right*.6f,king.position-Vector3.up*king.position.y+Vector3.up*1.25f); yield return Shot("4-king");
+        Face(king.position+king.forward*1.6f,king.position); yield return Eye(king.eulerAngles.y+180,8,1.2f); yield return Shot("5-word");
+        host.Interact(Me,king); yield return new WaitForSeconds(2.5f); Face(king.position+king.forward*2.6f,king.position); yield return Eye(host.player.transform.eulerAngles.y,12,.3f); yield return Shot("6-duel");
+        for(float end=Time.time+14;Time.time<end && !host.Campaign.sweep;) { host.Hero.GetType().GetProperty("Health",F).SetValue(host.Hero,100f); Face(king.position+king.forward*3f,king.position); yield return null; }
+        yield return Eye(host.player.transform.eulerAngles.y,14,.35f); yield return Shot("7-sweep");
+        Debug.Log("TOUR court "+host.Campaign.court+" king "+host.Crowned.Health);
+        // Fishing.
+        Hold(Item.Rod); var mid=new Vector3(-104,0,112); bool found=false;
+        for(int a=0;a<72 && !found;a++) for(float d=24;d<46 && !found;d+=.5f)
+        {
+            var at=host.land.Rest(mid+Quaternion.Euler(0,a*5+90,0)*Vector3.forward*d);
+            if((bool)Call("Wet",at) || host.land.Height(at)<-.1f || !NavMesh.SamplePosition(at,out _,.5f,NavMesh.AllAreas)) continue;
+            Face(at,mid); found=true;
+        }
+        yield return new WaitForSeconds(1); Debug.Log("TOUR rod "+host.Equip(Me,Item.Rod)+" water "+host.ByWater);
+        host.farm.angling.soonest=host.farm.angling.latest=1.5f; host.Angle(Me,true); host.Angle(Me,false); yield return Eye(host.player.transform.eulerAngles.y,14,2.2f); yield return Shot("8-cast");
+        for(float end=Time.time+12;host.Line!=null && host.Line.stage!=Cast.Bite && Time.time<end;) yield return null;
+        host.Angle(Me,true); for(float end=Time.time+1.5f;Time.time<end && host.Line!=null;) { host.Angle(Me,host.Line.tension<.5f); yield return null; } yield return Shot("9-reel");
+        for(float end=Time.time+30;host.Line!=null && host.Line.stage==Cast.Reel && Time.time<end;) { host.Angle(Me,host.Line.tension<(host.farm.angling.low+host.farm.angling.high)/2); yield return null; }
+        yield return new WaitForSeconds(.4f); yield return Shot("10-caught"); yield return new WaitForSeconds(3);
+        yield return Rock();
+    }
+    IEnumerator Rock()
+    {
+        // The rhythm of the pick.
+        var stone=host.sites.First(s=>s && s.kind==SiteKind.Stone && s.units>5); Hold(Item.Pick); host.Equip(Me,Item.Pick);
+        for(int i=0;i<12 && !host.Work;i++) { Face(stone.transform.position+Quaternion.Euler(0,i*30,0)*Vector3.forward*1.5f,stone.transform.position); yield return null; host.Hew(Me,true); yield return null; }
+        view.enabled=true; Hud(true); Set("yaw",host.player.transform.eulerAngles.y); Set("pitch",18f);
+        for(float end=Time.time+9;Time.time<end && (host.Rhythm==null || host.Rhythm.Hits<3);) { host.Hew(Me,true); var b=host.Rhythm; if(b!=null) { int way=Rhythm.Way(b.Age); if(way>0 && Mathf.Abs(Rhythm.Place(b.Age)-b.Middle(way))<b.Half*.5f) host.Tap(Me); } yield return null; }
+        host.Hew(Me,true); Debug.Log("TOUR rhythm "+(host.Rhythm!=null)); yield return Shot("11-rhythm");
+    }
+    IEnumerator Wide()
+    {
+        pre="w";
+        void Tell(string s)=>Debug.Log("TOUR "+s+" fps "+(1/Time.smoothDeltaTime).ToString("0"));
+        foreach(var (n,x,z,dx,dz) in new[]{("putyvl",0f,322f,34f,-52f),("orkapy",22f,-322f,-34f,52f),("kish",-322f,6f,44f,-26f),("cloister",322f,24f,-42f,-24f),("ruins",290f,-288f,-30f,30f)})
+        {
+            Put(new Vector3(x+dx*.6f,0,z+dz*.6f),0); yield return new WaitForSeconds(2);
+            yield return Cam(new Vector3(x+dx,24,z+dz),new Vector3(x,0,z),1.5f); Tell(n); yield return Shot(n+"-0");
+            var gate=new Vector3(x,0,z+Mathf.Sign(dz)*20); if(n is "kish") gate=new Vector3(-291,0,6); if(n=="cloister") gate=new Vector3(293,0,24);
+            yield return Cam(gate+Vector3.up*2.3f,new Vector3(x,2,z)); yield return Shot(n+"-1");
+        }
+        foreach(var n in host.folk.Where(n=>host.HomeOf(n) is {} h && h.Rule.side>Side.Crown).GroupBy(n=>host.HomeOf(n).Rule.id).Select(g=>g.First()))
+        {
+            var t=n.transform; Put(t.position+t.forward*3,0); yield return new WaitForSeconds(1.6f);
+            var p=t.position; p.y=0; yield return Cam(p+t.forward*1.9f+t.right*.5f+Vector3.up*1.65f,p+Vector3.up*1.2f,.5f); yield return Shot("man-"+host.HomeOf(n).Rule.id);
+        }
+        var chief=host.NeighbourNamed("Каплан"); if(chief) { Face(chief.transform.position+chief.transform.forward*1.6f,chief.transform.position); yield return Eye(chief.transform.eulerAngles.y+180,8,2); host.Interact(Me,chief.transform); yield return new WaitForSeconds(1.5f); yield return Shot("talk"); view.hud.CloseMenu(); }
+        Put(new Vector3(22,0,-318),0); yield return Eye(0,8,1.5f); yield return Shot("square"); view.hud.Toggle(GameHud.Panel.Map); yield return new WaitForSeconds(1.5f); yield return Shot("map");
+        var hud=view.hud.GetType(); hud.GetField("mapZoom",F)?.SetValue(view.hud,1f); hud.GetField("drawn",F).SetValue(view.hud,0); yield return new WaitForSeconds(1); yield return Shot("map-all"); view.hud.Toggle(GameHud.Panel.Map);
+        foreach(var (n,x,z,yaw) in new[]{("forest",-290f,290f,40f),("steppe",-150f,-300f,200f),("mine",254f,284f,0f),("road",3f,244f,0f)}) { Put(new Vector3(x,0,z),yaw); yield return Eye(yaw,6,2); Tell(n); yield return Shot(n); }
+    }
+}

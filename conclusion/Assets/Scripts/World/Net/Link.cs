@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=30, Most=8;
+        public const int Protocol=31, Most=8;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -31,7 +31,7 @@ namespace Conclusion.World
         public static int Revision { get; private set; }
 
         [Serializable] sealed class Card { public int protocol; public string id, name; public byte side; }
-        sealed class Member { public ulong client; public int slot; public string id, name; public Side side; public float asked, calm, told; public string purse, kin, folk; public float heard, met; public int board=-1; public Visitor who; }
+        sealed class Member { public int stage=-1; public float reeled; public ulong client; public int slot; public string id, name; public Side side; public float asked, calm, told; public string purse, kin, folk; public float heard, met; public int board=-1; public Visitor who; }
 
         Stage stage;
         NetworkManager net;
@@ -139,6 +139,7 @@ namespace Conclusion.World
             post.RegisterNamedMessageHandler("kin",l.Hearken);
             post.RegisterNamedMessageHandler("board",l.Study);
             post.RegisterNamedMessageHandler("folk",l.Listen);
+            post.RegisterNamedMessageHandler("line",l.Reel);
             post.RegisterNamedMessageHandler("note",l.Read);
             l.stage=Stage.Joining;
             Revision++;
@@ -266,7 +267,7 @@ namespace Conclusion.World
             });
         }
 
-        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand, Drop, Hew, Shift, Folk, Lecture, Book, Improve, Fix, Counter, Handmade, War, Realm, Supply, Tax }
+        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand, Drop, Hew, Shift, Folk, Lecture, Book, Improve, Fix, Counter, Handmade, War, Realm, Supply, Tax, Tap, Angle }
         void Answer(ulong client,FastBufferReader data)
         {
             var m=members.Find(x=>x.client==client);
@@ -312,6 +313,8 @@ namespace Conclusion.World
                     Ask.Counter=>host.ServeCounter(m.who,(Ledger)r.ReadByte(),r.ReadString(),(Item)r.ReadByte(),r.ReadInt32(),r.ReadInt32()),
                     Ask.Fix=>host.ServeFix(m.who,(Item)r.ReadByte()),
                     Ask.War=>host.Command(m.who.Fighter,(WarOrder)r.ReadByte()),
+                    Ask.Tap=>host.ServeTap(m.who,r.ReadInt32(),r.ReadSingle()),
+                    Ask.Angle=>host.ServeAngle(m.who,r.ReadBoolean(),Look.Point(r)),
                     Ask.Tax=>host.ServeTax(m.who,r.ReadString(),r.ReadBoolean(),r.ReadInt32()),
                     Ask.Realm=>host.ServeRealm(m.who,(RealmAct)r.ReadByte(),r.ReadString(),r.ReadInt32(),r.ReadInt32()),
                     _=>throw new InvalidDataException()
@@ -365,6 +368,20 @@ namespace Conclusion.World
             Send("folk",m.client,w=>Pack(w,now));
         }
 
+        // The line in the water. A bite is told at once, the rest four times a second.
+        void TellLine(Member m)
+        {
+            int now=m.who.Fighter.Line is {} a?(int)a.stage:-1;
+            if(now==m.stage && (now<0 || Time.unscaledTime<m.reeled)) return;
+            m.stage=now;
+            m.reeled=Time.unscaledTime+.25f;
+            Send("line",m.client,w=>Pack(w,JsonUtility.ToJson(host.ViewLine(m.who))));
+        }
+        void Reel(ulong _,FastBufferReader data)
+        {
+            if(host && host.Visiting) Open(data,r=>host.OwnLine(JsonUtility.FromJson<LineView>(Unpack(r))));
+        }
+
         float nextLook, nextLand;
         int seenWorks;
         string land;
@@ -380,6 +397,7 @@ namespace Conclusion.World
                 TellKin(m);
                 TellBoard(m);
                 TellFolk(m);
+                TellLine(m);
                 Send("look",m.client,w=>
                 {
                     w.Write(Time.unscaledTimeAsDouble); w.Write(host.Seconds); w.Write((byte)host.Abed); w.Write((byte)host.Playing); w.Write(host.Slumbers); w.Write(m.who.Heard); Look.Put(w,m.who.transform.position); w.Write(Picture(m.who));
@@ -705,6 +723,8 @@ namespace Conclusion.World
         internal void AskSupply(string name) => Beg(w=>{ w.Write((byte)Ask.Supply); w.Write(name); });
         internal void AskCounter(Ledger act,string place,Item item,int n,int price) => Beg(w=>{ w.Write((byte)Ask.Counter); w.Write((byte)act); w.Write(place); w.Write((byte)item); w.Write(n); w.Write(price); });
         internal void AskWar(WarOrder what) => Beg(w=>{ w.Write((byte)Ask.War); w.Write((byte)what); });
+        internal void AskTap(int way,float place) => Beg(w=>{ w.Write((byte)Ask.Tap); w.Write(way); w.Write(place); });
+        internal void AskAngle(bool down,Vector3 way) => Beg(w=>{ w.Write((byte)Ask.Angle); w.Write(down); Look.Put(w,way); });
         internal void AskTax(string state,bool spend,int value) => Beg(w=>{ w.Write((byte)Ask.Tax); w.Write(state ?? ""); w.Write(spend); w.Write(value); });
         internal void AskRealm(RealmAct what,string text,int a,int b) => Beg(w=>{ w.Write((byte)Ask.Realm); w.Write((byte)what); w.Write(text ?? ""); w.Write(a); w.Write(b); });
         internal void AskFix(Item tool) => Beg(w=>{ w.Write((byte)Ask.Fix); w.Write((byte)tool); });

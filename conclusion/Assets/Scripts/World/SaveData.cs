@@ -52,6 +52,8 @@ namespace Conclusion.World
         public VenueData[] venues={};
         // The posts on the roads and the campaign that is called.
         public WarData war=new();
+        // The heaviest fish of every player.
+        public CatchData[] catches={};
         // Communities of the players and what they have agreed on with the rulers.
         public RealmData[] realms={};
         public StateData[] states={};

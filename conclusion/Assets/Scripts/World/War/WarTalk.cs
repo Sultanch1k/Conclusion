@@ -7,6 +7,19 @@ namespace Conclusion.World
         // The order of the news below.
         public enum Event { Gather, Left, Near, Begun, Kept, Taken, Guarded, Back, Given, Home }
 
+        public enum Throne { Gate, Duel, Storm, Rally, Yield, Own, Stranger }
+        // Ours, no quotation of anybody.
+        public static string King(Throne when,int n)=>Pick(throne[(int)when],n);
+        static readonly string[][] throne=
+        {
+            new[]{"Ви взяли браму. Мене ще ні.","Сміливо. Хто з вас говоритиме зі мною?"},
+            new[]{"Нехай розсудить шабля. Розступіться!","Один на один. Так і має бути."},
+            new[]{"Гвардіє, до бою!","Досить слів. За мною!"},
+            new[]{"До мене, гвардіє! Ще не кінець!","Двері навстіж! Усі до двору!"},
+            new[]{"Досить. Двір ваш.","Моя шабля ваша. Сьогодні."},
+            new[]{"Вітаю в моєму дворі. Бережіть шляхи.","Доки стоїть брама, стоїмо й ми."},
+            new[]{"Гість без війська мені не ворог.","Дивися й розкажи своїм, які тут мури."}
+        };
         static string Pick(string[] list,int n)=>list[(n&0x7fffffff)%list.Length];
         public static string Call(Side side,string place,string hour,int n)=>Pick(lines[(int)side][0],n/2).Replace("{place}",place).Replace("{hour}",hour);
         public static string Line(Side side,Moment when,int n)=>Pick(lines[(int)side][(int)when],n);

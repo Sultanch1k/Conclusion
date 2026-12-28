@@ -3,10 +3,11 @@ using UnityEngine;
 namespace Conclusion.World
 {
     // A soldier of one of the two sides. He fights like a robber does, with the same blows, wounds and heart, but he keeps to his party.
-    public sealed class Trooper : Bandit
+    public class Trooper : Bandit
     {
         [Tooltip("Whose man he is")] public Side side;
         public string called="Вояк";
+        [Tooltip("He belongs to the court and never leaves it")] public bool royal;
         public override string Breed=>"Trooper";
         public override string Victim=>"вояка";
         public override float Whole=>Kind.health*(host.Armed(side)?host.farm.taxes.arms:1)*Edge;

@@ -31,6 +31,9 @@ namespace Conclusion.World
         // The buried silver he digs for and where he stood when he began.
         public Belongings Dig { get; internal set; }
         internal Vector3 digFrom;
+        // The line he has in the water, and his hand at breaking stone.
+        public Angling Line { get; internal set; }
+        public Rhythm Rhythm { get; }=new();
         public bool Rides=>InHand==Item.Horse && !Helpless;
         internal void Dismount() { if(Mine) host.Dismount(); else guest.Grip=Item.Count; }
         public Plight Plight=>Mine?host.Self:guest.Plight;

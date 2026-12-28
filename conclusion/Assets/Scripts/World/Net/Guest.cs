@@ -321,7 +321,7 @@ namespace Conclusion.World
             int now=farm.Level(v.Skills.xp[(int)skill]);
             if(now!=before && Link.Current) Link.Current.Note(v,"Ви  •  "+Labels.Name(skill)+": рівень "+now);
             ref double part=ref v.Skills.fraction[(int)gives];
-            part+=RateOf(s,v.Skills,16,null,ToolFor(s,v.Fighter))*elapsed/3600;
+            part+=RateOf(s,v.Skills,16,null,ToolFor(s,v.Fighter))*elapsed/3600*Tempo(v.Fighter);
             if(part<1-1e-9) return;
             if(!s.Extract(v.Key,v.Bag,gives)) { End("Немає місця"); return; }
             part=Math.Max(0,part-1);

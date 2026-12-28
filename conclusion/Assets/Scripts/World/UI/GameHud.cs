@@ -38,7 +38,7 @@ namespace Conclusion.World
         Button handSlot;
         VisualElement handIcon;
         // Things that must be at hand, keys 1 to 7. The last four appear once they are owned.
-        static readonly Item[] belt={Item.Axe,Item.Bow,Item.Food,Item.Sabre,Item.Musket,Item.Pick,Item.Horse};
+        static readonly Item[] belt={Item.Axe,Item.Bow,Item.Food,Item.Sabre,Item.Musket,Item.Pick,Item.Horse,Item.Rod};
         readonly Button[] beltSlots=new Button[belt.Length];
         readonly VisualElement[] beltIcons=new VisualElement[belt.Length], beltWear=new VisualElement[belt.Length];
         // The better axe takes the place of the plain one, and so does the pick.
@@ -71,6 +71,7 @@ namespace Conclusion.World
             WatchPlace();
             Navigate();
             WatchWar();
+            Sport();
             ListenToFolk();
             if(Busy) RefreshPanel();
             RefreshPlan();
@@ -187,6 +188,7 @@ namespace Conclusion.World
             }
 
             var centre=chrome.Box("centre",true);
+            BuildSport(centre);
             work=centre.Box("work",true);
             workIcon=work.Icon(null,"icon-m");
             var w=work.Box("grow",true); workText=w.Text("","name light-ink"); workFill=w.Bar("gold");
@@ -281,7 +283,7 @@ namespace Conclusion.World
                 return (plan.Planned?plan.Rule.name:plan.Next.name)+":  ще треба "+HamletServer.Needed(plan);
             }
             if(t.TryGetComponent<Belongings>(out var heap)) return heap.Buried?host.Hero.Dig==heap?"Припинити копати":host.HasPick?"Копати скарб":"Скарб закопано глибоко, потрібне кайло":heap.Hoard?"Забрати скарб:  "+HamletServer.Contents(heap):heap.Free?"Підібрати:  "+HamletServer.Contents(heap):"Забрати свої речі";
-            if(t.TryGetComponent<Prey>(out var game)) return game is Trooper man && host.Ally(man)?"Підняти товариша":game is Bandit?"Обшукати":"Забрати здобич:  "+game.Kind.name;
+            if(t.TryGetComponent<Prey>(out var game)) return game is King?host.Campaign.court==2?host.Campaign.leads?"Викликати короля на двобій":"Король чекає на вашого ватажка":"Говорити з королем":game is Trooper man && host.Ally(man)?"Підняти товариша":game is Bandit?"Обшукати":"Забрати здобич:  "+game.Kind.name;
             foreach(var c in host.Company) if(c.who==t) return "Обмінятися:  "+c.name;
             if(t.TryGetComponent<Neighbour>(out var n)) return n.Asleep?n.called+" спить":$"{n.called}, {n.craft}:  говорити";
             if(!t.TryGetComponent<WorldSite>(out var s)) return t.TryGetComponent<Relative>(out var r) ? "Говорити:  "+r.Name : "";
@@ -662,6 +664,7 @@ namespace Conclusion.World
             if(k.digit5Key.wasPressedThisFrame) Quick(4);
             if(k.digit6Key.wasPressedThisFrame) Quick(5);
             if(k.digit7Key.wasPressedThisFrame) Quick(6);
+            if(k.digit8Key.wasPressedThisFrame) Quick(7);
             if(!k.escapeKey.wasPressedThisFrame) return;
             if(MenuOpen) CloseMenu();
             else Toggle(Busy?Shown:host.Visiting?Panel.Together:Panel.Settings);

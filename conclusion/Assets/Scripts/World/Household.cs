@@ -241,7 +241,7 @@ namespace Conclusion.World
             if(!output.Fits(gives,1)) return Progress.Failed;
             Practice(r,SkillOf(s.kind),elapsed/3600*farm.xpPerHour);
             ref double part=ref worker.fraction[(int)gives];
-            part+=rate*elapsed/3600;
+            part+=rate*elapsed/3600*(r?1:Tempo(Hero));
             if(part<1-1e-9) return Progress.Running;
             if(!s.Extract(r?r.id:Owner,output,gives)) return Progress.Failed;
             part=Math.Max(0,part-1);

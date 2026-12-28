@@ -54,6 +54,8 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 099dbf242b96407fb220722fcebe838a, type: 3}
   - {fileID: 2800000, guid: fe64b5b67a5e45ee98d2c4daa84e9a20, type: 3}
   - {fileID: 2800000, guid: 8273af960f9a47299fb79e3acfef057a, type: 3}
+  - {fileID: 2800000, guid: 44671be707ef4980b9e589659a6cdfa0, type: 3}
+  - {fileID: 2800000, guid: aa32fcca3c7c4ba8b12dfa7686cf51f3, type: 3}
   symbols:
   - {fileID: 2800000, guid: a2cf14cd122dfba4cb6124674566e32b, type: 3}
   - {fileID: 2800000, guid: 97b5b51f586bc1f42a2fac0023491b55, type: 3}

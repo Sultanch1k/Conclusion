@@ -278,6 +278,11 @@ MonoBehaviour:
   muzzle: {x: 0, y: 0, z: 0}
   level: {x: 0, y: 0, z: 0, w: 0}
   smoke: {fileID: 0}
+  rodButt: {x: 0, y: 0, z: 0}
+  rodTip: {x: 0, y: 0, z: 0}
+  rodLong: 2.5
+  bob: {fileID: 0}
+  bobMaterials: []
 --- !u!1001 &4892387100690587262
 PrefabInstance:
   m_ObjectHideFlags: 0

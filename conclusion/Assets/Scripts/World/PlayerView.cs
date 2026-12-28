@@ -75,7 +75,7 @@ namespace Conclusion.World
         }
 
         // The left button uses whatever is in the hand: hold and release for the bow, hold to go on striking or working.
-        bool works;
+        bool works, reels;
         void Hands(Mouse m,bool busy)
         {
             const string me=HamletServer.Owner;
@@ -85,7 +85,10 @@ namespace Conclusion.World
                 held=host.InHand is Item.Bow or Item.Musket;
                 works=host.InHand is Item.Sabre or Item.Count || Gear.Heavy(host.InHand);
                 if(host.InHand==Item.Food) host.Eat(me);
+                else if(host.InHand==Item.Rod) { host.Angle(me,true); reels=true; }
+                else host.Tap(me);
             }
+            if(reels && (!pressed || busy)) { host.Angle(me,false); reels=false; }
             works&=pressed && !busy;
             bool fight=works && host.Threatened;
             if(!works || fight) host.Hew(me,false,fight);

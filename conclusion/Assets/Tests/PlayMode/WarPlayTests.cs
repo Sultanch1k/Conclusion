@@ -57,9 +57,9 @@ public class WarPlayTests : WirePlay
     [UnityTest] public IEnumerator TheHetmanCallsAndAPostChangesHands()
     {
         Safe();
-        Assert.AreEqual(24,All.Length); Assert.True(All.All(t=>!t.gameObject.activeSelf),"At first nobody is about");
-        Assert.AreEqual(1,host.Held(Side.Host)); Assert.AreEqual(2,host.Held(Side.Crown));
-        Assert.AreEqual(3,Object.FindObjectsByType<PostView>(FindObjectsSortMode.None).Length);
+        Assert.AreEqual(39,All.Length); Assert.True(All.All(t=>!t.gameObject.activeSelf),"At first nobody is about");
+        Assert.AreEqual(1,host.Held(Side.Host)); Assert.AreEqual(3,host.Held(Side.Crown));
+        Assert.AreEqual(4,Object.FindObjectsByType<PostView>(FindObjectsSortMode.None).Length);
         for(int i=0;i<400 && Now.stage==March.Peace;i++) { host.Advance(600); yield return null; }
         Assert.AreEqual(March.Called,Now.stage); Assert.AreEqual(Side.Host,Now.side); Assert.AreEqual("Ford",Now.goal,"The nearest one");
         double start=Now.at;
@@ -198,9 +198,10 @@ public class WarPlayTests : WirePlay
         {
             Stand(host.SpotOf(p)+Quaternion.Euler(0,p.turn,0)*Vector3.forward*14);
             yield return new WaitForSeconds(1.4f);
-            var men=Out(p.side);
-            Assert.AreEqual(War.guard,men.Count(t=>Vector3.Distance(t.transform.position,host.SpotOf(p))<9),p.id);
-            Assert.AreEqual(War.guard,All.Count(t=>t.gameObject.activeSelf),"Only one post is alive at a time");
+            var men=Out(p.side).Where(t=>!t.royal).ToArray();
+            int watch=p.id==HamletServer.Court?War.courtGuard:War.guard;
+            Assert.AreEqual(watch,men.Count(t=>Vector3.Distance(t.transform.position,host.SpotOf(p))<9),p.id);
+            Assert.AreEqual(watch,All.Count(t=>t.gameObject.activeSelf && !t.royal),"Only one post is alive at a time");
             float health=host.Health;
             Stand(men[0].transform.position+men[0].transform.forward*1.4f);
             host.player.transform.LookAt(men[0].transform.position);

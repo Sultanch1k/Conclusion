@@ -1,0 +1,307 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Conclusion.World
+{
+    [Serializable] public sealed class FishKind
+    {
+        public string id, name;
+        [Tooltip("Kilograms")] public float least, most;
+        [Tooltip("How often it bites compared with the others")] public float chance;
+        [Tooltip("Lives in a lake or a pond, rare in the river")] public bool still;
+        [Tooltip("Comes out in the dark")] public bool night;
+        [Tooltip("How hard it fights for its weight")] public float fight=1;
+    }
+
+    // [ТЕСТ] Everything about the rod. Real seconds, so nobody catches more by hurrying the calendar.
+    [Serializable] public sealed class AngleRules
+    {
+        [Tooltip("How far the float falls from the man, metres")] public float near=2.6f, far=9;
+        [Tooltip("The water stands at this height, and it has to be so deep under the float")] public float level=-.28f, depth=.25f;
+        [Tooltip("Seconds in the air")] public float fly=.75f;
+        [Tooltip("Seconds until a fish takes the bait")] public float soonest=4, latest=12;
+        [Tooltip("At dawn and at dusk they bite so much sooner")] public float dusk=.65f;
+        [Tooltip("The hook has to be set within these seconds")] public float bite=1.2f;
+        [Tooltip("How fast the line tightens while the button is held, and how fast it gives way")] public float haul=.40f, give=.62f;
+        [Tooltip("The line is right between these")] public float low=.34f, high=.80f;
+        [Tooltip("Seconds of a tight line before it breaks, and of a loose one before the fish is gone")] public float snap=.5f, slip=1.8f;
+        [Tooltip("Seconds of good reeling for a small fish and for a giant")] public float quick=5, slow=14;
+        [Tooltip("Every fish from one place makes the next one wait longer. A game hour gives a third of a fish back")] public float shy=.22f;
+        [Tooltip("Hours of a trade a fish teaches")] public float lesson=.35f;
+        public FishKind[] kinds={
+            new(){id="Roach",name="Плітка",least=.1f,most=.5f,chance=30},
+            new(){id="Crucian",name="Карась",least=.2f,most=1.4f,chance=22,still=true},
+            new(){id="Perch",name="Окунь",least=.2f,most=1.3f,chance=20,fight=1.15f},
+            new(){id="Bream",name="Лящ",least=.6f,most=4,chance=14},
+            new(){id="Pike",name="Щука",least=1,most=9,chance=8,fight=1.2f},
+            new(){id="Carp",name="Короп",least=1.5f,most=12,chance=7,still=true,fight=1.1f},
+            new(){id="Catfish",name="Сом",least=5,most=38,chance=2,night=true}
+        };
+        // From nothing to one: how hard it pulls.
+        public float Power(FishKind k,float kg)=>Mathf.Clamp01((.20f+.15f*Mathf.Sqrt(kg))*k.fight);
+        // What the cook gets out of it.
+        public static int Pieces(float kg)=>1+Mathf.FloorToInt(Mathf.Sqrt(kg));
+        public static string Weight(float kg)=>kg<1?Mathf.RoundToInt(kg*100)*10+" г":kg.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture).Replace('.',',')+" кг";
+    }
+
+    public enum Cast : byte { Fly, Wait, Bite, Reel, Caught }
+
+    // One line in the water. The world and the computer of the player count the same way, and the world is right.
+    public sealed class Angling
+    {
+        public Cast stage;
+        public Vector3 at;
+        // Seconds in this stage, and how many it lasts.
+        public float age, until;
+        public int seed;
+        // How hard the fish pulls, how tight the line is and what part of the way is left.
+        public float power, tension=.45f, left=1;
+        public bool holds;
+        internal float strain, slack;
+        // Known only when it lies on the bank.
+        public int kind=-1;
+        public float kg;
+        internal Vector3 stood;
+
+        internal void Next(Cast s,float lasts=0) { stage=s; age=0; until=lasts; }
+        // The fish pulls in bursts.
+        public float Burst=>Mathf.Clamp01(.45f+.5f*Mathf.Sin(seed%7+age*1.9f)+.3f*Mathf.Sin(seed%5*1.3f+age*4.3f));
+        // Before it takes the bait it plays with the float once or twice.
+        public bool Touched
+        {
+            get
+            {
+                if(stage!=Cast.Wait) return false;
+                float k=until>0?age/until:0, one=.35f+.2f*(seed%10)/10, two=.72f+.12f*(seed/10%10)/10;
+                return Mathf.Abs(k-one)*until<.22f || seed%3>0 && Mathf.Abs(k-two)*until<.22f;
+            }
+        }
+        // Zero while they still fight, one when the fish is on the bank, minus one when the line broke, minus two when it slipped off.
+        internal int Fight(AngleRules r,float dt)
+        {
+            float pull=power*(.25f+.75f*Burst);
+            tension=Mathf.Clamp01(tension+(holds?r.haul+.75f*pull:-r.give+.5f*pull)*dt);
+            if(tension>=r.low) left-=dt/Mathf.Lerp(r.quick,r.slow,power)*(tension<=r.high?1:.5f);
+            else left=Mathf.Min(1,left+.12f*pull*dt);
+            strain=tension>=.995f?strain+dt:Mathf.Max(0,strain-dt*.5f);
+            slack=tension<=.005f?slack+dt:Mathf.Max(0,slack-dt);
+            return left<=0?1:strain>=r.snap?-1:slack>=r.slip?-2:0;
+        }
+    }
+
+    // The heaviest fish of every player.
+    [Serializable] public sealed class CatchData { public string id="", name="", kind=""; public float kg; }
+    // What the computer of a guest has to know about his line.
+    [Serializable] public sealed class LineView
+    {
+        public int stage=-1, seed, kind=-1;
+        public Vector3 at;
+        public float age, until, power, tension, left, kg;
+        public string best="";
+    }
+
+    public sealed partial class HamletServer
+    {
+        AngleRules Angles=>farm.angling;
+        readonly Dictionary<(int,int),(float n,double at)> shy=new();
+        CatchData[] records=Array.Empty<CatchData>();
+        public Angling Line=>Hero.Line;
+        // The heaviest fish of the world in words, or nothing.
+        string best="";
+        public string BestCatch=>Visiting?best:records.Length==0?"":$"{KindOf(records[0].kind)?.name}  •  {AngleRules.Weight(records[0].kg)}  •  {records[0].name}";
+        public IReadOnlyList<CatchData> Catches=>records;
+        FishKind KindOf(string id)=>Array.Find(Angles.kinds,k=>k.id==id);
+
+        // Water deep enough for a float: the river, the lake and the ponds.
+        internal bool Wet(Vector3 p)
+        {
+            foreach(var q in ponds) { var d=p-q.transform.position; if(d.x*d.x/30+d.z*d.z/17<1) return true; }
+            return land.Height(p)<Angles.level-Angles.depth;
+        }
+        bool Still(Vector3 p)
+        {
+            foreach(var q in ponds) if((p-q.transform.position).sqrMagnitude<64) return true;
+            return p.x<0;
+        }
+        Transform[] ponds=Array.Empty<Transform>();
+        void FindPonds() { if(GameObject.Find("Mill pond") is {} g) ponds=new[]{g.transform}; }
+
+        // The nearest water in front of him, or beside him.
+        internal bool Shore(Vector3 from,Vector3 way,out Vector3 at)
+        {
+            at=default;
+            way.y=0;
+            if(way.sqrMagnitude<.01f) return false;
+            way.Normalize();
+            for(int i=0;i<=10;i++)
+            {
+                var to=Quaternion.Euler(0,(i+1)/2*(i%2==0?15:-15),0)*way;
+                for(float d=Angles.near;d<=Angles.far;d+=.4f)
+                {
+                    if(!Wet(from+to*d) || !Wet(from+to*(d+.5f))) continue;
+                    // A little farther from the bank if there is room.
+                    float more=0;
+                    while(more<2.4f && d+more+.4f<=Angles.far && Wet(from+to*(d+more+.8f))) more+=.4f;
+                    at=from+to*(d+more);
+                    at.y=ponds.Length>0 && Still(at) && land.Height(at)>Angles.level?.09f:Angles.level;
+                    return true;
+                }
+            }
+            return false;
+        }
+        // For the hint under the hands.
+        public bool ByWater=>Hero.InHand==Item.Rod && Shore(player.transform.position,player.transform.forward,out _);
+
+        // The button goes down and up. What it means depends on the line.
+        public void Angle(string sender,bool down)
+        {
+            if(!Active || sender!=Owner) return;
+            var a=Hero.Line;
+            if(a==null && !down) return;
+            if(a==null && down && Shore(player.transform.position,player.transform.forward,out var to))
+            {
+                to-=player.transform.position; to.y=0;
+                player.transform.rotation=Quaternion.LookRotation(to);
+            }
+            if(!Visiting) { Angle(Hero,down,player.transform.forward); return; }
+            if(a!=null) a.holds=down;
+            if(Link.Current) Link.Current.AskAngle(down,player.transform.forward);
+        }
+        internal string ServeAngle(Visitor v,bool down,Vector3 way) { Angle(v.Fighter,down,way); return null; }
+
+        void Angle(Fighter f,bool down,Vector3 way)
+        {
+            var a=f.Line;
+            if(a!=null) a.holds=down;
+            if(!down) return;
+            if(a==null)
+            {
+                if(!MayAngle(f)) return;
+                if(!Shore(f.Place,way,out var at)) { Say(f,"Підійдіть до річки, озера чи ставка"); return; }
+                f.Line=new Angling{at=at,stood=f.Place,seed=UnityEngine.Random.Range(1,100000)};
+                f.Line.Next(Cast.Fly,Angles.fly);
+                return;
+            }
+            if(a.stage==Cast.Bite) Hook(f,a);
+            else if(a.stage==Cast.Wait && a.age>.4f) { f.Line=null; Say(f,a.Touched?"Зарано. Риба лише торкала поплавець":"Гачок порожній"); }
+        }
+        static bool Strayed(Vector3 d) { d.y=0; return d.sqrMagnitude>1.2f; }
+        static bool MayAngle(Fighter f)=>f.InHand==Item.Rod && f.Bag[Item.Rod]>0 && !f.Helpless && !f.Airborne && !f.Work && !f.Seat;
+
+        void Hook(Fighter f,Angling a)
+        {
+            a.power=Mathf.Max(.12f,Angles.Power(Angles.kinds[a.kind],a.kg)-.03f*Level(f,Skill.Survival));
+            a.tension=.45f; a.left=1; a.strain=a.slack=0;
+            a.Next(Cast.Reel);
+        }
+        float Quiet(Vector3 at)
+        {
+            float hour=(float)((Seconds/3600+8)%24);
+            float k=hour is >=4 and <7 or >=19 and <22?Angles.dusk:1;
+            if(shy.TryGetValue(Patch(at),out var s)) k*=1+Angles.shy*Mathf.Max(0,s.n-(float)((Seconds-s.at)/3600/3));
+            return k;
+        }
+        static (int,int) Patch(Vector3 p)=>(Mathf.FloorToInt(p.x/14),Mathf.FloorToInt(p.z/14));
+        float Patience(Vector3 at)=>UnityEngine.Random.Range(Angles.soonest,Angles.latest)*Quiet(at);
+
+        // Which one it is, and how heavy. The big ones are rare.
+        void Choose(Angling a)
+        {
+            float hour=(float)((Seconds/3600+8)%24), whole=0;
+            bool dark=hour is <5 or >=20, still=Still(a.at);
+            float Chance(FishKind k)=>k.chance*(k.still && !still?.3f:1)*(k.night?dark?5:.5f:1);
+            foreach(var k in Angles.kinds) whole+=Chance(k);
+            float at=UnityEngine.Random.value*whole;
+            int i=0;
+            while(i<Angles.kinds.Length-1 && (at-=Chance(Angles.kinds[i]))>0) i++;
+            a.kind=i;
+            a.kg=Mathf.Round(Mathf.Lerp(Angles.kinds[i].least,Angles.kinds[i].most,Mathf.Pow(UnityEngine.Random.value,2.4f))*100)/100;
+        }
+
+        void AngleTick(float dt)
+        {
+            foreach(var f in Fighters)
+            {
+                var a=f.Line;
+                if(a==null) continue;
+                if(f.Gone || !MayAngle(f) || Strayed(f.Place-a.stood)) { f.Line=null; continue; }
+                a.age+=dt;
+                switch(a.stage)
+                {
+                    case Cast.Fly when a.age>=a.until: a.Next(Cast.Wait,Patience(a.at)); break;
+                    case Cast.Wait when a.age>=a.until: Choose(a); a.Next(Cast.Bite,Angles.bite+f.Spare); break;
+                    case Cast.Bite when a.age>=a.until:
+                        a.kind=-1; a.seed=UnityEngine.Random.Range(1,100000); a.Next(Cast.Wait,Patience(a.at)*.8f);
+                        Say(f,"Проґавили. Клацайте, щойно поплавець пірне");
+                        break;
+                    case Cast.Reel:
+                        int end=a.Fight(Angles,dt);
+                        if(end==0) break;
+                        if(end>0) { Beach(f,a); break; }
+                        f.Line=null;
+                        Say(f,end==-1?a.kg>=3?"Волосінь урвалася. Велика була риба!":"Волосінь урвалася. Відпускайте кнопку, коли туго":"Зірвалася. Не давайте волосіні обвиснути");
+                        break;
+                    case Cast.Caught when a.age>=a.until: f.Line=null; break;
+                }
+            }
+        }
+
+        void Beach(Fighter f,Angling a)
+        {
+            var k=Angles.kinds[a.kind];
+            var key=Patch(a.at);
+            float tired=shy.TryGetValue(key,out var s)?Mathf.Max(0,s.n-(float)((Seconds-s.at)/3600/3)):0;
+            shy[key]=(tired+1,Seconds);
+            a.Next(Cast.Caught,1.9f);
+            int n=AngleRules.Pieces(a.kg);
+            while(n>0 && !f.Bag.Fits(Item.Fish,n)) n--;
+            if(n>0) f.Bag.Add(Item.Fish,n);
+            Train(f,Skill.Survival,Angles.lesson*(1+Mathf.Sqrt(a.kg)*.5f)*farm.xpPerHour);
+            bool first=records.Length>0 && a.kg>records[0].kg;
+            var mine=Array.Find(records,x=>x.id==f.Key);
+            bool own=mine!=null && a.kg>mine.kg;
+            if(mine==null) { mine=new CatchData{id=f.Key}; Array.Resize(ref records,records.Length+1); records[^1]=mine; }
+            if(a.kg>mine.kg) { mine.kg=a.kg; mine.kind=k.id; }
+            mine.name=f.Name;
+            Array.Sort(records,(x,y)=>y.kg.CompareTo(x.kg));
+            string what=$"{k.name}  •  {AngleRules.Weight(a.kg)}";
+            Say(f,n==0?what+"  •  наплічник повний, рибу відпустили":what+$"  •  +{n} {Labels.Name(Item.Fish).ToLower()}"+(own && !first?"  •  ваш рекорд":""));
+            if(first) foreach(var other in Fighters) Say(other,other==f?what+$"  •  +{n}  •  найбільша риба світу!":$"{f.Name}: {what}. Найбільша риба світу!");
+            SaveSoon();
+        }
+
+        void RestoreCatches(CatchData[] list)
+        {
+            var good=new List<CatchData>();
+            if(list!=null) foreach(var x in list) if(x!=null && !string.IsNullOrEmpty(x.id) && KindOf(x.kind) is {} k && x.kg>0 && x.kg<=k.most+.01f) good.Add(x);
+            good.Sort((x,y)=>y.kg.CompareTo(x.kg));
+            records=good.ToArray();
+        }
+
+        // ------------------------------------------------------------ the letter about the line
+        internal LineView ViewLine(Visitor v)
+        {
+            var a=v.Fighter.Line;
+            if(a==null) return new LineView();
+            bool done=a.stage==Cast.Caught;
+            return new LineView{stage=(int)a.stage,seed=a.seed,at=a.at,age=a.age,until=a.until,power=a.power,tension=a.tension,left=a.left,kind=done?a.kind:-1,kg=done?a.kg:0,best=BestCatch};
+        }
+        internal void OwnLine(LineView d)
+        {
+            if(d.stage<0 || d.stage>(int)Cast.Caught) { Hero.Line=null; return; }
+            best=d.best;
+            var a=Hero.Line??=new Angling();
+            a.stage=(Cast)d.stage; a.seed=d.seed; a.at=d.at; a.age=d.age; a.until=d.until; a.power=d.power; a.tension=d.tension; a.left=d.left;
+            a.kind=d.kind>=0 && d.kind<Angles.kinds.Length?d.kind:-1; a.kg=d.kg;
+        }
+        // Between two letters the bars go on by themselves. Only the world ends the fight.
+        void LineShow(float dt)
+        {
+            var a=Hero.Line;
+            if(a==null) return;
+            a.age+=dt;
+            if(a.stage==Cast.Reel) { a.Fight(Angles,dt); a.left=Mathf.Max(.01f,a.left); }
+        }
+    }
+}

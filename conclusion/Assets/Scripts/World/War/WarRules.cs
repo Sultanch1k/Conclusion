@@ -24,7 +24,9 @@ namespace Conclusion.World
         {
             new(){id="Ford",name="Лозовий Брід",at=new(76,-88),turn=270,side=Side.Crown},
             new(){id="Hill",name="Лиса Гірка",at=new(82,99),turn=180,side=Side.Host},
-            new(){id="Fork",name="Вільховий Горб",at=new(134,-129),turn=0,side=Side.Crown}
+            new(){id="Fork",name="Вільховий Горб",at=new(134,-129),turn=0,side=Side.Crown},
+            // The last one. Nobody comes here before he has the other three.
+            new(){id="Court",name="Королівський двір",at=new(-127,-92),turn=90,side=Side.Crown}
         };
         [Header("The call")] [Tooltip("Where a party gathers: the army, the town")] public Vector2[] muster={new(17,-73),new(146,15)};
         [Tooltip("Days of the world between two campaigns")] public float every=1.5f;
@@ -53,6 +55,16 @@ namespace Conclusion.World
         public float balance=.12f;
         [Header("What it brings")] public int pay=100;
         public int perDeed=8, mostDeeds=10, consolation=20, loot=6;
+        [Header("The court of the king")] [Tooltip("Metres from the banner back to the gate")] public float gateBehind=11;
+        [Tooltip("Men of the party that goes there, and of the guard before the gate")] public int courtSquad=9, courtGuard=7;
+        public float kingHealth=420, kingPer=.35f, kingBlow=1.25f, royalStout=1.5f;
+        [Tooltip("Alone against one man he measures his blows: there is time to answer them, the great blow is what kills")] public float duelBlow=.3f;
+        public int kingGrade=3, rally=3;
+        [Tooltip("Real seconds: how long he waits for a word, and how long a duel may last")] public float courtWait=45, duelLongest=150;
+        public float duelRing=9;
+        [Tooltip("The great blow: every so many seconds, how long the sabre is up, how far and how hard it is felt")] public float sweepEvery=8, sweepWarn=1.25f, sweepReach=3.6f, sweepHit=30;
+        public int courtPay=500;
+        [Tooltip("Days until the king is back")] public float kingBack=4;
         public float regard=6, regardLost=2;
         public int xp=6;
         [Tooltip("The trust with which a man leads without a rank")] public float leads=60;
@@ -72,6 +84,8 @@ namespace Conclusion.World
         public Side side;
         // When it starts, and when the next one may be called.
         public double at, next=-1;
+        // When the court of the king was taken.
+        public double freed;
         public string[] joined={};
         // The one who has called it himself.
         public string leader="", realm="";
@@ -96,5 +110,9 @@ namespace Conclusion.World
         public float taken;
         // The horn has called: more men are on their way to the flag.
         public bool relief;
+        // At the court of the king: 1 the banner, 2 the yard, 3 the duel, 4 the storm. What strength the king has left, and whether his sabre is up.
+        public byte court;
+        public float king=1;
+        public bool sweep;
     }
 }

@@ -281,3 +281,14 @@ Label { padding: 0; margin: 0; }
 .front { position: absolute; top: 124px; left: 50%; translate: -50% 0; min-width: 380px; align-items: center; padding: 8px 20px 10px 20px; border-radius: 18px; background-color: rgba(31,66,68,.94); border-bottom-width: 4px; border-color: rgba(12,30,32,.6); }
 .front.foe { background-color: rgba(140,42,30,.94); }
 .front-title { font-size: 19px; color: rgb(255,246,222); -unity-font-style: bold; } .front-note { font-size: 15px; color: rgb(236,228,204); } .front-order { font-size: 14px; color: rgb(252,214,120); margin-top: 3px; }
+
+/* ---------------------------------------------------------------- the rhythm of the pick and the fishing line */
+.sport { width: 420px; align-items: center; background-color: rgba(31,66,68,.94); border-radius: 22px; padding: 9px 20px 13px 20px; margin-bottom: 10px; border-width: 3px; border-color: rgba(0,0,0,0); transition: border-color .12s, scale .12s; }
+.sport.good { border-color: rgb(247,196,96); scale: 1.03; } .sport.bad { border-color: rgb(217,86,72); }
+.sport-text { color: rgb(252,244,224); font-size: 17px; -unity-text-align: middle-center; white-space: normal; } .sport-note { color: rgba(252,244,224,.72); font-size: 14px; margin-top: 2px; -unity-text-align: middle-center; }
+.sport-track { width: 100%; height: 24px; margin-top: 8px; border-radius: 12px; background-color: rgba(255,255,255,.16); }
+.sport-zone { position: absolute; top: 0; bottom: 0; border-radius: 10px; background-color: rgb(240,170,62); align-items: center; } .sport-zone.spent { opacity: .3; }
+.sport-heart { position: absolute; top: 5px; bottom: 5px; left: 38%; right: 38%; border-radius: 6px; background-color: rgb(255,226,150); }
+.sport-tight { position: absolute; top: 0; bottom: 0; right: 0; border-radius: 10px; background-color: rgba(217,86,72,.75); }
+.sport-mark { position: absolute; top: -5px; bottom: -5px; width: 8px; margin-left: -4px; border-radius: 4px; background-color: rgb(255,252,240); border-width: 1px; border-color: rgb(31,66,68); }
+.sport-way { width: 100%; height: 9px; flex-grow: 0; margin-top: 9px; background-color: rgba(255,255,255,.16); }
