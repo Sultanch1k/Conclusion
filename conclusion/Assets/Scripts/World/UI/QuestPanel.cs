@@ -20,26 +20,7 @@ namespace Conclusion.World
         }
         string QuestGoal(Quest q)=>q.kind==QuestKind.Goods || host.QuestCount(q)<q.need?
             $"{QuestTitle(q)}  {Mathf.Min(host.QuestCount(q),q.need)}/{q.need}"+(q.Far?"  •  "+Whither(q.at,true):""):"Поверніться до Микити по нагороду";
-        // A spot by the name of the nearest place, or by the way to it from there.
-        string Whither(Vector3 at,bool brief=false)
-        {
-            var land=host.land;
-            if(!land) return "";
-            var spot=new Vector2(at.x,at.z);
-            Lands.Place best=null;
-            float near=float.MaxValue;
-            foreach(var p in land.places)
-            {
-                if(!p.chart || System.Array.Exists(land.lots,l=>l.name==p.name)) continue;
-                float d=(p.at-spot).magnitude-p.radius;
-                if(d>=near) continue;
-                near=d;
-                best=p;
-            }
-            if(best==null) return "";
-            var off=spot-best.at;
-            return brief || near<15?best.name:$"{best.name}, {Mathf.RoundToInt(off.magnitude/10)*10} м на {Side(off)}";
-        }
+        string Whither(Vector3 at,bool brief=false)=>host.land?host.land.Whither(at,brief):"";
 
         void DrawQuests()
         {

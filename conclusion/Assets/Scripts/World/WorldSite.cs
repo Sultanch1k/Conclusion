@@ -13,7 +13,8 @@ namespace Conclusion.World
         public Stock FoodStore { get; internal set; }
         public Plot Plot { get; internal set; }
         // The lot of the player who owns it. -1 belongs to the old yard or to nobody.
-        public int Lot { get; internal set; }=-1;
+        public int Lot { get=>lot; internal set=>lot=value; }
+        [SerializeField] int lot=-1;
         Workshop shop;
         public Workshop Shop => kind is SiteKind.Bench or SiteKind.Oven?shop??=new Workshop():null;
         // The soil of a field somebody has laid out. It is worked from any place on it, not only from the one where relatives stand.

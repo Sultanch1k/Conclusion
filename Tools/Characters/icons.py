@@ -149,7 +149,7 @@ for n,subs in ICONS.items():
     for o in obs: bpy.data.objects.remove(o)
 if not only or 'portraits' in only or any(n.startswith('p_') for n in only):
     import kin
-    for n,o in {**P.OUTFITS,**(kin.KIN if any(x.startswith('p_Kin') for x in only) else {})}.items():
+    for n,o in {**P.OUTFITS,**({**kin.KIN,**kin.FOLK} if any(x.startswith(('p_Kin','p_Folk')) for x in only) else {})}.items():
         if only and 'portraits' not in only and 'p_'+n not in only: continue
         for m in MATS+['Eye']:
             if m in bpy.data.materials: bpy.data.materials.remove(bpy.data.materials[m])

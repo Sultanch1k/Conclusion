@@ -5,7 +5,7 @@ namespace Conclusion.World
     [CreateAssetMenu(menuName="Conclusion/Sound kit")]
     public sealed class SoundKit : ScriptableObject
     {
-        public AudioClip[] steps, chops, picks, rustles, reaps;
+        public AudioClip[] steps, chops, picks, rustles, reaps, anvil={}, scrapes={};
         public AudioClip[] hits;
         public AudioClip draw, shot, swing, hurt, grunt, squeal, growl, yelp, howl, musket, reload, blade, roar, bear, alarm, bark, bleat;
         public AudioClip jump, land, craft, day, night, fall;

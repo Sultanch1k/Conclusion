@@ -38,7 +38,7 @@ namespace Conclusion.World
         static (float at,int count) Beat(VillagerPose.Motion m)=>m switch
         {
             VillagerPose.Motion.Move=>(.30f,2), VillagerPose.Motion.Chop=>(.62f,1), VillagerPose.Motion.Gather=>(.25f,2),
-            VillagerPose.Motion.Reap=>(.08f,2), _=>(0,0)
+            VillagerPose.Motion.Reap=>(.08f,2), VillagerPose.Motion.Forge=>(.5f,1), VillagerPose.Motion.Scrape=>(.3f,1), _=>(0,0)
         };
 
         void LateUpdate()
@@ -96,6 +96,8 @@ namespace Conclusion.World
                     if(tree && tree.Wild>=0 && tree.transform.parent && tree.transform.parent.TryGetComponent<Forest>(out var woods)) woods.Shiver(tree.Wild,transform.position);
                     Play(pose.visual.Held=="Tool_Pick"?kit.picks:kit.chops,.9f); break;
                 case VillagerPose.Motion.Gather: Play(kit.rustles,.6f); break;
+                case VillagerPose.Motion.Forge: Play(kit.anvil,.8f); break;
+                case VillagerPose.Motion.Scrape: Play(kit.scrapes,.5f); break;
                 case VillagerPose.Motion.Reap: Play(kit.reaps,.7f); break;
             }
         }

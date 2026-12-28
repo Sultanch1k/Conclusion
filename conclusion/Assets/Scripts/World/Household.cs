@@ -184,7 +184,7 @@ namespace Conclusion.World
         public string TimeLeft(WorldSite s,Relative r=null)
         {
             double duration=s.Plot?.Duration ?? 3600/Rate(s,r);
-            return Eta(duration*(1-ProgressOf(s,r))/(farm.workPace*(r?farm.helperPace:(s.Product==Item.Count?1:Hands(1))*Vigour(Hero))));
+            return Eta(duration*(1-ProgressOf(s,r))/(farm.workPace*(r?farm.helperPace:(s.Product==Item.Count?1:Hands(1))*Vigour(Hero,s))));
         }
 
         public float ProgressOf(WorldSite s,Relative r=null) => s.Plot!=null ?
@@ -255,6 +255,7 @@ namespace Conclusion.World
             ShopTick();
             BuildTick();
             StudyTick();
+            FolkTick();
             foreach(var v in Visitors.ToArray()) GuestTick(v,elapsed);
             if(!Work) return;
             // Whoever has put the axe away does not chop any more.
@@ -264,7 +265,7 @@ namespace Conclusion.World
                 StopWork();
                 return;
             }
-            var result=Produce(Work,null,(Work.Product==Item.Count?elapsed:Hands(elapsed))*Vigour(Hero),out var problem);
+            var result=Produce(Work,null,(Work.Product==Item.Count?elapsed:Hands(elapsed))*Vigour(Hero,Work),out var problem);
             if(result==Progress.Failed) Report(problem);
             if(result!=Progress.Running) StopWork();
         }

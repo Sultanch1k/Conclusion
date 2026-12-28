@@ -69,6 +69,8 @@ namespace Conclusion.World
     {
         // False on a dedicated server. There every player is a guest and nobody's computer is special.
         public bool Hosted { get; private set; }=true;
+        // A server without a screen has nobody to show a pose to.
+        public bool Blind=>!Hosted && SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null;
         public bool Ready=>IsServer && family.Length>0 && family[0].Brain!=null;
 
         // The hero of the scene leaves the world. Relatives go on with their usual work.

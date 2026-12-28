@@ -65,6 +65,22 @@ public class SaveTests
         Assert.AreEqual(1,JsonUtility.FromJson<SaveData>(File.ReadAllText(Path.Combine(folder,"world.1.json"))).seconds,"A damaged file never becomes a copy");
     }
 
+    // Worlds from before the settlement know nothing of it, neither the world nor its guests.
+    [Test] public void AWorldFromBeforeTheSettlementStillOpens()
+    {
+        var d=World(5);
+        d.guests=new[]{new GuestData{id="ivan",name="Іван",health=50}};
+        var text=JsonUtility.ToJson(d);
+        foreach(var gone in new[]{",\"folk\":\\{.*?\"regards\":\\[\\]\\}",",\"regards\":\\[\\]",",\"keen\":[0-9.]+"}) text=System.Text.RegularExpressions.Regex.Replace(text,gone,"");
+        StringAssert.DoesNotContain("folk",text); StringAssert.DoesNotContain("regards",text); StringAssert.DoesNotContain("keen",text);
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Main,text);
+        var back=files.Read(out var problem,out _);
+        Assert.IsNull(problem);
+        Assert.AreEqual(0,back.folk.homes.Length);
+        Assert.AreEqual(0,back.guests[0].regards.Length);
+    }
+
     [Test] public void NewerVersionIsRefusedAndLeftAlone()
     {
         files.Write(World(1),0);

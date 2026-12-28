@@ -25,6 +25,9 @@ namespace Conclusion.World
         public int questsDone;
         // Real seconds of rest and of a good dinner that are left.
         public float fresh, freshGain, full;
+        // What is left of a sharp edge, and how the families of the settlement regard him.
+        public float keen;
+        public Regard[] regards={};
     }
 
     // The guest's own things as they are sent to him.
@@ -87,6 +90,8 @@ namespace Conclusion.World
                 v.Fighter.Fresh=past.fresh;
                 v.Fighter.FreshGain=past.freshGain;
                 v.Fighter.Full=past.full;
+                v.Fighter.Keen=past.keen;
+                Unpack(past.regards,v.Ties);
                 v.Grip=Known(past.hand,out var held)?held:Item.Count;
             }
             v.Fighter.graceUntil=Time.time+hunt.graceSeconds;
@@ -131,11 +136,12 @@ namespace Conclusion.World
         {
             var d=PackSelf(v);
             PackErrands(v,d);
+            d.regards=Pack(v.Ties);
             return d;
         }
         static GuestData PackSelf(Visitor v)=>new(){id=v.Id,name=v.Name,at=v.transform.position,hand=v.InHand==Item.Count?"":v.InHand.ToString(),
             bag=List(i=>v.Bag[i]),skills=Pack(v.Skills),trade=v.Trade[0],health=v.Health,
-            worn=v.Fighter.wears,armour=v.Fighter.ArmourLeft,load=v.Fighter.Load,look=v.Look,fresh=v.Fighter.Fresh,freshGain=v.Fighter.FreshGain,full=v.Fighter.Full};
+            worn=v.Fighter.wears,armour=v.Fighter.ArmourLeft,load=v.Fighter.Load,look=v.Look,fresh=v.Fighter.Fresh,freshGain=v.Fighter.FreshGain,full=v.Fighter.Full,keen=v.Fighter.Keen};
         GuestData[] CaptureGuests()
         {
             var all=new List<GuestData>(absent);
@@ -157,6 +163,7 @@ namespace Conclusion.World
             d.questsDone=0;
             d.study=new StudyData();
             d.packs=CapturePacks(false);
+            d.folk=CaptureFolk(null);
             d.estates=CaptureEstates(false);
             d.sites=CaptureSites(false);
             // Which trees are cut and who lives here comes with the letter about the land, and how they feel is for their own family.
@@ -178,6 +185,7 @@ namespace Conclusion.World
             // He counts the seconds himself, a letter only sets him right.
             p.own.fresh=Mathf.Ceil(v.Fighter.Fresh/15)*15;
             p.own.full=Mathf.Ceil(v.Fighter.Full/15)*15;
+            p.own.keen=Mathf.Ceil(v.Fighter.Keen/15)*15;
             if(v.Nursing!=null) { p.lifts=CallName(v.Nursing); p.liftShare=v.Nursing.Help/hunt.reviveSeconds; }
             p.raid=Raiding?RaidLot:Nowhere;
             if(EstateOf(v) is {} home) { p.lot=home.Lot; p.room=home.Store.Capacity; p.store=List(i=>home.Store[i]); }
@@ -272,7 +280,7 @@ namespace Conclusion.World
             var s=v.Work;
             if(!s) return;
             if(!s.Holds(v.Key,Act.Work) || !Beside(v,s,Late)) { Halt(v); return; }
-            elapsed*=Vigour(v.Fighter);
+            elapsed*=Vigour(v.Fighter,s);
             if(s.Plot!=null) { TillTick(v,s,elapsed*farm.workPace); return; }
             // Whoever has put the axe away does not chop any more.
             if(v.Hews && !Suits(v.InHand,s)) { Halt(v); return; }
@@ -309,8 +317,9 @@ namespace Conclusion.World
             // Whoever has just got up does not fall back because of an older letter.
             if(string.IsNullOrEmpty(p.seat) || Time.time>roseAt+.7f) Hero.Seat=string.IsNullOrEmpty(p.seat)?null:Array.Find(sites,s=>s.name==p.seat);
             Hero.dines=p.dines;
-            if(Mathf.Abs(Hero.Fresh-p.own.fresh)>16) Hero.Fresh=p.own.fresh;
-            if(Mathf.Abs(Hero.Full-p.own.full)>16) Hero.Full=p.own.full;
+            if(p.own.fresh<=0 || Mathf.Abs(Hero.Fresh-p.own.fresh)>16) Hero.Fresh=p.own.fresh;
+            if(p.own.full<=0 || Mathf.Abs(Hero.Full-p.own.full)>16) Hero.Full=p.own.full;
+            if(p.own.keen<=0 || Mathf.Abs(Hero.Keen-p.own.keen)>16) Hero.Keen=p.own.keen;
             Hero.FreshGain=p.own.freshGain;
             Self.State=p.life is (int)Life.Downed or (int)Life.Recovering?(Life)p.life:Life.Active;
             Self.For=p.waits;

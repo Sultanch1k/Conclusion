@@ -6,7 +6,7 @@ namespace Conclusion.World
     // Reads the simulation and drives the shared Animator. It never writes back to the server.
     public sealed class VillagerPose : MonoBehaviour
     {
-        public enum Motion { Move, Chop, Gather, Reap, Sleep, Trade, Jump, Talk, Sit, Dine }
+        public enum Motion { Move, Chop, Gather, Reap, Sleep, Trade, Jump, Talk, Sit, Dine, Forge, Scrape }
         public Transform figure;
         public Animator animator;
         public CharacterVisual visual;
@@ -26,6 +26,7 @@ namespace Conclusion.World
         float speed, hold, carry, laid;
         HandView hand;
         Visitor visitor;
+        Neighbour neighbour;
         // The player who leads this figure, if any.
         internal Fighter Fighter { get; private set; }
         Puppet puppet;
@@ -40,6 +41,7 @@ namespace Conclusion.World
             bandit=GetComponent<Bandit>();
             player=GetComponent<PlayerView>();
             hand=GetComponent<HandView>();
+            neighbour=GetComponent<Neighbour>();
         }
 
         public static (Motion motion,string tool) WorkFor(WorldSite site)
@@ -57,6 +59,7 @@ namespace Conclusion.World
         void LateUpdate()
         {
             if(!animator) return;
+            if(neighbour) { Live(neighbour); return; }
             if(!puppet) TryGetComponent(out puppet);
             if(puppet) { Mimic(puppet.Now); return; }
             if(!visitor) TryGetComponent(out visitor);
@@ -158,11 +161,51 @@ namespace Conclusion.World
             Record(tool,item,swings?Look.Swings:(byte)0,hop,figure.eulerAngles.y);
         }
 
+        // Somebody of the settlement. What he does is written on the place where he stands.
+        void Live(Neighbour n)
+        {
+            // Behind the horizon nobody looks at him.
+            // Behind the horizon nobody looks at him, on a dedicated server nobody at all.
+            bool seen=n.Seen && !n.host.Blind;
+            if(animator.enabled!=seen) animator.enabled=seen;
+            if(!seen) return;
+            var v=agent.enabled?agent.velocity:Vector3.zero;
+            v.y=0;
+            speed=Mathf.MoveTowards(speed,v.magnitude,Time.deltaTime*14);
+            var at=speed<.6f?n.At:null;
+            var hears=n.Listener;
+            var motion=!at?Motion.Move:at.act switch
+            {
+                Doing.Sleep=>Motion.Sleep, Doing.Sit=>Motion.Sit, Doing.Dine=>Motion.Dine, Doing.Forge=>Motion.Forge, Doing.Scrape=>Motion.Scrape,
+                Doing.Tend=>Motion.Gather, Doing.Talk=>n.Speaks?Motion.Talk:Motion.Move, _=>Motion.Move
+            };
+            if(motion is Motion.Sleep or Motion.Sit or Motion.Dine && !at.rest) motion=Motion.Move;
+            bool settled=motion is Motion.Sleep or Motion.Sit or Motion.Dine;
+            if(hears && !settled && speed<.6f) motion=Time.time<n.SpeakUntil?Motion.Talk:Motion.Move;
+            Current=motion;
+            animator.SetFloat(speedId,speed);
+            animator.SetFloat(rateId,Mathf.Clamp(speed/runSpeed,1,2.2f));
+            animator.SetInteger(actId,(int)motion);
+            visual.Hold(null);
+            n.Show(animator,motion);
+            if(motion==Motion.Sleep) { figure.SetPositionAndRotation(at.rest.TransformPoint(bedOffset),Quaternion.LookRotation(Vector3.up,-at.rest.right)); return; }
+            if(settled) { Sit(at.rest); return; }
+            figure.localPosition=Vector3.zero;
+            var facing=transform.rotation;
+            if(hears)
+            {
+                var d=hears.position-transform.position;
+                d.y=0;
+                if(d.sqrMagnitude>.01f) facing=Quaternion.LookRotation(d);
+            }
+            figure.rotation=Quaternion.Slerp(figure.rotation,facing,1-Mathf.Exp(-9*Time.deltaTime));
+        }
+
         // The body stays before the bench, only the figure takes its seat.
         void Sit(Transform bench)
         {
-            if(!bench.TryGetComponent<Building>(out var b)) return;
-            var (at,turn)=b.Sitting();
+            // A bench that nobody has built looks where people look from it.
+            var (at,turn)=bench.TryGetComponent<Building>(out var b)?b.Sitting():(bench.position,bench.rotation);
             figure.SetPositionAndRotation(at+turn*Vector3.forward*seatShift,turn);
         }
 

@@ -196,3 +196,9 @@ Label { padding: 0; margin: 0; }
 /* ---------------------------------------------------------------- the house */
 .boons { position: absolute; left: 22px; bottom: 240px; flex-direction: row; } .boon { flex-direction: row; align-items: center; height: 38px; padding: 0 14px 0 8px; margin-right: 10px; border-radius: 19px; background-color: rgba(30,66,68,.88); } .boon-text { font-size: 16px; color: rgb(252,244,224); margin-left: 5px; }
 .tabs { margin-bottom: 10px; } .tab { margin-left: 0; margin-right: 10px; min-width: 130px; } .tab.on { background-color: rgb(47,115,118); color: rgb(252,244,224); }
+
+/* The settlement: a craftsman, what he does and what his house needs. */
+.folk-name { font-size: 23px; } .folk-says { margin-top: 6px; margin-right: 18px; padding: 10px 18px; background-color: rgb(255,255,255); border-radius: 18px; border-bottom-width: 4px; border-color: rgba(47,115,118,.4); min-height: 48px; justify-content: center; } .folk-says .saying-text { -unity-text-align: middle-left; }
+.folk-trust { width: 262px; flex-shrink: 0; margin-right: 18px; } .folk-acts { flex-shrink: 0; margin-top: 4px; margin-bottom: 2px; } .folk-scroll { margin-top: 4px; }
+.folk-list { flex-direction: row; flex-wrap: wrap; } .folk-card { width: 49%; margin-right: 1%; margin-bottom: 9px; min-height: 104px; padding: 12px 14px; } .folk-body { margin-left: 12px; margin-right: 8px; } .folk-body .bar { flex-grow: 0; height: 10px; margin-top: 5px; }
+.folk-cost { margin-top: 5px; flex-wrap: wrap; } .folk-cost .icon-s { margin-right: 0; } .folk-cost .number { margin-left: 3px; margin-right: 12px; } .folk-side { width: 158px; flex-shrink: 0; } .folk-side .action { margin-left: 0; margin-top: 5px; padding: 0 8px; font-size: 15px; } .folk-why { -unity-text-align: middle-center; margin-top: 4px; font-size: 13px; } .folk-pay { flex-shrink: 0; margin-right: 10px; }

@@ -51,6 +51,7 @@ namespace Conclusion.World
             InitFarm();
             InitHunt();
             InitQuests();
+            InitFolk();
             if(saved!=null) Restore(saved);
             else if(SaveFiles.Automatic) worldSeed=System.Math.Abs(System.Guid.NewGuid().GetHashCode()%1000000)+1;
             // Before the relatives, because they look for their beds at once.
@@ -205,6 +206,7 @@ namespace Conclusion.World
             }
             // Beside a work place E means the work, not an exchange with a neighbour who works there too.
             if(!Work) foreach(var c in Company) if(c.who) Consider(c.who,c.who.position,IsFallen(c.who)?.9f:-1.2f);
+            foreach(var n in folk) if(n) Consider(n.transform,n.transform.position,-.4f);
             foreach(var b in Packs) if(b.Free || Mine(b)) Consider(b.transform,b.transform.position,b.Free?0:.4f);
             if(Visiting)
             {
@@ -225,7 +227,7 @@ namespace Conclusion.World
                 if(Work && Work.Wild>=0 && !Woods.Gone(Work.Wild)) AtWork(Work);
                 if(!Woods) return;
                 // Somebody who only works near by does not stand between a man and his tree.
-                bool aside=result && best>1.3f && !IsFallen(result) && (result.GetComponent<Relative>() || result.GetComponent<Visitor>());
+                bool aside=result && best>1.3f && !IsFallen(result) && (result.GetComponent<Relative>() || result.GetComponent<Visitor>() || result.GetComponent<Neighbour>());
                 if(result && !aside) return;
                 int id=Woods.Near(player.transform.position,Arm);
                 if(id<0 || aside && Wild(id).Occupant is {} who && who!=Owner) return;
@@ -246,6 +248,7 @@ namespace Conclusion.World
             {
                 return Talk(sender,r) ? r.Name+" • Розмова" : "Зараз не час для розмови";
             }
+            if(requested.TryGetComponent<Neighbour>(out var n)) return n.Name+(n.Asleep?" спить":"");
             var s=requested.GetComponent<WorldSite>();
             if(s.Product!=Item.Count || s.kind==SiteKind.Field) return BeginWork(s);
             return s.kind switch

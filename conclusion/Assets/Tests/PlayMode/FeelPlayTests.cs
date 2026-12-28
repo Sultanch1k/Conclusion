@@ -95,6 +95,8 @@ public class FeelPlayTests
             yield return null; yield return null;
             // There is nobody to exchange with here. TogetherPlayTests draws this window with a real exchange.
             if(p==GameHud.Panel.Deal) { Assert.False(hud.Busy,"No exchange, no window"); continue; }
+            // The same with a neighbour: SettlementPlayTests talks to a real one.
+            if(p==GameHud.Panel.Folk) { Assert.False(hud.Busy,"Nobody to talk to, no window"); continue; }
             Assert.AreEqual(p,hud.Shown);
             Assert.Greater(root.Q(className:"page").childCount,0,p.ToString());
             hud.Toggle(p);

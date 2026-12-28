@@ -14,11 +14,7 @@ namespace Conclusion.World
         float arrivalUntil;
         bool atEnd;
 
-        static string Side(Vector2 way)
-        {
-            string[] names={"північ","північний схід","схід","південний схід","південь","південний захід","захід","північний захід"};
-            return names[Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(way.x,way.y)*Mathf.Rad2Deg,360)/45)%8];
-        }
+        static string Side(Vector2 way)=>Lands.Side(way);
 
         void DrawMap()
         {

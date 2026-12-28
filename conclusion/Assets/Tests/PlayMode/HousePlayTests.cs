@@ -15,7 +15,7 @@ using Object=UnityEngine.Object;
 public class HousePlayTests : WirePlay
 {
     const string Owner=HamletServer.Owner;
-    House Home=>House.All.First(h=>h.Lot<0);
+    House Home=>House.All.First(h=>h.Lot==-1);
     Vector3 In(float x,float z)=>Home.transform.TransformPoint(new Vector3(x,0,z));
     Buildable Rule(string id)=>host.farm.build.list.First(b=>b.id==id);
     Building Of(string id)=>host.Buildings.LastOrDefault(b=>b.Lot<0 && b.Rule.id==id);

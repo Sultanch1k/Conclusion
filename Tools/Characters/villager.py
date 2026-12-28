@@ -238,6 +238,16 @@ def sit(t): return {**SI,'lean':5+1.4*s_(t,2),'look':10*s_(t),'nod':-2+2*s_(t,2,
 def dine(t):
     k=max(0,s_(t,1,-.1))**.6; return {**SI,'lean':12+3*(1-k),'armR':46+14*k,'elbowR':54+62*k,'outR':0,'rollR':-10-14*k,'wristR':10*k,'armL':44,'elbowL':52,'outL':2,'nod':-10+6*k,'look':2*s_(t)}
 SITS=[('Sit',4,sit),('Dine',2.6,dine)]
+# Crafts of the settlement: a smith at the anvil with the iron in the left hand, a furrier who scrapes a hide on its frame.
+FO=dict(legL=16,kneeL=20,legR=-10,kneeR=10,wideL=7,wideR=8,z=-.03,armL=38,elbowL=40,outL=-8,wristL=0,rollL=-10)
+forge=keys([(0,{**FO,'lean':10,'twist':-4,'armR':64,'elbowR':84,'outR':6,'wristR':6,'nod':-10,'look':4}),
+  (.34,{**FO,'z':-.02,'lean':4,'twist':-16,'armR':112,'elbowR':104,'outR':12,'wristR':26,'nod':-4,'look':12}),
+  (.52,{**FO,'z':-.045,'lean':17,'twist':6,'armR':52,'elbowR':20,'outR':-16,'wristR':-46,'nod':-14,'look':-2}),
+  (.60,{**FO,'z':-.04,'lean':15,'twist':4,'armR':56,'elbowR':32,'outR':-13,'wristR':-30,'nod':-13,'look':-1}),
+  (1,{**FO,'lean':10,'twist':-4,'armR':64,'elbowR':84,'outR':6,'wristR':6,'nod':-10,'look':4})])
+def scrape(t):
+    u=.5+.5*s_(t,1,.25); return dict(legL=18,kneeL=22,legR=-12,kneeR=12,wideL=7,wideR=8,z=-.035-.02*u,lean=6+13*(1-u),nod=-4-8*(1-u),twist=3*s_(t),armR=48+44*u,armL=46+42*u,elbowR=46-8*u,elbowL=48-8*u,outR=-8,outL=-8,wristR=6-20*u,wristL=6-20*u,look=3*s_(t,1,.1))
+TRADES=[('Forge',1.2,forge),('Scrape',1.7,scrape)]
 BLOWS=[('Hew',.52,hew),('Slash',.52,slash),('Back',.52,back),('Punch',.46,punch)]
 CLIPS=[('Idle',4,idle),('Walk',1.0,gait(25,46,24,3,.018,16,.10)),('Run',.64,gait(40,82,42,13,.034,74,.02)),('Chop',1.25,chop),('Gather',2.4,gather),('Reap',1.7,reap),('Sleep',4,sleep),('Trade',5,trade),('Jump',.66,jump),('Talk',3.2,talk),('Hold',4,hold),('Carry',4,carry)]
 
@@ -253,10 +263,10 @@ if A[0]=='poses':
     who=A[1]; o_=P.OUTFITS[who]
     for m in MATS: material(m,hexc({**dict(Wood='8A5F3A',Metal='99A2A6'),**o_['colors']}[m]),RAMP)
     material('Eye',(1,1,1,1),EYE,.25)
-    gloss(); tool={'Chop':'Tool_Axe','Reap':'Tool_Sickle','Hew':'Tool_Axe','Slash':'Tool_Axe','Back':'Tool_Axe'}
+    gloss(); tool={'Chop':'Tool_Axe','Reap':'Tool_Sickle','Hew':'Tool_Axe','Slash':'Tool_Axe','Back':'Tool_Axe','Forge':'Tool_Axe'}
     o,obs=assemble(o_['parts'].split()+['Tool_Axe','Tool_Sickle'],(1.,)); first=True
     for spec in A[2:]:
-        n,t=spec.split(':'); c=next(c for c in CLIPS+BLOWS+SITS if c[0]==n)
+        n,t=spec.split(':'); c=next(c for c in CLIPS+BLOWS+SITS+TRADES if c[0]==n)
         if n not in bpy.data.actions: clip(o,*c)
         o.animation_data.action=bpy.data.actions[n]; o.animation_data.action_slot=bpy.data.actions[n].slots[0]
         bpy.context.scene.frame_set(round(float(t)*c[1]*30))
@@ -271,13 +281,13 @@ if A[0]=='blows':
     if bpy.context.mode!='OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
     for b in o.pose.bones: b.rotation_quaternion=(1,0,0,0); b.location=(0,0,0)
     bpy.ops.export_scene.fbx(filepath=TEX+'Blows.fbx',object_types={'ARMATURE'},add_leaf_bones=False,apply_scale_options='FBX_SCALE_ALL',bake_anim=True,bake_anim_use_all_actions=True,bake_anim_use_nla_strips=False,bake_anim_simplify_factor=.1,use_armature_deform_only=True,path_mode='STRIP')
-if A[0]=='sits':
+if A[0] in('sits','trades'):
     # Only bones and moves. The avatar of Villager.fbx reads them.
     o=rig(); bpy.context.scene.render.fps=30
-    for c in SITS: clip(o,*c)
+    for c in SITS if A[0]=='sits' else TRADES: clip(o,*c)
     if bpy.context.mode!='OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
     for b in o.pose.bones: b.rotation_quaternion=(1,0,0,0); b.location=(0,0,0)
-    bpy.ops.export_scene.fbx(filepath=TEX+'Sits.fbx',object_types={'ARMATURE'},add_leaf_bones=False,apply_scale_options='FBX_SCALE_ALL',bake_anim=True,bake_anim_use_all_actions=True,bake_anim_use_nla_strips=False,bake_anim_simplify_factor=.1,use_armature_deform_only=True,path_mode='STRIP')
+    bpy.ops.export_scene.fbx(filepath=TEX+('Sits.fbx' if A[0]=='sits' else 'Trades.fbx'),object_types={'ARMATURE'},add_leaf_bones=False,apply_scale_options='FBX_SCALE_ALL',bake_anim=True,bake_anim_use_all_actions=True,bake_anim_use_nla_strips=False,bake_anim_simplify_factor=.1,use_armature_deform_only=True,path_mode='STRIP')
 if A[0]=='export':
     for m in MATS+['Eye']: bpy.data.materials.new(m)
     o,obs=assemble(list(P.PARTS))

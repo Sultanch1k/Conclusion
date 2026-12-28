@@ -17,7 +17,7 @@ namespace Conclusion.World
         public UiKit kit { get; private set; }
         public UIDocument Document { get; private set; }
         public AudioSource source;
-        public enum Panel { None, Bag, Craft, Orders, Market, Quests, Build, Settings, Study, Together, Deal, Map }
+        public enum Panel { None, Bag, Craft, Orders, Market, Quests, Build, Settings, Study, Together, Deal, Map, Folk }
         public Panel Shown { get; private set; }
         public bool Busy => Shown!=Panel.None;
         const string Me=HamletServer.Owner;
@@ -60,6 +60,7 @@ namespace Conclusion.World
             RefreshMenu();
             WatchDeal();
             WatchPlace();
+            ListenToFolk();
             if(Busy) RefreshPanel();
             RefreshPlan();
             PointAtPeople();
@@ -119,6 +120,7 @@ namespace Conclusion.World
             var gains=chrome.Box("boons",true);
             fresh=gains.Box("boon",true); fresh.Icon(kit.Of("a_Sleep"),"icon-s"); freshText=fresh.Text("","boon-text");
             full=gains.Box("boon",true); full.Icon(kit.Of(Item.Food),"icon-s"); fullText=full.Text("","boon-text");
+            keen=gains.Box("boon",true); keen.Icon(kit.Of(Item.Axe),"icon-s"); keenText=keen.Text("","boon-text");
             var strap=chrome.Box("belt",true);
             for(int i=0;i<belt.Length;i++)
             {
@@ -187,8 +189,8 @@ namespace Conclusion.World
             veil.BringToFront();
         }
 
-        VisualElement fresh, full;
-        Label freshText, fullText;
+        VisualElement fresh, full, keen;
+        Label freshText, fullText, keenText;
         void Boons()
         {
             static string Left(float s)=>$"{(int)s/60}:{(int)s%60:00}";
@@ -197,6 +199,8 @@ namespace Conclusion.World
             if(f.Fresh>0) freshText.Set($"+{Mathf.RoundToInt(f.FreshGain*100)}%  {Left(f.Fresh)}");
             full.Show(f.Full>0);
             if(f.Full>0) fullText.Set($"+{Mathf.RoundToInt(host.farm.comfort.fullGain*100)}%  {Left(f.Full)}");
+            keen.Show(f.Keen>0);
+            if(f.Keen>0) keenText.Set($"+{Mathf.RoundToInt(host.farm.folk.edgeGain*100)}%  {Left(f.Keen)}");
         }
 
         VisualElement people;
@@ -261,6 +265,7 @@ namespace Conclusion.World
             if(t.TryGetComponent<Belongings>(out var heap)) return heap.Free?"Підібрати:  "+HamletServer.Contents(heap):"Забрати свої речі";
             if(t.TryGetComponent<Prey>(out var game)) return game is Bandit?"Обшукати":"Забрати здобич:  "+game.Kind.name;
             foreach(var c in host.Company) if(c.who==t) return "Обмінятися:  "+c.name;
+            if(t.TryGetComponent<Neighbour>(out var n)) return n.Asleep?n.called+" спить":$"{n.called}, {n.craft}:  говорити";
             if(!t.TryGetComponent<WorldSite>(out var s)) return t.TryGetComponent<Relative>(out var r) ? "Говорити:  "+r.Name : "";
             if(s==host.Work) return "Зупинити";
             if(s.Product!=Item.Count && s.units==0) return s.kind==SiteKind.Timber?"Пеньок. Дерево виросте згодом":Labels.Resource(s)+":  порожньо, відновиться згодом";
@@ -294,6 +299,7 @@ namespace Conclusion.World
             if(!host.HasGathered) return "Зберіть будь-який ресурс самі";
             if(Array.TrueForAll(host.Fields,f=>f.Plot.Stage==Phase.Empty)) return "Засійте поле за дорогою";
             if(Array.Exists(host.Fields,f=>f.Plot.Stage is Phase.Ready or Phase.Harvesting)) return "Пшениця достигла, час жати";
+            if(host.folk.Length>0 && !host.MetFolk) return "Завітайте до слободи Криничне, там живуть майстри";
             if(host.hunt && !host.HasHunted) return "Візьміть лук у руки й уполюйте козулю чи кабана";
             if(host.Hero.Fresh<=0) return "Відпочиньте вдома: праця піде швидше";
             if(host.Comfort(-1)<40) return "Обставте хату:  B, вкладка «У хаті»";
@@ -467,6 +473,8 @@ namespace Conclusion.World
             return v.x>-.05f && v.x<1.05f && v.y>-.05f && v.y<1.05f;
         }
 
+        readonly List<Neighbour> folkSeen=new();
+        readonly List<Vector2> folkTags=new();
         void Tags()
         {
             int n=0;
@@ -494,6 +502,19 @@ namespace Conclusion.World
                     if(host.IsFallen(r.transform)) { Put(r.transform.position+Vector3.up,r.Name+"  •  потребує допомоги","goal"); continue; }
                     if(talking==r || Vector3.Distance(head,eye)>17 || Physics.Linecast(eye,r.transform.position+Vector3.up*1.6f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) continue;
                     Put(head,r.Name,"");
+                }
+                // The nearest first. At a full table only as many names as can be read.
+                folkSeen.Clear();
+                folkTags.Clear();
+                foreach(var n1 in host.folk) if(n1 && n1.Seen && !n1.Asleep && Vector3.Distance(n1.transform.position,eye)<15) folkSeen.Add(n1);
+                folkSeen.Sort((a,b)=>(a.transform.position-eye).sqrMagnitude.CompareTo((b.transform.position-eye).sqrMagnitude));
+                foreach(var n1 in folkSeen)
+                {
+                    var head=n1.transform.position+Vector3.up*(n1.At && n1.At.act is Doing.Sit or Doing.Dine?1.65f:2.05f);
+                    if(!Project(head,out var spot) || folkTags.Exists(o=>Mathf.Abs(o.x-spot.x)<190 && Mathf.Abs(o.y-spot.y)<30)) continue;
+                    if(Physics.Linecast(eye,n1.transform.position+Vector3.up*1.5f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) continue;
+                    folkTags.Add(spot);
+                    Put(head,n1.called+", "+n1.craft,"");
                 }
                 foreach(var p in host.wild)
                     if(p is Bandit thief)
@@ -590,6 +611,7 @@ namespace Conclusion.World
             if(!t || !ready) return false;
             if(host.IsPlayer(t)) { OpenDeal(t); return true; }
             if(t.TryGetComponent<Relative>(out var r)) { OpenMenu(r); return true; }
+            if(t.TryGetComponent<Neighbour>(out var n)) { OpenFolk(n); return true; }
             if(!t.TryGetComponent<WorldSite>(out var s)) return false;
             var p=s.kind switch
             {

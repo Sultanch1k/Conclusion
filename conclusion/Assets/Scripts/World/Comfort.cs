@@ -88,7 +88,9 @@ namespace Conclusion.World
         void RestTick(Fighter f,float dt)
         {
             f.Fresh=Mathf.Max(0,f.Fresh-dt);
+            if(f.Fresh<=0) f.FreshGain=0;
             f.Full=Mathf.Max(0,f.Full-dt);
+            f.Keen=Mathf.Max(0,f.Keen-dt);
             var s=f.Seat;
             if(!s) return;
             bool bed=s.kind==SiteKind.Bed;
@@ -113,7 +115,8 @@ namespace Conclusion.World
             // A poor bench far from home does not spoil what a good house has given.
             if(f.Fresh>0 && gain<f.FreshGain) return;
             bool news=before<Rest.rest && (f.Fresh<most-20 || f.FreshGain<gain);
-            f.Fresh=Mathf.Max(f.Fresh,most);
+            // A better rest takes the place of the worse one with a time of its own.
+            f.Fresh=gain>f.FreshGain?most:Mathf.Max(f.Fresh,most);
             f.FreshGain=gain;
             if(news) Say(f,$"Ви відпочили  •  праця +{Mathf.RoundToInt(gain*100)}% на {Mathf.RoundToInt(most/60)} хв");
         }
@@ -141,7 +144,7 @@ namespace Conclusion.World
             if(furnished) return;
             furnished=true;
             House home=null;
-            foreach(var h in House.All) if(h.Lot<0) home=h;
+            foreach(var h in House.All) if(h.Lot==-1) home=h;
             if(!home) return;
             foreach(var (id,x,z,turn) in first)
             {

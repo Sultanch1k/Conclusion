@@ -14,6 +14,7 @@ namespace Conclusion.World
         public Prey[] wild=Array.Empty<Prey>();
         public ArrowFlight arrowModel;
         [Tooltip("Animals never follow anyone in here")] public Rect yard=Rect.MinMaxRect(-19,-9.5f,20,14);
+        [Tooltip("The same for the settlement")] public Rect village;
         // The players of this world: the hero first, then the guests.
         internal readonly List<Fighter> Fighters=new();
         Fighter self1;
@@ -149,7 +150,7 @@ namespace Conclusion.World
         internal bool Night { get { double h=(Seconds/3600+8)%24; return h<5 || h>=21; } }
         // Keeps wild animals in step with relatives when the calendar runs faster.
         internal float Stride => Mathf.Clamp(Mathf.Sqrt(Speed/farm.normal),1,2);
-        public bool InYard(Vector3 p) => yard.Contains(new Vector2(p.x,p.z));
+        public bool InYard(Vector3 p) => yard.Contains(new Vector2(p.x,p.z)) || village.Contains(new Vector2(p.x,p.z));
 
         void InitHunt()
         {

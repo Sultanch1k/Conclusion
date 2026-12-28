@@ -17,6 +17,7 @@ namespace Conclusion.World
         internal readonly Worker Skills=new();
         internal readonly int[] Trade={0};
         internal readonly Errands Errands=new();
+        internal readonly Ties Ties=new();
         internal Item Grip=Item.Count;
         Plight plight;
         public Plight Plight=>plight??=new Plight(transform,null,this);
@@ -139,6 +140,7 @@ namespace Conclusion.World
             InitFarm();
             InitHunt();
             InitQuests();
+            InitFolk();
             Restore(d);
             Place(at);
             var visual=player.GetComponent<VillagerPose>().visual;
@@ -176,6 +178,7 @@ namespace Conclusion.World
             if(Hero.Seat && input!=Vector3.zero) { Hero.Seat=null; roseAt=Time.time; }
             Hero.Fresh=Mathf.Max(0,Hero.Fresh-dt);
             Hero.Full=Mathf.Max(0,Hero.Full-dt);
+            Hero.Keen=Mathf.Max(0,Hero.Keen-dt);
             if(Hero.Fainting) Hero.faintFor+=dt;
             Lead(Hero,legs,input,running,dt);
             if(Link.Current) Link.Current.Say(input,running,legs.Jumps,Drawing?AimWay:Vector3.zero);

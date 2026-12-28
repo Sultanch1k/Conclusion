@@ -51,10 +51,14 @@ public class WorldPlayTests
         Assert.AreEqual(land.places.Length,land.places.Select(p=>p.name).Distinct().Count(),"Every name once");
         Assert.True(NavMesh.SamplePosition(host.player.transform.position,out var home,2,NavMesh.AllAreas));
         var path=new NavMeshPath();
+        // The search of the engine gives up on very long ways, so a road may lead over places that are already known.
+        var known=new List<Vector3>{home.position};
         void Reach(string what,Vector3 at,float spread)
         {
             Assert.True(NavMesh.SamplePosition(at,out var end,spread,NavMesh.AllAreas),what+" has no ground "+at);
-            Assert.True(NavMesh.CalculatePath(home.position,end.position,NavMesh.AllAreas,path) && path.status==NavMeshPathStatus.PathComplete,what+" cannot be reached "+at);
+            bool Road(Vector3 a,Vector3 b)=>NavMesh.CalculatePath(a,b,NavMesh.AllAreas,path) && path.status==NavMeshPathStatus.PathComplete;
+            Assert.True(known.OrderBy(k=>(k-end.position).sqrMagnitude).Any(k=>Road(k,end.position)) || Road(home.position,end.position),what+" cannot be reached "+at);
+            known.Add(end.position);
         }
         foreach(var l in land.lots)
         {

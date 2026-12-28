@@ -105,3 +105,9 @@ for at in (.02,.55,.98): put(x,modes(.3,[96,187,340],[.05,.03,.02],[1,.7,.4],ben
 t=T(1.7); put(x,noise(1.7,500,5200)*np.clip(t/1.5,0,1)**2.4*np.exp(-np.maximum(t-1.5,0)/.06),0,.55)
 put(x,modes(.7,[44,67,103],[.16,.10,.05],[1,.8,.5],bend=.7),1.5,1.25); put(x,noise(1.2,300,4200)*env(1.2,.004,.20),1.5,.75); put(x,noise(1.1,1800,8000)*env(1.1,.03,.30),1.52,.28)
 save('fall',filt(x,38,9000),.72)
+for i in range(3): # hammer on hot iron over an anvil: a dull blow, then the ring of the horn
+    s=.9; p=1+.035*(i-1); x=np.zeros(int(s*R)); put(x,noise(.012,1800,11000)*env(.012,.0004,.0025),0,.55); put(x,modes(.85,[1180*p,2460*p,3710*p,5230*p,6890*p],[.19,.14,.085,.05,.03],[.5,.42,.26,.14,.08]),.0006,.55); put(x,modes(.16,[196*p,352*p],[.030,.020],[1,.55]),0,.8)
+    if i==2: put(x,modes(.3,[1230*p,2510*p,3790*p],[.07,.05,.03],[.4,.3,.2]),.17,.28)
+    save(f'anvil_{i}',filt(x,120,9500),.55)
+for i in range(2): # a blunt blade drawn over a stretched hide
+    s=.62; t=T(s); a=np.exp(-((t-.26)/.13)**2); x=noise(s,420,2600)*a*(.72+.28*np.sin(2*np.pi*(31+5*i)*t))+.35*noise(s,2400,6200)*a; put(x,modes(.2,[118,176],[.05,.03],[1,.5]),.06,.22); save(f'scrape_{i}',x,.34)

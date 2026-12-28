@@ -18,7 +18,9 @@ public class MapTests
     [Test] public void Household()
     {
         Assert.AreEqual(2, sites.Count(s => s.kind == SiteKind.Field));
-        Assert.AreEqual(1, Object.FindObjectsByType<House>().Count(h => h.standing), "Beds are the first furniture of this house");
+        var houses = Object.FindObjectsByType<House>();
+        Assert.AreEqual(1, houses.Count(h => h.standing && h.whose == -1), "Beds are the first furniture of this house");
+        Assert.AreEqual(5, houses.Count(h => h.standing && h.whose == House.Foreign), "The families of the settlement");
         Assert.AreEqual(20, sites.Single(s => s.kind == SiteKind.Pantry).units);
         Assert.True(sites.Any(s => s.kind == SiteKind.Berries));
         Assert.True(sites.Any(s => s.kind == SiteKind.Timber));
@@ -51,6 +53,19 @@ public class MapTests
         }
         Assert.Greater(trees, 300);
         Assert.AreEqual(0, open, "of " + trees);
+    }
+
+    // A step is 35 cm. With a higher one the ways lead over barrows, benches and tables.
+    [Test] public void NobodyClimbsOverThings()
+    {
+        Physics.SyncTransforms();
+        var things = Object.FindObjectsByType<Collider>().Where(c => !c.isTrigger && (c.name is "wheelbarrow" or "Table" or "Seat")).ToArray();
+        Assert.Greater(things.Length, 10);
+        foreach (var c in things)
+        {
+            var top = new Vector3(c.bounds.center.x, c.bounds.max.y, c.bounds.center.z);
+            Assert.False(NavMesh.SamplePosition(top, out _, .2f, NavMesh.AllAreas), c.name + " " + top);
+        }
     }
 
     [Test] public void AllSitesReachable()

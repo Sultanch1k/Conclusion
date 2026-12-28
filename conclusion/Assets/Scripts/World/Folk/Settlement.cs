@@ -1,0 +1,370 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Conclusion.World
+{
+    public enum Parley : byte { Greet, Leave, Talk, News, Serve, Give }
+
+    // How one family regards one household.
+    [Serializable] public sealed class Regard { public string home=""; public float opinion, deals, goods; public int day=-1; public bool talked; }
+    // A household of craftsmen as it changes: what lies in the house and what was made today.
+    [Serializable] public sealed class HomeData { public string id=""; public Amount[] stock={}, sold={}; }
+    [Serializable] public sealed class FolkData { public int day=-1; public HomeData[] homes={}; public Regard[] regards={}; }
+    // The same for the eyes of one guest, with the last words he has heard.
+    [Serializable] public sealed class FolkLetter { public FolkData now=new(); public string speaker="", words=""; public int spoken; }
+
+    // Everything between one player and the settlement.
+    public sealed class Ties
+    {
+        internal readonly Dictionary<string,Regard> regards=new();
+        // The last answer, for the bubble over the counter.
+        public string Speaker { get; internal set; }="";
+        public string Words { get; internal set; }="";
+        public int Spoken { get; internal set; }
+        internal int tale;
+        internal void Hear(string who,string words) { Speaker=who; Words=words; Spoken++; }
+    }
+
+    public sealed class FolkHouse
+    {
+        public readonly Homefolk Rule;
+        internal readonly int[] stock=new int[(int)Item.Count], sold;
+        internal FolkHouse(Homefolk rule) { Rule=rule; sold=new int[rule.services.Length]; }
+        public int Has(Item i)=>(uint)i<stock.Length?stock[(int)i]:0;
+        public int Sold(int service)=>sold[service];
+    }
+
+    // The settlement by the well. The same rules for the hero, for a guest and on a dedicated server.
+    public sealed partial class HamletServer
+    {
+        [Header("The settlement by the well")] public Neighbour[] folk=Array.Empty<Neighbour>();
+        FolkRules Folk=>farm.folk;
+        readonly Ties ties=new();
+        public Ties Ties=>ties;
+        readonly List<FolkHouse> houses=new();
+        public IReadOnlyList<FolkHouse> Houses=>houses;
+        int folkDay=-1;
+        public int FolkRevision { get; private set; }
+        public bool MetFolk=>ties.regards.Count>0;
+        // Their day begins at dawn, not at midnight.
+        int FolkDays=>Mathf.FloorToInt((float)((Seconds/3600+8-Folk.dawn)/24));
+
+        internal bool Watched(Vector3 at,float range)
+        {
+            bool Near(Vector3 p)=>(p.x-at.x)*(p.x-at.x)+(p.z-at.z)*(p.z-at.z)<range*range;
+            if(Hosted && Near(player.transform.position)) return true;
+            foreach(var v in Visitors) if(v && Near(v.transform.position)) return true;
+            return false;
+        }
+        public Neighbour NeighbourNamed(string called)=>Array.Find(folk,n=>n && n.called==called);
+        public FolkHouse HomeOf(Neighbour n)=>n?houses.Find(h=>h.Rule.id==n.home):null;
+        public bool Works(FolkHouse h)=>Hour>=h.Rule.opens && Hour<h.Rule.closes;
+
+        // ------------------------------------------------------------ their household
+        void InitFolk()
+        {
+            houses.Clear();
+            ties.regards.Clear();
+            foreach(var rule in Folk.homes)
+            {
+                var h=new FolkHouse(rule);
+                foreach(var w in rule.wants) h.stock[(int)w.item]=w.full/2;
+                houses.Add(h);
+            }
+            folkDay=FolkDays;
+            FolkRevision++;
+        }
+        // Every morning a day of living is gone from the store. Some mornings they have got something themselves.
+        void FolkTick()
+        {
+            int today=FolkDays;
+            if(today==folkDay) return;
+            // After a long pause a few days are enough to know how they are.
+            for(int d=Mathf.Max(folkDay+1,today-6);d<=today;d++)
+            {
+                var dice=new System.Random(worldSeed*31+d);
+                foreach(var h in houses)
+                {
+                    Array.Clear(h.sold,0,h.sold.Length);
+                    foreach(var w in h.Rule.wants)
+                    {
+                        int left=Mathf.Max(0,h.stock[(int)w.item]-w.use);
+                        if(dice.NextDouble()<Folk.supply) left+=w.use*(dice.NextDouble()<.5?1:2);
+                        h.stock[(int)w.item]=Mathf.Min(w.full,left);
+                    }
+                }
+            }
+            folkDay=today;
+            FolkRevision++;
+        }
+
+        // ------------------------------------------------------------ how they regard a visitor
+        internal Regard RegardOf(Ties t,string home)
+        {
+            if(!t.regards.TryGetValue(home,out var r)) t.regards[home]=r=new Regard{home=home,opinion=Folk.start};
+            if(r.day==FolkDays) return r;
+            r.day=FolkDays;
+            r.talked=false;
+            r.deals=r.goods=0;
+            return r;
+        }
+        public float OpinionOf(FolkHouse h)=>ties.regards.TryGetValue(h.Rule.id,out var r)?r.opinion:Folk.start;
+        public float Discount(float opinion)=>opinion<=Folk.cheapFrom?0:Folk.cheapMost*(opinion-Folk.cheapFrom)/(100-Folk.cheapFrom);
+        static void Warm(Regard r,float by)=>r.opinion=Mathf.Clamp(r.opinion+by,0,100);
+
+        // ------------------------------------------------------------ services
+        int PriceOf(Fighter f,float opinion,Service s)
+        {
+            float coins=s.kind==Favour.Cure?Mathf.Ceil((hunt.health-f.Health)/Folk.curePerCoin):s.coins;
+            return coins<=0?0:Mathf.Max(1,Mathf.CeilToInt(coins*(1-Discount(opinion))-.001f));
+        }
+        public int PriceOf(FolkHouse h,Service s)=>PriceOf(Hero,OpinionOf(h),s);
+        // Null when it can be done at once, otherwise the reason in plain words.
+        public string Refuses(FolkHouse h,int service)=>Refuses(Hero,OpinionOf(h),h,service);
+        string Refuses(Fighter f,float opinion,FolkHouse h,int service)
+        {
+            var s=h.Rule.services[service];
+            var bag=f.Bag;
+            if(opinion<s.trust) return $"Потрібна приязнь {s.trust:0}";
+            if(!Works(h)) return $"Працюють з {h.Rule.opens:0}:00 до {h.Rule.closes:0}:00";
+            if(s.daily>0 && h.sold[service]>=s.daily) return "На сьогодні досить, приходьте завтра";
+            if(s.uses!=Item.Count && h.Has(s.uses)<s.Spends) return "Самим забракло:  "+Labels.Name(s.uses).ToLower();
+            switch(s.kind)
+            {
+                case Favour.Sharpen: if(bag[Item.Axe]==0) return "Немає сокири"; if(f.Keen>Folk.edge*.8f) return "Сокира ще гостра"; break;
+                case Favour.Mend: if(bag[Item.Armour]==0) return "Немає броні"; if(f.ArmourLeft>=.999f) return "Броня ціла"; break;
+                case Favour.Supper: if(f.Full>Folk.supper*.8f && f.Health>=hunt.health-1) return "Ви ще ситі"; break;
+                case Favour.Cure: if(f.Health>=hunt.health-1) return "Ви здорові"; break;
+                case Favour.Brew: if(f.FreshGain>=Folk.brewGain && f.Fresh>(f.FreshGain>Folk.brewGain?60:Folk.brew*.8f)) return "Ви ще бадьорі"; break;
+            }
+            if(s.a>0 && bag[s.first]<s.a) return "Бракує:  "+Labels.Name(s.first).ToLower();
+            if(s.b>0 && bag[s.second]<s.b) return "Бракує:  "+Labels.Name(s.second).ToLower();
+            if(bag[Item.Coin]<PriceOf(f,opinion,s)) return "Бракує монет";
+            return Bargain(f,opinion,s)==null?"Немає місця в наплічнику":null;
+        }
+        // The backpack after the deal. Nothing real is touched before every step has succeeded.
+        Stock Bargain(Fighter f,float opinion,Service s)
+        {
+            var purse=f.Bag.Copy();
+            int coins=PriceOf(f,opinion,s);
+            if(s.a>0 && !purse.Take(s.first,s.a) || s.b>0 && !purse.Take(s.second,s.b) || coins>0 && !purse.Take(Item.Coin,coins)) return null;
+            return s.gives==Item.Count || purse.Add(s.gives,s.n)?purse:null;
+        }
+
+        string Provide(Fighter f,Regard r,FolkHouse h,int service)
+        {
+            var s=h.Rule.services[service];
+            f.Bag.Commit(Bargain(f,r.opinion,s));
+            h.sold[service]++;
+            if(s.uses!=Item.Count) h.stock[(int)s.uses]-=s.Spends;
+            float warm=Mathf.Min(Folk.deal,Folk.dealMost-r.deals);
+            if(warm>0) { r.deals+=warm; Warm(r,warm); }
+            FolkRevision++;
+            switch(s.kind)
+            {
+                case Favour.Sharpen: f.Keen=Folk.edge; return $"Сокиру нагострено  •  праця +{Mathf.RoundToInt(Folk.edgeGain*100)}% на {Mathf.RoundToInt(Folk.edge/60)} хв";
+                case Favour.Mend: f.ArmourLeft=1; return "Броня знову ціла";
+                case Favour.Supper:
+                    f.Full=Mathf.Max(f.Full,Folk.supper);
+                    f.Health=Mathf.Min(hunt.health,f.Health+Folk.supperHealth);
+                    return $"Смачного!  Праця +{Mathf.RoundToInt(Rest.fullGain*100)}% на {Mathf.RoundToInt(Folk.supper/60)} хв";
+                case Favour.Cure: f.Health=hunt.health; return "Рани загоєно";
+                case Favour.Brew:
+                    f.Fresh=Folk.brew;
+                    f.FreshGain=Folk.brewGain;
+                    return $"Утому як рукою зняло  •  праця +{Mathf.RoundToInt(f.FreshGain*100)}%";
+                default: return $"{Labels.Name(s.gives)} ×{s.n}";
+            }
+        }
+        static bool Edged(WorldSite s)=>s && (s.kind is SiteKind.Timber or SiteKind.Stone or SiteKind.Ore or SiteKind.Coal or SiteKind.Sulfur or SiteKind.Saltpeter);
+        // Rest and food help with any work, a sharp axe only where it cuts.
+        internal double Vigour(Fighter f,WorldSite s)=>Vigour(f)+(f.Keen>0 && f.Bag[Item.Axe]>0 && Edged(s)?Folk.edgeGain:0);
+
+        // ------------------------------------------------------------ what they need
+        public int Room(FolkHouse h,Want w)=>Mathf.Max(0,w.full-h.Has(w.item));
+        string Bring(Fighter f,Regard r,FolkHouse h,int index,int count,out bool ok)
+        {
+            ok=false;
+            var w=h.Rule.wants[index];
+            int n=Mathf.Min(count,Room(h,w),f.Bag[w.item]);
+            if(Room(h,w)==0) return "Поки що досить, дякуємо";
+            if(n<=0) return "Немає в наплічнику:  "+Labels.Name(w.item).ToLower();
+            var purse=f.Bag.Copy();
+            int coins=n*w.pay;
+            if(!purse.Take(w.item,n) || !purse.Add(Item.Coin,coins)) return "Немає місця для монет";
+            f.Bag.Commit(purse);
+            h.stock[(int)w.item]+=n;
+            float warm=Mathf.Min(coins*Folk.perCoin,Folk.goodsMost-r.goods);
+            if(warm>0) { r.goods+=warm; Warm(r,warm); }
+            FolkRevision++;
+            ok=true;
+            return $"{Labels.Name(w.item)} ×{n}  •  +{coins} монет";
+        }
+
+        // ------------------------------------------------------------ talk
+        string Chat(Ties t,Regard r,FolkHouse h,Neighbour n)
+        {
+            string hello=r.opinion>=65?(n.feminine?"Рада вас бачити, мов рідних!":"Радий вас бачити, мов рідних!"):Hour<11?"Доброго ранку!":Hour<18?"День добрий!":"Добрий вечір!";
+            // What hurts comes first: an empty store is on everybody's mind.
+            foreach(var w in h.Rule.wants)
+                if(h.Has(w.item)<w.use && (t.tale+w.use)%2==0) return $"{hello} {Labels.Name(w.item)} у нас закінчується. Принесете, заплатимо по {w.pay}.";
+            foreach(var s in h.Rule.services)
+                if(s.trust>0 && r.opinion<s.trust && t.tale%4==3) return $"{hello} {s.name}? Таке робимо лише для добрих знайомих.";
+            return hello+" "+h.Rule.talk[t.tale%h.Rule.talk.Length];
+        }
+
+        readonly List<string> tales=new();
+        // Only what is so at this moment. An innkeeper who lies has no guests.
+        string Tale(Ties t)
+        {
+            tales.Clear();
+            var here=folk.Length>0 && folk[0]?folk[0].transform.position:Vector3.zero;
+            Prey Closest(Func<Prey,bool> which)
+            {
+                Prey best=null;
+                foreach(var p in wild)
+                    if(p && !(p is Bandit) && p.Alive && p.gameObject.activeSelf && which(p) && (!best || (p.transform.position-here).sqrMagnitude<(best.transform.position-here).sqrMagnitude)) best=p;
+                return best;
+            }
+            string Where(Prey p)=>land?land.Whither(p.transform.position):"";
+            if(land && Closest(p=>p.wolf) is {} wolf) tales.Add($"Подорожні бачили вовків: {Where(wolf)}. Ходіть гуртом.");
+            if(land && Closest(p=>p.deer) is {} deer) tales.Add($"Козулі пасуться: {Where(deer)}. Наш кушнір шкури купує.");
+            if(land && Closest(p=>p.bear) is {} bear) tales.Add($"Ведмідь тримається отут: {Where(bear)}. Сокирою його не візьмеш.");
+            if(land && Closest(p=>!p.wolf && !p.deer && !p.bear) is {} boar) tales.Add($"Кабани риють землю: {Where(boar)}.");
+            if(marketConfig && Market!=null)
+            {
+                int scarce=-1;
+                for(int i=0;i<marketConfig.goods.Length;i++) if(scarce<0 || Market.Plenty(i)<Market.Plenty(scarce)) scarce=i;
+                if(scarce>=0 && Market.Plenty(scarce)<.75f) tales.Add($"Микиті в крамниці бракує товару: {Labels.Name(marketConfig.goods[scarce].item).ToLower()}. Дає добру ціну.");
+                if(Market.Away) tales.Add("Віз Микити саме в дорозі до міста. Назад буде з товаром.");
+            }
+            foreach(var h in houses)
+                foreach(var w in h.Rule.wants)
+                    if(h.Has(w.item)<w.use && !h.Rule.news) tales.Add($"{h.Rule.name} питають, чи ніхто не має: {Labels.Name(w.item).ToLower()}. Платять по {w.pay}.");
+            return tales.Count==0?"Тихо скрізь, дякувати Богу.":tales[t.tale%tales.Count];
+        }
+
+        // ------------------------------------------------------------ one door for all wishes
+        // True when it was done. The note is for the visitor, the words are what the neighbour says.
+        bool Converse(Fighter f,Ties t,Parley act,Neighbour n,int index,int count,float reach,out string note)
+        {
+            note=null;
+            var h=HomeOf(n);
+            if(h==null) return false;
+            if(act==Parley.Leave) { n.Release(f.At); return true; }
+            if(f.Helpless) { note="Ви поранені"; return false; }
+            if(Vector3.Distance(f.Place,n.transform.position)>reach) { note="Підійдіть ближче"; return false; }
+            if(n.Asleep) { note=n.Name+" спить. Приходьте зранку"; return false; }
+            n.Attend(f.At,f==Hero?.4f:60);
+            if(act==Parley.Greet) return true;
+            var r=RegardOf(t,h.Rule.id);
+            n.SpeakUntil=Time.time+3;
+            bool ok=true;
+            switch(act)
+            {
+                case Parley.Talk:
+                    t.Hear(n.called,Chat(t,r,h,n));
+                    t.tale++;
+                    if(!r.talked) { r.talked=true; Warm(r,Folk.talk); }
+                    break;
+                case Parley.News:
+                    if(!h.Rule.news) return false;
+                    t.Hear(n.called,Tale(t));
+                    t.tale++;
+                    break;
+                case Parley.Serve:
+                    if((uint)index>=h.Rule.services.Length) return false;
+                    note=Refuses(f,r.opinion,h,index);
+                    ok=note==null;
+                    if(ok) { note=Provide(f,r,h,index); t.Hear(n.called,h.Rule.services[index].kind switch
+                    {
+                        Favour.Sharpen=>"Тепер вона й камінь візьме.", Favour.Mend=>"Носіть здорові. Краще, щоб не знадобилося.", Favour.Supper=>"Їжте, поки гаряче!",
+                        Favour.Cure=>"До весілля загоїться. Бережіть себе.", Favour.Brew=>"Пийте помалу, воно гірке.", _=>"Беріть, на здоров’я."
+                    }); }
+                    break;
+                case Parley.Give:
+                    if((uint)index>=h.Rule.wants.Length) return false;
+                    note=Bring(f,r,h,index,count,out ok);
+                    if(ok) t.Hear(n.called,h.Has(h.Rule.wants[index].item)>=h.Rule.wants[index].full?"Оце виручили! Тепер надовго вистачить.":"Дякуємо! Згодиться одразу.");
+                    break;
+            }
+            if(ok) SaveSoon();
+            return ok;
+        }
+
+        // The player at this computer. A guest only asks, the host's word comes with the next letter.
+        public bool Speak(string sender,Parley act,Neighbour n,int index=0,int count=0)
+        {
+            if(!Active || sender!=Owner || !n) return false;
+            if(Visiting)
+            {
+                if(!Link.Current) return false;
+                if(act is Parley.Greet) n.Attend(player.transform); else if(act==Parley.Leave) n.Release(player.transform);
+                Link.Current.AskFolk(act,n.called,index,count);
+                return true;
+            }
+            bool ok=Converse(Hero,ties,act,n,index,count,Folk.reach+1.5f,out var note);
+            if(note!=null) Report(note);
+            return ok;
+        }
+        internal string ServeFolk(Visitor v,Parley act,string who,int index,int count)
+        {
+            var n=NeighbourNamed(who);
+            if(!n || !Enum.IsDefined(typeof(Parley),act)) return null;
+            Converse(v.Fighter,v.Ties,act,n,index,count,Folk.slack,out var note);
+            return note;
+        }
+
+        // ------------------------------------------------------------ saving and letters
+        static Regard[] Pack(Ties t)
+        {
+            var list=new Regard[t.regards.Count];
+            t.regards.Values.CopyTo(list,0);
+            return list;
+        }
+        static void Unpack(Regard[] list,Ties t)
+        {
+            t.regards.Clear();
+            if(list!=null) foreach(var r in list) if(r!=null && !string.IsNullOrEmpty(r.home)) t.regards[r.home]=r;
+        }
+        FolkData CaptureFolk(Ties of)
+        {
+            var d=new FolkData{day=folkDay,homes=new HomeData[houses.Count],regards=of==null?Array.Empty<Regard>():Pack(of)};
+            for(int i=0;i<houses.Count;i++)
+            {
+                var h=houses[i];
+                var sold=new List<Amount>();
+                for(int k=0;k<h.sold.Length;k++) if(h.sold[k]>0) sold.Add(new Amount{item=h.Rule.services[k].id,n=h.sold[k]});
+                d.homes[i]=new HomeData{id=h.Rule.id,stock=List(x=>h.stock[(int)x]),sold=sold.ToArray()};
+            }
+            return d;
+        }
+        // An older world has none of this: its families begin with half a store.
+        void RestoreFolk(FolkData d)
+        {
+            if(d==null || d.homes==null || d.homes.Length==0) { folkDay=FolkDays; return; }
+            foreach(var x in d.homes)
+            {
+                var h=houses.Find(o=>o.Rule.id==x.id);
+                if(h==null) continue;
+                Array.Clear(h.stock,0,h.stock.Length);
+                Each(x.stock,(i,n)=>h.stock[(int)i]=(int)n);
+                Array.Clear(h.sold,0,h.sold.Length);
+                foreach(var a in x.sold) { int k=Array.FindIndex(h.Rule.services,s=>s.id==a.item); if(k>=0) h.sold[k]=(int)a.n; }
+            }
+            folkDay=d.day;
+            Unpack(d.regards,ties);
+            FolkRevision++;
+        }
+        internal FolkLetter LetterFor(Visitor v)=>new(){now=CaptureFolk(v.Ties),speaker=v.Ties.Speaker,words=v.Ties.Words,spoken=v.Ties.Spoken};
+        internal void Own(FolkLetter l)
+        {
+            if(l?.now==null || !SaveData.Fine(l.now)) return;
+            RestoreFolk(l.now);
+            ties.Speaker=l.speaker ?? "";
+            ties.Words=l.words ?? "";
+            ties.Spoken=l.spoken;
+        }
+    }
+}

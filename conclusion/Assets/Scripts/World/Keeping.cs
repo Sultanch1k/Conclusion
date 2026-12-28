@@ -132,13 +132,14 @@ namespace Conclusion.World
                 sites=CaptureSites(true),
                 animals=Array.ConvertAll(wild,p=>p.Capture(p.name+" "+Array.IndexOf(wild,p))),
                 hero=new HeroData{at=player.transform.position,turn=player.transform.eulerAngles.y,yaw=view?view.yaw:0,pitch=view?view.pitch:19,
-                    health=Health,downed=Downed,downFor=DownFor,hand=InHand==Item.Count?"":InHand.ToString(),skills=Pack(hero),worn=Hero.wears,armour=Hero.ArmourLeft,load=Load,fresh=Hero.Fresh,freshGain=Hero.FreshGain,full=Hero.Full,
+                    health=Health,downed=Downed,downFor=DownFor,hand=InHand==Item.Count?"":InHand.ToString(),skills=Pack(hero),worn=Hero.wears,armour=Hero.ArmourLeft,load=Load,fresh=Hero.Fresh,freshGain=Hero.FreshGain,full=Hero.Full,keen=Hero.Keen,
                     gathered=HasGathered,traded=HasTraded,sold=HasSold,hunted=HasHunted}};
             CaptureQuests(d);
             CaptureBuildings(d);
             d.furnished=furnished;
             d.guests=CaptureGuests();
             d.packs=CapturePacks();
+            d.folk=CaptureFolk(ties);
             if(Shop.Busy) d.craft=new CraftData{product=Shop.Current.product.ToString(),started=Shop.Started,finish=Shop.Finish};
             d.family=Array.ConvertAll(family,Portray);
             return d;
@@ -177,6 +178,7 @@ namespace Conclusion.World
             RestoreQuests(d);
             RestoreGuests(d);
             RestorePacks(d.packs);
+            RestoreFolk(d.folk);
             raid=d.raid;
             study=d.study;
 
@@ -197,6 +199,7 @@ namespace Conclusion.World
             Hero.Fresh=h.fresh;
             Hero.FreshGain=h.freshGain;
             Hero.Full=h.full;
+            Hero.Keen=h.keen;
             if(hunt) Hero.graceUntil=Time.time+hunt.graceSeconds;
         }
 

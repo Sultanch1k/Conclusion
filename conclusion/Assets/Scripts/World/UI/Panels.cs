@@ -34,8 +34,10 @@ namespace Conclusion.World
 
         void Show(Panel p)
         {
+            if(p==Panel.Folk && !facing) p=Panel.None;
             if(p!=Panel.None) CloseMenu(false);
             if(Shown==Panel.Deal && p!=Panel.Deal) host.DealQuit(Me);
+            if(Shown==Panel.Folk && p!=Panel.Folk) LeaveFolk();
             DropDrag();
             Shown=p;
             asked=false;
@@ -46,8 +48,8 @@ namespace Conclusion.World
             drawn=0;
             if(p==Panel.None) return;
             var tab=Array.Find(tabs,t=>t.panel==p);
-            windowIcon.style.backgroundImage=kit.Of(p==Panel.Study?"a_Orders":p is Panel.Together or Panel.Deal?"a_Talk":tab.icon);
-            windowTitle.Set(p switch { Panel.Bag=>"Запаси", Panel.Craft=>"Ремесло", Panel.Orders=>"Родина", Panel.Market=>"Крамниця Микити", Panel.Quests=>"Доручення", Panel.Build=>"Будівництво", Panel.Study=>"Наука в писаря", Panel.Together=>"Спільна гра", Panel.Deal=>"Обмін", Panel.Map=>"Карта околиць", _=>"Меню" });
+            windowIcon.style.backgroundImage=p==Panel.Folk?kit.Of("a_Talk"):kit.Of(p==Panel.Study?"a_Orders":p is Panel.Together or Panel.Deal?"a_Talk":tab.icon);
+            windowTitle.Set(p switch { Panel.Folk=>host.HomeOf(facing)?.Rule.place ?? "", Panel.Bag=>"Запаси", Panel.Craft=>"Ремесло", Panel.Orders=>"Родина", Panel.Market=>"Крамниця Микити", Panel.Quests=>"Доручення", Panel.Build=>"Будівництво", Panel.Study=>"Наука в писаря", Panel.Together=>"Спільна гра", Panel.Deal=>"Обмін", Panel.Map=>"Карта околиць", _=>"Меню" });
             window.EnableInClassList("window-small",p is Panel.Settings or Panel.Together);
             window.AddToClassList("folded");
             window.schedule.Execute(()=>window.RemoveFromClassList("folded")).StartingIn(16);
@@ -64,6 +66,7 @@ namespace Conclusion.World
             sign.Add(chosen); sign.Add(chosenInBag); sign.Add(shelf); sign.Add(recipe); sign.Add(amount); sign.Add(warehouse); sign.Add(member); sign.Add(nature); foreach(var r in host.family) sign.Add(r.Nature.Memories.Count);
             foreach(var f in host.Fields) sign.Add(f.Plot.Stage);
             sign.Add(Station);
+            if(Shown==Panel.Folk) sign.Add(FolkSign());
             if(Shown==Panel.Map) { sign.Add(host.Company.Count); sign.Add(host.Packs.Count); }
             int now=sign.ToHashCode()|1;
             if(now!=drawn && !dragging)
@@ -85,6 +88,7 @@ namespace Conclusion.World
                     case Panel.Together: DrawTogether(); break;
                     case Panel.Deal: DrawDeal(); break;
                     case Panel.Map: DrawMap(); break;
+                    case Panel.Folk: DrawFolk(); break;
                     case Panel.Settings: DrawSettings(); break;
                 }
                 var again=page.Q<ScrollView>();

@@ -215,6 +215,7 @@ namespace Conclusion.World
             if(m==null || Busy || Placing || host.Drawing || !m.leftButton.wasPressedThisFrame || !Point(out var hit)) return;
             if(!hit) { CloseMenu(); return; }
             if(hit.TryGetComponent<Relative>(out var who)) OpenMenu(who);
+            else if(hit.TryGetComponent<Neighbour>(out var n)) { if(Vector3.Distance(hit.position,host.player.transform.position)<=host.farm.folk.reach) OpenFolk(n); else host.Report("Підійдіть ближче, щоб поговорити"); }
             else OpenMerchant();
         }
 
@@ -241,6 +242,7 @@ namespace Conclusion.World
             }
             foreach(var r in host.family) if(r.gameObject.activeSelf) Try(r.transform);
             if(host.trader) Try(host.trader.transform);
+            foreach(var n in host.folk) if(n && n.Seen && !n.Asleep) Try(n.transform);
             person=hit;
             return true;
         }

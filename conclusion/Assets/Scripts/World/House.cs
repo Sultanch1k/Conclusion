@@ -9,6 +9,9 @@ namespace Conclusion.World
     public sealed class House : MonoBehaviour
     {
         [Tooltip("Stands in the scene from the start, nobody has built it")] public bool standing;
+        [Tooltip("-1 is the old yard, Foreign belongs to the settlement")] public int whose=-1;
+        // Neither a lot nor the old yard, and not the number of a player without land.
+        public const int Foreign=-3;
         [Tooltip("Roof and posts of the porch: gone while the hero is inside")] public GameObject[] cover;
         [Tooltip("Front, back, left, right, and what is left of each one when it sinks")] public Transform[] walls, stubs;
         [Tooltip("The leaf, turned about its hinge")] public Transform door;
@@ -30,7 +33,7 @@ namespace Conclusion.World
         float ajar;
         static readonly Vector3[] outward={Vector3.back,Vector3.forward,Vector3.left,Vector3.right};
 
-        void Awake() { if(standing) Stand(-1); }
+        void Awake() { if(standing) Stand(whose); }
         void OnDestroy()=>all.Remove(this);
         void OnDisable()=>all.Remove(this);
 
@@ -151,6 +154,7 @@ namespace Conclusion.World
                 bool open=Hosted && Near(player.transform);
                 foreach(var r in family) open=open || Near(r.transform);
                 foreach(var c in Company) open=open || Near(c.who);
+                foreach(var n in folk) open=open || n && n.Seen && !n.At && Near(n.transform);
                 h.Swing(open,Time.deltaTime);
             }
         }

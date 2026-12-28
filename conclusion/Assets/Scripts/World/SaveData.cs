@@ -40,6 +40,8 @@ namespace Conclusion.World
         public EstateData[] estates={};
         // The first furniture is given once, older worlds get it too.
         public bool furnished;
+        // The settlement by the well. No homes means the file is older than it.
+        public FolkData folk=new();
 
         // Null when the file can be used. Checked in full before anything in the world changes.
         public string Problem()
@@ -47,9 +49,9 @@ namespace Conclusion.World
             if(saveVersion<1 || string.IsNullOrEmpty(worldId)) return "Файл пошкоджено";
             if(saveVersion>Current) return "Збереження зроблено новішою версією гри";
             bool ok=Good(seconds) && seconds>=0 && Good(pace) && hero!=null && market!=null && craft!=null &&
-                bag!=null && store!=null && plots!=null && sites!=null && family!=null && animals!=null && quests!=null && asked!=null && buildings!=null && crafts!=null && guests!=null && packs!=null && estates!=null;
+                bag!=null && store!=null && plots!=null && sites!=null && family!=null && animals!=null && quests!=null && asked!=null && buildings!=null && crafts!=null && guests!=null && packs!=null && estates!=null && folk!=null;
             if(!ok) return "Файл пошкоджено";
-            ok=Near(hero.at) && Good(hero.turn) && Good(hero.yaw) && Good(hero.pitch) && Share(hero.health) && Good(hero.downFor) && Good(hero.load) && hero.armour>0 && hero.armour<=1 && Worth(hero.fresh,hero.freshGain,hero.full) && Fine(hero.skills) &&
+            ok=Near(hero.at) && Good(hero.turn) && Good(hero.yaw) && Good(hero.pitch) && Share(hero.health) && Good(hero.downFor) && Good(hero.load) && hero.armour>0 && hero.armour<=1 && Worth(hero.fresh,hero.freshGain,hero.full) && Worth(hero.keen,0,0) && Fine(folk) && Fine(hero.skills) &&
                 Fine(bag) && Fine(store) && Fine(market.goods) && Fine(market.bought) && Fine(market.sold) && Fine(market.aim) && Fine(market.taken) && Good(market.looked) && market.homes>=0 && market.trip!=null && Good(market.trip.back) && market.trip.cash>=0 && Fine(market.trip.goods) && market.cash>=0 && market.experience>=0 &&
                 Good(craft.started) && Good(craft.finish) &&
                 Array.TrueForAll(plots,p=>(uint)p.stage<=(uint)Phase.Harvesting && Good(p.ripeAt) && Good(p.labour) && p.labour>=0 && Good(p.remainder) && p.remainder>=0 && p.seedYield>=0) &&
@@ -57,7 +59,7 @@ namespace Conclusion.World
                 Array.TrueForAll(family,f=>Near(f.at) && Good(f.turn) && Share(f.satiety) && Share(f.energy) && Share(f.health) && Share(f.social) && Good(f.lastTalk) && Near(f.post) && Fine(f.skills) && Fine(f) && f.estate>=0 && f.look>=0) &&
                 Array.TrueForAll(buildings,b=>!string.IsNullOrEmpty(b.id) && Near(b.at) && Good(b.turn) && Good(b.started) && Good(b.done) && Good(b.strength) && b.estate>=0) &&
                 Array.TrueForAll(estates,e=>e!=null && e.lot>=0 && e.owner!=null && e.name!=null && Fine(e.store) && Fine(e.raid)) &&
-                Array.TrueForAll(guests,g=>g!=null && !string.IsNullOrEmpty(g.id) && Near(g.at) && Fine(g.bag) && Fine(g.skills) && g.trade>=0 && Good(g.health) && g.health<=100 && Good(g.reputation) && g.reputation<=100 && g.quests!=null && Array.TrueForAll(g.quests,q=>q!=null && q.Good()) && g.armour>0 && g.armour<=1 && g.load>=0 && g.load<=1 && Worth(g.fresh,g.freshGain,g.full)) &&
+                Array.TrueForAll(guests,g=>g!=null && !string.IsNullOrEmpty(g.id) && Near(g.at) && Fine(g.bag) && Fine(g.skills) && g.trade>=0 && Good(g.health) && g.health<=100 && Good(g.reputation) && g.reputation<=100 && g.quests!=null && Array.TrueForAll(g.quests,q=>q!=null && q.Good()) && g.armour>0 && g.armour<=1 && g.load>=0 && g.load<=1 && Worth(g.fresh,g.freshGain,g.full) && Worth(g.keen,0,0) && Fine(g.regards)) &&
                 Array.TrueForAll(packs,p=>p!=null && !string.IsNullOrEmpty(p.id) && p.owner!=null && Near(p.at) && Fine(p.goods) && Good(p.until) && p.wear>0 && p.wear<=1) &&
                 Array.TrueForAll(crafts,c=>c!=null && Good(c.started) && Good(c.finish)) && built>=0 &&
                 Array.TrueForAll(quests,q=>q!=null && q.Good()) && study!=null && study.passed!=null && study.paid!=null && Good(study.until) && Fine(raid) && Good(reputation) && reputation<=100 && Good(nextEvent) &&
@@ -67,6 +69,8 @@ namespace Conclusion.World
 
         static bool Good(double v)=>!double.IsNaN(v) && !double.IsInfinity(v);
         static bool Worth(float fresh,float gain,float full)=>fresh>=0 && fresh<=7200 && gain>=0 && gain<=1 && full>=0 && full<=7200;
+        internal static bool Fine(FolkData d)=>d!=null && d.homes!=null && Array.TrueForAll(d.homes,h=>h!=null && h.id!=null && Fine(h.stock) && Fine(h.sold)) && Fine(d.regards);
+        static bool Fine(Regard[] list)=>list!=null && Array.TrueForAll(list,r=>r!=null && r.home!=null && Share(r.opinion) && Good(r.deals) && r.deals>=0 && Good(r.goods) && r.goods>=0);
         static bool Share(float v)=>v>=0 && v<=100;
         static bool Near(Vector3 p)=>Good(p.x) && Good(p.y) && Good(p.z) && p.sqrMagnitude<1e6f;
         static bool Fine(Amount[] list)=>list!=null && Array.TrueForAll(list,a=>Good(a.n) && a.n>=0 && a.n<1e6);
@@ -90,7 +94,7 @@ namespace Conclusion.World
         public float load=1, armour=1;
         public SkillData skills=new();
         // Real seconds of rest and of a good dinner that are left.
-        public float fresh, freshGain, full;
+        public float fresh, freshGain, full, keen;
     }
     [Serializable] public sealed class MarketData { public int cash, experience, day; public Amount[] goods={}, bought={}, sold={};
         // Demand and the cart, added later in version 1. Era 0 is a merchant from before that.

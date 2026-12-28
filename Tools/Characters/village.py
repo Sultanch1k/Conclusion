@@ -21,7 +21,7 @@ def roof(ex,ey,z0,z1,rx,kind,t=.30):
         if kind=='thatch':
             c=(z1-p[:,2])/.56+.05*np.sin(along*3.1); fr=c-np.floor(c); d=d-.075*fr**1.5-.014*np.sin(along*27+2*np.sin(p[:,2]*5))-.010*np.sin(along*61)
         else:
-            c=(z1-p[:,2])/.30; i=np.floor(c); u=along/.27+.5*(i%2); j=np.floor(u); d=d-.060*(c-i)-.016*hash2(i,j)+.012*np.clip((np.abs(u-j-.5)-.40)/.08,0,1)
+            c=(z1-p[:,2])/.30; i=np.floor(c); u=along/.27+.5*(i%2); j=np.floor(u); w=c-i; w=w*np.clip((1-w)/.18,0,1) if kind=='shake' else w; d=d-.060*w-.016*hash2(i,j)+.012*np.clip((np.abs(u-j-.5)-.40)/.08,0,1)
         d=d+.05*np.exp(-((p[:,2]-z1)/.2)**2)
         return smax(d,-(smax(a,b,.2)+t),.08)*.8
     return f

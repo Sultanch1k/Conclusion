@@ -37,6 +37,29 @@ namespace Conclusion.World
             }
             return best;
         }
+        public static string Side(Vector2 way)
+        {
+            string[] names={"північ","північний схід","схід","південний схід","південь","південний захід","захід","північний захід"};
+            return names[Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(way.x,way.y)*Mathf.Rad2Deg,360)/45)%8];
+        }
+        // A spot by the name of the nearest place, or by the way to it from there.
+        public string Whither(Vector3 at,bool brief=false)
+        {
+            var spot=new Vector2(at.x,at.z);
+            Place best=null;
+            float near=float.MaxValue;
+            foreach(var p in places)
+            {
+                if(!p.chart || Array.Exists(lots,l=>l.name==p.name)) continue;
+                float d=(p.at-spot).magnitude-p.radius;
+                if(d>=near) continue;
+                near=d;
+                best=p;
+            }
+            if(best==null) return "";
+            var off=spot-best.at;
+            return brief || near<15?best.name:$"{best.name}, {Mathf.RoundToInt(off.magnitude/10)*10} м на {Side(off)}";
+        }
         // The number of the lot at this point, or -1.
         public int LotAt(Vector3 p)=>Array.FindIndex(lots,l=>l.Holds(p));
         // From 0 to 1 on the picture.

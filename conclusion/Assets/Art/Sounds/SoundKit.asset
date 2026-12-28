@@ -32,6 +32,13 @@ MonoBehaviour:
   reaps:
   - {fileID: 8300000, guid: b693c3331103a2e4fb6a09a2117583a9, type: 3}
   - {fileID: 8300000, guid: 05172c189fcd7084db5bf47de61785a8, type: 3}
+  anvil:
+  - {fileID: 8300000, guid: 3df280a4a513a024f9d1b9a06df93f53, type: 3}
+  - {fileID: 8300000, guid: b489c6ba6a75f3f48a77b79be3a97bd1, type: 3}
+  - {fileID: 8300000, guid: db2c91e4b2ba6974ea2fbebd1ee5ab93, type: 3}
+  scrapes:
+  - {fileID: 8300000, guid: 19f990553ae516d4eb479f3947145056, type: 3}
+  - {fileID: 8300000, guid: 111d4c07edcbe5e40bfa74e66a36ae90, type: 3}
   hits:
   - {fileID: 8300000, guid: 9ee80f0e56c215041afacae0650ad915, type: 3}
   - {fileID: 8300000, guid: cbefcf4990d50904ebc11b70d1b1129e, type: 3}

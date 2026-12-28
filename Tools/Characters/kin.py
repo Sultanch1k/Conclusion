@@ -21,5 +21,17 @@ KIN={
  'Kin_M6':m('Hair_Swept Beard_Full Hat_Fur Sash_Wide',1.0,Hair='4A3528',ClothA='7E3340',ClothB='3C3A44',Accent='B9A06A',Fur='4B382B'),
  'Kin_M7':m('Hair_Bowl Moustache_Long Coat_Sleeveless Strap Sash_Wide',.98,Hair='7A4526',ClothA='5E6B3C',ClothB='6A4A36',Accent='B4553A'),
  'Kin_M8':m('Hair_Short Moustache_Long Belt_Leather Bracers Pouch',.95,Hair='B98448',Skin='E3A57C',ClothA='2F6470',ClothB='5A4636',Accent='D2A24E')}
+# The people of the settlement (block 28): the smith in a leather jerkin, the innkeeper, the furrier, the miller white with flour, the old herbalist and their kin.
+FOLK={
+ 'Folk_Smith':m('Hair_Short Beard_Full Coat_Sleeveless Belt_Leather Bracers',1.04,Hair='3A2A22',Skin='D08E66',Linen='CFC3A6',ClothA='6B4630',ClothB='43403E',Accent='8E5A34',Leather='4A3024'),
+ 'Folk_SmithWife':w('Ribbon Beads',.95,Hair='4A3528',Skin='EDB48E',ClothA='8A3B2E',Trim='D9B25F',Accent='3C3A44',Bead='D2A24E'),
+ 'Folk_Keeper':w('Kersetka Beads Ribbon',.96,Hair='8A3F22',Skin='F3BE9A',ClothA='A8392C',ClothC='D2A24E',Trim='F0E2BC',Accent='2F5D50',Bead='C2402F'),
+ 'Folk_KeeperMan':m('Hair_Bowl Moustache Zhupan Sash_Wide',1.01,Hair='7A4526',Skin='E3A57C',ClothA='3F6B5C',ClothB='4B3A34',Trim='D9B25F',Accent='A8392C'),
+ 'Folk_Furrier':m('Hair_Bowl Moustache_Long Hat_Fur Coat_Sleeveless Strap Belt_Leather Pouch',.99,Hair='6E5F55',ClothA='7A5236',ClothB='5E5442',Accent='4C7A4A',Fur='7A4A2C'),
+ 'Folk_FurrierSon':m('Hair_Swept Belt_Leather Bracers Pouch',.93,Hair='B98448',Skin='E8B08A',ClothA='B98A52',ClothB='6A4A36',Accent='7C3B2B'),
+ 'Folk_Miller':m('Hair_Short Moustache Sash_M',1.02,Hair='C9C2B2',Skin='E3B392',Linen='F4EEDF',ClothA='D8CDB2',ClothB='BFB39A',Trim='E8DEC4',Accent='7E93A0'),
+ 'Folk_MillerWife':w('Kersetka',.95,Hair='B98448',Skin='F0BE98',ClothA='5C7A94',ClothC='B9A06A',Trim='F0E2BC',Accent='B4553A'),
+ 'Folk_Healer':w('Kersetka Beads',.90,Hair='D5D0C6',Skin='E2A884',Linen='EFE8D8',ClothA='4B4C54',ClothC='3F5A46',Trim='A9A07A',Accent='6F4560',Bead='6A8F5A',Lips='BC7462'),
+ 'Folk_HealerGirl':w('Wreath',.86,Hair='C99A4E',Skin='F6C6A4',ClothA='5F8F6A',Trim='E6D49A',Accent='D2A24E')}
 if __name__=='__main__':
-    p=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out','kin.json'); json.dump(KIN,open(p,'w'),indent=1); print(p,len(KIN))
+    p=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out','kin.json'); json.dump({**KIN,**FOLK},open(p,'w'),indent=1); print(p,len(KIN),len(FOLK))

@@ -73,6 +73,8 @@ namespace Conclusion.World
         public float Fresh { get; internal set; }
         public float FreshGain { get; internal set; }
         public float Full { get; internal set; }
+        // As long as the axe is sharp.
+        public float Keen { get; internal set; }
 
         internal Faint faint;
         internal float faintFor;
