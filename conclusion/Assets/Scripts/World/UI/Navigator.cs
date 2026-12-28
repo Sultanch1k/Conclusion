@@ -279,6 +279,7 @@ namespace Conclusion.World
             if(host.Abode>=0 && host.RaidOn(host.Abode)) { at=host.Hearth(host.Abode).access.position; name="Напад на садибу"; lead=Guide.Alarm; return true; }
             var lost=host.Packs.Find(host.Mine);
             if(lost) { at=lost.transform.position; name="Ваші речі"; lead=Guide.Goods; return true; }
+            if(WarGuide(out at,out name)) { lead=Guide.Errand; return true; }
             foreach(var q in host.Quests) if(q.taken && host.Whereto(q) is {} spot) { at=spot; name=QuestTitle(q); lead=Guide.Errand; return true; }
             if(HomeSpot() is {} home) { at=home; name="Додому"; lead=Guide.Home; return true; }
             return false;
@@ -425,11 +426,15 @@ namespace Conclusion.World
         {
             bool on=wayKnown && Leading is not (Guide.Home or Guide.None) && !Busy && !Placing && !host.Drawing;
             var eye=player.view.transform.position;
+            // Crumbs lie on the screen, not in the world, so none may be drawn over the hero himself.
+            bool body=Project(man-Vector3.up*.1f,out var feet) & Project(man+Vector3.up*2.2f,out var crown);
+            float tall=Mathf.Abs(feet.y-crown.y), wide=tall*.32f+14, middle=(feet.x+crown.x)/2;
+            bool OnHero(Vector2 p)=>body && Mathf.Abs(p.x-middle)<wide && p.y>Mathf.Min(feet.y,crown.y)-16 && p.y<Mathf.Max(feet.y,crown.y)+8;
             for(int i=0;i<trail.Count;i++)
             {
-                float off=2+i*2.2f;
+                float off=3.5f+i*2.2f;
                 var p=on && off<wayLength?host.land.Rest(Ahead(man,off))+Vector3.up*.12f:default;
-                bool seen=on && off<wayLength && Project(p,out var at) && !Physics.Linecast(eye,p+Vector3.up*.35f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                bool seen=on && off<wayLength && Project(p,out var at) && !OnHero(at) && !Physics.Linecast(eye,p+Vector3.up*.35f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
                 trail[i].Show(seen);
                 if(!seen) continue;
                 Project(p,out at);

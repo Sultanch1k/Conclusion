@@ -46,13 +46,13 @@ namespace Conclusion.World
     }
 
     // A robber. Shares targeting, wounds and loot with the animals, but thinks like a man: comes for the pantry, fights, loses heart.
-    public sealed class Bandit : Prey
+    public class Bandit : Prey
     {
         public enum Plan { Come, Rob, Leave, Lurk }
         public Item weapon=Item.Axe;
-        public Plan Doing { get; private set; }
+        public Plan Doing { get; protected set; }
         public Morale Spirit { get; }=new();
-        public bool Aiming { get; private set; }
+        public bool Aiming { get; protected set; }
         public Vector3 AimAt { get; private set; }
         public int Shots { get; private set; }
         public bool Striking=>Time.time<strikeUntil;
@@ -66,8 +66,9 @@ namespace Conclusion.World
         public override float Girth=>.38f;
         float strikeUntil, strike, steal, stay, aimed, left, grudge=-1;
         bool judged;
-        Vector3 exit, centre;
-        Transform target;
+        protected Vector3 exit;
+        Vector3 centre;
+        protected Transform target;
         WorldSite goal;
         RaidRules Rules=>config.raid;
 
@@ -94,7 +95,7 @@ namespace Conclusion.World
             Appear(from,away,middle,Plan.Lurk);
             home=seat;
         }
-        void Appear(Vector3 from,Vector3 away,Vector3 to,Plan plan)
+        protected void Appear(Vector3 from,Vector3 away,Vector3 to,Plan plan)
         {
             home=from;
             Restore();
@@ -121,11 +122,7 @@ namespace Conclusion.World
             cooldown-=dt;
             Spirit.Tick(dt,config.morale);
             if(Spirit.Flees && Doing!=Plan.Leave) Scatter();
-            if(strike>0)
-            {
-                strike-=dt;
-                if(strike<=0 && target && Flat(transform.position,target.position)<Kind.reach+.7f) host.Smite(this,target);
-            }
+            Land(dt);
             if(Striking) { if(target) Face(target.position,dt); return; }
             target=Doing==Plan.Leave?null:host.Victim(this,Doing==Plan.Lurk?Time.time<grudge?40:host.farm.camp.notice:Time.time<grudge?22:Rules.notice);
             Robbing=false;
@@ -156,7 +153,15 @@ namespace Conclusion.World
             if(Carried>=Rules.sack || stay>Rules.staySeconds) Doing=Plan.Leave;
         }
 
-        void Walk(Vector3 to,float dt)
+        protected void Land(float dt)
+        {
+            if(strike<=0) return;
+            strike-=dt;
+            if(strike<=0 && target && Flat(transform.position,target.position)<Kind.reach+.7f) host.Smite(this,target);
+        }
+        protected void Part(Vector3 to) { exit=to; Doing=Plan.Leave; target=null; repath=strike=0; Aiming=false; }
+
+        protected void Walk(Vector3 to,float dt)
         {
             repath-=dt;
             if(repath>0) return;
@@ -166,7 +171,7 @@ namespace Conclusion.World
             if(Agent.isOnNavMesh && NavMesh.SamplePosition(to,out var at,3,NavMesh.AllAreas)) Agent.SetDestination(at.position);
         }
 
-        void Fight(float dt)
+        protected void Fight(float dt)
         {
             if(!judged) { judged=true; if(host.Outnumbers(this)) Spirit.Shake(config.morale.outnumbered,config.morale); }
             float d=Flat(transform.position,target.position);
@@ -233,7 +238,11 @@ namespace Conclusion.World
         internal override void Wound(float amount,Fighter hunter,Relative helper=null)
         {
             if(!Alive || !gameObject.activeSelf) return;
-            var by=helper?helper.transform.position:hunter is {Gone:false}?hunter.Place:transform.position+transform.forward;
+            Suffer(amount,helper?helper.transform.position:hunter is {Gone:false}?hunter.Place:transform.position+transform.forward,hunter,helper);
+        }
+        internal void Suffer(float amount,Vector3 by,Fighter hunter=null,Relative helper=null)
+        {
+            if(!Alive || !gameObject.activeSelf) return;
             Health-=amount;
             Hits++;
             if(hunter!=null) Hands.Add(hunter.Key);
@@ -248,7 +257,8 @@ namespace Conclusion.World
             target=null;
             goneAt=host.Seconds+Rules.bodyHours*3600;
             Agent.enabled=false;
-            host.Fell(this);
+            Finish();
         }
+        protected virtual void Finish() => host.Fell(this);
     }
 }

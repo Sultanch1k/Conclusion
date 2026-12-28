@@ -1,0 +1,79 @@
+using UnityEngine;
+
+namespace Conclusion.World
+{
+    // A soldier of one of the two sides. He fights like a robber does, with the same blows, wounds and heart, but he keeps to his party.
+    public sealed class Trooper : Bandit
+    {
+        [Tooltip("Whose man he is")] public Side side;
+        public string called="Вояк";
+        public override string Breed=>"Trooper";
+        public override string Victim=>"вояка";
+        // Where he has to be now, and where he looks from there.
+        internal Vector3 Place, Facing;
+        internal float Notice, Leash;
+        internal bool Quick, Raised;
+        // The one he is lifting.
+        internal Transform Tends;
+        // He belongs to the party that attacks.
+        internal bool Attacks;
+        float swoon;
+        internal bool Stands=>Alive && gameObject.activeSelf && Doing!=Plan.Leave;
+
+        protected override Species Nature()
+        {
+            var r=host.farm.war;
+            return new Species{name=called,health=r.health,damage=18,interval=1.2f,reach=2,walk=r.walk,run=r.run,notice=r.notices,leash=r.leash,predator=true,loot=Item.Coin,amount=r.loot};
+        }
+        internal void Post(Vector3 at,Vector3 look,bool attacks)
+        {
+            if(!gameObject.activeSelf || !Alive) Appear(at,at,look,Plan.Lurk);
+            Attacks=attacks;
+            Raised=false;
+            Tends=null;
+            Station(at,look,false,attacks?0:host.farm.war.notices,host.farm.war.leash);
+        }
+        internal void Station(Vector3 at,Vector3 look,bool quick,float notice,float leash)
+        {
+            if((Place-at).sqrMagnitude>.5f) repath=0;
+            Place=at; Facing=look; Quick=quick; Notice=notice; Leash=leash;
+        }
+        internal void Vanish() { Tends=null; target=null; gameObject.SetActive(false); }
+        internal void Leave(Vector3 to) { if(!Stands) return; Tends=null; Part(to); }
+        // A friend has given him a hand.
+        internal void Raise(float share)
+        {
+            var at=transform.position;
+            Appear(at,at,at+transform.forward,Plan.Lurk);
+            Health=Kind.health*share;
+            Raised=true;
+            Spirit.Reset(55);
+        }
+
+        internal override void Tick(float dt)
+        {
+            if(!gameObject.activeSelf) return;
+            if(Mood==Mood.Dead) { Rest(); return; }
+            cooldown-=dt;
+            Spirit.Tick(dt,config.morale);
+            // Whoever has lost heart steps back for a while. His party does not lose him for good.
+            if(Spirit.Flees && Doing!=Plan.Leave && swoon<=0) { swoon=7; target=null; }
+            if(swoon>0) swoon-=dt;
+            Land(dt);
+            if(Striking) { if(target) Face(target.position,dt); return; }
+            bool away=Doing==Plan.Leave;
+            target=away || swoon>0?null:host.Foe(this);
+            if(target) { Tends=null; TroubleUntil=-1; Fight(dt); return; }
+            Aiming=false;
+            var goal=away?exit:swoon>0?host.Rear(this):Tends?Tends.position:Place;
+            float near=Tends && !away?1.3f:away?2:.9f;
+            Mood=away || swoon>0?Mood.Flee:Mood.Calm;
+            Agent.speed=(away || swoon>0 || Quick?Kind.run:Kind.walk)*host.Stride;
+            if(Flat(transform.position,goal)>near) { Walk(goal,dt); return; }
+            if(away) { gameObject.SetActive(false); return; }
+            if(Agent.hasPath) Agent.ResetPath();
+            Face(Tends?Tends.position:Facing,dt);
+        }
+        protected override void Finish() => host.Fell(this);
+    }
+}

@@ -139,7 +139,7 @@ namespace Conclusion.World
             }
             foreach(var p in wild)
             {
-                if(!p.Alive || !p.gameObject.activeSelf || !(Time.time<p.TroubleUntil || act==Act.Escort && Time.time<p.MarkedUntil)) continue;
+                if(p is Trooper || !p.Alive || !p.gameObject.activeSelf || !(Time.time<p.TroubleUntil || act==Act.Escort && Time.time<p.MarkedUntil)) continue;
                 float d=Vector3.Distance(p.transform.position,r.transform.position);
                 if(d>=near || !Fighters.Exists(f=>Vector3.Distance(p.transform.position,f.Place)<=hunt.helpLeash)) continue;
                 best=p;
@@ -163,6 +163,7 @@ namespace Conclusion.World
             Store.Add(Item.Arrow,hunt.pantryArrows);
             for(int i=0;i<wild.Length;i++) wild[i].Spawn(this,2648+i);
             InitRaids();
+            InitWar();
         }
 
         // Orders of the player at this computer. In somebody else's world they are shown at once and decided over there.
@@ -327,19 +328,19 @@ namespace Conclusion.World
         internal Prey Sight(Fighter f,out float chance,out float cover)
         {
             var eye=f.Eye;
-            var p=Along(eye,f.AimWay,f.AimRange,out float d);
+            var p=Along(f,eye,f.AimWay,f.AimRange,out float d);
             cover=p?Cover(eye,p):0;
             chance=p?hunt.Chance(Level(f,Skill.Shooting),d,f.Body.velocity.sqrMagnitude>1,cover,f.Gun):0;
             return p;
         }
 
-        Prey Along(Vector3 from,Vector3 way,float range,out float distance)
+        Prey Along(Fighter f,Vector3 from,Vector3 way,float range,out float distance)
         {
             Prey best=null;
             distance=range;
             foreach(var p in wild)
             {
-                if(!p.Alive || !p.gameObject.activeSelf) continue;
+                if(!p.Alive || !p.gameObject.activeSelf || !MayStrike(f,p)) continue;
                 var to=p.Heart-from;
                 float along=Vector3.Dot(to,way);
                 if(along<0 || along>distance) continue;
@@ -372,10 +373,12 @@ namespace Conclusion.World
         void Struck(Fighter f,Prey prey,float damage,Skill with=Skill.Shooting)
         {
             if(!prey.Alive) return;
+            Angered(f,prey);
             Train(f,with,hunt.hitXp);
             prey.MarkedUntil=Time.time+hunt.helpHunt;
             prey.Wound(damage,f);
             foreach(var p in wild) if(p!=prey && p.wolf && prey.wolf && p.Alive && (p.transform.position-prey.transform.position).sqrMagnitude<144) p.Provoke(true,f);
+            if(prey is Trooper && !prey.Alive) { Say(f,"Вояк більше не б’ється"); return; }
             if(prey is Bandit && !prey.Alive) return;
             Say(f,prey.Alive?$"Влучно  •  {prey.Kind.name}: {Mathf.CeilToInt(prey.Health)}":$"{char.ToUpper(prey.Victim[0])+prey.Victim.Substring(1)} уполювано  •  заберіть здобич");
         }
@@ -383,7 +386,7 @@ namespace Conclusion.World
         internal bool Swing(Fighter f)
         {
             if(f.Helpless || f.Airborne || f.Work || Time.time<f.nextStrike-f.Spare) return false;
-            if(f.InHand==Item.Count) { if(!Array.Exists(wild,p=>p.Alive && p.gameObject.activeSelf && Vector3.Distance(p.transform.position,f.Place)<4)) return false; }
+            if(f.InHand==Item.Count) { if(!Array.Exists(wild,p=>p.Alive && p.gameObject.activeSelf && MayStrike(f,p) && Vector3.Distance(p.transform.position,f.Place)<4)) return false; }
             else if(f.InHand!=Item.Sabre && !Gear.Heavy(f.InHand)) return false;
             Quiet(f);
             f.foe=null;
@@ -391,7 +394,7 @@ namespace Conclusion.World
             foreach(var p in wild)
             {
                 float d=Vector3.Distance(p.transform.position,f.Place);
-                if(!p.Alive || !p.gameObject.activeSelf || d>=near) continue;
+                if(!p.Alive || !p.gameObject.activeSelf || d>=near || !MayStrike(f,p)) continue;
                 near=d;
                 f.foe=p;
             }
@@ -411,7 +414,7 @@ namespace Conclusion.World
             float reach=2.5f;
             foreach(var p in wild)
             {
-                if(!p.Alive || !p.gameObject.activeSelf) continue;
+                if(!p.Alive || !p.gameObject.activeSelf || !MayStrike(f,p)) continue;
                 var to=p.transform.position-f.Place;
                 to.y=0;
                 if(to.magnitude>=reach || Vector3.Dot(to.normalized,f.At.forward)<.3f) continue;
@@ -419,7 +422,7 @@ namespace Conclusion.World
                 reach=to.magnitude;
             }
             if(!best) return;
-            if(Parries(best,Level(f,Skill.Melee))) { Say(f,"Розбійник відбив удар"); return; }
+            if(Parries(best,Level(f,Skill.Melee))) { Say(f,best is Trooper?"Вояк відбив удар":"Розбійник відбив удар"); return; }
             float weapon=Gear.Heavy(f.Swung)?hunt.axeDamage*(Gear.Steel(f.Swung)?Tools.blow:1):f.Swung==Item.Sabre?hunt.sabreDamage:hunt.fistDamage;
             Struck(f,best,hunt.Damage(weapon,Level(f,Skill.Melee),luck(),!best.Faces(f.Place))*Trained(f),Skill.Melee);
         }
@@ -478,6 +481,7 @@ namespace Conclusion.World
             PackTick();
             HerdTick();
             RaidTick();
+            WarTick(dt);
             foreach(var r in family) r.Context.Threat=Foe(r);
             foreach(var f in Fighters)
             {
@@ -493,6 +497,7 @@ namespace Conclusion.World
 
         string TakeCarcass(Fighter f,Prey p)
         {
+            if(p is Trooper t && t.side==f.Side) return Raise(f,t);
             if(p.Alive) return "Ще живий";
             var bag=f.Bag;
             int arrows=0;

@@ -56,6 +56,14 @@ namespace Conclusion.World
                 l.RegisterCallback<GeometryChangedEvent>(_=>{ float w=l.layout.width/2+6; l.style.left=Mathf.Clamp(land.OnChart(new Vector3(p.at.x,0,p.at.y)).x*Paper,w,Paper-w); });
             }
 
+            // The three posts, in the colours of those who hold them.
+            for(int i=0;i<host.farm.war.posts.Length;i++)
+            {
+                var p=host.farm.war.posts[i];
+                var fort=Mark("fort"+(host.HolderOf(p)==Side.Crown?" crown":""));
+                Set(fort,host.SpotOf(p));
+                Set(paper.Text(p.name,"place-name fort-name"),host.SpotOf(p)+Vector3.back*11);
+            }
             var info=row.Box("map-info",true);
             var here=info.Text("","subtitle");
             var way=info.Text("","note");
@@ -68,6 +76,8 @@ namespace Conclusion.World
             if(host.Household.Length>0) info.Text("Ваша родина","note legend kin");
             if(host.Company.Count>0) info.Text("Інші гравці","note legend others");
             if(host.Packs.Exists(host.Mine)) info.Text("Ваші речі","note legend goods");
+            info.Text("Застави Війська","note legend host-fort");
+            info.Text("Застави Речі Посполитої","note legend crown-fort");
             var target=info.Text("Місце доручення","note legend errand");
             var alarm=info.Text("Напад розбійників","note legend raid");
             info.Text("Найближчі місця","subtitle spaced");

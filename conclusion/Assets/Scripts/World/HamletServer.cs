@@ -243,7 +243,7 @@ namespace Conclusion.World
                 best=float.MaxValue;
                 AtWork(Wild(id));
             }
-            void Game() { foreach(var p in wild) if(!p.Alive && p.gameObject.activeSelf && p.Loot+p.Arrows>0) Consider(p.transform,p.transform.position,.9f); } // helpers often stand over the game
+            void Game() { foreach(var p in wild) if(!p.Alive && p.gameObject.activeSelf && p.Loot+p.Arrows>0 && (p is not Trooper t || !Ally(t) || CanRaise(t))) Consider(p.transform,p.transform.position,.9f); } // helpers often stand over the game
         }
 
         public string Interact(string sender,Transform requested)

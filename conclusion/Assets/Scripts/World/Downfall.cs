@@ -202,7 +202,7 @@ namespace Conclusion.World
             foreach(var p in lying.ToArray())
             {
                 if(FighterOf(p) is {Fainting:true}) continue;
-                p.held=nursing==p || p.helper && p.helper.Tending==p.who && Beside(p.helper.transform,p) || Visitors.Exists(v=>v.Nursing==p);
+                p.held=nursing==p || p.helper && p.helper.Tending==p.who && Beside(p.helper.transform,p) || Visitors.Exists(v=>v.Nursing==p) || Tended(p);
                 p.Help=p.held?p.Help+dt:Mathf.Max(0,p.Help-dt);
                 if(!p.held && !fight) p.For+=dt;
                 if(p.Help>=hunt.reviveSeconds) Lifted(p);
@@ -214,7 +214,7 @@ namespace Conclusion.World
                 var f=FighterOf(p);
                 if(f==null) { if(p.For>=Defeat.kinWaits) CarryHome(p); continue; }
                 if(f.Fainting) continue;
-                bool hope=Fighters.Exists(o=>!o.Helpless) || Array.Exists(family,r=>Able(r,p));
+                bool hope=Fighters.Exists(o=>!o.Helpless) || Array.Exists(family,r=>Able(r,p)) || Hopeful(p);
                 if(p.For<(hope?hunt.aloneSeconds:Defeat.hopeless)) continue;
                 f.Next(Faint.Dark);
                 f.last=!hope;

@@ -32,7 +32,7 @@ namespace Conclusion.World
             return id>=0 && Suits(InHand,Wild(id))?Wild(id):null;
         }
         // An animal or a robber within a step: the button is a blow then.
-        public bool Threatened=>Array.Exists(wild,p=>p.Alive && p.gameObject.activeSelf && Vector3.Distance(p.transform.position,player.transform.position)<4);
+        public bool Threatened=>Array.Exists(wild,p=>p.Alive && p.gameObject.activeSelf && MayStrike(Hero,p) && Vector3.Distance(p.transform.position,player.transform.position)<4);
 
         public bool Hew(string sender,bool on,bool atOnce=false)
         {

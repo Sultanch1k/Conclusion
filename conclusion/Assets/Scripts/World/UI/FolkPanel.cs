@@ -90,7 +90,7 @@ namespace Conclusion.World
             }
 
             var scroll=page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll folk-scroll");
-            if(HamletServer.Leads(h)) { DrawCharge(scroll,n,h); DrawRank(scroll,n,h); }
+            if(HamletServer.Leads(h)) { DrawMarch(scroll,n,h); DrawCharge(scroll,n,h); DrawRank(scroll,n,h); }
             if(h.Rule.services.Length>0) scroll.Text(h.Rule.army || HamletServer.Leads(h)?"Що тут можна отримати":"Що тут роблять","subtitle spaced");
             var list=scroll.Box("folk-list",true);
             for(int i=0;i<h.Rule.services.Length;i++)
@@ -226,6 +226,8 @@ namespace Conclusion.World
         {
             var sign=new HashCode();
             sign.Add(host.FolkRevision);
+            var war=host.Campaign;
+            sign.Add(war.stage); sign.Add(war.goal); sign.Add(war.joined); sign.Add(war.calls); sign.Add(war.players);
             if(facing && host.HomeOf(facing) is {} h) { sign.Add(Mathf.RoundToInt(host.OpinionOf(h)*10)); sign.Add(host.Works(h)); sign.Add(h.Rule.id); sign.Add(host.OfferOf(h)?.id); sign.Add(host.ChargeOf(h)?.id); sign.Add(Mathf.RoundToInt(host.WordFor(h))); sign.Add(host.HasWrit); sign.Add(host.Toll(h)); sign.Add(host.Fair); sign.Add(host.MySide); sign.Add(host.IsCitizen); }
             sign.Add(Mathf.CeilToInt(host.Hero.Health/5)); sign.Add(host.Hero.Keen>0); sign.Add(host.Hero.Full>0);
             return sign.ToHashCode();

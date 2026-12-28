@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=23, Most=4;
+        public const int Protocol=24, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -266,7 +266,7 @@ namespace Conclusion.World
             });
         }
 
-        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand, Drop, Hew, Shift, Folk, Lecture, Book, Improve, Fix, Counter, Handmade }
+        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand, Drop, Hew, Shift, Folk, Lecture, Book, Improve, Fix, Counter, Handmade, War }
         void Answer(ulong client,FastBufferReader data)
         {
             var m=members.Find(x=>x.client==client);
@@ -310,6 +310,7 @@ namespace Conclusion.World
                     Ask.Improve=>host.ServeImprove(m.who,r.ReadString()),
                     Ask.Counter=>host.ServeCounter(m.who,(Ledger)r.ReadByte(),r.ReadString(),(Item)r.ReadByte(),r.ReadInt32(),r.ReadInt32()),
                     Ask.Fix=>host.ServeFix(m.who,(Item)r.ReadByte()),
+                    Ask.War=>host.Command(m.who.Fighter,(WarOrder)r.ReadByte()),
                     _=>throw new InvalidDataException()
                 };
                 m.told=m.heard=m.met=0;
@@ -378,7 +379,7 @@ namespace Conclusion.World
                 TellFolk(m);
                 Send("look",m.client,w=>
                 {
-                    w.Write(Time.unscaledTimeAsDouble); w.Write(host.Seconds); w.Write(m.who.Heard); Look.Put(w,m.who.transform.position); w.Write(Picture(m.who));
+                    w.Write(Time.unscaledTimeAsDouble); w.Write(host.Seconds); w.Write((byte)host.Abed); w.Write((byte)host.Playing); w.Write(host.Slumbers); w.Write(m.who.Heard); Look.Put(w,m.who.transform.position); w.Write(Picture(m.who));
                 },NetworkDelivery.UnreliableSequenced);
             }
             // What somebody has just built is seen at once.
@@ -544,6 +545,7 @@ namespace Conclusion.World
                 strange=synced && Math.Abs(off-shift)>.25?strange+1:0;
                 if(!synced || strange>10) { shift=off; strange=0; } else if(strange==0) shift+=(off-shift)*.05;
                 host.SetClock(r.ReadDouble());
+                host.Nightfall(r.ReadByte(),r.ReadByte(),r.ReadBoolean());
                 uint heard=r.ReadUInt32();
                 var mine=Look.Point(r);
                 if(r.ReadByte()!=host.wild.Length) throw new InvalidDataException();
@@ -698,6 +700,7 @@ namespace Conclusion.World
         internal void AskBook(string who,Skill skill) => Beg(w=>{ w.Write((byte)Ask.Book); w.Write(who); w.Write((byte)skill); });
         internal void AskImprove(string name) => Beg(w=>{ w.Write((byte)Ask.Improve); w.Write(name); });
         internal void AskCounter(Ledger act,string place,Item item,int n,int price) => Beg(w=>{ w.Write((byte)Ask.Counter); w.Write((byte)act); w.Write(place); w.Write((byte)item); w.Write(n); w.Write(price); });
+        internal void AskWar(WarOrder what) => Beg(w=>{ w.Write((byte)Ask.War); w.Write((byte)what); });
         internal void AskFix(Item tool) => Beg(w=>{ w.Write((byte)Ask.Fix); w.Write((byte)tool); });
         internal void AskWear(bool on) => Beg(w=>{ w.Write((byte)Ask.Wear); w.Write(on); });
 

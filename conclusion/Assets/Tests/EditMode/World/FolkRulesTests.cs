@@ -16,7 +16,7 @@ public class FolkRulesTests
     [Test] public void TheNumbersComeFromTheCode()
     {
         void Same(object of,object fresh)=>Assert.AreEqual(JsonUtility.ToJson(fresh),JsonUtility.ToJson(of),of.GetType().Name);
-        Same(Farm.folk,new FolkRules()); Same(Farm.camp,new CampRules()); Same(Farm.ranks,new RankRules()); Same(Farm.sides,new SideRules());
+        Same(Farm.folk,new FolkRules()); Same(Farm.camp,new CampRules()); Same(Farm.ranks,new RankRules()); Same(Farm.sides,new SideRules()); Same(Farm.war,new WarRules());
     }
 
     // What a family sells for coins it never buys back dearer, not even from its best friend.

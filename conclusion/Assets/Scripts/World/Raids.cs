@@ -50,7 +50,7 @@ namespace Conclusion.World
         public int Alarms { get; private set; }
         int fallen, lost;
 
-        void InitRaids() => robbers=Array.ConvertAll(Array.FindAll(wild,p=>p is Bandit),p=>(Bandit)p);
+        void InitRaids() => robbers=Array.ConvertAll(Array.FindAll(wild,p=>p is Bandit and not Trooper),p=>(Bandit)p);
 
         void RaidTick()
         {
@@ -219,6 +219,7 @@ namespace Conclusion.World
         }
         internal bool Outnumbers(Bandit b)
         {
+            if(b is Trooper t) return Standing(t.Attacks?guards:party)>Standing(t.Attacks?party:guards)+1;
             int ours=0, theirs=0;
             foreach(var f in Fighters) if(!f.Helpless && (f==Hero && Raiding && Ours(RaidLot) || Vector3.Distance(f.Place,b.transform.position)<30)) ours++;
             foreach(var r in family) if(r.Defending && !r.Spirit.Flees) ours++;
@@ -242,6 +243,12 @@ namespace Conclusion.World
 
         internal void Smite(Bandit b,Transform man)
         {
+            if(man.TryGetComponent<Trooper>(out var other))
+            {
+                if(!Lands(Raids.skill,War.skill)) return;
+                other.Suffer(hunt.Damage(b.weapon==Item.Sabre?hunt.sabreDamage:b.weapon==Item.Axe?hunt.axeDamage:hunt.fistDamage,War.skill,luck(),!other.Faces(b.transform.position)),b.transform.position);
+                return;
+            }
             man.TryGetComponent<Relative>(out var r);
             var f=r?null:FighterAt(man);
             if(!r && f==null || !Lands(Raids.skill,r?LevelOf(r,Skill.Melee):Level(f,Skill.Melee))) return;
@@ -279,19 +286,21 @@ namespace Conclusion.World
         internal void Volley(Bandit b,Transform man)
         {
             man.TryGetComponent<Relative>(out var r);
-            var f=r?null:FighterAt(man);
-            if(!r && f==null) return;
+            man.TryGetComponent<Trooper>(out var other);
+            var f=r || other?null:FighterAt(man);
+            if(!r && !other && f==null) return;
             float cover=CoverOf(b,man), d=Vector3.Distance(b.transform.position,man.position);
             var from=b.transform.position+Vector3.up*1.4f+b.transform.forward*.6f;
             var goal=man.position+Vector3.up*1.1f;
-            bool moving=(r?r.Agent.velocity:f.Body.velocity).sqrMagnitude>1;
+            bool moving=(other?other.Agent.velocity:r?r.Agent.velocity:f.Body.velocity).sqrMagnitude>1;
             bool hit=cover>=0 && luck()<hunt.Chance(Raids.skill,d,moving,cover);
             bool behind=FromBehind(man,from);
             float damage=hunt.Damage(hunt.bowDamage,Raids.skill,luck(),behind);
             if(!hit) goal=Landing(from,Quaternion.AngleAxis(luck()<.5?-6:6,Vector3.up)*(goal-from).normalized,hunt.range);
             Fly(from,goal,null,()=>
             {
-                if(hit && man && Vector3.Distance(man.position+Vector3.up*1.1f,goal)<1.5f) Hit(r,f,damage,behind);
+                if(!hit || !man || Vector3.Distance(man.position+Vector3.up*1.1f,goal)>=1.5f) return;
+                if(other) other.Suffer(damage,from); else Hit(r,f,damage,behind);
             });
         }
     }

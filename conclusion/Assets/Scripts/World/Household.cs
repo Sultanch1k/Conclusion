@@ -24,7 +24,8 @@ namespace Conclusion.World
         public string Notice {get; private set;}
         public float NoticeUntil {get; private set;}
         public bool Waiting {get; private set;}
-        public float Speed => Raiding?farm.normal:Slumbers?farm.comfort.night:Waiting?farm.wait:multiplier;
+        // The clock belongs to everybody: with others about nobody can hurry it, only a night in which all of them sleep passes quickly.
+        public float Speed => Raiding || Campaigning(Hero)?farm.normal:Slumbers?farm.comfort.night:!Alone?farm.normal:Waiting?farm.wait:multiplier;
         readonly Worker hero=new Worker();
 
 
@@ -50,6 +51,7 @@ namespace Conclusion.World
         public void Pace(string sender,bool wait,bool cycle)
         {
             if(!IsServer || sender!=Owner) return;
+            if(!Alone) { if(cycle) Report("Разом із друзями час іде однаково для всіх"); Waiting=false; return; }
             if(Waiting==wait && !cycle) return;
             Waiting=wait;
             if(cycle) multiplier=multiplier==farm.normal?farm.fast:multiplier==farm.fast?farm.faster:farm.normal;
@@ -58,7 +60,7 @@ namespace Conclusion.World
 
         public void SetPace(string sender,int step)
         {
-            if(!IsServer || sender!=Owner || (uint)step>2) return;
+            if(!IsServer || sender!=Owner || (uint)step>2 || !Alone) return;
             multiplier=step==0?farm.normal:step==1?farm.fast:farm.faster;
             ApplyPace();
         }

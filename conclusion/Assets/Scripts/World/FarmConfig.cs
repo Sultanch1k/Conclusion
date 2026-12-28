@@ -65,6 +65,7 @@ namespace Conclusion.World
         public ToolRules tools=new();
         public LadderRules ladder=new();
         public VenueRules venues=new();
+        public WarRules war=new();
         // Combs in a full hive.
         [System.NonSerialized] public int hive=8;
         // Not in the assets: the numbers are here and nowhere else. New ones go to the end, a letter names a recipe by its place.

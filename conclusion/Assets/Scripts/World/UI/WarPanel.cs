@@ -1,0 +1,148 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace Conclusion.World
+{
+    // Campaigns: what the first man of a side offers, the strip above the fight, the orders of a commander and the three posts on the map.
+    public sealed partial class GameHud
+    {
+        VisualElement front, frontBar;
+        Label frontTitle, frontNote, frontOrder;
+
+        static string ArmyOf(Side side)=>side==Side.Crown?"Річ Посполита":"Військо Запорозьке";
+        static string OrderWord(WarOrder o)=>o switch { WarOrder.Attack=>"уперед", WarOrder.Hold=>"тримати стрій", _=>"відхід" };
+
+        // In the window of the hetman and of the steward of the castle.
+        void DrawMarch(VisualElement into,Neighbour n,FolkHouse h)
+        {
+            if(host.RankOf(h) is not {decree:Decree.Watch}) return;
+            var w=host.Campaign;
+            var rules=host.farm.war;
+            var side=h.Rule.side;
+            bool ours=side==host.MySide;
+            into.Text("Похід","subtitle spaced");
+            var card=into.Box("section",true);
+            var top=card.Box("row",true);
+            top.Icon(kit.Of("a_Guard"),"icon-l");
+            var body=top.Box("grow folk-body",true);
+            var right=top.Box("folk-side",true);
+            if(!ours)
+            {
+                body.Text("У похід беруть лише своїх","name");
+                body.Text("Присягніть цій стороні, і вас покличуть","note");
+            }
+            else if(w.stage==March.Peace)
+            {
+                body.Text("Зараз спокійно","name");
+                var wait=body.Text("","note");
+                live.Add(()=>wait.Set(host.Seconds<w.next?$"Наступного разу покличуть за {RealTime(w.next-host.Seconds)}":"Покличуть, щойно настане день"));
+            }
+            else
+            {
+                var goal=host.Goal;
+                bool mine=w.side==side;
+                body.Text(mine?$"Похід на заставу «{goal.name}»":$"Чужі йдуть на заставу «{goal.name}»","name");
+                if(w.stage==March.Called)
+                {
+                    var time=body.Text("","note dark");
+                    live.Add(()=>time.Set($"Збір коло прапора о {HamletServer.ClockOf(w.at)}, це за {RealTime(System.Math.Max(0,w.at-host.Seconds))}"));
+                    if(mine)
+                    {
+                        body.Text($"Іде {rules.squad} вояків{(w.players>0?$", гравців: {w.players}":"")}. Бій за місце на шляху: повалених підіймають, ніхто не гине назавжди. Рідні лишаються вдома","note");
+                        body.Text($"За перемогу {rules.pay} монет і по {rules.perDeed} за кожну справу в бою","note");
+                        Push(right,w.joined?"action":"action strong",()=>Sound(host.Speak(Me,Parley.Enlist,n)?kit.sounds.done:kit.sounds.error),w.joined?"Лишитися":"Піти в похід");
+                    }
+                    else body.Text("Хочете боронити, будьте там зі зброєю","note");
+                }
+                else body.Text(w.stage==March.Way?"Загін уже в дорозі":"Там зараз б’ються","note dark");
+            }
+
+            var list=card.Box("row rank-sum",true);
+            for(int i=0;i<rules.posts.Length;i++)
+            {
+                int at=i;
+                var p=rules.posts[i];
+                var holder=i<w.posts.Length?w.posts[i]:p.side;
+                var part=list.Box("rank-part wide",true);
+                part.Text(p.name,"name");
+                part.Text("тримає "+ArmyOf(holder),holder==side?"note gain":"note alert");
+                Push(part,"chip small",()=>GoTo(host.SpotOf(p),p.name),"Показати шлях");
+                if(ours && w.stage==March.Peace && holder!=side && w.calls) Push(part,"action strong",()=>Sound(host.Speak(Me,Parley.Lead,n,at)?kit.sounds.done:kit.sounds.error),"Повести загін");
+            }
+            int held=host.Held(side);
+            card.Text($"Ваша сторона тримає {held} з {rules.posts.Length}: на садиби нападають на {Mathf.RoundToInt(held*rules.calm*100)}% рідше, доручення керівників дорожчі на {Mathf.RoundToInt(held*rules.errands*100)}%".Replace("Ваша сторона",ours?"Ваша сторона":ArmyOf(side)),"note");
+            if(ours && !w.calls) card.Text($"Самому повести загін можна з довірою {rules.leads:0} або з військовою посадою","note");
+        }
+
+        // ------------------------------------------------------------ over the fight
+        void WatchWar()
+        {
+            var w=host.Campaign;
+            bool own=w.joined || host.Company.Count==0 && w.side!=host.MySide;
+            var goal=host.Goal;
+            bool near=goal!=null && w.stage!=March.Called && Vector3.Distance(host.player.transform.position,host.SpotOf(goal))<90;
+            bool on=goal!=null && !Busy && (w.stage==March.Called?w.joined:w.joined && w.stage!=March.Peace || near);
+            if(front==null)
+            {
+                if(!on) return;
+                front=chrome.Box("front",true);
+                frontTitle=front.Text("","front-title");
+                frontNote=front.Text("","front-note");
+                frontBar=front.Bar("gold");
+                frontOrder=front.Text("","front-order");
+            }
+            front.Show(on);
+            if(!on) return;
+            front.EnableInClassList("foe",w.side!=host.MySide);
+            frontTitle.Set(w.stage switch
+            {
+                March.Called=>$"Похід на заставу «{goal.name}»", March.Way=>w.side==host.MySide?$"Загін іде:  «{goal.name}»":$"Чужий загін іде:  «{goal.name}»",
+                _=>w.side==host.MySide?$"Бій за заставу «{goal.name}»":$"Обороняємо «{goal.name}»"
+            });
+            bool mine=w.side==host.MySide;
+            frontNote.Set(w.stage switch
+            {
+                March.Called=>$"Збір о {HamletServer.ClockOf(w.at)}  •  ще {RealTime(System.Math.Max(0,w.at-host.Seconds))}",
+                March.Way=>w.captain!=""?$"Веде {w.captain}":"Тримайтеся загону",
+                _=>$"Наших {(mine?w.ours:w.theirs)}  •  чужих {(mine?w.theirs:w.ours)}"+(w.taken>0?mine?"  •  прапор опускають":"  •  вони коло прапора!":"")
+            });
+            frontBar.parent.Show(w.stage==March.Fight);
+            frontBar.Fill(w.taken);
+            frontOrder.Show(w.leads && w.stage!=March.Called);
+            if(w.leads) frontOrder.Set($"Наказ: {OrderWord(w.order)}  •  G {(w.order==WarOrder.Attack?"стій":"уперед")}, Shift+G відхід");
+        }
+        void WarKeys(Keyboard k)
+        {
+            if(!k.gKey.wasPressedThisFrame || !host.Campaign.leads) return;
+            Sound(kit.sounds.done);
+            host.Command(Me,k.shiftKey.isPressed?WarOrder.Retreat:host.Campaign.order==WarOrder.Attack?WarOrder.Hold:WarOrder.Attack);
+        }
+
+        // Whose man it is, how he is and what he says.
+        void TagSoldier(Trooper t,Vector3 eye,System.Action<Vector3,string,string> Put)
+        {
+            if(!t.gameObject.activeSelf) return;
+            float far=Vector3.Distance(t.transform.position,eye);
+            if(far>40) return;
+            bool ally=host.Ally(t);
+            var head=t.transform.position+Vector3.up*2.1f;
+            if(!t.Alive) { if(ally && far<20) Put(t.transform.position+Vector3.up*.8f,host.CanRaise(t)?"Поранений  •  підніміть":"Поранений",host.CanRaise(t)?"goal":""); return; }
+            var words=host.WordsOf(t);
+            if(!string.IsNullOrEmpty(words)) { Put(head,words,ally?"":"goal"); return; }
+            bool fight=host.Campaign.stage==March.Fight;
+            if(!fight && far>15) return;
+            Put(head,(ally?t.called:"Чужий  •  "+t.called.ToLower())+(t.Hits>0?"  "+Mathf.CeilToInt(t.Health):""),ally || !fight?"":"goal");
+        }
+        bool WarGuide(out Vector3 at,out string name)
+        {
+            at=default; name="";
+            var w=host.Campaign;
+            if(!w.joined || host.Goal is not {} goal) return false;
+            at=w.stage==March.Called?host.MusterOf(w.side):host.SpotOf(goal);
+            name=w.stage==March.Called?"Збір загону":goal.name;
+            return true;
+        }
+    }
+}

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Conclusion.World
 {
-    public enum Parley : byte { Greet, Leave, Talk, News, Serve, Give, Accept, Decline, Account, Plead, Decree, PassOn, Wage, Resign }
+    public enum Parley : byte { Greet, Leave, Talk, News, Serve, Give, Accept, Decline, Account, Plead, Decree, PassOn, Wage, Resign, Enlist, Lead }
 
     // How one family regards one household.
     [Serializable] public sealed class Regard { public string home=""; public float opinion, deals, goods; public int day=-1; public bool talked;
@@ -16,7 +16,7 @@ namespace Conclusion.World
     [Serializable] public sealed class HomeData { public string id=""; public Amount[] stock={}, sold={}; }
     [Serializable] public sealed class FolkData { public int day=-1; public HomeData[] homes={}; public Regard[] regards={}; public RankData[] ranks={}; }
     // The same for the eyes of one guest, with the last words he has heard.
-    [Serializable] public sealed class FolkLetter { public FolkData now=new(); public string speaker="", words=""; public int spoken; public Quest[] offers={}; public RankNews[] ranks={}; public bool fair; public VenueData[] venues={}; }
+    [Serializable] public sealed class FolkLetter { public FolkData now=new(); public string speaker="", words=""; public int spoken; public Quest[] offers={}; public RankNews[] ranks={}; public WarLetter war=new(); public bool fair; public VenueData[] venues={}; }
 
     // Everything between one player and the settlement.
     public sealed class Ties
@@ -358,6 +358,11 @@ namespace Conclusion.World
                     note=act switch { Parley.Plead=>Plead(f,t,wish,out ok), Parley.Decree=>Proclaim(f,wish,index,out ok), Parley.PassOn=>PassOn(f,t,wish,h,out ok), Parley.Wage=>PayOff(f,r,out ok), _=>Resign(f,wish,out ok) };
                     if(ok) t.Hear(n.called,act switch { Parley.Plead=>"Подумаю й розпитаю людей. Відповідь буде скоро.", Parley.Decree=>"Так і зробимо.", Parley.PassOn=>"Добре, хай хтось іще покаже себе.", Parley.Wage=>"Чесно зароблено. Перелічіть.", _=>"Шкода. Двері для вас відчинені." });
                     break;
+                case Parley.Enlist: case Parley.Lead:
+                    if(h.Rule.id!=Chief(f.Side)) return false;
+                    note=act==Parley.Enlist?Enlist(f,out ok):Lead(f,t,index,out ok);
+                    if(ok) t.Hear(n.called,act==Parley.Lead?"Люди ваші. Бережіть їх.":Joined(f)?"Добре. Ставайте до гурту.":"Що ж, діла й тут не бракує.");
+                    break;
                 case Parley.Give:
                     if((uint)index>=h.Rule.wants.Length) return false;
                     note=Bring(f,t,r,h,index,count,out ok);
@@ -433,7 +438,7 @@ namespace Conclusion.World
             if(!Visiting) RestoreRanks(d.ranks);
             FolkRevision++;
         }
-        internal FolkLetter LetterFor(Visitor v)=>new(){now=CaptureFolk(v.Ties),speaker=v.Ties.Speaker,words=v.Ties.Words,spoken=v.Ties.Spoken,offers=List(v.Ties.offers),ranks=NewsFor(v.Key,v.Slot),fair=FairOpen,venues=VenuesFor(v.Key)};
+        internal FolkLetter LetterFor(Visitor v)=>new(){now=CaptureFolk(v.Ties),speaker=v.Ties.Speaker,words=v.Ties.Words,spoken=v.Ties.Spoken,offers=List(v.Ties.offers),ranks=NewsFor(v.Key,v.Slot),fair=FairOpen,venues=VenuesFor(v.Key),war=WarFor(v)};
         static Quest[] List(Dictionary<string,Quest> d) { var all=new Quest[d.Count]; d.Values.CopyTo(all,0); return all; }
         internal void Own(FolkLetter l)
         {
@@ -447,6 +452,7 @@ namespace Conclusion.World
             ties.Spoken=l.spoken;
             FairOpen=l.fair;
             SeeVenues(heardVenues=l.venues);
+            Own(l.war);
         }
         // The letter may come before the walls it speaks of.
         VenueData[] heardVenues;

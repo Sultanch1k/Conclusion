@@ -70,6 +70,7 @@ namespace Conclusion.World
             WatchDeal();
             WatchPlace();
             Navigate();
+            WatchWar();
             ListenToFolk();
             if(Busy) RefreshPanel();
             RefreshPlan();
@@ -274,7 +275,7 @@ namespace Conclusion.World
                 return "Допомогти підвестися:  "+(t.TryGetComponent<Relative>(out var hurt)?hurt.Name:"");
             }
             if(t.TryGetComponent<Belongings>(out var heap)) return heap.Free?"Підібрати:  "+HamletServer.Contents(heap):"Забрати свої речі";
-            if(t.TryGetComponent<Prey>(out var game)) return game is Bandit?"Обшукати":"Забрати здобич:  "+game.Kind.name;
+            if(t.TryGetComponent<Prey>(out var game)) return game is Trooper man && host.Ally(man)?"Підняти товариша":game is Bandit?"Обшукати":"Забрати здобич:  "+game.Kind.name;
             foreach(var c in host.Company) if(c.who==t) return "Обмінятися:  "+c.name;
             if(t.TryGetComponent<Neighbour>(out var n)) return n.Asleep?n.called+" спить":$"{n.called}, {n.craft}:  говорити";
             if(!t.TryGetComponent<WorldSite>(out var s)) return t.TryGetComponent<Relative>(out var r) ? "Говорити:  "+r.Name : "";
@@ -357,8 +358,8 @@ namespace Conclusion.World
             bool night=hour<5 || hour>=21;
             clockIcon.style.backgroundImage=kit.Of(night?"a_Sleep":"a_Sun");
             float[] speeds={host.farm.normal,host.farm.fast,host.farm.faster};
-            for(int i=0;i<3;i++) pace[i].EnableInClassList("on",!host.Waiting && !host.Slumbers && host.multiplier==speeds[i]);
-            waiting.Set(host.Slumbers?"Ніч минає":host.Waiting?"×"+host.farm.wait:"H  чекати");
+            for(int i=0;i<3;i++) { pace[i].Show(host.Alone); pace[i].EnableInClassList("on",!host.Waiting && !host.Slumbers && host.multiplier==speeds[i]); }
+            waiting.Set(host.Slumbers?"Ніч минає":!host.Alone?host.Abed>0?$"Спить {host.Abed} з {host.Playing}":"Час спільний":host.Waiting?"×"+host.farm.wait:"H  чекати");
             foreach(var c in cards)
             {
                 c.state.Set(host.StateOf(c.who));
@@ -567,7 +568,8 @@ namespace Conclusion.World
                     Put(head,n1.called+", "+(host.TitleOf(n1)?.ToLower()??n1.craft),"");
                 }
                 foreach(var p in host.wild)
-                    if(p is Bandit thief)
+                    if(p is Trooper soldier) TagSoldier(soldier,eye,Put);
+                    else if(p is Bandit thief)
                     {
                         if(!p.Alive || !p.gameObject.activeSelf) continue;
                         float off=Vector3.Distance(p.transform.position,host.player.transform.position);
@@ -623,6 +625,7 @@ namespace Conclusion.World
             if(kin.Length>0 && k.oKey.wasPressedThisFrame) Toggle(Panel.Orders);
             if(kin.Length>0 && k.f1Key.wasPressedThisFrame) OpenMenu(kin[0]);
             if(kin.Length>1 && k.f2Key.wasPressedThisFrame) OpenMenu(kin[1]);
+            WarKeys(k);
             if(k.qKey.wasPressedThisFrame) SwapHand();
             if(k.digit1Key.wasPressedThisFrame) Quick(0);
             if(k.digit2Key.wasPressedThisFrame) Quick(1);

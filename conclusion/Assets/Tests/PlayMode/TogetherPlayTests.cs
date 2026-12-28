@@ -75,7 +75,7 @@ public class TogetherPlayTests : WirePlay
             var raw=new byte[size];
             data.ReadBytesSafe(ref raw,size);
             using var r=new BinaryReader(new MemoryStream(raw));
-            r.ReadDouble(); r.ReadDouble(); r.ReadUInt32(); r.ReadBytes(12);
+            r.ReadDouble(); r.ReadDouble(); r.ReadBytes(3); r.ReadUInt32(); r.ReadBytes(12);
             all=r.ReadByte();
             int seen=0;
             var mask=r.ReadBytes((all+7)/8);

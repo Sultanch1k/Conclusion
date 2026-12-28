@@ -153,6 +153,35 @@ public class HousePlayTests : WirePlay
         Assert.True(data.furnished);
     }
 
+    // With friends about, the clock is the same for all. One sleeper hurries nobody and does not have to wait for the morning.
+    [UnityTest] public IEnumerator OneSleeperHurriesNobodyButAllTogetherDo()
+    {
+        var g=Guest("ivan");
+        yield return Until(()=>host.Company.Count==1 && g.IsConnectedClient,8);
+        yield return new WaitForSecondsRealtime(.3f);
+        var v=host.Visitors.Find(x=>x.Id=="ivan");
+        for(int i=0;i<60 && (host.Seconds/3600+8)%24<21;i++) host.Advance(1200);
+        host.SetPace(Owner,2); host.Pace(Owner,true,false);
+        Assert.AreEqual(host.farm.normal,host.Speed,"A host with friends cannot hurry the clock");
+        var beds=host.Buildings.Where(b=>b.Rule.id=="Bed").Select(b=>b.Site).ToArray();
+        var bed=beds.First(b=>b.CanReserve(Owner,Act.Sleep,out _));
+        Stand(bed.access.position);
+        yield return null;
+        host.Interact(Owner,bed.transform);
+        yield return Wait(2.6f);
+        Assert.AreEqual(1,host.Abed); Assert.AreEqual(2,host.Playing); Assert.False(host.Slumbers); Assert.AreEqual(host.farm.normal,host.Speed);
+        yield return Until(()=>host.Hero.Fresh>0,8);
+        Assert.Greater(host.Hero.Fresh,0,"He has slept well in some seconds and may get up");
+        var other=beds.First(b=>b!=bed && b.CanReserve(v.Fighter.Key,Act.Sleep,out _));
+        Put(v,other.access.position);
+        host.Settle(v.Fighter,other);
+        yield return Until(()=>host.Slumbers,5);
+        Assert.True(host.Slumbers); Assert.AreEqual(host.farm.comfort.night,host.Speed);
+        host.StandUp(v.Fighter);
+        yield return Until(()=>!host.Slumbers,2);
+        Assert.False(host.Slumbers,"Somebody is up again"); Assert.AreEqual(host.farm.normal,host.Speed);
+    }
+
     [UnityTest] public IEnumerator TheNightPassesWhileTheOnlyPlayerSleeps()
     {
         Link.Close();

@@ -270,3 +270,10 @@ Label { padding: 0; margin: 0; }
 .quick { flex-wrap: wrap; margin-top: 6px; } .heading { margin-top: 10px; white-space: normal; }
 .near-go { background-color: rgba(47,115,118,.10); border-width: 0; border-radius: 9px; padding: 3px 9px; -unity-text-align: middle-left; margin: 0 0 4px 0; } .near-go:hover { background-color: rgba(47,115,118,.24); }
 .hand-row { margin-top: 8px; } .hand-row .action { margin-left: 0; margin-right: 8px; }
+/* block 35 */
+.mark.fort { width: 18px; height: 18px; border-radius: 3px; border-width: 3px; background-color: rgb(176,42,48); rotate: 45deg; } .mark.fort.crown { background-color: rgb(52,84,150); }
+.fort-name { font-size: 12px; }
+.legend.host-fort { border-color: rgb(176,42,48); } .legend.crown-fort { border-color: rgb(52,84,150); }
+.front { position: absolute; top: 124px; left: 50%; translate: -50% 0; min-width: 380px; align-items: center; padding: 8px 20px 10px 20px; border-radius: 18px; background-color: rgba(31,66,68,.94); border-bottom-width: 4px; border-color: rgba(12,30,32,.6); }
+.front.foe { background-color: rgba(140,42,30,.94); }
+.front-title { font-size: 19px; color: rgb(255,246,222); -unity-font-style: bold; } .front-note { font-size: 15px; color: rgb(236,228,204); } .front-order { font-size: 14px; color: rgb(252,214,120); margin-top: 3px; }

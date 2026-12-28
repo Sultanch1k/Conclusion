@@ -16,7 +16,7 @@ namespace Conclusion.World
         public float eating=7, full=600, fullGain=.15f;
         [Tooltip("Health for a second of rest")] public float sitHeal=1, bedHeal=5;
         [Tooltip("Mood of the relatives in a house of full comfort")] public float mood=15;
-        [Tooltip("The calendar while the only player sleeps at night")] public float night=24;
+        [Tooltip("The calendar at night while everybody who plays sleeps")] public float night=24;
         public float dusk=20, dawn=6;
     }
 
@@ -69,7 +69,7 @@ namespace Conclusion.World
             f.dines=!bed && Dines(f,s);
             Place(f.Body,s.access.position);
             f.At.rotation=Quaternion.LookRotation(Vector3.Scale(s.transform.position-s.access.position,new Vector3(1,0,1)));
-            if(bed) return Dark && Alone?"Ви лягаєте спати до ранку":"Ви лягаєте відпочити";
+            if(bed) return !Dark?"Ви лягаєте відпочити":Alone?"Ви лягаєте спати до ранку":"Ви лягаєте спати  •  за кілька секунд виспитеся, чекати ранку не треба";
             return f.dines?"Смачного!":"Ви сідаєте відпочити";
         }
         internal void StandUp(Fighter f)
@@ -80,11 +80,16 @@ namespace Conclusion.World
             f.dines=false;
         }
 
-        bool Alone=>Hosted && Visitors.Count==0;
+        // The only player of this world. A guest never is.
+        public bool Alone=>Hosted && !Visiting && Visitors.Count==0;
         internal float Hour=>(float)((Seconds/3600+8)%24);
         bool Dark=>Hour>=Rest.dusk || Hour<Rest.dawn;
-        // The night passes quickly for the only player of this world, as soon as he sleeps.
+        // The night passes quickly as soon as everybody who is here sleeps. Whoever is up and about never feels it when somebody else lies down.
         public bool Slumbers { get; private set; }
+        // How many of the players lie in bed at night, and how many there are.
+        public int Abed { get; private set; }
+        public int Playing { get; private set; }=1;
+        internal void Nightfall(int abed,int present,bool slumbers) { Abed=abed; Playing=present; Slumbers=slumbers; }
 
         void RestTick(Fighter f,float dt)
         {
@@ -119,17 +124,29 @@ namespace Conclusion.World
             // A better rest takes the place of the worse one with a time of its own.
             f.Fresh=gain>f.FreshGain?most:Mathf.Max(f.Fresh,most);
             f.FreshGain=gain;
-            if(news) Say(f,$"Ви відпочили  •  праця +{Mathf.RoundToInt(gain*100)}% на {Mathf.RoundToInt(most/60)} хв");
+            if(news) Say(f,$"{(bed && Dark && !Alone?"Ви виспалися, можна вставати":"Ви відпочили")}  •  праця +{Mathf.RoundToInt(gain*100)}% на {Mathf.RoundToInt(most/60)} хв");
         }
 
         void NightTick()
         {
-            bool sleeps=Alone && Dark && !Raiding && Hero.Seat && Hero.Seat.kind==SiteKind.Bed && Hero.sat>2;
+            int abed=0, present=0;
+            bool dark=Dark;
+            foreach(var f in Fighters)
+            {
+                if(f.Gone) continue;
+                present++;
+                if(dark && f.Seat && f.Seat.kind==SiteKind.Bed && f.sat>2) abed++;
+            }
+            // The first one to lie down is a sign for the others.
+            if(abed>Abed && abed<present) foreach(var f in Fighters) if(!f.Gone) Say(f,$"Спить {abed} з {present}  •  ляжуть усі, і ніч мине швидко");
+            if(present!=Playing) { Waiting=false; if(present>1) multiplier=farm.normal; ApplyPace(); }
+            Abed=abed; Playing=present;
+            bool sleeps=present>0 && abed==present && !Raiding && (!Marching || ghost);
             if(sleeps==Slumbers) return;
             Slumbers=sleeps;
             ApplyPace();
-            if(sleeps || !Hero.Seat || Dark) return;
-            Report("Світає  •  день "+(Mathf.FloorToInt((float)((Seconds/3600+8)/24))+1));
+            if(sleeps || Dark) return;
+            foreach(var f in Fighters) if(!f.Gone && f.Seat) Say(f,"Світає  •  день "+(Mathf.FloorToInt((float)((Seconds/3600+8)/24))+1));
             SaveSoon();
         }
 

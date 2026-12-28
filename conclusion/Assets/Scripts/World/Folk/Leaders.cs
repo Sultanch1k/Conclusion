@@ -87,7 +87,7 @@ namespace Conclusion.World
         static bool Writ(Ties t)=>t!=null && (t.regards.TryGetValue(Chief(Side.Host),out var r) && r.writ || t.regards.TryGetValue(Chief(Side.Crown),out r) && r.writ);
         // The household of the first man of each side.
         static string Chief(Side side)=>side==Side.Crown?"Castle":"Hetman";
-        internal float Boldness(int lot)=>Writ(TiesOf(HouseholdOf(lot)))?Camp.writ:1;
+        internal float Boldness(int lot)=>(Writ(TiesOf(HouseholdOf(lot)))?Camp.writ:1)*(1-War.calm*Posts(SideOf(lot)));
 
         // ------------------------------------------------------------ what a leader has for one visitor
         // For the player at this computer: what he has promised to this leader, and what he is asked for.
@@ -160,6 +160,8 @@ namespace Conclusion.World
             if(kinds.Count==0) return null;
             var some=kinds[dice.Next(kinds.Count)];
             var chosen=some[dice.Next(some.Count)];
+            // Whoever holds the roads pays better.
+            chosen.reward=Mathf.RoundToInt(chosen.reward*(1+War.errands*Posts(h.Rule.side)));
             chosen.by=h.Rule.id;
             chosen.id=$"{h.Rule.id}-{(int)Seconds}-{chosen.Key}";
             chosen.until=Seconds+Camp.offerHours*3600;

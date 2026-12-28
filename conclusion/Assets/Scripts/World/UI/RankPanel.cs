@@ -16,7 +16,7 @@ namespace Conclusion.World
         };
         static string Signed(float v)=>v<0?"−"+Mathf.RoundToInt(-v):"+"+Mathf.RoundToInt(v);
         // Game seconds as minutes on the player's own clock.
-        string RealTime(double seconds)=>$"{Mathf.Max(1,Mathf.CeilToInt((float)seconds/(12*60)))} хв";
+        string RealTime(double seconds)=>$"{Mathf.Max(1,Mathf.CeilToInt((float)seconds/(host.gameSecondsPerSecond*60)))} хв";
 
         void DrawRank(VisualElement into,Neighbour n,FolkHouse h)
         {
