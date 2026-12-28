@@ -57,6 +57,13 @@ MonoBehaviour:
   runSpeed: 4.2
   bedOffset: {x: 0.93, y: 1.02, z: 0}
   seatShift: 0
+  book:
+    thing: {fileID: 833136080866921037, guid: f8de2ad017b6a1642af37d849e1be5e0, type: 3}
+    when: 12
+    left: 1
+    at: {x: 0.14143908, y: 0.10264166, z: -0.08543414}
+    lie: {x: -0.03884102, y: 0.95979345, z: -0.22069632, w: -0.16906038}
+  metre: 1.020408
 --- !u!195 &8313843675225606034
 NavMeshAgent:
   m_ObjectHideFlags: 0

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Conclusion.World
 {
     // What a craftsman can do for a visitor besides selling a thing.
-    public enum Favour { Goods, Sharpen, Mend, Supper, Cure, Brew }
+    public enum Favour { Goods, Sharpen, Mend, Supper, Cure, Brew, Teach }
 
     [Serializable] public sealed class Service
     {
@@ -16,6 +16,8 @@ namespace Conclusion.World
         public int a;
         public Item second=Item.Count;
         public int b;
+        [Tooltip("What he teaches and how much practice that is worth")] public Skill skill;
+        public float xp;
         [Tooltip("The price of the work before the discount for friends")] public int coins;
         [Tooltip("How many times a day for all visitors together, 0 is no limit")] public int daily;
         [Tooltip("The regard of the family one needs")] public float trust;
@@ -54,6 +56,7 @@ namespace Conclusion.World
         public float edgeGain=.25f;
         [Tooltip("A hot supper: how long it lasts and the health it gives")] public float supper=900, supperHealth=40;
         [Tooltip("A brew of herbs: how long it lasts and what it gives")] public float brew=600, brewGain=.2f;
+        [Tooltip("Craftsmen teach up to this level of a skill")] public int teaches=4;
         [Tooltip("Health for one coin")] public float curePerCoin=10;
         [Header("Their household")] [Tooltip("The hour when a new day begins for them")] public float dawn=6;
         [Tooltip("The chance that they get something themselves, once or twice of what a day takes")] public float supply=.5f;
@@ -71,7 +74,8 @@ namespace Conclusion.World
                     new(){id="Smelt",name="Виплавити залізо",note="Удвічі менше вугілля, ніж удома",gives=Item.Ingot,n=2,first=Item.Ore,a=2,second=Item.Coal,b=1,coins=3,daily=6,uses=Item.Coal},
                     new(){id="Arrows",name="Стріли з кованим вістрям",note="Ваша деревина, його залізо",gives=Item.Arrow,n=10,first=Item.Wood,a=2,coins=22,daily=4,uses=Item.Ore},
                     new(){id="Axe",name="Сокира",note="Викувана на замовлення",gives=Item.Axe,coins=38,daily=2,uses=Item.Coal},
-                    new(){id="Sabre",name="Шабля",note="Таку кує лише для своїх",gives=Item.Sabre,first=Item.Ingot,a=2,coins=60,daily=1,trust=55,uses=Item.Coal}
+                    new(){id="Sabre",name="Шабля",note="Таку кує лише для своїх",gives=Item.Sabre,first=Item.Ingot,a=2,coins=60,daily=1,trust=55,uses=Item.Coal},
+                    new(){id="Craft",name="Урок біля горна",note="Покаже, як тримати метал. Досвід у ремеслі",kind=Favour.Teach,icon="a_Work",skill=Skill.Crafting,xp=15,coins=20,daily=1,trust=30}
                 },
                 wants=new[]{new Want(Item.Coal,12,4,6),new Want(Item.Ore,8,3,12)},
                 talk=new[]{"Залізо не любить лінивих. Поки гаряче, треба бити.","Добра сокира годує цілу родину.","Дим від горна видно аж на хуторі.","Колись кував і панам. Тепер більше сокири та лемеші."}},
@@ -88,7 +92,8 @@ namespace Conclusion.World
                 {
                     new(){id="Tan",name="Вичинити шкуру",note="Без дров і без вашої праці",gives=Item.Leather,first=Item.Hide,a=1,coins=2,daily=8},
                     new(){id="Coat",name="Шкіряна броня",note="Пошиє на вас, береже половину здоров’я в бою",gives=Item.Armour,first=Item.Leather,a=4,coins=15,daily=1,trust=40},
-                    new(){id="String",name="Лук із міцною тятивою",note="Тятива з жили, плечі з ясена",gives=Item.Bow,first=Item.Hide,a=1,coins=22,daily=1,uses=Item.Hide}
+                    new(){id="String",name="Лук із міцною тятивою",note="Тятива з жили, плечі з ясена",gives=Item.Bow,first=Item.Hide,a=1,coins=22,daily=1,uses=Item.Hide},
+                    new(){id="Shoot",name="Урок стрільця",note="Навчить влучати, не псуючи шкури. Досвід у стрільбі",kind=Favour.Teach,icon="Bow",skill=Skill.Shooting,xp=15,coins=20,daily=1,trust=30}
                 },
                 wants=new[]{new Want(Item.Hide,6,2,26),new Want(Item.Wood,12,3,3)},
                 talk=new[]{"До запаху звикаєш за рік. Гості звикають довше.","Шкура козулі м’яка, кабаняча тримає удар.","Кора дуба, вода й терпіння. Ото й уся наука.","Зимою кожух дорожчий за коня."}},
@@ -97,7 +102,8 @@ namespace Conclusion.World
                 {
                     new(){id="Bread",name="Змолоти й спекти",note="З вашого зерна, хліба виходить більше, ніж удома",gives=Item.Food,n=6,first=Item.Grain,a=10,coins=2,daily=8},
                     new(){id="Seed",name="Добірне насіння",note="Перебирає зерно по одному",gives=Item.Seeds,n=5,first=Item.Grain,a=6,daily=6},
-                    new(){id="Grain",name="Мішок зерна",note="З його комори",gives=Item.Grain,n=10,coins=27,daily=3,uses=Item.Grain}
+                    new(){id="Grain",name="Мішок зерна",note="З його комори",gives=Item.Grain,n=10,coins=27,daily=3,uses=Item.Grain},
+                    new(){id="Sow",name="Урок сівача",note="Розкаже, коли сіяти й коли чекати. Досвід у землеробстві",kind=Favour.Teach,icon="Grain",skill=Skill.Farming,xp=15,coins=20,daily=1,trust=30}
                 },
                 wants=new[]{new Want(Item.Grain,40,12,2),new Want(Item.Board,8,2,8)},
                 talk=new[]{"Поки вітер дме, жорна не стоять.","Мірошник бачить, хто як сіяв.","Крила скриплять на дощ. Прислухайтеся.","Зерно любить сухе місце й чесну міру."}},
@@ -105,7 +111,8 @@ namespace Conclusion.World
                 services=new Service[]
                 {
                     new(){id="Cure",name="Загоїти рани",note="Монета за кожні десять здоров’я",kind=Favour.Cure,icon="a_Heart",uses=Item.Sulfur},
-                    new(){id="Brew",name="Відвар від утоми",note="Бадьорить, наче добрий сон удома",kind=Favour.Brew,icon="a_Berries",coins=7,daily=6}
+                    new(){id="Brew",name="Відвар від утоми",note="Бадьорить, наче добрий сон удома",kind=Favour.Brew,icon="a_Berries",coins=7,daily=6},
+                    new(){id="Herbs",name="Урок трав",note="Покаже, що збирати й коли. Досвід у виживанні",kind=Favour.Teach,icon="a_Berries",skill=Skill.Survival,xp=15,coins=20,daily=1,trust=30}
                 },
                 wants=new[]{new Want(Item.Sulfur,4,1,10),new Want(Item.Food,8,3,4)},
                 talk=new[]{"Звіробій від смутку, деревій від крові.","Рану треба спершу промити, а тоді вже шепотіти.","Онука вже знає сорок трав. Я в її роки знала десять.","Не ходіть до лісу голодні. Ліс таке чує."}}

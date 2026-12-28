@@ -13,6 +13,7 @@ namespace Conclusion.World
                 job is SiteKind.Berries or SiteKind.Timber or SiteKind.Stone or SiteKind.Ore or SiteKind.Snare)
                 return new GatherTarget(this,r,job);
             if(kind==Kind.Permanent && key==nameof(SiteKind.Hunt)) return new HuntTarget(this,r);
+            if(kind==Kind.Permanent && key==nameof(SiteKind.Learn)) return r.Learns==null?null:new LearnTarget(this,r);
             if(kind==Kind.Forced)
             {
                 bool sow=key.StartsWith("Sow");
@@ -72,11 +73,16 @@ namespace Conclusion.World
             var kind=key.StartsWith("Sow") || key.StartsWith("Reap")?Kind.Forced:
                 walks || key=="Sleep"?Kind.Situational:Kind.Permanent;
             bool woken=r.State.ActivityMode==NPCActivityMode.Sleeping && key!="Sleep" && Needs.NeedsSleep(r.State);
-            if(!q.RequestGiveOrder(sender,"cmd-"+(++sequence),kind,key,q.Revision,Seconds)) return kind==Kind.Forced?"поле ще не готове або бракує насіння":key=="Sleep"?"немає вільного ліжка або ще не час спати":key==nameof(SiteKind.Hunt)?"потрібні лук і стріли в запасах":No;
+            if(!q.RequestGiveOrder(sender,"cmd-"+(++sequence),kind,key,q.Revision,Seconds)) return kind==Kind.Forced?"поле ще не готове або бракує насіння":key=="Sleep"?"немає вільного ліжка або ще не час спати":key==nameof(SiteKind.Hunt)?"потрібні лук і стріли в запасах":key==nameof(SiteKind.Learn)?r.Learns==null?"спершу потрібна книжка":"для науки потрібна вільна лава вдома":No;
             if(kind!=Kind.Forced) Cancel(Kind.Forced);
             if(kind!=Kind.Situational) Cancel(Kind.Situational);
             if(woken) { Feel(r,-Kin.wakeUp,"woken"); Herald(r.Lot,r.Name+(r.feminine?" не виспалася":" не виспався")+" й ображається"); }
-            if(kind==Kind.Permanent) r.job=System.Enum.Parse<SiteKind>(key);
+            if(kind==Kind.Permanent)
+            {
+                var job=System.Enum.Parse<SiteKind>(key);
+                if(job==SiteKind.Learn && r.job!=job) r.Before=r.job;
+                r.job=job;
+            }
             r.Problem=null;
             return null;
         }

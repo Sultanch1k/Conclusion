@@ -289,12 +289,15 @@ namespace Conclusion.World
                 return way<25?"Захистіть свою скриню від розбійників":$"На вашу садибу напали. До неї {Mathf.RoundToInt(way/5)*5} м";
             }
             if(host.Packs.Exists(host.Mine)) return "Поверніться по речі на місце поразки";
+            if(host.Visiting && host.ReadyForExam) return "Складіть іспит у писаря Луки";
             if(host.Visiting) foreach(var q in host.Quests) if(q.taken) return QuestGoal(q);
+            if(host.Visiting && host.Studying is {} course) return host.Learned<1 && host.Deeds<host.DeedsOf(course)?$"Наука: {Labels.Deed(course)}, {host.Deeds} з {host.DeedsOf(course)}":"Послухайте урок у писаря Луки";
             if(host.Visiting && !host.Settled) return host.Estates.Count<(host.land?host.land.lots.Length:0)?"Знайдіть вільну ділянку на карті й оселіться":"Збирайте, торгуйте, допомагайте друзям";
             if(host.Visiting) return host.CountOf("Field")==0?"Розорайте поле на своїй землі":host.CountOf("House")==0?"Збудуйте хату на своїй землі":host.HasSold?"Ваша садиба росте. Будуйте, сійте, майструйте":"Зберіть щось у лісі й продайте Микиті";
             if(host.RaidOn(-1)) return "Захистіть комору від розбійників";
-            if(host.Studying!=null) return "Лишайтеся біля писаря до кінця науки";
+            if(host.ReadyForExam) return "Складіть іспит у писаря Луки";
             foreach(var q in host.Quests) if(q.taken) return QuestGoal(q);
+            if(host.Studying is {} science) return host.Learned<1 && host.Deeds<host.DeedsOf(science)?$"Наука: {Labels.Deed(science)}, {host.Deeds} з {host.DeedsOf(science)}":"Послухайте урок у писаря Луки";
             if(!host.HasSold) return "Продайте деревину купцеві Микиті";
             if(!host.HasGathered) return "Зберіть будь-який ресурс самі";
             if(Array.TrueForAll(host.Fields,f=>f.Plot.Stage==Phase.Empty)) return "Засійте поле за дорогою";
@@ -372,7 +375,7 @@ namespace Conclusion.World
             foreach(var t in tabButtons) t.Value.EnableInClassList("on",Shown==t.Key);
             if(alarms!=host.Alarms) { alarms=host.Alarms; Sound(kit.sounds.alarm); }
             Life();
-            work.Show((host.Work || host.Downed || host.Studying!=null || host.Lifting!=null) && !Busy);
+            work.Show((host.Work || host.Downed || host.Lifting!=null) && !Busy);
             if(host.Work)
             {
                 workIcon.style.backgroundImage=host.Work.kind==SiteKind.Berries?kit.Of("a_Berries"):host.Work.Plot==null?kit.Of(host.Work.Product):kit.Of("a_Field");
@@ -384,12 +387,6 @@ namespace Conclusion.World
                 workIcon.style.backgroundImage=kit.Of("a_Heart");
                 workText.Set("Допомагаєте:  "+lift.name);
                 workFill.Fill(lift.share);
-            }
-            else if(host.Studying is {} lesson)
-            {
-                workIcon.style.backgroundImage=CourseLook(lesson);
-                workText.Set(Labels.Name(lesson)+"  "+host.Eta(host.StudyLeft));
-                workFill.Fill(host.StudyShare);
             }
             var near=player.Near;
             int free=near?-1:host.Offered;
@@ -618,6 +615,7 @@ namespace Conclusion.World
                 SiteKind.Merchant=>Panel.Market, SiteKind.Office=>Panel.Study, SiteKind.Pantry=>Panel.Bag, SiteKind.Bench or SiteKind.Oven=>Panel.Craft, _=>Panel.None
             };
             if(p==Panel.None) return false;
+            if(p==Panel.Study) { OpenStudy(); Sound(kit.sounds.open); return true; }
             if(p==Panel.Craft) recipe=s.kind==SiteKind.Oven?0:Mathf.Max(1,recipe);
             Show(p);
             Sound(kit.sounds.open);

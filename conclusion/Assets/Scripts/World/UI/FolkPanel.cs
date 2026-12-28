@@ -111,7 +111,7 @@ namespace Conclusion.World
                 {
                     bool ok=host.Speak(Me,Parley.Serve,n,at);
                     Sound(ok?s.coins>0?kit.sounds.coins:kit.sounds.done:kit.sounds.error);
-                },s.kind==Favour.Goods?s.a>0?"Замовити":"Купити":"Попросити");
+                },s.kind==Favour.Teach?"Повчитися":s.kind==Favour.Goods?s.a>0?"Замовити":"Купити":"Попросити");
                 var why=side.Text("","note folk-why");
                 float again=0;
                 live.Add(()=>

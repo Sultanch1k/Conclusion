@@ -128,7 +128,7 @@ namespace Conclusion.World
         }
 
         // Goods may come in parts, because a backpack is small. The coins are paid for the last one.
-        string Finish(Errands e,bool near,Stock bag,Stock store,string id,out int coins)
+        string Finish(Fighter f,Errands e,bool near,Stock bag,Stock store,string id,out int coins)
         {
             coins=0;
             var q=e.taken.Find(x=>x.id==id);
@@ -148,10 +148,11 @@ namespace Conclusion.World
             }
             bool whole=q.have+brought>=q.need;
             if(!whole && brought==0) return "Ще не все готово";
-            if(whole && !purse.Add(Item.Coin,q.reward)) return "Немає місця для монет";
+            int pay=RewardFor(Knows(f,Course.Finance),q);
+            if(whole && !purse.Add(Item.Coin,pay)) return "Немає місця для монет";
             bag.Commit(purse);
             store?.Commit(pantry);
-            if(brought>0) Market.Receive(item,brought);
+            if(brought>0) { Market.Receive(item,brought); Deed(f,Course.Supply,brought); }
             if(!whole)
             {
                 q.have+=brought;
@@ -159,7 +160,8 @@ namespace Conclusion.World
                 SaveSoon();
                 return $"{Part} {q.have} із {q.need}. Решту можна принести потім";
             }
-            coins=q.reward;
+            coins=pay;
+            Deed(f,Course.Finance,pay);
             e.taken.Remove(q);
             e.Trust(TrustFor(q));
             e.done++;
@@ -186,6 +188,7 @@ namespace Conclusion.World
             foreach(var (who,e) in Parties())
             {
                 if(p.Hands.Count>0 && !p.Hands.Contains(who?who.Key:Owner)) continue;
+                if(p.Hands.Count>0) Deed(who?who.Fighter:Hero,Course.Tactics,1);
                 bool Fits(Quest x)=>x.kind==QuestKind.Hunt && x.target==p.Breed && x.have<x.need;
                 var q=e.taken.Find(x=>x.Far && x.herd==p.herd && Fits(x)) ?? e.taken.Find(x=>!x.Far && Fits(x));
                 if(q==null) continue;
@@ -204,7 +207,7 @@ namespace Conclusion.World
             {
                 case Errand.Take: return Take(v.Errands,near,id) ?? "Доручення прийнято";
                 // His chest is far away, so he brings everything in the backpack, as for a sale.
-                case Errand.Finish: return Finish(v.Errands,near,v.Bag,null,id,out int coins) ?? $"Дякуємо!  +{coins} монет";
+                case Errand.Finish: return Finish(v.Fighter,v.Errands,near,v.Bag,null,id,out int coins) ?? $"Дякуємо!  +{coins} монет";
                 case Errand.Drop: return Drop(v.Errands,id)?"Ви відмовилися  •  репутація −"+Village.loss:Gone;
                 default: return Gone;
             }

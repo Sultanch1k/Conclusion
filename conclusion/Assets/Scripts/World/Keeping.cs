@@ -151,7 +151,8 @@ namespace Conclusion.World
             var s=r.State;
             var data=new PersonData{id=r.id,called=r.called ?? "",estate=r.Lot+1,look=r.Look,woman=r.feminine,job=r.job.ToString(),order=order==null?"":order.TargetId,at=r.transform.position,turn=r.transform.eulerAngles.y,
                 post=order?.Target is MoveTarget m?m.Post:default,satiety=s.Satiety,energy=s.Energy,health=s.Health,social=s.SocialNeed,
-                asleep=s.ActivityMode==NPCActivityMode.Sleeping,lastTalk=r.LastTalk,collected=r.Collected,skills=Pack(r.Skills)};
+                asleep=s.ActivityMode==NPCActivityMode.Sleeping,lastTalk=r.LastTalk,collected=r.Collected,skills=Pack(r.Skills),
+                learns=r.Learns?.ToString() ?? "",learnLeft=r.Learns==null?0:r.LearnLeft,learnTo=r.Learns==null?0:r.LearnTo,before=r.Before?.ToString() ?? ""};
             Describe(r,data);
             return data;
         }
@@ -167,6 +168,8 @@ namespace Conclusion.World
             RestoreEstates(d.estates);
             RestoreBuildings(d);
             FillEstates(d.estates);
+            study=Revive(d.study);
+            Apply(Hero);
             Fill(Bag,d.bag);
             Fill(Store,d.store);
             Market.Restore(d.market);
@@ -180,7 +183,6 @@ namespace Conclusion.World
             RestorePacks(d.packs);
             RestoreFolk(d.folk);
             raid=d.raid;
-            study=d.study;
 
             var h=d.hero;
             player.enabled=false;

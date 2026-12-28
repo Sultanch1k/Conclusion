@@ -6,7 +6,7 @@ namespace Conclusion.World
     // Reads the simulation and drives the shared Animator. It never writes back to the server.
     public sealed class VillagerPose : MonoBehaviour
     {
-        public enum Motion { Move, Chop, Gather, Reap, Sleep, Trade, Jump, Talk, Sit, Dine, Forge, Scrape }
+        public enum Motion { Move, Chop, Gather, Reap, Sleep, Trade, Jump, Talk, Sit, Dine, Forge, Scrape, Read }
         public Transform figure;
         public Animator animator;
         public CharacterVisual visual;
@@ -16,6 +16,9 @@ namespace Conclusion.World
         public float runSpeed=4.2f;
         public Vector3 bedOffset=new Vector3(.93f,1.02f,0);
         [Tooltip("From the middle of a bench to the feet of the figure")] public float seatShift;
+        [Tooltip("What is in the hands while reading")] public Grip book;
+        [Tooltip("One metre in the space of a hand bone")] public float metre=1;
+        GameObject opened;
         public Motion Current { get; private set; }
         static readonly int speedId=Animator.StringToHash("Speed"), rateId=Animator.StringToHash("Rate"), actId=Animator.StringToHash("Act");
         NavMeshAgent agent;
@@ -83,7 +86,7 @@ namespace Conclusion.World
             var tends=relative?relative.Tending:player?player.host.Nursed:visitor && visitor.Nursing!=null?visitor.Nursing.who:null;
             if(tends && speed<.6f) { motion=Motion.Gather; tool=null; }
             if(bandit && bandit.Robbing) { motion=Motion.Gather; tool=null; }
-            if(bench && speed<.6f) { motion=f!=null && f.dines?Motion.Dine:Motion.Sit; tool=null; }
+            if(bench && speed<.6f) { motion=f!=null && f.dines?Motion.Dine:relative && relative.Reading?Motion.Read:Motion.Sit; tool=null; }
             else bench=null;
             if(down) { motion=Motion.Sleep; tool=null; bench=null; }
             bool listens=relative && relative.Listening && !rest;
@@ -91,6 +94,7 @@ namespace Conclusion.World
             if(gaze && Time.time<relative.SpeakUntil) { motion=Motion.Talk; tool=null; }
             if(listens && !bench && speed<.6f) { motion=Time.time<relative.SpeakUntil?Motion.Talk:Motion.Move; tool=null; }
             Current=motion;
+            Open(motion==Motion.Read);
             animator.SetFloat(speedId,speed);
             animator.SetFloat(rateId,Mathf.Clamp(speed/runSpeed,1,2.2f));
             animator.SetInteger(actId,(int)motion);
@@ -201,6 +205,19 @@ namespace Conclusion.World
             figure.rotation=Quaternion.Slerp(figure.rotation,facing,1-Mathf.Exp(-9*Time.deltaTime));
         }
 
+        // The book appears with the pose.
+        void Open(bool on)
+        {
+            if(!opened)
+            {
+                if(!on || !book.thing) return;
+                opened=Instantiate(book.thing,animator.GetBoneTransform(book.left?HumanBodyBones.LeftHand:HumanBodyBones.RightHand));
+                opened.transform.SetLocalPositionAndRotation(book.at,book.lie);
+                opened.transform.localScale=Vector3.one*metre;
+            }
+            if(opened.activeSelf!=on) opened.SetActive(on);
+        }
+
         // The body stays before the bench, only the figure takes its seat.
         void Sit(Transform bench)
         {
@@ -298,6 +315,7 @@ namespace Conclusion.World
             animator.SetFloat(speedId,speed);
             animator.SetFloat(rateId,Mathf.Clamp(speed/runSpeed,1,2.2f));
             animator.SetInteger(actId,l.motion);
+            Open(Current==Motion.Read);
             var item=(Item)l.item;
             visual.Hold(item==Item.Axe?"Tool_Axe":Look.Tools[l.tool]);
             if(armoured)

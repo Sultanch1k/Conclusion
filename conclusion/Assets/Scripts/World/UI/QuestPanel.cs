@@ -53,7 +53,7 @@ namespace Conclusion.World
                 if(q.Far) body.Text("Де шукати:  "+Whither(q.at),"note dark");
                 var pay=body.Box("row quest-pay",true);
                 pay.Icon(kit.Of(Item.Coin),"icon-s");
-                pay.Text(q.reward.ToString(),"number");
+                pay.Text(host.RewardFor(q).ToString(),"number");
                 pay.Text($"репутація +{host.TrustFor(q):0}","note gap");
                 var time=pay.Text("","note gap");
                 live.Add(()=>time.Set((q.taken?"лишилося ":$"строк {host.DaysFor(q)} д, відповісти за ")+DaysLeft(q.until-host.Seconds)));
@@ -66,7 +66,7 @@ namespace Conclusion.World
                 if(q.taken) side.Text($"{Mathf.Min(host.QuestCount(q),q.need)} / {q.need}","number quest-count");
                 var go=Push(side,"action strong",()=>
                 {
-                    int coins=q.reward;
+                    int coins=host.RewardFor(q);
                     var no=q.taken?host.FinishQuest(Me,q.id):host.TakeQuest(Me,q.id);
                     Sound(no!=null && !no.StartsWith(HamletServer.Part)?kit.sounds.error:no!=null?kit.sounds.done:q.taken && ready?kit.sounds.coins:kit.sounds.done);
                     // A guest hears the answer from the host.

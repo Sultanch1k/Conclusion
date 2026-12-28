@@ -224,6 +224,7 @@ namespace Conclusion.World
                 p.satiety=Mathf.Round(p.satiety); p.energy=Mathf.Round(p.energy); p.health=Mathf.Ceil(p.health); p.social=Mathf.Round(p.social);
                 p.mood=Mathf.Round(p.mood); p.everyday=Mathf.Round(p.everyday*10)/10; p.deep=Mathf.Round(p.deep*10)/10;
                 p.lastTalk=0;
+                p.learnLeft=Math.Ceiling(p.learnLeft/300)*300;
                 Trim(p.skills);
                 list.Add(new KinNews{who=p,doing=StateOf(r),act=(int)r.Brain.Current,mode=(int)r.State.ActivityMode,spirit=Mathf.Round(r.Spirit.Value),busy=r.Quarry});
             }
@@ -266,6 +267,7 @@ namespace Conclusion.World
                 r.seen=(Act)n.act;
                 r.hunts=n.busy;
                 r.Spirit.Reset(Mathf.Clamp(n.spirit,0,100));
+                Reopen(r,p);
                 Shape(r,0,p);
                 Unpack(p.skills,r.Skills);
             }
@@ -286,13 +288,14 @@ namespace Conclusion.World
             if(r.Defending && r.Quarry is Bandit b) return r.Spirit.Flees || Weak(r)?"Рятується":Awaits(r,b)?"Стає на захист скрині":"Б’ється";
             if(r.Defending) return "Захищає вас";
             if(r.Quarry) return (r.Aiming?"Цілиться в ":"Вистежує ")+r.Quarry.Victim;
+            if(r.Reading && r.Learns is {} book) return $"Читає: {Labels.Name(book).ToLower()}, {Mathf.FloorToInt(ReadShare(r)*100)}%";
             if(r.ActiveSite) return Doing(r.ActiveSite,r);
             if(r.State.ActivityMode==NPCActivityMode.Sleeping)
                 return "Спить  "+Eta((needsConfig.Thresholds.EnergyTarget-r.State.Energy)*3600/needsConfig.EnergySleepRecovery);
             if(r.Brain==null) return "";
             return r.Brain.Current switch
             {
-                Act.Eat=>"Іде їсти", Act.Sleep=>"Іде спати", Act.Work=>"Іде до роботи",
+                Act.Eat=>"Іде їсти", Act.Sleep=>"Іде спати", Act.Work=>r.job==SiteKind.Learn?"Іде читати":"Іде до роботи",
                 Act.Guard=>"Охороняє", Act.Escort=>"Іде за вами", Act.Retreat=>"Повертається",
                 Act.Wander=>"Прогулюється", Act.Idle=>"Відпочиває", Act.Inspect=>"Оглядає двір", Act.Socialize=>"Розмовляє",
                 _=>r.Problem??"Вільний час"

@@ -83,7 +83,8 @@ namespace Conclusion.World
             lying.Remove(Self);
             Self.State=Life.Active;
             Health=hunt.health;
-            study=new StudyData();
+            // What he has learned waits for him, only an exam cannot.
+            if(study.paper!=0) Failed(study);
             mine.taken.Clear();
             Repost();
             Fighters.Remove(Hero);

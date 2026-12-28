@@ -260,7 +260,7 @@ namespace Conclusion.World
             float distance=prey?Vector3.Distance(from,prey.Heart):0;
             if(prey && luck()<chance)
             {
-                float damage=hunt.Damage(hunt.bowDamage,Level(f,Skill.Shooting),luck(),!prey.Faces(from));
+                float damage=hunt.Damage(hunt.bowDamage,Level(f,Skill.Shooting),luck(),!prey.Faces(from))*Trained(f);
                 Fly(from,prey.Heart,prey,()=>Struck(f,prey,damage));
                 return true;
             }
@@ -289,7 +289,7 @@ namespace Conclusion.World
             var from=f.Eye;
             var prey=Sight(f,out float chance,out _);
             bool hit=prey && luck()<chance;
-            float damage=hit?hunt.Damage(hunt.musketDamage,Level(f,Skill.Shooting),luck(),!prey.Faces(from)):0;
+            float damage=hit?hunt.Damage(hunt.musketDamage,Level(f,Skill.Shooting),luck(),!prey.Faces(from))*Trained(f):0;
             foreach(var p in wild) if((p!=prey || !hit) && Vector3.Distance(p.transform.position,from)<hunt.noise) p.Startle(from);
             if(hit) Struck(f,prey,damage);
             return true;
@@ -420,7 +420,7 @@ namespace Conclusion.World
             if(!best) return;
             if(Parries(best,Level(f,Skill.Melee))) { Say(f,"Розбійник відбив удар"); return; }
             float weapon=f.Swung==Item.Axe?hunt.axeDamage:f.Swung==Item.Sabre?hunt.sabreDamage:hunt.fistDamage;
-            Struck(f,best,hunt.Damage(weapon,Level(f,Skill.Melee),luck(),!best.Faces(f.Place)),Skill.Melee);
+            Struck(f,best,hunt.Damage(weapon,Level(f,Skill.Melee),luck(),!best.Faces(f.Place))*Trained(f),Skill.Melee);
         }
 
         internal bool Eat(Fighter f)

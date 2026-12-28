@@ -59,6 +59,13 @@ namespace Conclusion.World
         internal float StrikeUntil;
         internal int Strikes;
         public bool Striking => Time.time<StrikeUntil;
+        // The book he is reading, the hours that are left of it in game seconds, and the work he goes back to.
+        public Skill? Learns { get; internal set; }
+        internal double LearnLeft;
+        // The level that was paid for.
+        internal int LearnTo;
+        internal SiteKind? Before;
+        public bool Reading { get; internal set; }
         // Where a restored guard stood. Used once, when the order is given again.
         internal Vector3? Post;
 
@@ -78,6 +85,7 @@ namespace Conclusion.World
                 if(NavMesh.SamplePosition(past.at,out var ground,3,NavMesh.AllAreas)) Agent.Warp(ground.position);
                 transform.rotation=Quaternion.Euler(0,past.turn,0);
                 if(System.Enum.TryParse(past.job,out SiteKind was)) job=was;
+                HamletServer.Reopen(this,past);
             }
             State = past==null ? new NPCNeedsState(id,initialFood,initialEnergy,100,80) :
                 new NPCNeedsState(id,past.satiety,past.energy,past.health,past.social,NPCActivityMode.Resting,host.Seconds/3600);

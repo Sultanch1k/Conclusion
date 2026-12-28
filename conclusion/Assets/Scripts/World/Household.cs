@@ -166,7 +166,7 @@ namespace Conclusion.World
         public double Rate(WorldSite s,Relative r=null)
         {
             // The families of the players come with their own axes.
-            return RateOf(s,r?r.Skills:hero,r?r.Context.Age:16,r?r.State:null,r && r.Lot>=0 || Bag[Item.Axe]+Store[Item.Axe]>0)*MoodPace(r);
+            return RateOf(s,r?r.Skills:hero,r?r.Context.Age:16,r?r.State:null,r && r.Lot>=0 || Bag[Item.Axe]+Store[Item.Axe]>0)*MoodPace(r)*KinPace(r);
         }
         double RateOf(WorldSite s,Worker skills,int age,NPCNeedsState state,bool axe)
         {
@@ -203,9 +203,11 @@ namespace Conclusion.World
             if(s.Plot!=null)
             {
                 if(s.Plot.Labour<s.Plot.Duration) Practice(r,SkillOf(s.kind),elapsed/3600*farm.xpPerHour);
+                int grain=store[Item.Grain];
                 if(s.Plot.Work(Seconds,elapsed,store,rate))
                 {
                     SaveSoon();
+                    if(r) Deed(r.Household,Course.Administration,store[Item.Grain]-grain);
                     Herald(s.Lot,s.Plot.Stage==Phase.Growing?"Поле засіяно":"Жнива завершено • зерно "+(s.Lot<0?"на складі":"у скрині"));
                     return Progress.Done;
                 }
@@ -218,7 +220,7 @@ namespace Conclusion.World
             if(part<1-1e-9) return Progress.Running;
             if(!s.Extract(r?r.id:Owner,output)) return Progress.Failed;
             part=Math.Max(0,part-1);
-            if(r) r.Collected++;
+            if(r) { r.Collected++; Deed(r.Household,Course.Administration,1); }
             else
             {
                 HasGathered=true;
@@ -254,7 +256,8 @@ namespace Conclusion.World
             }
             ShopTick();
             BuildTick();
-            StudyTick();
+            StudyTick(elapsed);
+            BookTick();
             FolkTick();
             foreach(var v in Visitors.ToArray()) GuestTick(v,elapsed);
             if(!Work) return;

@@ -35961,6 +35961,13 @@ MonoBehaviour:
   runSpeed: 4.2
   bedOffset: {x: 0.93, y: 1.02, z: 0}
   seatShift: 0
+  book:
+    thing: {fileID: 0}
+    when: 0
+    left: 0
+    at: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
+  metre: 1
 --- !u!114 &493890441
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -41767,6 +41774,13 @@ MonoBehaviour:
   runSpeed: 4.2
   bedOffset: {x: 0.93, y: 1.02, z: 0}
   seatShift: 0
+  book:
+    thing: {fileID: 833136080866921037, guid: f8de2ad017b6a1642af37d849e1be5e0, type: 3}
+    when: 12
+    left: 1
+    at: {x: 0.14143908, y: 0.10264166, z: -0.08543414}
+    lie: {x: -0.03884102, y: 0.95979345, z: -0.22069632, w: -0.16906038}
+  metre: 1.020408
 --- !u!4 &572845735
 Transform:
   m_ObjectHideFlags: 0
@@ -57066,6 +57080,13 @@ MonoBehaviour:
   runSpeed: 4.2
   bedOffset: {x: 0.93, y: 1.02, z: 0}
   seatShift: 0
+  book:
+    thing: {fileID: 0}
+    when: 0
+    left: 0
+    at: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
+  metre: 1
 --- !u!1 &801871657
 GameObject:
   m_ObjectHideFlags: 0
@@ -63700,6 +63721,13 @@ MonoBehaviour:
   runSpeed: 4.2
   bedOffset: {x: 0.93, y: 1.02, z: 0}
   seatShift: 0
+  book:
+    thing: {fileID: 0}
+    when: 0
+    left: 0
+    at: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
+  metre: 1
 --- !u!4 &907088733
 Transform:
   m_ObjectHideFlags: 0
@@ -80389,6 +80417,13 @@ MonoBehaviour:
   runSpeed: 4.2
   bedOffset: {x: 0.93, y: 1.02, z: 0}
   seatShift: 0
+  book:
+    thing: {fileID: 833136080866921037, guid: f8de2ad017b6a1642af37d849e1be5e0, type: 3}
+    when: 12
+    left: 1
+    at: {x: 0.14143908, y: 0.10264166, z: -0.08543414}
+    lie: {x: -0.03884102, y: 0.95979345, z: -0.22069632, w: -0.16906038}
+  metre: 1.020408
 --- !u!4 &1157907216
 Transform:
   m_ObjectHideFlags: 0
@@ -122764,6 +122799,13 @@ MonoBehaviour:
   runSpeed: 4.2
   bedOffset: {x: 0.93, y: 1.02, z: 0}
   seatShift: 0
+  book:
+    thing: {fileID: 0}
+    when: 0
+    left: 0
+    at: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
+  metre: 1
 --- !u!114 &1752509824
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -132761,6 +132803,13 @@ MonoBehaviour:
   runSpeed: 4.2
   bedOffset: {x: 0.93, y: 1.02, z: 0}
   seatShift: 0
+  book:
+    thing: {fileID: 0}
+    when: 0
+    left: 0
+    at: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
+  metre: 1
 --- !u!1 &1887889748
 GameObject:
   m_ObjectHideFlags: 0
@@ -135148,6 +135197,13 @@ MonoBehaviour:
   runSpeed: 4.2
   bedOffset: {x: 0.93, y: 1.02, z: 0}
   seatShift: 0
+  book:
+    thing: {fileID: 0}
+    when: 0
+    left: 0
+    at: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
+  metre: 1
 --- !u!114 &1922065707
 MonoBehaviour:
   m_ObjectHideFlags: 0

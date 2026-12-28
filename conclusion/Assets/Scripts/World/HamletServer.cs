@@ -211,7 +211,7 @@ namespace Conclusion.World
             if(Visiting)
             {
                 foreach(var r in family) if(r.gameObject.activeSelf && (IsFallen(r.transform) || Ours(r.Lot))) Consider(r.transform,r.transform.position,IsFallen(r.transform)?.9f:0);
-                foreach(var s in sites) if(s==trader || s.Product!=Item.Count && s.units>0 || s.kind==SiteKind.Seat || s.Lot>=0 && Ours(s.Lot)) AtWork(s);
+                foreach(var s in sites) if(s==trader || s==office || s.Product!=Item.Count && s.units>0 || s.kind==SiteKind.Seat || s.Lot>=0 && Ours(s.Lot)) AtWork(s);
                 Game();
                 Thicket();
                 return result;

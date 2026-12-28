@@ -63,10 +63,11 @@ namespace Conclusion.World
             sign.Add(host.InHand); sign.Add(AtChest); sign.Add(host.AtMarket); sign.Add(host.Market.Revision); sign.Add(host.Shop.Busy); sign.Add(host.QuestRevision); sign.Add(host.BuildRevision); sign.Add(host.EstateRevision); sign.Add(host.StudyRevision); sign.Add(Link.Revision);
             if(Shown==Panel.Deal) { var d=host.Dealing; sign.Add(d.revision); sign.Add(d.mine); sign.Add(d.theirs); sign.Add(d.with); }
             sign.Add(host.AtOffice); sign.Add(host.Armoured); sign.Add(Mathf.CeilToInt(host.Hero.ArmourLeft*100)); sign.Add(host.Store.Capacity);
-            sign.Add(chosen); sign.Add(chosenInBag); sign.Add(shelf); sign.Add(recipe); sign.Add(amount); sign.Add(warehouse); sign.Add(member); sign.Add(nature); foreach(var r in host.family) sign.Add(r.Nature.Memories.Count);
+            sign.Add(chosen); sign.Add(chosenInBag); sign.Add(shelf); sign.Add(recipe); sign.Add(amount); sign.Add(warehouse); sign.Add(member); sign.Add(nature); foreach(var r in host.family) { sign.Add(r.Nature.Memories.Count); sign.Add(r.Learns); }
             foreach(var f in host.Fields) sign.Add(f.Plot.Stage);
             sign.Add(Station);
             if(Shown==Panel.Folk) sign.Add(FolkSign());
+            if(Shown==Panel.Study) sign.Add(StudySign());
             if(Shown==Panel.Map) { sign.Add(host.Company.Count); sign.Add(host.Packs.Count); }
             int now=sign.ToHashCode()|1;
             if(now!=drawn && !dragging)
@@ -452,6 +453,8 @@ namespace Conclusion.World
             Job(jobs,kit.Of(Item.Ore),"Руда","Ore",()=>r.job==SiteKind.Ore);
             Job(jobs,kit.Of("a_Snare"),"Сильця","Snare",()=>r.job==SiteKind.Snare);
             Job(jobs,kit.Of(Item.Bow),"Полювання","Hunt",()=>r.job==SiteKind.Hunt,host.Store[Item.Bow]>0 && host.Store[Item.Arrow]>0);
+            // Books are given on the other page, here he only goes on with one.
+            if(r.Learns!=null) Job(jobs,kit.Of("a_Book"),"Читання","Learn",()=>r.job==SiteKind.Learn);
 
             page.Text("Зараз","subtitle spaced");
             var now=page.Box("row jobs",true);

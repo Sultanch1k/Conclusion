@@ -44,17 +44,19 @@ namespace Conclusion.World
                 Line(()=>"Бойовий дух  "+Mathf.RoundToInt(r.Spirit.Value),"red",()=>r.Spirit.Value/100);
                 right.Text(c.Memories.Count==0?"Спільних спогадів ще небагато":"Пам’ятає:  "+Labels.Memory(c.Memories[c.Memories.Count-1]),"note remembers");
             }
-            page.Text(r?"Навички":"Ваші навички","subtitle spaced");
+            var heading=page.Box("row spaced skills-head",true);
+            heading.Text(r?"Навички":"Ваші навички","subtitle");
+            if(r) heading.Text("Книжку читають удома, на вільній лаві. Тоді повертаються до своєї роботи.","note");
             var grid=page.Box("skills",true);
             foreach(var skill in shown)
             {
                 var s=skill;
                 if(r && s==Skill.Crafting) continue; // relatives do not work at the bench yet
-                Row(kit.Of(SkillIcon(s))??kit.Of(Enum.TryParse<Item>(SkillIcon(s),out var i)?i:Item.Count),Labels.Name(s),r?host.TalentOf(r,s):1,()=>host.PracticeOf(r,s));
+                Row(kit.Of(SkillIcon(s))??kit.Of(Enum.TryParse<Item>(SkillIcon(s),out var i)?i:Item.Count),Labels.Name(s),r?host.TalentOf(r,s):1,()=>host.PracticeOf(r,s),s);
             }
-            if(!r) Row(kit.Of("a_Market"),"Торгівля",1,()=>host.Market.Experience);
+            if(!r) Row(kit.Of("a_Market"),"Торгівля",1,()=>host.Market.Experience,Skill.Crafting);
 
-            void Row(Texture2D icon,string name,float talent,Func<double> xp)
+            void Row(Texture2D icon,string name,float talent,Func<double> xp,Skill s)
             {
                 var e=grid.Box("section row skill",true);
                 e.Icon(icon,"icon-m");
@@ -63,7 +65,8 @@ namespace Conclusion.World
                 line.Text(name,"name");
                 var level=line.Text("","number");
                 var bar=t.Bar("teal");
-                if(talent!=1) t.Text(talent>1?"Має хист, вчиться швидше":"Дається важко","note");
+                if(talent!=1) t.Text(talent>1?"Має хист":"Дається важко","note");
+                if(r) Shelf(e,t,s);
                 live.Add(()=>
                 {
                     double have=xp();
@@ -73,6 +76,27 @@ namespace Conclusion.World
                     double from=n==0?0:steps[n-1];
                     bar.Fill(n==steps.Length?1:(float)((have-from)/(steps[n]-from)));
                 });
+            }
+
+            // A book for one level more, or how far he has read it.
+            void Shelf(VisualElement card,VisualElement text,Skill s)
+            {
+                if(r.Learns==s)
+                {
+                    var how=text.Text("","note gain");
+                    live.Add(()=>how.Set($"Книжку прочитано на {Mathf.FloorToInt(host.ReadShare(r)*100)}%"));
+                    return;
+                }
+                if(host.LevelOf(r,s)>=host.farm.courses.most) { text.Text("Далі вчить лише праця","note"); return; }
+                var give=Push(card,"action book",()=>
+                {
+                    var no=host.GiveBook(Me,r,s);
+                    Sound(no==null?kit.sounds.coins:kit.sounds.error);
+                    host.Report(no ?? r.Name+(r.feminine?" взяла книжку":" узяв книжку")+"  •  "+Labels.Name(s));
+                });
+                give.Icon(kit.Of("a_Book"),"icon-s");
+                var price=give.Text("","number");
+                live.Add(()=>{ price.Set(host.BookPrice(r,s).ToString()); give.SetEnabled(host.NoBook(r,s)==null); });
             }
         }
     }

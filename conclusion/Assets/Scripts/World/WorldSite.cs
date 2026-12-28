@@ -3,7 +3,7 @@ using Conclusion.AI;
 
 namespace Conclusion.World
 {
-    public enum SiteKind { Pantry, Bed, Berries, Timber, Field, Bench, Stone, Ore, Coal, Snare, Oven, Sulfur, Saltpeter, Merchant, Hunt, Office, Seat }
+    public enum SiteKind { Pantry, Bed, Berries, Timber, Field, Bench, Stone, Ore, Coal, Snare, Oven, Sulfur, Saltpeter, Merchant, Hunt, Office, Seat, Learn }
     public sealed class WorldSite : MonoBehaviour, INeedStation
     {
         public SiteKind kind;

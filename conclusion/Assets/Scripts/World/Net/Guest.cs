@@ -28,6 +28,7 @@ namespace Conclusion.World
         // What is left of a sharp edge, and how the families of the settlement regard him.
         public float keen;
         public Regard[] regards={};
+        public StudyData study=new();
     }
 
     // The guest's own things as they are sent to him.
@@ -78,6 +79,9 @@ namespace Conclusion.World
             }
             else
             {
+                // First the course that makes the backpack bigger, then what lies in it.
+                v.Study=Revive(past.study);
+                Apply(v.Fighter);
                 Fill(v.Bag,past.bag);
                 Unpack(past.skills,v.Skills);
                 v.Trade[0]=past.trade;
@@ -141,7 +145,7 @@ namespace Conclusion.World
         }
         static GuestData PackSelf(Visitor v)=>new(){id=v.Id,name=v.Name,at=v.transform.position,hand=v.InHand==Item.Count?"":v.InHand.ToString(),
             bag=List(i=>v.Bag[i]),skills=Pack(v.Skills),trade=v.Trade[0],health=v.Health,
-            worn=v.Fighter.wears,armour=v.Fighter.ArmourLeft,load=v.Fighter.Load,look=v.Look,fresh=v.Fighter.Fresh,freshGain=v.Fighter.FreshGain,full=v.Fighter.Full,keen=v.Fighter.Keen};
+            worn=v.Fighter.wears,armour=v.Fighter.ArmourLeft,load=v.Fighter.Load,look=v.Look,fresh=v.Fighter.Fresh,freshGain=v.Fighter.FreshGain,full=v.Fighter.Full,keen=v.Fighter.Keen,study=v.Study.Copy()};
         GuestData[] CaptureGuests()
         {
             var all=new List<GuestData>(absent);
@@ -186,6 +190,7 @@ namespace Conclusion.World
             p.own.fresh=Mathf.Ceil(v.Fighter.Fresh/15)*15;
             p.own.full=Mathf.Ceil(v.Fighter.Full/15)*15;
             p.own.keen=Mathf.Ceil(v.Fighter.Keen/15)*15;
+            p.own.study=Rounded(v.Study);
             if(v.Nursing!=null) { p.lifts=CallName(v.Nursing); p.liftShare=v.Nursing.Help/hunt.reviveSeconds; }
             p.raid=Raiding?RaidLot:Nowhere;
             if(EstateOf(v) is {} home) { p.lot=home.Lot; p.room=home.Store.Capacity; p.store=List(i=>home.Store[i]); }
@@ -271,6 +276,7 @@ namespace Conclusion.World
             int sum=Market.Quote(index,buy,quantity,v.Trade);
             var error=Market.Exchange(v.Bag,v.Bag,index,buy,quantity,revision,v.Trade);
             if(error!=null) return error;
+            Dealt(v.Fighter,buy,sum);
             SaveSoon();
             return $"{Labels.Name(marketConfig.goods[index].item)} ×{quantity}:  {(buy?"−":"+")}{sum} монет";
         }
@@ -326,6 +332,7 @@ namespace Conclusion.World
             Self.Help=p.help;
             lifts=p.lifts;
             liftShare=p.liftShare;
+            Own(p.own.study);
             Fill(Bag,p.own.bag);
             OwnEstate(p);
             Unpack(p.own.skills,hero);

@@ -49,7 +49,7 @@ namespace Conclusion.World
         {
             var l=new Look{at=Point(r),turn=r.ReadUInt16()*360f/65536,speed=r.ReadByte()*12f/255,hop=r.ReadByte()/255f,pull=r.ReadByte()/255f,yaw=r.ReadUInt16()*360f/65536,pitch=r.ReadSByte()};
             l.motion=r.ReadByte(); l.tool=r.ReadByte(); l.item=r.ReadByte(); l.flags=r.ReadByte(); l.shots=r.ReadByte(); l.hurts=r.ReadByte();
-            if(l.motion>(byte)VillagerPose.Motion.Dine || l.tool>=Tools.Length || l.item>(byte)Item.Count) throw new InvalidDataException();
+            if(l.motion>(byte)VillagerPose.Motion.Read || l.tool>=Tools.Length || l.item>(byte)Item.Count) throw new InvalidDataException();
             return l;
         }
         // An animal has only a place and a turn. A centimetre is fine enough for it.

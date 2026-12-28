@@ -39,7 +39,7 @@ public class MarketTests
     [Test] public void InstantResaleNeverPays()
     {
         foreach(var g in rules.goods)
-            for(int skill=0;skill<=5;skill++)
+            for(int skill=0;skill<=7;skill++) // five levels and a course of trade
                 for(int stock=1;stock<=60;stock++)
                     for(int n=1;n<=Mathf.Min(stock,10);n++)
                     {

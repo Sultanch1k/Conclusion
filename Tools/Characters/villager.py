@@ -248,6 +248,10 @@ forge=keys([(0,{**FO,'lean':10,'twist':-4,'armR':64,'elbowR':84,'outR':6,'wristR
 def scrape(t):
     u=.5+.5*s_(t,1,.25); return dict(legL=18,kneeL=22,legR=-12,kneeR=12,wideL=7,wideR=8,z=-.035-.02*u,lean=6+13*(1-u),nod=-4-8*(1-u),twist=3*s_(t),armR=48+44*u,armL=46+42*u,elbowR=46-8*u,elbowL=48-8*u,outR=-8,outL=-8,wristR=6-20*u,wristL=6-20*u,look=3*s_(t,1,.1))
 TRADES=[('Forge',1.2,forge),('Scrape',1.7,scrape)]
+# A book in both hands on a bench. Now and then the right hand turns a page.
+def read(t):
+    k=max(0,s_(t,1,.30)-.6)/.4; return {**SI,'lean':11+.8*s_(t,2),'armR':17+5*k,'armL':17,'elbowR':90+7*k,'elbowL':90,'outR':-12-9*k,'outL':-12,'rollR':14*k,'rollL':0,'turnR':-25,'turnL':-25,'wristR':6*k,'wristL':0,'nod':17+1.5*s_(t,2,.1),'look':5*s_(t,1,.05)}
+STUDY=[('Read',6,read)]
 BLOWS=[('Hew',.52,hew),('Slash',.52,slash),('Back',.52,back),('Punch',.46,punch)]
 CLIPS=[('Idle',4,idle),('Walk',1.0,gait(25,46,24,3,.018,16,.10)),('Run',.64,gait(40,82,42,13,.034,74,.02)),('Chop',1.25,chop),('Gather',2.4,gather),('Reap',1.7,reap),('Sleep',4,sleep),('Trade',5,trade),('Jump',.66,jump),('Talk',3.2,talk),('Hold',4,hold),('Carry',4,carry)]
 
@@ -266,7 +270,7 @@ if A[0]=='poses':
     gloss(); tool={'Chop':'Tool_Axe','Reap':'Tool_Sickle','Hew':'Tool_Axe','Slash':'Tool_Axe','Back':'Tool_Axe','Forge':'Tool_Axe'}
     o,obs=assemble(o_['parts'].split()+['Tool_Axe','Tool_Sickle'],(1.,)); first=True
     for spec in A[2:]:
-        n,t=spec.split(':'); c=next(c for c in CLIPS+BLOWS+SITS+TRADES if c[0]==n)
+        n,t=spec.split(':'); c=next(c for c in CLIPS+BLOWS+SITS+TRADES+STUDY if c[0]==n)
         if n not in bpy.data.actions: clip(o,*c)
         o.animation_data.action=bpy.data.actions[n]; o.animation_data.action_slot=bpy.data.actions[n].slots[0]
         bpy.context.scene.frame_set(round(float(t)*c[1]*30))
@@ -281,13 +285,13 @@ if A[0]=='blows':
     if bpy.context.mode!='OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
     for b in o.pose.bones: b.rotation_quaternion=(1,0,0,0); b.location=(0,0,0)
     bpy.ops.export_scene.fbx(filepath=TEX+'Blows.fbx',object_types={'ARMATURE'},add_leaf_bones=False,apply_scale_options='FBX_SCALE_ALL',bake_anim=True,bake_anim_use_all_actions=True,bake_anim_use_nla_strips=False,bake_anim_simplify_factor=.1,use_armature_deform_only=True,path_mode='STRIP')
-if A[0] in('sits','trades'):
+if A[0] in('sits','trades','study'):
     # Only bones and moves. The avatar of Villager.fbx reads them.
     o=rig(); bpy.context.scene.render.fps=30
-    for c in SITS if A[0]=='sits' else TRADES: clip(o,*c)
+    for c in dict(sits=SITS,trades=TRADES,study=STUDY)[A[0]]: clip(o,*c)
     if bpy.context.mode!='OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
     for b in o.pose.bones: b.rotation_quaternion=(1,0,0,0); b.location=(0,0,0)
-    bpy.ops.export_scene.fbx(filepath=TEX+('Sits.fbx' if A[0]=='sits' else 'Trades.fbx'),object_types={'ARMATURE'},add_leaf_bones=False,apply_scale_options='FBX_SCALE_ALL',bake_anim=True,bake_anim_use_all_actions=True,bake_anim_use_nla_strips=False,bake_anim_simplify_factor=.1,use_armature_deform_only=True,path_mode='STRIP')
+    bpy.ops.export_scene.fbx(filepath=TEX+dict(sits='Sits.fbx',trades='Trades.fbx',study='Study.fbx')[A[0]],object_types={'ARMATURE'},add_leaf_bones=False,apply_scale_options='FBX_SCALE_ALL',bake_anim=True,bake_anim_use_all_actions=True,bake_anim_use_nla_strips=False,bake_anim_simplify_factor=.1,use_armature_deform_only=True,path_mode='STRIP')
 if A[0]=='export':
     for m in MATS+['Eye']: bpy.data.materials.new(m)
     o,obs=assemble(list(P.PARTS))

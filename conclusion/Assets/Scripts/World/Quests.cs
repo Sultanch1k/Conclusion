@@ -165,7 +165,7 @@ namespace Conclusion.World
         public string FinishQuest(string sender,string id)
         {
             if(Visiting) return AskErrand(sender,id,Errand.Finish);
-            return IsServer && sender==Owner?Finish(mine,AtMarket,Bag,Store,id,out _):Gone;
+            return IsServer && sender==Owner?Finish(Hero,mine,AtMarket,Bag,Store,id,out _):Gone;
         }
         public bool DropQuest(string sender,string id)
         {

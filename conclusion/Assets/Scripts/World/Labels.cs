@@ -21,6 +21,18 @@ namespace Conclusion.World
             Course.Tactics=>"Як ставити людей у бою й коли відступати", Course.Supply=>"Харч, зброя та вози для загону", Course.Administration=>"Люди, повинності та скарги громади",
             Course.Diplomacy=>"Листи, перемовини й угоди", Course.Trade=>"Ціни, запаси та домовленості з купцями", _=>"Скарбниця, збори та видатки"
         };
+        // The deed of a course, as in "3 of 8".
+        public static string Deed(Course c)=>c switch
+        {
+            Course.Tactics=>"здолані звірі й розбійники", Course.Supply=>"припаси, привезені людям", Course.Administration=>"здобуток вашої родини",
+            Course.Diplomacy=>"розмови з родинами Криничного", Course.Trade=>"торг із Микитою, монет", _=>"зароблені монети"
+        };
+        public static string Gain(Course c,CourseRules r)=>c switch
+        {
+            Course.Tactics=>$"Ваші удари й постріли на {Percent(r.damage)}% сильніші", Course.Supply=>$"Ще {r.slots} місця в наплічнику", Course.Administration=>$"Родина працює на {Percent(r.kin)}% швидше",
+            Course.Diplomacy=>$"Приязнь сусідів росте на {Percent(r.warmth)}% швидше", Course.Trade=>"Кращі ціни в крамниці Микити", _=>$"Доручення платять на {Percent(r.rewards)}% більше"
+        };
+        static int Percent(float share)=>UnityEngine.Mathf.RoundToInt(share*100);
         public static string Trait(string t,bool f)=>t switch
         {
             "Hardworking"=>f?"Працьовита":"Працьовитий", "Lazy"=>f?"Лінива":"Лінивий", "Frugal"=>f?"Ощадлива":"Ощадливий", "Glutton"=>"Ненажера",

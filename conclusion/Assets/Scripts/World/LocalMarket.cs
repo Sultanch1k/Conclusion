@@ -13,6 +13,8 @@ namespace Conclusion.World
         public int Revision {get; private set;}
         public int Experience {get; private set;}
         public int Skill => farm.Level(Experience);
+        // A course of trade adds this to the skill, for the player at this computer.
+        public int Bargain {get; internal set;}
 
         public LocalMarket(MarketConfig rules,FarmConfig farm)
         {
@@ -108,7 +110,7 @@ namespace Conclusion.World
         }
 
         // A guest has a trading practice of his own, the goods and the money of the merchant are the same for all.
-        int SkillOf(int[] own)=>own==null?Skill:farm.Level(own[0]);
+        int SkillOf(int[] own)=>own==null?Skill+Bargain:farm.Level(own[0])+own[1];
         internal void Stamp(int revision)=>Revision=revision;
         public int Quote(int index,bool buy,int quantity,int[] own=null)
         {

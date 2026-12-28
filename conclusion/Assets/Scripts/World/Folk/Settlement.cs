@@ -136,6 +136,7 @@ namespace Conclusion.World
                 case Favour.Mend: if(bag[Item.Armour]==0) return "Немає броні"; if(f.ArmourLeft>=.999f) return "Броня ціла"; break;
                 case Favour.Supper: if(f.Full>Folk.supper*.8f && f.Health>=hunt.health-1) return "Ви ще ситі"; break;
                 case Favour.Cure: if(f.Health>=hunt.health-1) return "Ви здорові"; break;
+                case Favour.Teach: if(farm.Level(f.Skills.xp[(int)s.skill])>=Folk.teaches) return "Більше тут навчитися нічого"; break;
                 case Favour.Brew: if(f.FreshGain>=Folk.brewGain && f.Fresh>(f.FreshGain>Folk.brewGain?60:Folk.brew*.8f)) return "Ви ще бадьорі"; break;
             }
             if(s.a>0 && bag[s.first]<s.a) return "Бракує:  "+Labels.Name(s.first).ToLower();
@@ -159,7 +160,7 @@ namespace Conclusion.World
             h.sold[service]++;
             if(s.uses!=Item.Count) h.stock[(int)s.uses]-=s.Spends;
             float warm=Mathf.Min(Folk.deal,Folk.dealMost-r.deals);
-            if(warm>0) { r.deals+=warm; Warm(r,warm); }
+            if(warm>0) { r.deals+=warm; Warm(r,warm*Warmth(f)); }
             FolkRevision++;
             switch(s.kind)
             {
@@ -170,6 +171,9 @@ namespace Conclusion.World
                     f.Health=Mathf.Min(hunt.health,f.Health+Folk.supperHealth);
                     return $"Смачного!  Праця +{Mathf.RoundToInt(Rest.fullGain*100)}% на {Mathf.RoundToInt(Folk.supper/60)} хв";
                 case Favour.Cure: f.Health=hunt.health; return "Рани загоєно";
+                case Favour.Teach:
+                    Train(f,s.skill,s.xp);
+                    return $"Ви багато побачили  •  {Labels.Name(s.skill)}";
                 case Favour.Brew:
                     f.Fresh=Folk.brew;
                     f.FreshGain=Folk.brewGain;
@@ -196,7 +200,9 @@ namespace Conclusion.World
             f.Bag.Commit(purse);
             h.stock[(int)w.item]+=n;
             float warm=Mathf.Min(coins*Folk.perCoin,Folk.goodsMost-r.goods);
-            if(warm>0) { r.goods+=warm; Warm(r,warm); }
+            if(warm>0) { r.goods+=warm; Warm(r,warm*Warmth(f)); }
+            Deed(f,Course.Supply,n);
+            Deed(f,Course.Finance,coins);
             FolkRevision++;
             ok=true;
             return $"{Labels.Name(w.item)} ×{n}  •  +{coins} монет";
@@ -266,7 +272,7 @@ namespace Conclusion.World
                 case Parley.Talk:
                     t.Hear(n.called,Chat(t,r,h,n));
                     t.tale++;
-                    if(!r.talked) { r.talked=true; Warm(r,Folk.talk); }
+                    if(!r.talked) { r.talked=true; Warm(r,Folk.talk*Warmth(f)); Deed(f,Course.Diplomacy,1); }
                     break;
                 case Parley.News:
                     if(!h.Rule.news) return false;
@@ -280,7 +286,7 @@ namespace Conclusion.World
                     if(ok) { note=Provide(f,r,h,index); t.Hear(n.called,h.Rule.services[index].kind switch
                     {
                         Favour.Sharpen=>"Тепер вона й камінь візьме.", Favour.Mend=>"Носіть здорові. Краще, щоб не знадобилося.", Favour.Supper=>"Їжте, поки гаряче!",
-                        Favour.Cure=>"До весілля загоїться. Бережіть себе.", Favour.Brew=>"Пийте помалу, воно гірке.", _=>"Беріть, на здоров’я."
+                        Favour.Cure=>"До весілля загоїться. Бережіть себе.", Favour.Brew=>"Пийте помалу, воно гірке.", Favour.Teach=>"Руки запам’ятають. Приходьте ще.", _=>"Беріть, на здоров’я."
                     }); }
                     break;
                 case Parley.Give:

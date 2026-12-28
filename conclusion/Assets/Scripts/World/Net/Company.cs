@@ -15,7 +15,9 @@ namespace Conclusion.World
         internal int Slot, Look;
         internal Stock Bag;
         internal readonly Worker Skills=new();
-        internal readonly int[] Trade={0};
+        // The practice in trade, and what the course of trade adds to it.
+        internal readonly int[] Trade={0,0};
+        internal StudyData Study=new();
         internal readonly Errands Errands=new();
         internal readonly Ties Ties=new();
         internal Item Grip=Item.Count;
