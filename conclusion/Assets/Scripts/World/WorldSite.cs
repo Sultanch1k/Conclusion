@@ -3,20 +3,22 @@ using Conclusion.AI;
 
 namespace Conclusion.World
 {
-    public enum SiteKind { Pantry, Bed, Berries, Timber, Field, Bench, Stone, Ore, Coal, Snare, Oven, Sulfur, Saltpeter, Merchant, Hunt, Office, Seat, Learn }
+    public enum SiteKind { Pantry, Bed, Berries, Timber, Field, Bench, Stone, Ore, Coal, Snare, Oven, Sulfur, Saltpeter, Merchant, Hunt, Office, Seat, Learn, Forge, Kiln, Trestle, Clay, Oak, Vein }
     public sealed class WorldSite : MonoBehaviour, INeedStation
     {
         public SiteKind kind;
         public Transform access;
         [UnityEngine.Serialization.FormerlySerializedAs("units")]
         [SerializeField] int remaining;
+        [Tooltip("What a deep vein gives")] [SerializeField] Item vein=Item.Ore;
         public Stock FoodStore { get; internal set; }
         public Plot Plot { get; internal set; }
         // The lot of the player who owns it. -1 belongs to the old yard or to nobody.
         public int Lot { get=>lot; internal set=>lot=value; }
         [SerializeField] int lot=-1;
         Workshop shop;
-        public Workshop Shop => kind is SiteKind.Bench or SiteKind.Oven?shop??=new Workshop():null;
+        public Workshop Shop => Makes(kind)?shop??=new Workshop():null;
+        public static bool Makes(SiteKind k) => k is SiteKind.Bench or SiteKind.Oven or SiteKind.Forge or SiteKind.Kiln or SiteKind.Trestle;
         // The soil of a field somebody has laid out. It is worked from any place on it, not only from the one where relatives stand.
         internal Collider Ground;
         // A tree, a boulder or a bush of the forest: its number there and half of its width. People work from any side of it.
@@ -73,6 +75,7 @@ namespace Conclusion.World
             SiteKind.Berries=>Item.Food, SiteKind.Timber=>Item.Wood, SiteKind.Stone=>Item.Stone,
             SiteKind.Ore=>Item.Ore, SiteKind.Coal=>Item.Coal, SiteKind.Snare=>Item.Hide,
             SiteKind.Sulfur=>Item.Sulfur, SiteKind.Saltpeter=>Item.Saltpeter,
+            SiteKind.Clay=>Item.Clay, SiteKind.Oak=>Item.Oak, SiteKind.Vein=>vein,
             _=>Item.Count
         };
         internal void Refresh(double now,FarmConfig config)

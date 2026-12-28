@@ -42,6 +42,8 @@ namespace Conclusion.World
         public bool furnished;
         // The number of the lot where the host lives plus one. Zero is the old yard, as in older files.
         public int home;
+        // What the old yard has reached, see LadderRules.
+        public string[] rungs={};
         // The settlement by the well. No homes means the file is older than it.
         public FolkData folk=new();
 
@@ -59,9 +61,9 @@ namespace Conclusion.World
                 Array.TrueForAll(plots,p=>(uint)p.stage<=(uint)Phase.Harvesting && Good(p.ripeAt) && Good(p.labour) && p.labour>=0 && Good(p.remainder) && p.remainder>=0 && p.seedYield>=0) &&
                 Array.TrueForAll(sites,s=>s.units>=0 && s.full>=0 && Good(s.restoreAt)) &&
                 Array.TrueForAll(family,f=>Near(f.at) && Good(f.turn) && Share(f.satiety) && Share(f.energy) && Share(f.health) && Share(f.social) && Good(f.lastTalk) && Near(f.post) && Fine(f.skills) && Fine(f) && Good(f.learnLeft) && f.learnLeft>=0 && f.estate>=0 && f.look>=0) &&
-                Array.TrueForAll(buildings,b=>!string.IsNullOrEmpty(b.id) && Near(b.at) && Good(b.turn) && Good(b.started) && Good(b.done) && Good(b.strength) && b.estate>=0) &&
-                Array.TrueForAll(estates,e=>e!=null && e.lot>=0 && e.owner!=null && e.name!=null && Fine(e.store) && Fine(e.raid)) &&
-                Array.TrueForAll(guests,g=>g!=null && !string.IsNullOrEmpty(g.id) && Near(g.at) && Fine(g.bag) && Fine(g.skills) && g.trade>=0 && Good(g.health) && g.health<=100 && Good(g.reputation) && g.reputation<=100 && g.quests!=null && Array.TrueForAll(g.quests,q=>q!=null && q.Good()) && g.armour>0 && g.armour<=1 && g.load>=0 && g.load<=1 && Worth(g.fresh,g.freshGain,g.full) && Worth(g.keen,0,0) && g.side<=(byte)Side.Crown && Fine(g.regards) && g.study!=null && g.study.Good()) &&
+                Array.TrueForAll(buildings,b=>!string.IsNullOrEmpty(b.id) && Near(b.at) && Good(b.turn) && Good(b.started) && Good(b.done) && Good(b.strength) && b.estate>=0 && b.level>=0 && Good(b.upFrom) && Good(b.upTo)) &&
+                Array.TrueForAll(estates,e=>e!=null && e.lot>=0 && e.owner!=null && e.name!=null && e.rungs!=null && Fine(e.store) && Fine(e.raid)) && rungs!=null && Whole(hero.tools) &&
+                Array.TrueForAll(guests,g=>g!=null && !string.IsNullOrEmpty(g.id) && Whole(g.tools) && Near(g.at) && Fine(g.bag) && Fine(g.skills) && g.trade>=0 && Good(g.health) && g.health<=100 && Good(g.reputation) && g.reputation<=100 && g.quests!=null && Array.TrueForAll(g.quests,q=>q!=null && q.Good()) && g.armour>0 && g.armour<=1 && g.load>=0 && g.load<=1 && Worth(g.fresh,g.freshGain,g.full) && Worth(g.keen,0,0) && g.side<=(byte)Side.Crown && Fine(g.regards) && g.study!=null && g.study.Good()) &&
                 Array.TrueForAll(packs,p=>p!=null && !string.IsNullOrEmpty(p.id) && p.owner!=null && Near(p.at) && Fine(p.goods) && Good(p.until) && p.wear>0 && p.wear<=1) &&
                 Array.TrueForAll(crafts,c=>c!=null && Good(c.started) && Good(c.finish)) && built>=0 &&
                 Array.TrueForAll(quests,q=>q!=null && q.Good()) && study!=null && study.Good() && Fine(raid) && Good(reputation) && reputation<=100 && Good(nextEvent) &&
@@ -69,6 +71,7 @@ namespace Conclusion.World
             return ok?null:"Файл пошкоджено";
         }
 
+        static bool Whole(float[] left)=>left!=null && Array.TrueForAll(left,v=>v>0 && v<=1);
         static bool Good(double v)=>!double.IsNaN(v) && !double.IsInfinity(v);
         static bool Worth(float fresh,float gain,float full)=>fresh>=0 && fresh<=7200 && gain>=0 && gain<=1 && full>=0 && full<=7200;
         internal static bool Fine(FolkData d)=>d!=null && d.homes!=null && Array.TrueForAll(d.homes,h=>h!=null && h.id!=null && Fine(h.stock) && Fine(h.sold)) && Fine(d.regards) && HamletServer.Fine(d.ranks);
@@ -99,6 +102,8 @@ namespace Conclusion.World
         public float fresh, freshGain, full, keen;
         // Whose subject he is, see Side. Older files know only the first one.
         public byte side;
+        // What is left of the tools, see Gear.Worn. Empty: all of them are new.
+        public float[] tools={};
     }
     [Serializable] public sealed class MarketData { public int cash, experience, day; public Amount[] goods={}, bought={}, sold={};
         // Demand and the cart, added later in version 1. Era 0 is a merchant from before that.
@@ -118,6 +123,9 @@ namespace Conclusion.World
         public bool ready;
         // The number of the lot plus one. Zero is the old yard, as in older files.
         public int estate;
+        // How many times it has been made better and the work on the next step.
+        public int level;
+        public double upFrom, upTo;
     }
     [Serializable] public struct SiteData { public string id; public int units, full; public double restoreAt; }
     [Serializable] public sealed class PersonData

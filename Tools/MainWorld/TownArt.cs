@@ -31,9 +31,10 @@ public static partial class FolkArt
         lod.RecalculateBounds();
     }
     // The same room, doors and walls as the house of the hamlet, in logs and under shingles.
-    static void TownHouse()
+    static void TownHouse()=>Room("HouseTown","Town_");
+    static void Room(string name,string part)
     {
-        var root=new GameObject("HouseTown");
+        var root=new GameObject(name);
         var h=root.AddComponent<House>();
         root.AddComponent<NavMeshModifier>().ignoreFromBuild=true;
         Transform Empty(string n,Transform parent) { var t=new GameObject(n).transform; t.SetParent(parent,false); return t; }
@@ -48,15 +49,15 @@ public static partial class FolkArt
         Whole("House_Door",hinge);
         h.door=hinge;
         kit=town;
-        h.cover=new[]{Side("Town_Roof").gameObject,Side("Town_Porch").gameObject};
+        h.cover=new[]{Side(part+"Roof").gameObject,Side(part+"Porch").gameObject};
         var names=new[]{"Front","Back","Left","Right"};
-        h.walls=names.Select(n=>Side("Town_"+n)).ToArray();
-        h.stubs=names.Select(n=>Side("Town_"+n+"Low")).ToArray();
+        h.walls=names.Select(n=>Side(part+n)).ToArray();
+        h.stubs=names.Select(n=>Side(part+n+"Low")).ToArray();
         if(h.walls[2].GetComponentInChildren<Renderer>().bounds.center.x>0) { (h.walls[2],h.walls[3])=(h.walls[3],h.walls[2]); (h.stubs[2],h.stubs[3])=(h.stubs[3],h.stubs[2]); }
         foreach(var w in h.walls) Debug.Log("ART wall "+w.name+" "+w.GetComponentInChildren<Renderer>().bounds);
         foreach(var s in h.stubs) s.gameObject.SetActive(false);
         Debug.Log("ART roof "+h.cover[0].GetComponentInChildren<Renderer>().bounds+" door "+hinge.GetComponentInChildren<Renderer>().bounds);
-        PrefabUtility.SaveAsPrefabAsset(root,Yard+"HouseTown.prefab");
+        PrefabUtility.SaveAsPrefabAsset(root,Yard+name+".prefab");
         Object.DestroyImmediate(root);
     }
     // A building with a room above the head of whoever walks through it.

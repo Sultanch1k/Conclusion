@@ -162,7 +162,8 @@ namespace Conclusion.World
             if(s.uses!=Item.Count && h.Has(s.uses)<s.Spends) return "Самим забракло:  "+Labels.Name(s.uses).ToLower();
             switch(s.kind)
             {
-                case Favour.Sharpen: if(bag[Item.Axe]==0) return "Немає сокири"; if(f.Keen>Folk.edge*.8f) return "Сокира ще гостра"; break;
+                case Favour.Sharpen: if(Array.TrueForAll(Gear.Worn,i=>bag[i]==0)) return "Немає ні сокири, ні кайла"; if(f.Keen>Folk.edge*.8f) return "Лезо ще гостре"; break;
+                case Favour.Fix: if(Dullest(f)==Item.Count) return Array.TrueForAll(Gear.Worn,i=>bag[i]==0)?"Немає ні сокири, ні кайла":"Інструмент цілий"; break;
                 case Favour.Mend: if(bag[Item.Armour]==0) return "Немає броні"; if(f.ArmourLeft>=.999f) return "Броня ціла"; break;
                 case Favour.Supper: if(f.Full>Folk.supper*.8f && f.Health>=hunt.health-1) return "Ви ще ситі"; break;
                 case Favour.Cure: if(f.Health>=hunt.health-1) return "Ви здорові"; break;
@@ -198,6 +199,7 @@ namespace Conclusion.World
             {
                 case Favour.Sharpen: f.Keen=Folk.edge; return $"Сокиру нагострено  •  праця +{Mathf.RoundToInt(Folk.edgeGain*100)}% на {Mathf.RoundToInt(Folk.edge/60)} хв";
                 case Favour.Mend: f.ArmourLeft=1; return "Броня знову ціла";
+                case Favour.Fix: var tool=Dullest(f); f.Hone(tool,1); return Labels.Name(tool)+"  •  полагоджено";
                 case Favour.Supper:
                     f.Full=Mathf.Max(f.Full,Folk.supper);
                     f.Health=Mathf.Min(hunt.health,f.Health+Folk.supperHealth);
@@ -216,9 +218,9 @@ namespace Conclusion.World
                 default: return $"{Labels.Name(s.gives)} ×{s.n}";
             }
         }
-        static bool Edged(WorldSite s)=>s && (s.kind is SiteKind.Timber or SiteKind.Stone or SiteKind.Ore or SiteKind.Coal or SiteKind.Sulfur or SiteKind.Saltpeter);
+        static bool Edged(WorldSite s)=>s && (s.kind is SiteKind.Timber or SiteKind.Stone or SiteKind.Ore or SiteKind.Coal or SiteKind.Sulfur or SiteKind.Saltpeter or SiteKind.Clay or SiteKind.Oak or SiteKind.Vein);
         // Rest and food help with any work, a sharp axe only where it cuts.
-        internal double Vigour(Fighter f,WorldSite s)=>Vigour(f)+(f.Keen>0 && f.Bag[Item.Axe]>0 && Edged(s)?Folk.edgeGain:0);
+        internal double Vigour(Fighter f,WorldSite s)=>Vigour(f)+(f.Keen>0 && Edged(s) && ToolFor(s,f)!=Item.Count?Folk.edgeGain:0);
 
         // ------------------------------------------------------------ what they need
         public int Room(FolkHouse h,Want w)=>Mathf.Max(0,Hold(h,w)-h.Has(w.item));
@@ -329,7 +331,7 @@ namespace Conclusion.World
                     ok=note==null;
                     if(ok) { note=Provide(f,t,r,h,index); t.Hear(n.called,h.Rule.services[index].kind switch
                     {
-                        Favour.Sharpen=>"Тепер вона й камінь візьме.", Favour.Mend=>"Носіть здорові. Краще, щоб не знадобилося.", Favour.Supper=>"Їжте, поки гаряче!",
+                        Favour.Sharpen=>"Тепер вона й камінь візьме.", Favour.Mend=>"Носіть здорові. Краще, щоб не знадобилося.", Favour.Fix=>"Іще послужить. Тільки не бийте ним по чому попало.", Favour.Supper=>"Їжте, поки гаряче!",
                         Favour.Cure=>"До весілля загоїться. Бережіть себе.", Favour.Brew=>"Пийте помалу, воно гірке.", Favour.Teach=>"Руки запам’ятають. Приходьте ще.",
                         Favour.Writ=>"Печатка справжня. Покажіть її, коли треба буде.", Favour.Citizen=>"Вписано. Відтепер ви тут свої.", Favour.Oath=>"Слово сказано при людях. Тримайтеся його.", _=>"Беріть, на здоров’я."
                     }); }

@@ -19,6 +19,7 @@ namespace Conclusion.World
             [Tooltip("Half width of the solid part, 0 for none")] public float trunk;
             public float tall=3;
             [Tooltip("Half width of the crown. It stops hiding the hero")] public float crown;
+            [Tooltip("Lowest and highest metre of the leaves. A crown high above the ground gives way only where it hangs in the line of sight")] public Vector2 leaves;
             [Tooltip("What people take here, how much there is, and the game hours until it is whole again. 0 units: only a picture")] public SiteKind gives;
             public int units;
             public float hours=96;
@@ -96,7 +97,8 @@ namespace Conclusion.World
             for(int i=0;i<kinds.Length;i++) for(int j=0;j<4;j++) crowds[i,j]=new Crowd();
         }
 
-        // One object for every part of the land carries all trunks that stand there.
+        // One object for every part of the land carries all trunks that stand there. The camera passes them, because a tree in its way is not drawn.
+        internal const string Trunks="Trunks";
         public void Plant(Transform parent)
         {
             Load();
@@ -109,7 +111,7 @@ namespace Conclusion.World
                 int c=CellOf(t.at);
                 if(!parts.TryGetValue(c,out var g))
                 {
-                    parts[c]=g=new GameObject("Trunks"){isStatic=true};
+                    parts[c]=g=new GameObject(Trunks){isStatic=true};
                     g.transform.SetParent(parent,false);
                 }
                 float r=k.trunk*t.size, h=Mathf.Max(k.tall*t.size,r*2);
@@ -141,6 +143,7 @@ namespace Conclusion.World
         public Vector3 Place(int id)=>trees[spot[id]].at;
         public float Girth(int id) { var t=trees[spot[id]]; return (kinds[t.kind].trunk>0?kinds[t.kind].trunk:.45f)*t.size; }
 
+        static bool Trunk(Kind k)=>k.gives is SiteKind.Timber or SiteKind.Oak;
         // The nearest thing somebody can reach with the hand, or -1.
         public int Near(Vector3 at,float reach)
         {
@@ -185,7 +188,7 @@ namespace Conclusion.World
             if(solid!=null && solid[i] is CapsuleCollider c) { c.height=.5f; c.center=trees[i].at+Vector3.up*.2f; }
             else if(solid!=null && solid[i]) solid[i].enabled=false;
             var k=kinds[trees[i].kind];
-            if(near==null || worker is not {} from || k.gives!=SiteKind.Timber || !view || (view.transform.position-trees[i].at).sqrMagnitude>120*120) return;
+            if(near==null || worker is not {} from || !Trunk(k) || !view || (view.transform.position-trees[i].at).sqrMagnitude>120*120) return;
             var t=trees[i];
             var kit=host && host.player && host.player.TryGetComponent<VillagerSound>(out var sound)?sound.kit:null;
             Falling.Begin(k.near,t.at,Quaternion.Euler(0,t.turn,0),t.size,t.at-from,kit?kit.fall:null);
@@ -227,8 +230,8 @@ namespace Conclusion.World
             {
                 var k=kinds[kind];
                 float grown=1-(float)((back-now)/(3600*Math.Max(1,k.hours)));
-                if(k.gives==SiteKind.Timber && grown>Sprout) size*=Mathf.Lerp(.14f,.85f,Mathf.InverseLerp(Sprout,1,grown));
-                else if(Array.FindIndex(kinds,x=>x.name==k.spent) is >=0 and var rest) kind=rest;
+                if(Trunk(k) && grown>Sprout) size*=Mathf.Lerp(.14f,.85f,Mathf.InverseLerp(Sprout,1,grown));
+                else if(Array.FindIndex(kinds,x=>x.name==k.spent) is >=0 and var rest) { kind=rest; if(k.gives==SiteKind.Oak) size*=1.4f; }
                 else size*=.35f;
             }
             var place=Matrix4x4.TRS(t.at,Quaternion.Euler(0,t.turn,0),Vector3.one*size);
@@ -242,7 +245,7 @@ namespace Conclusion.World
         readonly List<int> calm=new();
         internal void Shiver(int id,Vector3 from)
         {
-            if(near==null || cut.ContainsKey(id) || Of(id)?.gives!=SiteKind.Timber) return;
+            if(near==null || cut.ContainsKey(id) || Of(id) is not {} k || !Trunk(k)) return;
             var way=trees[spot[id]].at-from;
             way.y=0;
             shaken[id]=(Time.time,Vector3.Cross(Vector3.up,way.normalized));
@@ -313,6 +316,7 @@ namespace Conclusion.World
         {
             if(!host || !host.player) { hidden.Clear(); return; }
             var b=host.player.transform.position;
+            Vector3 eye=a, face=b+Vector3.up*1.3f;
             a.y=b.y=0;
             var line=b-a;
             float length=Mathf.Max(.01f,line.magnitude);
@@ -324,8 +328,23 @@ namespace Conclusion.World
                 for(int i=first[x+z*wide];i<first[x+z*wide+1];i++) if(Blocks(i,0)) hidden.Add(i);
             bool Blocks(int i,float more)
             {
-                float r=cut.ContainsKey(trees[i].id)?0:kinds[trees[i].kind].crown*trees[i].size;
+                var k=kinds[trees[i].kind];
+                float r=cut.ContainsKey(trees[i].id)?0:k.crown*trees[i].size;
                 if(r<=0) return false;
+                if(k.leaves.y>0)
+                {
+                    // The trunk of an old oak is wide enough to hide a man behind it.
+                    var root=trees[i].at-a;
+                    root.y=0;
+                    float at=Vector3.Dot(root,line);
+                    if(at>0 && at<length-.5f && (root-line*at).magnitude<k.trunk*trees[i].size+.15f+more) return true;
+                    // The crown is a ball in a space where its height equals its width.
+                    float half=(k.leaves.y-k.leaves.x)*trees[i].size/2, tall=r/half;
+                    var heart=trees[i].at+Vector3.up*(k.leaves.x*trees[i].size+half);
+                    Vector3 from=eye-heart, way=face-eye;
+                    from.y*=tall; way.y*=tall;
+                    return (from+way*Mathf.Clamp01(-Vector3.Dot(from,way)/way.sqrMagnitude)).magnitude<r+more;
+                }
                 var to=trees[i].at-a;
                 to.y=0;
                 float on=Mathf.Clamp(Vector3.Dot(to,line),0,Mathf.Max(0,length-1));

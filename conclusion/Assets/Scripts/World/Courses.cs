@@ -274,7 +274,7 @@ namespace Conclusion.World
 
         // ------------------------------------------------------------ what the finished courses give
         internal float Trained(Fighter f)=>Knows(f,Course.Tactics)?1+School.damage:1;
-        float KinPace(Relative r)=>r && Has(StudyOf(r.Household),Course.Administration)?1+School.kin:1;
+        float KinPace(Relative r)=>!r?1:(Has(StudyOf(r.Household),Course.Administration)?1+School.kin:1)*(float)StageKin(r.Lot);
         float Warmth(Fighter f)=>Knows(f,Course.Diplomacy)?1+School.warmth:1;
         int RewardFor(bool counts,Quest q)=>counts?Mathf.RoundToInt(q.reward*(1+School.rewards)):q.reward;
         public int RewardFor(Quest q)=>RewardFor(Passed(Course.Finance),q);

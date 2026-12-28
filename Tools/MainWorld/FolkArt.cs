@@ -73,7 +73,7 @@ public static partial class FolkArt
         var shell=new GameObject("Shell").transform;
         shell.SetParent(root.transform,false);
         shell.localRotation=Quaternion.Euler(0,180,0);
-        Predicate<string> roof=name=="Smithy"?m=>m=="Shingle":name=="Canopy"?m=>m=="Thatch":name=="Pavilion"?m=>m is "Canvas" or "CanvasB" or "Crimson":name=="Tent"?m=>m is "Canvas" or "CanvasB":m=>false;
+        Predicate<string> roof=name is "Smithy" or "Forge"?m=>m=="Shingle":name=="Canopy"?m=>m=="Thatch":name=="Pavilion"?m=>m is "Canvas" or "CanvasB" or "Crimson":name=="Tent"?m=>m is "Canvas" or "CanvasB":m=>false;
         var steps=new List<Renderer[]>();
         var covers=new List<Renderer>();
         foreach(var n in new[]{name,name+"_far"})

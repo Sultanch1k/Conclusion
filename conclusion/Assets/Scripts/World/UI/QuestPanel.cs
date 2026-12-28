@@ -16,7 +16,7 @@ namespace Conclusion.World
             System.Enum.TryParse<Item>(q.target,out var i)?i switch
             {
                 Item.Food or Item.Grain=>"Гайдукам і челяді треба харчів.", Item.Board or Item.Stone=>"Вал і частокіл просять ремонту.", Item.Leather=>"Потрібні ремені й чоботи для сторожі.",
-                Item.Powder=>"Порох у замку відсирів.", Item.Arrow=>"На валу бракує стріл.", Item.Ingot=>"Зброяреві нема з чого кувати.", _=>"Замкові це потрібно."
+                Item.Powder=>"Порох у замку відсирів.", Item.Arrow=>"На валу бракує стріл.", Item.Ingot or Item.Steel=>"Зброяреві нема з чого кувати.", Item.Brick or Item.Lime=>"Мури самі себе не полагодять.", Item.Nails or Item.Oak=>"Теслі стоять без діла.", _=>"Замкові це потрібно."
             }:"";
         static string ArmyCause(Quest q)=>q.kind==QuestKind.Hunt?q.Bear?"Ведмідь перейняв дорогу військовим роз’їздам.":q.Wolf?"Зграя лякає коней, і табун доводиться стерегти всю ніч.":"Кабани топчуть попас, де стоять військові коні.":
             System.Enum.TryParse<Item>(q.target,out var i)?i switch

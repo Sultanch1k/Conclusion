@@ -20,7 +20,8 @@ public class MapTests
         Assert.AreEqual(2, sites.Count(s => s.kind == SiteKind.Field));
         var houses = Object.FindObjectsByType<House>();
         Assert.AreEqual(1, houses.Count(h => h.standing && h.whose == -1), "Beds are the first furniture of this house");
-        Assert.AreEqual(11, houses.Count(h => h.standing && h.whose == House.Foreign), "Five families of the settlement and six of the town");
+        Assert.AreEqual(11, houses.Count(h => h.standing && h.whose == House.Foreign && !h.dark), "Five families of the settlement and six of the town");
+        Assert.AreEqual(1, houses.Count(h => h.dark), "The old adit is a room without windows");
         Assert.AreEqual(20, sites.Single(s => s.kind == SiteKind.Pantry).units);
         Assert.True(sites.Any(s => s.kind == SiteKind.Berries));
         Assert.True(sites.Any(s => s.kind == SiteKind.Timber));

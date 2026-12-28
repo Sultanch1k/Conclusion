@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Conclusion.World
 {
     // What a craftsman can do for a visitor besides selling a thing.
-    public enum Favour { Goods, Sharpen, Mend, Supper, Cure, Brew, Teach, Writ, Citizen, Oath }
+    public enum Favour { Goods, Sharpen, Mend, Supper, Cure, Brew, Teach, Writ, Citizen, Oath, Fix }
 
     [Serializable] public sealed class Service
     {
@@ -74,13 +74,16 @@ namespace Conclusion.World
                 {
                     new(){id="Edge",name="Нагострити сокиру",note="Рубати й добувати на чверть швидше, цього вистачає на 20 хвилин",kind=Favour.Sharpen,icon="Axe",coins=8},
                     new(){id="Mend",name="Полагодити броню",note="Знову ціла, як нова",kind=Favour.Mend,icon="Armour",first=Item.Leather,a=1,coins=12},
+                    new(){id="Fix",name="Полагодити інструмент",note="Береться за те, що ось-ось зламається",kind=Favour.Fix,icon="Pick",coins=9},
                     new(){id="Smelt",name="Виплавити залізо",note="Удвічі менше вугілля, ніж удома",gives=Item.Ingot,n=2,first=Item.Ore,a=2,second=Item.Coal,b=1,coins=3,daily=6,uses=Item.Coal},
                     new(){id="Arrows",name="Стріли з кованим вістрям",note="Ваша деревина, його залізо",gives=Item.Arrow,n=10,first=Item.Wood,a=2,coins=22,daily=4,uses=Item.Ore},
                     new(){id="Axe",name="Сокира",note="Викувана на замовлення",gives=Item.Axe,coins=38,daily=2,uses=Item.Coal},
+                    new(){id="Pick",name="Кайло",note="Для каменю, глини й руди. З ним удвічі легше",gives=Item.Pick,coins=44,daily=2,uses=Item.Coal},
+                    new(){id="Nails",name="Цвяхи",note="Жменя добрих кованих цвяхів",gives=Item.Nails,n=10,coins=24,daily=3,uses=Item.Ore},
                     new(){id="Sabre",name="Шабля",note="Таку кує лише для своїх",gives=Item.Sabre,first=Item.Ingot,a=2,coins=60,daily=1,trust=55,uses=Item.Coal},
                     new(){id="Craft",name="Урок біля горна",note="Покаже, як тримати метал. Досвід у ремеслі",kind=Favour.Teach,icon="a_Work",skill=Skill.Crafting,xp=15,coins=20,daily=1,trust=30}
                 },
-                wants=new[]{new Want(Item.Coal,12,4,6),new Want(Item.Ore,8,3,12)},
+                wants=new[]{new Want(Item.Coal,12,4,6),new Want(Item.Ore,8,3,12),new Want(Item.Brick,24,4,6)},
                 talk=new[]{"Залізо не любить лінивих. Поки гаряче, треба бити.","Добра сокира годує цілу родину.","Дим від горна видно аж на хуторі.","Колись кував і панам. Тепер більше сокири та лемеші."}},
             new(){id="Keeper",name="Шинкарі",place="Шинок",opens=10,closes=22,news=true,
                 services=new Service[]
@@ -88,7 +91,7 @@ namespace Conclusion.World
                     new(){id="Supper",name="Гаряча вечеря",note="Ситі працюють швидше ще чверть години, і рани гояться",kind=Favour.Supper,icon="Food",coins=6,uses=Item.Food},
                     new(){id="Road",name="Харчі в дорогу",note="Хліб, сало й сир на кілька днів",gives=Item.Food,n=5,coins=20,daily=4,uses=Item.Food}
                 },
-                wants=new[]{new Want(Item.Food,24,8,3),new Want(Item.Wood,16,5,3)},
+                wants=new[]{new Want(Item.Food,24,8,3),new Want(Item.Wood,16,5,3),new Want(Item.Lime,10,2,9)},
                 talk=new[]{"Хто голодний, той і сердитий. Сідайте до столу.","За цим столом мирилися й старшина, і чумаки.","Увечері тут збирається вся слобода.","Дров на піч іде більше, ніж борошна на хліб."}},
             new(){id="Tanner",name="Кушніри",place="Двір кушніра",opens=7,closes=18,
                 services=new Service[]
@@ -98,7 +101,7 @@ namespace Conclusion.World
                     new(){id="String",name="Лук із міцною тятивою",note="Тятива з жили, плечі з ясена",gives=Item.Bow,first=Item.Hide,a=1,coins=22,daily=1,uses=Item.Hide},
                     new(){id="Shoot",name="Урок стрільця",note="Навчить влучати, не псуючи шкури. Досвід у стрільбі",kind=Favour.Teach,icon="Bow",skill=Skill.Shooting,xp=15,coins=20,daily=1,trust=30}
                 },
-                wants=new[]{new Want(Item.Hide,6,2,26),new Want(Item.Wood,12,3,3)},
+                wants=new[]{new Want(Item.Hide,6,2,26),new Want(Item.Wood,12,3,3),new Want(Item.Lime,12,3,9)},
                 talk=new[]{"До запаху звикаєш за рік. Гості звикають довше.","Шкура козулі м’яка, кабаняча тримає удар.","Кора дуба, вода й терпіння. Ото й уся наука.","Зимою кожух дорожчий за коня."}},
             new(){id="Miller",name="Мірошники",place="Двір мірошника",opens=7,closes=18,
                 services=new Service[]
@@ -108,7 +111,7 @@ namespace Conclusion.World
                     new(){id="Grain",name="Мішок зерна",note="З його комори",gives=Item.Grain,n=10,coins=27,daily=3,uses=Item.Grain},
                     new(){id="Sow",name="Урок сівача",note="Розкаже, коли сіяти й коли чекати. Досвід у землеробстві",kind=Favour.Teach,icon="Grain",skill=Skill.Farming,xp=15,coins=20,daily=1,trust=30}
                 },
-                wants=new[]{new Want(Item.Grain,40,12,2),new Want(Item.Board,8,2,8)},
+                wants=new[]{new Want(Item.Grain,40,12,2),new Want(Item.Board,8,2,8),new Want(Item.Oak,6,1,14)},
                 talk=new[]{"Поки вітер дме, жорна не стоять.","Мірошник бачить, хто як сіяв.","Крила скриплять на дощ. Прислухайтеся.","Зерно любить сухе місце й чесну міру."}},
             new(){id="Healer",name="Знахарки",place="Хата знахарки",opens=6,closes=20,
                 services=new Service[]

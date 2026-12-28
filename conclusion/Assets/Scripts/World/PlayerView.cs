@@ -83,7 +83,7 @@ namespace Conclusion.World
             if(m!=null && m.leftButton.wasPressedThisFrame && !busy && (!hud || hud.Free && !hud.Placing))
             {
                 held=host.InHand is Item.Bow or Item.Musket;
-                works=host.InHand is Item.Axe or Item.Sabre or Item.Count;
+                works=host.InHand is Item.Sabre or Item.Count || Gear.Heavy(host.InHand);
                 if(host.InHand==Item.Food) host.Eat(me);
             }
             works&=pressed && !busy;
@@ -142,7 +142,7 @@ namespace Conclusion.World
             for(int i=0;i<n;i++)
             {
                 var h=hits[i];
-                if(h.distance>=free || h.distance<=0 && h.point==Vector3.zero) continue;
+                if(h.distance>=free || h.distance<=0 && h.point==Vector3.zero || h.collider is CapsuleCollider && h.transform.name==Forest.Trunks) continue;
                 if(home && (h.transform.IsChildOf(home.transform) || h.collider.GetComponentInParent<Building>() is {} b && (b.House==home || home.Inside(b.transform.position)) || home.Inside(h.point,.1f))) continue;
                 free=h.distance;
             }

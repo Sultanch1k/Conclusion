@@ -13,6 +13,8 @@ namespace Conclusion.World
         // Neither a lot nor the old yard, and not the number of a player without land.
         public const int Foreign=-3;
         [Tooltip("Roof and posts of the porch: gone while the hero is inside")] public GameObject[] cover;
+        [Tooltip("What lies above keeps its shadow, so it stays dark inside")] public bool dark;
+        [Tooltip("Lanterns that burn while the hero is inside")] public Transform[] lamps={};
         [Tooltip("Front, back, left, right, and what is left of each one when it sinks")] public Transform[] walls, stubs;
         [Tooltip("The leaf, turned about its hinge")] public Transform door;
         [Tooltip("Half of the room")] public Vector2 inner=new(3.86f,2.56f);
@@ -51,6 +53,7 @@ namespace Conclusion.World
             for(int s=-1;s<=1;s+=2) Wall(s<0?"Left":"Right",new((x+t/2)*s,high/2,0),new(t,high,z*2),new((x+t/2)*s,high/2,0),new(.1f,high,z*2));
             Wall("Lintel",new(0,(lintel+high)/2,-z-t/2),new(opening*2,high-lintel,t));
             Wall("Roof",new(0,(high+.12f+top)/2,eavesAt),new(eaves.x*2,top-high-.12f,eaves.y*2));
+            foreach(var l in lamps) Glow.Kindle(l,Vector3.down*.1f,8.5f,3.4f);
             Physics.SyncTransforms();
         }
         void Wall(string called,Vector3 at,Vector3 size,Vector3? hole=null,Vector3 bite=default)
@@ -112,7 +115,8 @@ namespace Conclusion.World
         internal static void Look(House within,Vector3 forward,float dt) { Within=within; foreach(var h in all) if(h) h.Show(h==within,forward,dt); }
         void Show(bool within,Vector3 forward,float dt)
         {
-            foreach(var c in cover) if(c && c.activeSelf==within) c.SetActive(!within);
+            if(dark) Darken(within);
+            else foreach(var c in cover) if(c && c.activeSelf==within) c.SetActive(!within);
             forward.y=0;
             forward=transform.InverseTransformDirection(forward.normalized);
             for(int i=0;i<walls.Length;i++)
@@ -129,6 +133,14 @@ namespace Conclusion.World
                 if(i<stubs.Length && stubs[i]) stubs[i].gameObject.SetActive(now>0);
                 if(i==0 && door) door.gameObject.SetActive(now<.5f);
             }
+        }
+        bool shaded;
+        void Darken(bool within)
+        {
+            if(shaded==within) return;
+            shaded=within;
+            foreach(var c in cover) foreach(var r in c.GetComponentsInChildren<Renderer>(true))
+                r.shadowCastingMode=within?UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly:UnityEngine.Rendering.ShadowCastingMode.On;
         }
         // The door opens before whoever comes near and closes behind him.
         internal void Swing(bool open,float dt)

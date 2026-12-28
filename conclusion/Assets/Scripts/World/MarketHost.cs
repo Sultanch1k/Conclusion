@@ -45,7 +45,7 @@ namespace Conclusion.World
             nextSupplyCheck=Seconds+60;
             bool available=false;
             foreach(var s in sites)
-                if(s.Renew(Seconds,marketConfig.renewalHours*3600)) available=true;
+                if(s.Renew(Seconds,marketConfig.renewalHours*3600*(s.kind==SiteKind.Vein?farm.veinRest:1))) available=true;
             // A blocked order gets another look every quarter of an hour, not only when a resource returns.
             if(Seconds>=nextRetry) { nextRetry=Seconds+900; available=true; }
             if(Regrow()) available=true;

@@ -22,16 +22,20 @@ namespace Conclusion.World
         Building shifted;
         bool moving;
         public bool Placing => plan!=null || dismantling || moving;
-        bool indoors, asked;
+        bool indoors, asked, ladder;
+        // The building somebody was sent here for.
+        string wanted;
 
         void DrawBuild()
         {
             var home=House.Within;
-            if(!asked) indoors=home && host.Ours(home.Lot);
+            if(!asked) { indoors=home && host.Ours(home.Lot); ladder=false; }
             var modes=page.Box("row tabs",true);
-            void Tab(string name,bool room) { Push(modes,"action tab"+(indoors==room?" on":""),()=>{ indoors=room; asked=true; drawn=0; },name); }
+            void Tab(string name,bool room,bool steps=false) { Push(modes,"action tab"+(indoors==room && ladder==steps?" on":""),()=>{ indoors=room; ladder=steps; asked=true; drawn=0; },name); }
             Tab("Надворі",false);
             Tab("У хаті",true);
+            Tab("Сходинки двору",false,true);
+            if(ladder) { DrawLadder(); return; }
             bool housed=!host.HasChest || host.CountOf("House")>0;
             if(indoors)
             {
@@ -41,6 +45,7 @@ namespace Conclusion.World
             }
             else page.Text(host.HasChest?"Матеріали беруться зі скрині. Будувати можна на своїй ділянці. Споруда росте сама, поки ви зайняті іншим.":"Матеріали беруться з комори. Споруда росте сама, поки ви зайняті іншим.","note dark");
             var grid=page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll").Box("builds",true);
+            if(!indoors) DrawSteps(grid);
             // In a room its own furniture comes first.
             var list=new List<Buildable>(host.farm.build.list);
             if(indoors) list=list.FindAll(b=>b.spot==Spot.Room); else list.RemoveAll(b=>b.spot==Spot.Room);
@@ -52,23 +57,17 @@ namespace Conclusion.World
                 var b=one;
                 var card=Push(grid,"section build-card",()=>
                 {
-                    if(!host.CanPay(b)) { host.Report(host.HasChest?"У скрині бракує матеріалів":"У коморі бракує матеріалів"); Sound(kit.sounds.error); return; }
+                    if(!host.CanPay(b)) { host.Report(Short(b.Cost)); Sound(kit.sounds.error); return; }
+                    wanted=null;
                     Begin(b);
                 });
                 card.EnableInClassList("poor",!host.CanPay(b));
+                card.EnableInClassList("wanted",wanted==b.id);
                 card.Icon(kit.Of(b.icon),"build-icon");
                 var t=card.Box("grow",true);
                 t.Text(b.name,"subtitle");
                 t.Text((host.HasChest && b.kind==SiteKind.Bed && b.station?"Тут ви отямитеся після поразки":b.note)+(b.comfort>0?"  •  затишок +"+b.comfort:""),"note");
-                var pay=t.Box("row build-pay",true);
-                void Cost(Item i,int n)
-                {
-                    if(i==Item.Count) return;
-                    pay.Icon(kit.Of(i),"icon-s");
-                    pay.Text(host.Store[i]+" / "+n,host.Store[i]>=n?"number":"number alert");
-                }
-                Cost(b.first,b.a);
-                Cost(b.second,b.b);
+                Pay(t,b.Cost);
                 int have=host.CountOf(b);
                 if(have>0) t.Text("Збудовано:  "+have,"note");
             }
@@ -78,6 +77,68 @@ namespace Conclusion.World
             var off=Push(foot,"action sell",()=>{ Show(Panel.None); dismantling=true; },"Розібрати споруду");
             off.SetEnabled(CanTakeDown);
             foot.Text("Повертається половина матеріалів","note gap");
+        }
+
+        void Pay(VisualElement parent,IEnumerable<Price> cost)
+        {
+            var pay=parent.Box("row build-pay",true);
+            foreach(var p in cost)
+            {
+                pay.Icon(kit.Of(p.item),"icon-s").tooltip=Labels.Name(p.item);
+                pay.Text(host.Store[p.item]+" / "+p.n,host.Store[p.item]>=p.n?"number":"number alert");
+            }
+        }
+        // What is missing and where it comes from, in one line.
+        string Short(IEnumerable<Price> cost)
+        {
+            foreach(var p in cost) if(host.Store[p.item]<p.n) return $"Бракує:  {Labels.Name(p.item).ToLower()} {p.n-host.Store[p.item]}  •  {Labels.From(p.item)}";
+            return "";
+        }
+        // Opens the list at the building somebody asked for.
+        void PlanFor(string id)
+        {
+            Show(Panel.Build);
+            indoors=ladder=false;
+            asked=true;
+            wanted=id;
+            drawn=0;
+        }
+
+        // Buildings that can be made better on their own place. The nearest of a kind is offered.
+        void DrawSteps(VisualElement grid)
+        {
+            var kinds=new HashSet<string>();
+            var list=new List<Building>(host.Buildings);
+            var me=host.player.transform.position;
+            list.RemoveAll(b=>!host.Ours(b.Lot) || !b.Ready || b.Next==null);
+            list.Sort((a,b)=>a.Improving!=b.Improving?(a.Improving?-1:1):Vector3.Distance(a.Closest(me),me).CompareTo(Vector3.Distance(b.Closest(me),me)));
+            foreach(var one in list)
+            {
+                if(!one.Improving && !kinds.Add(one.Rule.id)) continue;
+                var b=one;
+                var step=b.Next;
+                float sure=-10;
+                var card=Push(grid,"section build-card step-card",()=>
+                {
+                    var no=host.CheckStep(b);
+                    if(no!=null && !host.Store.Has(step.cost)) no=Short(step.cost);
+                    // Much goes into it, so it is asked for twice.
+                    if(no==null && Time.unscaledTime-sure>4) { sure=Time.unscaledTime; host.Report("Натисніть іще раз, щоб почати перебудову"); return; }
+                    no??=host.Improve(Me,b);
+                    Sound(no==null?kit.sounds.craft:kit.sounds.error);
+                    if(no!=null) host.Report(no);
+                });
+                card.EnableInClassList("poor",!b.Improving && !host.Store.Has(step.cost));
+                card.EnableInClassList("wanted",wanted==b.Rule.id);
+                card.Icon(kit.Of(step.icon),"build-icon");
+                var t=card.Box("grow",true);
+                t.Text($"{b.Name}  →  {step.name}","subtitle");
+                t.Text(step.note+(step.comfort>0?"  •  затишок +"+step.comfort:"")+(step.slots>0?$"  •  ще {step.slots} місць":""),"note");
+                if(!b.Improving) { Pay(t,step.cost); continue; }
+                var state=t.Text("","note dark");
+                var done=t.Bar("gold");
+                live.Add(()=>{ if(!b) return; done.Fill(b.UpProgress); state.Set("Триває робота  •  "+host.Eta(b.UpTo-host.Seconds)); });
+            }
         }
 
         bool CanTakeDown { get { foreach(var b in host.Buildings) if(host.Ours(b.Lot) && !b.Rule.gift) return true; return false; } }

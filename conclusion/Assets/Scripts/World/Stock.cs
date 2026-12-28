@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using static Conclusion.World.Item;
 
 namespace Conclusion.World
@@ -21,7 +22,7 @@ namespace Conclusion.World
             this.worn=worn;
         }
         internal void Grow(int slots) => Capacity=Math.Max(1,Capacity+slots);
-        public static bool Tool(Item i) => i is Axe or Bow or Armour or Sabre or Musket;
+        public static bool Tool(Item i) => i is Axe or Bow or Armour or Sabre or Musket or Pick or Saw or Sickle or SteelAxe or SteelPick;
         public static bool Shot(Item i) => i is Arrow or Bullet or Powder;
         // How many of these lie in the slots. The rest has a place of its own.
         public int Loose(Item i) => !worn?this[i]:Loose(i,this[i]);
@@ -73,15 +74,13 @@ namespace Conclusion.World
             Used=other.Used;
         }
 
-        public bool CanMake(Recipe r) => this[r.first]>=r.a && this[r.second]>=r.b &&
-            (r.product!=Powder || this[Sulfur]>0);
-
-        internal bool Spend(Recipe r)
+        public bool CanMake(Recipe r) => Has(FarmConfig.CostOf(r));
+        internal bool Spend(Recipe r) => Pay(FarmConfig.CostOf(r));
+        public bool Has(IEnumerable<Price> cost) { foreach(var p in cost) if(this[p.item]<p.n) return false; return true; }
+        internal bool Pay(IEnumerable<Price> cost)
         {
-            if(!CanMake(r)) return false;
-            Take(r.first,r.a);
-            if(r.b>0) Take(r.second,r.b);
-            if(r.product==Powder) Take(Sulfur,1);
+            if(!Has(cost)) return false;
+            foreach(var p in cost) if(p.n>0) Take(p.item,p.n);
             return true;
         }
         internal bool StoreHarvest(int grain,int seed)

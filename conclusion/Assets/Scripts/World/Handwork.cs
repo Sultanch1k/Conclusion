@@ -17,17 +17,18 @@ namespace Conclusion.World
 
         static bool Suits(Item held,WorldSite s)=>s && s.Product!=Item.Count && s.units>0 && held switch
         {
-            Item.Axe=>s.kind is not (SiteKind.Berries or SiteKind.Snare),
-            Item.Count=>s.kind!=SiteKind.Timber,
+            Item.Axe or Item.SteelAxe=>s.kind is not (SiteKind.Berries or SiteKind.Snare),
+            Item.Pick or Item.SteelPick=>Gear.For(s.kind).Length>0 && s.kind is not (SiteKind.Timber or SiteKind.Oak),
+            Item.Count=>s.kind is not (SiteKind.Timber or SiteKind.Oak),
             _=>false
         };
         // What the thing in the hand can work on here, or null.
         public WorldSite Handy(Transform near)
         {
-            if(Helpless || Airborne || Drawing || InHand is not (Item.Axe or Item.Count)) return null;
+            if(Helpless || Airborne || Drawing || InHand!=Item.Count && !Gear.Heavy(InHand)) return null;
             if(near && near.TryGetComponent<WorldSite>(out var s) && Suits(InHand,s)) return s;
             // A neighbour or a heap beside the tree does not stop the axe.
-            int id=InHand==Item.Axe && Woods?Woods.Near(player.transform.position,Arm):-1;
+            int id=Gear.Heavy(InHand) && Woods?Woods.Near(player.transform.position,Arm):-1;
             return id>=0 && Suits(InHand,Wild(id))?Wild(id):null;
         }
         // An animal or a robber within a step: the button is a blow then.
@@ -48,6 +49,7 @@ namespace Conclusion.World
             var s=Handy(Nearby());
             if(!s) return hews=false;
             hewAgain=Time.time+(Visiting?.6f:.35f);
+            if(Lacks(s) is {} lacks) { Report(lacks); hewAgain=Time.time+1.5f; return hews=false; }
             if(!Bag.Fits(s.Product,1)) { Report("Наплічник повний"); hewAgain=Time.time+1.5f; return hews=false; }
             if(!hews) hewLeast=Time.time+1.1f;
             if(Visiting)
@@ -74,6 +76,7 @@ namespace Conclusion.World
             StandUp(v.Fighter);
             v.Nursing=null;
             if(!v.Bag.Fits(s.Product,1)) return "Наплічник повний";
+            if(Gear.Lacks(s.kind,ToolFor(s,v.Fighter)) is {} lacks) return lacks;
             if(!s.TryReserve(v.Key,Act.Work,out var reason)) return reason;
             v.Work=s;
             v.Hews=true;

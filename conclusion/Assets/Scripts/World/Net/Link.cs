@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=20, Most=4;
+        public const int Protocol=21, Most=4;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -266,7 +266,7 @@ namespace Conclusion.World
             });
         }
 
-        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand, Drop, Hew, Shift, Folk, Lecture, Book }
+        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand, Drop, Hew, Shift, Folk, Lecture, Book, Improve, Fix }
         void Answer(ulong client,FastBufferReader data)
         {
             var m=members.Find(x=>x.client==client);
@@ -306,6 +306,8 @@ namespace Conclusion.World
                     Ask.Folk=>host.ServeFolk(m.who,(Parley)r.ReadByte(),r.ReadString(),r.ReadByte(),r.ReadInt32()),
                     Ask.Lecture=>host.ServeLecture(m.who,(Lecture)r.ReadByte(),r.ReadByte()),
                     Ask.Book=>host.ServeBook(m.who,r.ReadString(),r.ReadByte()),
+                    Ask.Improve=>host.ServeImprove(m.who,r.ReadString()),
+                    Ask.Fix=>host.ServeFix(m.who,(Item)r.ReadByte()),
                     _=>throw new InvalidDataException()
                 };
                 m.told=m.heard=m.met=0;
@@ -691,6 +693,8 @@ namespace Conclusion.World
         internal void AskFolk(Parley what,string who,int index,int n) => Beg(w=>{ w.Write((byte)Ask.Folk); w.Write((byte)what); w.Write(who); w.Write((byte)index); w.Write(n); });
         internal void AskLecture(Lecture what,int arg) => Beg(w=>{ w.Write((byte)Ask.Lecture); w.Write((byte)what); w.Write((byte)arg); });
         internal void AskBook(string who,Skill skill) => Beg(w=>{ w.Write((byte)Ask.Book); w.Write(who); w.Write((byte)skill); });
+        internal void AskImprove(string name) => Beg(w=>{ w.Write((byte)Ask.Improve); w.Write(name); });
+        internal void AskFix(Item tool) => Beg(w=>{ w.Write((byte)Ask.Fix); w.Write((byte)tool); });
         internal void AskWear(bool on) => Beg(w=>{ w.Write((byte)Ask.Wear); w.Write(on); });
 
         Land late;

@@ -31,6 +31,8 @@ namespace Conclusion.World
         public StudyData study=new();
         // Whose subject he is, see Side.
         public byte side;
+        // What is left of his tools, see Gear.Worn.
+        public float[] tools={};
     }
 
     // The guest's own things as they are sent to him.
@@ -51,6 +53,7 @@ namespace Conclusion.World
         // His homestead: the number of the lot, the size of the store and what lies in it.
         public int lot=-1, room=1;
         public Amount[] store={};
+        public string[] rungs={};
         // Where robbers are now: the number of the lot, -1 is the old yard, -2 nowhere.
         public int raid=-2;
     }
@@ -99,6 +102,7 @@ namespace Conclusion.World
                 v.Fighter.FreshGain=past.freshGain;
                 v.Fighter.Full=past.full;
                 v.Fighter.Keen=past.keen;
+                v.Fighter.Tools=past.tools;
                 Unpack(past.regards,v.Ties);
                 v.Grip=Known(past.hand,out var held)?held:Item.Count;
             }
@@ -149,7 +153,7 @@ namespace Conclusion.World
         }
         static GuestData PackSelf(Visitor v)=>new(){id=v.Id,name=v.Name,at=v.transform.position,hand=v.InHand==Item.Count?"":v.InHand.ToString(),
             bag=List(i=>v.Bag[i]),skills=Pack(v.Skills),trade=v.Trade[0],health=v.Health,
-            worn=v.Fighter.wears,armour=v.Fighter.ArmourLeft,load=v.Fighter.Load,look=v.Look,fresh=v.Fighter.Fresh,freshGain=v.Fighter.FreshGain,full=v.Fighter.Full,keen=v.Fighter.Keen,study=v.Study.Copy(),side=(byte)v.Fighter.Side};
+            worn=v.Fighter.wears,armour=v.Fighter.ArmourLeft,load=v.Fighter.Load,look=v.Look,fresh=v.Fighter.Fresh,freshGain=v.Fighter.FreshGain,full=v.Fighter.Full,keen=v.Fighter.Keen,study=v.Study.Copy(),side=(byte)v.Fighter.Side,tools=v.Fighter.Tools};
         GuestData[] CaptureGuests()
         {
             var all=new List<GuestData>(absent);
@@ -186,6 +190,7 @@ namespace Conclusion.World
             p.own.health=Mathf.Round(v.Health);
             p.own.armour=Mathf.Ceil(v.Fighter.ArmourLeft*20)/20;
             p.own.load=Mathf.Floor(v.Fighter.Load*4)/4;
+            for(int i=0;i<p.own.tools.Length;i++) p.own.tools[i]=Mathf.Ceil(p.own.tools[i]*50)/50;
             p.faint=(int)v.Fighter.faint;
             p.hurts=v.Fighter.Harmed;
             p.bed=v.Fighter.bed?v.Fighter.bed.name:"";
@@ -198,7 +203,7 @@ namespace Conclusion.World
             p.own.study=Rounded(v.Study);
             if(v.Nursing!=null) { p.lifts=CallName(v.Nursing); p.liftShare=v.Nursing.Help/hunt.reviveSeconds; }
             p.raid=Raiding?RaidLot:Nowhere;
-            if(EstateOf(v) is {} home) { p.lot=home.Lot; p.room=home.Store.Capacity; p.store=List(i=>home.Store[i]); }
+            if(EstateOf(v) is {} home) { p.lot=home.Lot; p.room=home.Store.Capacity; p.store=List(i=>home.Store[i]); p.rungs=home.Rungs; }
             p.own.id="";
             // The place comes with every picture anyway.
             p.own.at=default;
@@ -237,13 +242,14 @@ namespace Conclusion.World
             if(s.kind==SiteKind.Seat) return Settle(v.Fighter,s);
             if(s.Lot>=0 && !Holds(v,s)) return "Це садиба гравця "+(EstateAt(s.Lot)?.Name ?? "");
             if(s.Lot>=0)
-                return s.Plot!=null?Till(v,s):s.kind switch { SiteKind.Bed or SiteKind.Seat=>Settle(v.Fighter,s), SiteKind.Pantry=>"Ваша скриня", _=>"Ваша майстерня" };
+                return s.Plot!=null?Till(v,s):s.kind switch { SiteKind.Bed or SiteKind.Seat=>Settle(v.Fighter,s), SiteKind.Pantry=>"Ваша скриня", _=>Labels.Station(s.kind) };
             if(s.Product==Item.Count) return Hosted && HomeLot<0?"Це належить господарю":"Це належить громаді";
             if(v.Work==s) { Halt(v); return "Роботу призупинено"; }
             Halt(v);
             StandUp(v.Fighter);
             v.Nursing=null;
             if(!v.Bag.Fits(s.Product,1)) return "Немає місця";
+            if(Gear.Lacks(s.kind,ToolFor(s,v.Fighter)) is {} lacks) return lacks;
             if(!s.TryReserve(v.Key,Act.Work,out var reason)) return reason;
             v.Work=s;
             return "Збір ресурсу • "+s.units;
@@ -297,6 +303,7 @@ namespace Conclusion.World
             if(v.Hews && !Suits(v.InHand,s)) { Halt(v); return; }
             void End(string why) { Halt(v); if(Link.Current) Link.Current.Note(v,why); }
             if(!v.Bag.Fits(s.Product,1)) { End("Немає місця"); return; }
+            if(Gear.Lacks(s.kind,ToolFor(s,v.Fighter)) is {} lacks) { End(lacks); return; }
             elapsed=Hands(elapsed)*farm.workPace;
             var skill=SkillOf(s.kind);
             int before=farm.Level(v.Skills.xp[(int)skill]);
@@ -304,11 +311,12 @@ namespace Conclusion.World
             int now=farm.Level(v.Skills.xp[(int)skill]);
             if(now!=before && Link.Current) Link.Current.Note(v,"Ви  •  "+Labels.Name(skill)+": рівень "+now);
             ref double part=ref v.Skills.fraction[(int)s.Product];
-            part+=RateOf(s,v.Skills,16,null,v.Bag[Item.Axe]>0)*elapsed/3600;
+            part+=RateOf(s,v.Skills,16,null,ToolFor(s,v.Fighter))*elapsed/3600;
             if(part<1-1e-9) return;
             if(!s.Extract(v.Key,v.Bag)) { End("Немає місця"); return; }
             part=Math.Max(0,part-1);
             if(Link.Current) Link.Current.Note(v,"+1  "+Labels.Name(s.Product)+"  •  наплічник");
+            Blunt(v.Fighter,s.kind);
             if(s.units==0) Halt(v);
         }
 
@@ -323,6 +331,7 @@ namespace Conclusion.World
             Hero.wears=p.own.worn;
             if(p.own.side<=(byte)Side.Crown) Hero.Side=(Side)p.own.side;
             Hero.ArmourLeft=p.own.armour;
+            Hero.Tools=p.own.tools;
             if(Mathf.Abs(Hero.Load-p.own.load)>.3f) Hero.Load=p.own.load;
             if(p.faint!=(int)Hero.faint) Hero.Next((Faint)Mathf.Clamp(p.faint,0,3));
             Hero.bed=string.IsNullOrEmpty(p.bed)?null:Array.Find(sites,s=>s.name==p.bed);

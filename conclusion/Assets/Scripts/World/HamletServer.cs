@@ -61,6 +61,7 @@ namespace Conclusion.World
             Chosen=null;
             foreach(var r in family) if(r.Lot<0) r.Household=HouseholdOf(-1);
             // Before the relatives, because they look for their beds at once.
+            Adopt();
             Furnish();
             for(int i=0;i<family.Length;i++)
             {
@@ -263,8 +264,7 @@ namespace Conclusion.World
             {
                 SiteKind.Pantry=>(s.Lot<0?"Комора • ":"Скриня • ")+s.units+" порцій",
                 SiteKind.Bed or SiteKind.Seat=>Settle(Hero,s),
-                SiteKind.Oven=>"Піч • відкрийте ремесло [C]",
-                SiteKind.Bench=>"Майстерня • теслярський верстат",
+                _ when s.Shop!=null=>Labels.Station(s.kind)+" • відкрийте ремесло [C]",
                 _ => "Залишок ресурсу • "+s.units
             };
         }

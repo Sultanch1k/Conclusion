@@ -80,6 +80,16 @@ MonoBehaviour:
   armoured: {fileID: 11400000, guid: cb1c154036fc23245b17cc7c886d2a6a, type: 2}
   runSpeed: 4.2
   bedOffset: {x: 0.93, y: 1.02, z: 0}
+  seatShift: 0
+  book:
+    thing: {fileID: 0}
+    when: 0
+    left: 0
+    at: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
+    always: 0
+    head: 0
+  metre: 1
 --- !u!114 &1189596836068577105
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -351,6 +361,119 @@ MonoBehaviour:
     wielded: 0
     grip: {x: 0, y: 0, z: 0}
     lie: {x: 0, y: 0, z: 0, w: 0}
+  - item: 22
+    mesh: {fileID: -5139210277630606569, guid: 87095ee410413124490b005a9518ba0c, type: 3}
+    materials:
+    - {fileID: 2100000, guid: c5c9e6712eebc5b498a68752b68e2a0a, type: 2}
+    bulky: 1
+    size: 0.2
+    offset: {x: 0, y: 0.08, z: 0.03}
+    turn: {x: 89.98022, y: 0, z: 0}
+    wielded: 0
+    grip: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
+  - item: 23
+    mesh: {fileID: 3131385066504754513, guid: 87095ee410413124490b005a9518ba0c, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 542ca1195a77dc14ca0007fe38414a8d, type: 2}
+    - {fileID: 2100000, guid: cf8167d3bdfba764daf63b2166e6ca4e, type: 2}
+    - {fileID: 2100000, guid: 90c079d98a413804b838c484694bec51, type: 2}
+    bulky: 1
+    size: 0.2
+    offset: {x: 0, y: 0.1, z: 0.04}
+    turn: {x: 89.98022, y: 0, z: 0}
+    wielded: 0
+    grip: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
+  - item: 24
+    mesh: {fileID: -8610795536911277773, guid: 87095ee410413124490b005a9518ba0c, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 8cb9b500b12791045bcefb29e3d707c4, type: 2}
+    - {fileID: 2100000, guid: e84b4c5293526f04ca25b8aff93bd1fc, type: 2}
+    bulky: 1
+    size: 0.22
+    offset: {x: 0, y: 0.08, z: 0.03}
+    turn: {x: 89.98022, y: 0, z: 0}
+    wielded: 0
+    grip: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
+  - item: 25
+    mesh: {fileID: -722023038252197909, guid: 87095ee410413124490b005a9518ba0c, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 95a429c1c17e98847a4c3b3c81e6d6e8, type: 2}
+    - {fileID: 2100000, guid: ce1056e28eebe3f4daebed00944e9ff0, type: 2}
+    bulky: 1
+    size: 0.22
+    offset: {x: 0, y: 0.07, z: 0.02}
+    turn: {x: 89.98022, y: 0, z: 0}
+    wielded: 0
+    grip: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
+  - item: 26
+    mesh: {fileID: -992138627929990549, guid: 87095ee410413124490b005a9518ba0c, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 8bbd4eecb970e3e40b8d217f4d5835d4, type: 2}
+    bulky: 0
+    size: 0.13
+    offset: {x: 0, y: 0.07, z: 0.02}
+    turn: {x: 89.98022, y: 0, z: 0}
+    wielded: 0
+    grip: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
+  - item: 27
+    mesh: {fileID: -1745963412969856991, guid: 87095ee410413124490b005a9518ba0c, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 205c841bd3f02644dae7671fd8b380e4, type: 2}
+    - {fileID: 2100000, guid: 9c8d55bd2d787474ba4659f5ae46bd0b, type: 2}
+    - {fileID: 2100000, guid: 809493f5e587c5049b3dabf75fb1a328, type: 2}
+    - {fileID: 2100000, guid: e5666297f3424f34ebb88f7ea14abc34, type: 2}
+    bulky: 1
+    size: 0.26
+    offset: {x: 0, y: 0.1, z: 0.03}
+    turn: {x: 89.98022, y: 180, z: 0}
+    wielded: 0
+    grip: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
+  - item: 28
+    mesh: {fileID: 716062599414028964, guid: 87095ee410413124490b005a9518ba0c, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 5e85f899550e7da45b41e64949135eb4, type: 2}
+    - {fileID: 2100000, guid: 09a472ea5a96d134aad0a5671145da67, type: 2}
+    - {fileID: 2100000, guid: 542ca1195a77dc14ca0007fe38414a8d, type: 2}
+    bulky: 1
+    size: 0.24
+    offset: {x: 0, y: 0.12, z: 0.04}
+    turn: {x: 89.98022, y: 180, z: 0}
+    wielded: 0
+    grip: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
+  - item: 30
+    mesh: {fileID: 8236336966173463262, guid: 87095ee410413124490b005a9518ba0c, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 542ca1195a77dc14ca0007fe38414a8d, type: 2}
+    - {fileID: 2100000, guid: a14728ce769dc674aa9d2b261740b94e, type: 2}
+    - {fileID: 2100000, guid: 98a68fa3fc95ae34a8b8fdc0a99c2e67, type: 2}
+    - {fileID: 2100000, guid: 963a1c61b151e1e49a9ec0afe0df1879, type: 2}
+    bulky: 1
+    size: 0.3
+    offset: {x: 0, y: 0.06, z: 0.05}
+    turn: {x: 89.98022, y: 180, z: 0}
+    wielded: 0
+    grip: {x: 0, y: 0, z: 0}
+    lie: {x: 0, y: 0, z: 0, w: 0}
+  - item: 31
+    mesh: {fileID: -4821293407747379606, guid: 87095ee410413124490b005a9518ba0c, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 542ca1195a77dc14ca0007fe38414a8d, type: 2}
+    - {fileID: 2100000, guid: a14728ce769dc674aa9d2b261740b94e, type: 2}
+    - {fileID: 2100000, guid: 0ccd19f2f6a35494ead68c310e565598, type: 2}
+    bulky: 0
+    size: 0.27
+    offset: {x: 0, y: 0, z: 0}
+    turn: {x: 89.98022, y: 0, z: 0}
+    wielded: 1
+    grip: {x: 0.15046035, y: 0.16775863, z: -0.1579479}
+    lie: {x: -0.3081733, y: -0.28309196, z: 0.6160722, w: 0.6673405}
   pose: {fileID: 5852595214832396619}
   palm: 0.1
   arrow: {fileID: -7929139438592967118, guid: f741ee5dfe852ff408c41ef39ac8d983, type: 3}

@@ -59,6 +59,14 @@ TOWN=dict(name='Мостище',at=(154,41),r=30,wall=[(159.5,59.5),(135.5,57.5)
  houses=[(139.8,31,'E'),(140.8,52.3,'S'),(150.2,52.6,'S'),(160.2,43.8,'S'),(167,33.6,'W'),(174.6,58,'S')],sheds=[(157.7,163.1,26.2,31.),(147.4,154.6,40.7,46.7),(173.6,178.4,47.3,52.1)],
  lanes=[(1.5,[(150,15),(150,20),(150,27)]),(1.4,[(128.4,42.6),(135,43),(145,41.4)]),(1.1,[(145,40),(143.6,46),(141.6,48.6)]),(1.1,[(146,41),(146.2,47.6),(150,48.8)]),(1.2,[(156,38),(155.6,46),(158,51),(163.4,55),(168,55)]),(1.,[(157,34),(163,34)]),(.9,[(145,31),(147,32)])],
  yards=[(151,34,7.2),(147,36.5,4.),(156,34.5,4.2),(150,24,2.6),(136,43,2.4),(160.4,33.2,2.6),(171.5,53,5.),(149.6,48.4,2.4)])
+# Block 33: clay pits (x, z, turn) near the lots and the old yard, and the old adit in the quarry (x, z, half sizes). Only trees, grass and paint give way to them.
+PITS=[(-84,82,0),(81,59,90),(85,-17,45),(118,-30,323),(-43,-8,225),(88,142,90)]
+ADIT=(146.,123.4,7.6,6.)
+def dug(X,Z):
+    """How far it is to the nearest place where people dig."""
+    d=boxed(X,Z,*ADIT)
+    for x,z,_ in PITS: d=np.minimum(d,np.hypot(X-x,Z-z)-3.3)
+    return d
 LATER=[('Займище',126,-97,17,15,(126,-76)),('Перевіз',134,-51,15,13,(136,-71))]
 CROWN=('Зарічна','Березівка','Займище','Перевіз')
 
@@ -210,6 +218,7 @@ def exact(x,z):
 x,z=grid(SRES,True); f=fields(x,z); P=paint(x,z,None,f,sample(S0,x,z)); W=wood(x,z,f)
 gone=later(x,z); W=W*st(1,5,gone)
 for i,a in((0,st(4,0,gone)),(7,st(2,-2,np.minimum.reduce([boxed(x,z,*l[1:5]) for l in LATER])+2.4*(FINE(x*.6,z*.6)-.5))*.8)): P=P*(1-a[...,None]); P[...,i]+=a
+for q_,i in((dug(x,z)-.2-1.1*(FINE(x*.9,z*.9)-.5),4),(np.minimum.reduce([np.hypot(x-p,z-q)-3.1 for p,q,_ in PITS])-.5*(FINE(x*1.3,z*1.3)-.5),5)): a=(st(1.1,-.5,q_)*(.85 if i==4 else .55)*st(.85,.45,sample(S0,x,z)))[...,None]; P=P*(1-a); P[...,i]+=a[...,0] # not up the cliff
 a=st(.35,-.35,sloboda(x,z)+.5*(FINE(x*1.4,z*1.4)-.5))[...,None]; P=P*(1-a); P[...,4]+=a[...,0]
 p8=np.round(P*255); png(os.path.join(OUT,'splat0.png'),p8[...,:4]); png(os.path.join(OUT,'splat1.png'),p8[...,4:])
 
@@ -240,12 +249,14 @@ for t in trees: # nothing grows into another thing
     if bad: continue
     cell.setdefault(c,[]).append((r,tx,tz)); kept.append(t)
 tx_,tz_=np.array([t[1] for t in kept]),np.array([t[2] for t in kept]); away=later(tx_,tz_); lanes=np.minimum.reduce([along(l,tx_,tz_,12.)[0]-1.1 for l in [n[0] for n in NEW]+[curve(l,.8) for _,l in TOWN['lanes']]])
-trees=[tuple(t[:4])+(0. if away[i]<1.6 or lanes[i]<1.4 else t[4],)+tuple(t[5:]) for i,t in enumerate(kept)]
+dig=dug(tx_,tz_)
+trees=[tuple(t[:4])+(0. if away[i]<1.6 or lanes[i]<1.4 or dig[i]<.6 else t[4],)+tuple(t[5:]) for i,t in enumerate(kept)]
 # grass: how much grows on every metre and of what sort. 0 none, 1 meadow, 2 dry steppe, 3 forest, 4 reeds
 n=int(FULL); a=np.arange(n)+.5-FULL/2; x,z=np.meshgrid(a,a); f=fields(x,z); w=wood(x,z,f); sort=np.ones(x.shape,np.uint8); sort[DRY(x,z)>.57]=2; sort[w>.45]=3
 lane=sloboda(x,z); sort[later(x,z)<2]=1; dike=np.abs(inside(TOWN['wall'],x,z))<1.9
 bare=(lane<.35)|(f['road']<.45)|(f['water']<1.1)|(f['home']<-1)|(f['rock']<.8)|(f['pit']<.5)|(f['edge']>14)|(f['mill']<3.5)|dike&(x<172)
 for tx,tz,r in CAMP['tents']: bare|=np.hypot(x-tx,z-tz)<r+.8
+bare|=dug(x,z)<.5
 sort[bare]=0
 reed=(f['water']<.9)&(f['water']>-1.3)&(FINE(x*.35,z*.35)>.50)&(f['ford']>9)&(f['bridge']>7)&(f['edge']<4); sort[reed]=4
 with open(os.path.join(OUT,'woods.bytes'),'wb') as o:
@@ -301,7 +312,7 @@ world=dict(half=HALF,rim=RIM,low=LOW,high=HIGH,water=WATER,heightSize=HRES,paint
  sites=[dict(kind=k,x=x,z=z,y=round(float(exact(x,z)),3)) for k,x,z in SITES],beasts=beasts,
  places=[dict(name=n,x=x,z=z,r=r,chart=c) for n,x,z,r,c in PLACES]+[dict(name=T['name'],x=T['at'][0],z=T['at'][1],r=T['r'],chart=True) for T in(SLOBODA,CAMP,TOWN)],
  props=[dict(name='Cross',x=x,z=z) for x,z in CROSSES]+[dict(name='CraneWell',x=x,z=z) for x,z in WELLS]+[dict(name='Windmill',x=MILL[0],z=MILL[1])],
- kurgans=[dict(x=x,z=z,r=r) for x,z,r,_ in KURGANS],quarry=dict(x=QUARRY[0],z=QUARRY[1]))
+ kurgans=[dict(x=x,z=z,r=r) for x,z,r,_ in KURGANS],quarry=dict(x=QUARRY[0],z=QUARRY[1]),pits=[dict(x=x,z=z,turn=t) for x,z,t in PITS],adit=dict(x=ADIT[0],z=ADIT[1]))
 json.dump(world,open(os.path.join(OUT,'world.json'),'w',encoding='utf8'),ensure_ascii=False,indent=0)
 
 # ------------------------------------------------------------------ ripples of the water, a normal map without seams
@@ -338,6 +349,9 @@ def chart(n=1024):
     for x0,z0,r in CAMP['tents']: rect(x0-r,x0+r,z0-r,z0+r,'E6D9B4','8E3B2E')
     for x0,x1 in((-17,-11),(-10.4,-4.4)): rect(x0,x1,-8,0,'D8B24E')
     bx,bz=int((BRIDGE[0]+HALF)*px),int((BRIDGE[1]+HALF)*px); c[bz-5:bz+6,bx-25:bx+26]=C('4A3524'); c[bz-3:bz+4,bx-25:bx+26]=C('B98A52'); c[bz-3:bz+4,bx-24:bx+26:6]=C('6B4A2C')
+    for x0,z0,_ in PITS: # an open pit: yellow within, dark at the rim
+        q=np.hypot(X-x0,(Z-z0)*1.15); c=mix(c,C('4A3524'),st(4.3,3.7,q)); c=mix(c,C('D9A24E'),st(3.4,2.9,q)); c=mix(c,C('8C6739'),st(1.9,1.4,q))
+    q=np.maximum(np.abs(X-ADIT[0])-2.6,np.where(Z>ADIT[1]-2.4,np.hypot(X-ADIT[0],Z-ADIT[1]+2.4)-2.6,ADIT[1]-6.-Z)); c=mix(c,C('E2D2A4'),st(1.5,.9,q)); c=mix(c,C('2B211A'),st(.4,-.1,q))
     ford=st(9,6,f['ford'])*(water<.5)*(np.mod(X*1.1+np.sin(Z),3.)<1.2); c=mix(c,C('E2D2A4'),ford*.8)
     pond=np.hypot((X-15)/6,(Z+5)/4.5); c=mix(c,C('4E6F72'),st(1.12,1.0,pond)); c=mix(c,C('A5C4C0'),st(.98,.88,pond))
     for name,x,z,hx,hz,_ in LANDS+LATER: # a dashed line around free land

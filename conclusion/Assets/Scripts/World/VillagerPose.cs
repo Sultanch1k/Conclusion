@@ -47,13 +47,13 @@ namespace Conclusion.World
             neighbour=GetComponent<Neighbour>();
         }
 
-        public static (Motion motion,string tool) WorkFor(WorldSite site)
+        // Whoever has no tool for it works with bare hands.
+        public static (Motion motion,string tool) WorkFor(WorldSite site,Item with)
         {
             if(!site) return (Motion.Move,null);
             return site.kind switch
             {
-                SiteKind.Timber=>(Motion.Chop,"Tool_Axe"),
-                SiteKind.Stone or SiteKind.Ore or SiteKind.Coal or SiteKind.Sulfur or SiteKind.Saltpeter=>(Motion.Chop,"Tool_Pick"),
+                _ when Gear.Heavy(with)=>(Motion.Chop,Gear.Model(with)),
                 SiteKind.Field when site.Plot!=null && site.Plot.Stage is Phase.Ready or Phase.Harvesting=>(Motion.Reap,"Tool_Sickle"),
                 _=>(Motion.Gather,null)
             };
@@ -76,7 +76,7 @@ namespace Conclusion.World
             var bed=relative?relative.State?.ActivityMode==NPCActivityMode.Sleeping?relative.Bed:null:f!=null && f.Veil>.02f?f.SickBed:place && place.kind==SiteKind.Bed?place.transform:null;
             var bench=!bed && place && place.kind==SiteKind.Seat?place.transform:null;
             bool rest=bed;
-            var (motion,tool)=rest?(Motion.Sleep,null):WorkFor(site);
+            var (motion,tool)=rest?(Motion.Sleep,null):WorkFor(site,!site || f==null && !relative?Item.Count:(relative?relative.Host:f.Host).ToolFor(site,f,relative));
             if(!agent && !controller) motion=Motion.Trade;
             if(speed>.6f && motion!=Motion.Sleep) { motion=Motion.Move; tool=null; }
             if(f!=null && f.Airborne) { motion=Motion.Jump; tool=null; }
@@ -101,7 +101,7 @@ namespace Conclusion.World
             bool swings=!down && (f!=null && f.Striking || relative && relative.Striking || bandit && bandit.Striking);
             bool free=motion is Motion.Move or Motion.Jump;
             var item=free && f!=null ? f.InHand : free && bandit ? bandit.weapon : free && relative && relative.Quarry ? (relative.Melee?Item.Axe:Item.Bow) : Item.Count;
-            if(item==Item.Axe) tool="Tool_Axe";
+            if(Gear.Heavy(item)) tool=Gear.Model(item);
             visual.Hold(tool);
             if(f!=null && armoured)
             {
@@ -248,7 +248,7 @@ namespace Conclusion.World
             if(on && (start || count!=blows))
             {
                 // The sabre goes there and back again.
-                int cut=with==Item.Axe?0:with==Item.Sabre?count%2==0?2:1:3;
+                int cut=Gear.Heavy(with)?0:with==Item.Sabre?count%2==0?2:1:3;
                 animator.CrossFadeInFixedTime(cuts[cut],blow>.2f?.06f:0,BlowLayer,0);
                 blow=Mathf.Max(blow,.35f);
             }
@@ -262,7 +262,7 @@ namespace Conclusion.World
         {
             if(!hand) return;
             int grip=hand.Show(item);
-            if(item==Item.Axe) grip=1;
+            if(Gear.Heavy(item)) grip=1;
             hold=Mathf.MoveTowards(hold,grip==1?1:0,Time.deltaTime*6);
             carry=Mathf.MoveTowards(carry,grip==2?1:0,Time.deltaTime*6);
             animator.SetLayerWeight(1,hold);
@@ -318,7 +318,7 @@ namespace Conclusion.World
             animator.SetInteger(actId,l.motion);
             Open(Current==Motion.Read);
             var item=(Item)l.item;
-            visual.Hold(item==Item.Axe?"Tool_Axe":Look.Tools[l.tool]);
+            visual.Hold(Gear.Model(item) ?? Look.Tools[l.tool]);
             if(armoured)
             {
                 Wear(l.Has(Look.Armoured));

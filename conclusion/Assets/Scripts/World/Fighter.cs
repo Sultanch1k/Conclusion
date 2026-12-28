@@ -10,6 +10,7 @@ namespace Conclusion.World
     public sealed class Fighter
     {
         readonly HamletServer host;
+        internal HamletServer Host=>host;
         internal readonly Visitor guest;
         internal Fighter(HamletServer host,Visitor guest=null) { this.host=host; this.guest=guest; Health=host.hunt?host.hunt.health:100; }
 
@@ -65,6 +66,16 @@ namespace Conclusion.World
         public bool Armoured=>wears && Bag[Item.Armour]>0;
         // From one, new, to zero, broken.
         public float ArmourLeft { get; internal set; }=1;
+
+        // The same for his tools, in the order of Gear.Worn. The first of a kind is the one in use.
+        readonly float[] tools={1,1,1,1};
+        public float ToolLeft(Item i)=>Array.IndexOf(Gear.Worn,i) is >=0 and var at?tools[at]:1;
+        internal void Hone(Item i,float left) { if(Array.IndexOf(Gear.Worn,i) is >=0 and var at) tools[at]=Mathf.Clamp(left,.001f,1); }
+        internal float[] Tools
+        {
+            get => (float[])tools.Clone();
+            set { for(int i=0;i<tools.Length;i++) tools[i]=value!=null && i<value.Length?Mathf.Clamp(value[i],.001f,1):1; }
+        }
 
         // The bench he sits on or the bed he lies in of his own will, and what a good rest gives for a while.
         public WorldSite Seat { get; internal set; }

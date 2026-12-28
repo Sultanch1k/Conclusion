@@ -132,11 +132,12 @@ namespace Conclusion.World
                 sites=CaptureSites(true),
                 animals=Array.ConvertAll(wild,p=>p.Capture(p.name+" "+Array.IndexOf(wild,p))),
                 hero=new HeroData{at=player.transform.position,turn=player.transform.eulerAngles.y,yaw=view?view.yaw:0,pitch=view?view.pitch:19,
-                    health=Health,downed=Downed,downFor=DownFor,hand=InHand==Item.Count?"":InHand.ToString(),skills=Pack(hero),worn=Hero.wears,armour=Hero.ArmourLeft,load=Load,fresh=Hero.Fresh,freshGain=Hero.FreshGain,full=Hero.Full,keen=Hero.Keen,side=(byte)Hero.Side,
+                    health=Health,downed=Downed,downFor=DownFor,hand=InHand==Item.Count?"":InHand.ToString(),skills=Pack(hero),worn=Hero.wears,armour=Hero.ArmourLeft,load=Load,fresh=Hero.Fresh,freshGain=Hero.FreshGain,full=Hero.Full,keen=Hero.Keen,tools=Hero.Tools,side=(byte)Hero.Side,
                     gathered=HasGathered,traded=HasTraded,sold=HasSold,hunted=HasHunted}};
             CaptureQuests(d);
             CaptureBuildings(d);
             d.furnished=furnished;
+            d.rungs=yardRungs;
             d.guests=CaptureGuests();
             d.packs=CapturePacks();
             d.folk=CaptureFolk(ties);
@@ -173,6 +174,8 @@ namespace Conclusion.World
                 Store=home.Store;
             }
             RestoreBuildings(d);
+            yardRungs=d.rungs;
+            common.Grow(StageSlots(StageOf(yardRungs)));
             FillEstates(d.estates);
             study=Revive(d.study);
             Apply(Hero);
@@ -208,6 +211,7 @@ namespace Conclusion.World
             Hero.FreshGain=h.freshGain;
             Hero.Full=h.full;
             Hero.Keen=h.keen;
+            Hero.Tools=h.tools;
             Hero.Side=(Side)h.side;
             if(hunt) Hero.graceUntil=Time.time+hunt.graceSeconds;
         }

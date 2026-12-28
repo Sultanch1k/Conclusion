@@ -2,7 +2,7 @@
 import sys,os; sys.argv=[a for a in sys.argv if a!='none']+['none']
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'villager.py'),encoding='utf-8').read().split("# ================================================================ rig")[0].replace("sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))","sys.path.insert(0,'D:/CONCLUSION/Tools/Characters')"))
 IC='D:/CONCLUSION/Tools/Characters/out/icons/'; os.makedirs(IC,exist_ok=True)
-C=dict(wood='B07A48',bark='7A5236',cut='E0B983',stone='A7A9A6',ore='B5673F',rock='7E7F80',coal='3A3B42',coal2='565962',leaf='6FA345',seed='C99A4E',grain='EBB84A',steel='B9C3C8',iron='8C979D',string='F1E8D2',red='C6402F',hide='A9764A',fur='E3CDA9',leather='8E5530',dark='4A2F22',brass='E0A93C',lead='6D7480',powder='4B4C54',white='F4F1E8',pale='DDE7EA',yellow='F0CF3E',bread='D08E45',crust='F2C98A',teal='2F7D80',cream='F3E7C9',blue='4E7FB5',night='F2D679',roof='C9743F',pink='E4696B',green='4F8A53')
+C=dict(wood='B07A48',bark='7A5236',cut='E0B983',stone='A7A9A6',ore='B5673F',rock='7E7F80',coal='3A3B42',coal2='565962',leaf='6FA345',seed='C99A4E',grain='EBB84A',steel='B9C3C8',iron='8C979D',string='F1E8D2',red='C6402F',hide='A9764A',fur='E3CDA9',leather='8E5530',dark='4A2F22',brass='E0A93C',lead='6D7480',powder='4B4C54',white='F4F1E8',pale='DDE7EA',yellow='F0CF3E',bread='D08E45',crust='F2C98A',teal='2F7D80',cream='F3E7C9',blue='4E7FB5',night='F2D679',roof='C9743F',pink='E4696B',green='4F8A53',clay='C08B4C',claydark='9A5F38',brick='B9553A',brickpale='D27A54',blued='7E9FBC',pale2='B7D0E2',edge='E3EEF5',glass='A9DDE4',oakbark='5C4131',oakcut='D8A163',acorn='A9702F',jade='3F9C72')
 mt=lambda p,f:bump(f,p)
 rock=lambda c,r,s:bump(ell(c,r),lambda p:.07*np.sin(p[:,0]*3.1+s)*np.sin(p[:,1]*3.7+2*s)*np.sin(p[:,2]*3.3+s)+.035*np.abs(np.sin(p[:,0]*6+s)*np.cos(p[:,2]*5)))
 def rot(f,ax,a):
@@ -61,7 +61,38 @@ sbl=rot(_bl,'y',28); sgu=rot(un(tube([(-.36,0,-.60),(-.10,0,-.64),(.17,0,-.60)],
 mst=rot(un(tube([(-.50,0,-.02),(.85,0,-.02)],[.062,.045]),tube([(-.48,0,-.03),(-.66,0,-.09)],[.066,.060]),both(both(lambda p:np.abs(p[:,2]+.15+.16*(p[:,0]+.70)*-1*-1)-.10-.16*np.clip(-.66-p[:,0],0,1),lambda p:np.abs(p[:,1])-.045),lambda p:np.abs(p[:,0]+.88)-.24,k=.03),k=.05),'y',-32)
 mba=rot(un(tube([(-.42,0,.052),(1.10,0,.052)],[.050,.036]),tube([(1.07,0,.052),(1.12,0,.052)],[.050,.050]),box((-.36,-.065,.02),(.11,.018,.045),.01),tube([(-.42,-.08,.05),(-.40,-.08,.16),(-.31,-.08,.17)],[.016,.018,.014]),tube([(-.50,0,-.09),(-.42,0,-.17),(-.34,0,-.09)],[.013]*3),k=.008),'y',-32)
 mbr=rot(un(*[both(lambda p,x=x:np.hypot(p[:,1],p[:,2]-.012)-.078,lambda p,x=x:np.abs(p[:,0]-x)-.022,k=.01) for x in(.10,.45,.78)],k=0),'y',-32)
+# block 33: materials and tools of the three steps
+brk=lambda x,y,z,a:(lambda p:rot(box((0,0,0),(.52,.25,.155),.035),'z',a)(p-np.array([x,y,z])))
+nail=lambda x,z,a:[(lambda p,q=q:rot(q,'y',a)(p-np.array([x,0,z]))) for q in(tube([(0,0,-.92),(0,0,-.55),(0,0,.50)],[.012,.060,.090]),disc((0,0,.56),.215,.055,2,.03))]
+nl=[nail(-.42,-.02,16),nail(.02,.10,12),nail(.46,-.04,20)]
+arcp=[(.98*np.sin(t),0,.98*np.cos(t)-.36) for t in np.linspace(-.86,.86,11)]
+pickh=rot(un(tube(arcp,[.030,.060,.080,.095,.105,.112,.105,.095,.080,.060,.030]),box((0,0,.60),(.15,.13,.13),.03),k=.05),'y',30); pickw=rot(tube([(0,0,-1.02),(.0,0,-.2),(0,0,.80)],[.088,.070,.078]),'y',30)
+_sc=[(.06+.70*np.cos(t),.20+.70*np.sin(t)) for t in np.linspace(-2.05,1.75,28)]
+def _sick(p):
+    a=np.arctan2(p[:,2]-.20,p[:,0]-.06); r=np.hypot(p[:,0]-.06,p[:,2]-.20); u=np.clip((a+2.05)/3.80,0,1); w=.105*np.clip(1.12-u,0,1)**.6+.008
+    return np.maximum(np.maximum(np.abs(r-.70+.04*u)-w,np.abs(p[:,1])-.045*(1-.5*u)),np.maximum((-2.05-a)*.7,(a-1.75)*.7))*.8
+sick=rot(_sick,'y',-8); sickw=rot(tube([(-.262,0,-.42),(-.34,0,-.68),(-.40,0,-1.02)],[.085,.115,.095]),'y',-8)
+teeth=lambda p:.055*np.abs(((p[:,0]*6.2)%1)-.5)*2
+sawb=lambda p:np.maximum(np.maximum(np.abs(p[:,2]+.42)-.125+np.where(p[:,2]<-.42,teeth(p),0),np.abs(p[:,0])-.86),np.abs(p[:,1])-.024)
+sawf=un(tube([(-.86,0,-.62),(-.90,0,-.05),(-.84,0,.60)],[.070,.085,.060]),tube([(.86,0,-.62),(.90,0,-.05),(.84,0,.60)],[.070,.085,.060]),tube([(-.88,0,.02),(.88,0,.02)],[.062,.062]),k=.03)
+oakl=lambda c,a,s:(lambda p:rot(both(lambda q:np.hypot(q[:,0]/1.0,q[:,2]/2.05)-(.205+.050*np.cos(q[:,2]*22)),lambda q:np.abs(q[:,1]+.25*q[:,0]**2)-.022,k=.01),'y',a)((p-np.array(c))/s)*s)
+ingl=lambda c,a:(lambda p:rot(both(both(lambda q:np.abs(q[:,0])-(.74-.22*(q[:,2])),lambda q:np.abs(q[:,1])-(.185-.24*q[:,2])),lambda q:np.abs(q[:,2])-.125,k=.03),'z',a)(p-np.array(c)))
+lat=un(*[(lambda p,k=k,s=s:np.maximum(np.maximum(np.abs((p[:,0]+s*p[:,2])/1.4142-k*.42)-.026,np.abs(p[:,1])-.060),np.maximum(np.abs(p[:,0])-.62,np.abs(p[:,2])-.80))) for k in(-1.5,-.5,.5,1.5) for s in(-1,1)],k=0)
+pane=box((0,0,0),(.62,.030,.80),.01); fr=cut(box((0,0,0),(.76,.085,.94),.03),box((0,0,0),(.62,.3,.80),.01),k=.01)
 ICONS={
+ 'Clay':[(un(cut(cut(cut(bump(rot(box((-.10,0,-.18),(.66,.50,.46),.20),'y',-7),lambda p:.045*np.sin(p[:,0]*3.9+1)*np.sin(p[:,1]*4.3)*np.sin(p[:,2]*4.6+.5)),ell((-.42,-.34,.36),(.115,.25,.17)),k=.05),ell((-.10,-.36,.41),(.115,.25,.17)),k=.05),ell((.22,-.34,.40),(.115,.25,.17)),k=.05),bump(ell((.66,-.30,-.50),(.30,.27,.23)),lambda p:.03*np.sin(p[:,0]*9)*np.sin(p[:,2]*8)),k=.03),'clay')],
+ 'Lime':[(cut(loft([(-.82,0,0,.50,.50),(.10,0,0,.66,.66)]),loft([(-.60,0,0,.42,.42),(.30,0,0,.62,.62)]),k=.02),'wood'),(un(*[both(grow(loft([(-.82,0,0,.50,.50),(.10,0,0,.66,.66)]),.035),lambda p,z=z:np.abs(p[:,2]-z)-.060,k=.01) for z in(-.62,-.12)],k=0),'coal2'),(bump(un(ell((0,0,.02),(.58,.58,.30)),ell((-.10,-.05,.28),(.32,.32,.24)),k=.12),lambda p:.02*np.sin(p[:,0]*17)*np.sin(p[:,1]*19)*np.sin(p[:,2]*15)),'white')],
+ 'Brick':[(un(brk(-.30,.02,-.52,4),brk(.46,.20,-.52,-6),k=0),'brick'),(brk(.02,.02,-.20,12),'brickpale'),(brk(.10,-.02,.12,-8),'brick')],
+ 'Steel':[(un(ingl((-.02,-.24,-.42),0),ingl((.02,.26,-.42),0),k=0),'blued'),(ingl((0,.0,-.12),0),'pale2')],
+ 'Nails':[(un(*[q for n_ in nl for q in n_],k=0),'iron')],
+ 'Oak':[(un(bump(disc((-.10,.05,-.26),.52,.86),lambda p:-.035*np.abs(np.sin(np.arctan2(p[:,2]+.26,p[:,0]+.10)*9))),k=0),'oakbark'),(disc((-.10,-.83,-.26),.45,.03),'oakcut'),(un(*[both(disc((-.10,-.865,-.26),r,.02),lambda p,r=r:-(np.hypot(p[:,0]+.10,p[:,2]+.26)-r+.045)) for r in(.34,.19)],k=0),'acorn'),(oakl((.36,-.95,.50),52,1.12),'leaf'),(un(ell((.66,-.98,.06),(.13,.13,.175)),ell((.40,-.99,-.02),(.12,.12,.16)),k=0),'acorn')],
+ 'Glass':[(pane,'glass'),(lat,'lead'),(fr,'wood')],
+ 'Pick':[(pickw,'wood'),(pickh,'iron')],
+ 'SteelPick':[(pickw,'dark'),(pickh,'blued'),(rot(box((0,0,.60),(.175,.150,.075),.03),'y',30),'brass')],
+ 'Saw':[(sawf,'wood'),(sawb,'steel'),(tube([(-.84,0,.52),(.84,0,.52)],[.028,.028]),'string'),(box((0,-.03,.27),(.035,.03,.29),.01),'hide')],
+ 'Sickle':[(sickw,'wood'),(sick,'steel'),(rot(tube([(-.252,0,-.36),(-.285,0,-.50)],[.112,.118]),'y',-8),'dark')],
+ 'SteelAxe':[(axew,'dark'),(axeh,'blued'),(rot(box((0,0,.55),(.19,.118,.085),.03),'y',30),'brass')],
+ 'a_Yes':[(tube([(-.62,0,.02),(-.20,0,-.44),(.66,0,.56)],[.145,.165,.145]),'jade')],
  'Food':[(un(ell((-.05,0,-.15),(.85,.50,.42)),k=0),'bread'),(un(*[rot(ell((x,-.16,.06),(.07,.34,.17)),'y',18) for x in(-.45,-.08,.30)],k=.0),'crust')],
  'Wood':[(un(*[l[0] for l in logs],k=0),'bark'),(un(*[l[1] for l in logs],k=0),'cut'),(un(*[l[2] for l in logs],k=0),'wood')],
  'Stone':[(un(rock((-.28,0,-.25),(.55,.48,.44),1),rock((.42,-.12,-.38),(.40,.38,.30),4),rock((.12,.1,.28),(.42,.38,.36),7),k=0),'stone')],
@@ -144,8 +175,9 @@ for n,subs in ICONS.items():
         l.data.foreach_set('uv',np.column_stack([np.full(len(p),.03),.06+.9*s])[ix].ravel().astype(np.float32)); me.update(); me.normals_split_custom_set_from_vertices(nn.tolist())
         ob=bpy.data.objects.new(n,me); sc.collection.objects.link(ob); obs.append(ob)
     e=(-2.2,-6,2.6) if not n.startswith('a_') or n in('a_Retreat','a_Market','a_Bag') else (-1.2,-6,1.0)
-    if n in('Wood','Board'): e=(-3.4,-5,3.2)
-    if n in('Axe','Bow','Sabre','Musket','Arrow','Grain','Hide','Coin','a_Work'): e=(-.8,-6,.9)
+    if n in('Wood','Board','Oak') : e=(-3.4,-5,3.2)
+    if n=='Oak': e=(1.6,-6,1.9)
+    if n in('Axe','Bow','Sabre','Musket','Arrow','Grain','Hide','Coin','a_Work','Nails','Pick','SteelPick','SteelAxe','Saw','Sickle','Glass','a_Yes'): e=(-.8,-6,.9)
     shot(IC+n+'.png',e,(0,0,-.05),160,2.35)
     for o in obs: bpy.data.objects.remove(o)
 if not only or 'portraits' in only or any(n.startswith('p_') for n in only):

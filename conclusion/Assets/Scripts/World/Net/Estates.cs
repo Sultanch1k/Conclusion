@@ -6,7 +6,7 @@ using Conclusion.AI;
 
 namespace Conclusion.World
 {
-    [Serializable] public sealed class EstateData { public int lot; public string owner="", name=""; public Amount[] store={}; public RaidData raid=new(); }
+    [Serializable] public sealed class EstateData { public int lot; public string owner="", name=""; public Amount[] store={}; public RaidData raid=new(); public string[] rungs={}; }
     [Serializable] public struct Gift { public Item item; public int n; }
     [Serializable] public sealed class EstateRules
     {
@@ -23,6 +23,8 @@ namespace Conclusion.World
         internal string Owner;
         internal Stock Store;
         internal RaidData Raid=new();
+        // What this homestead has reached, see LadderRules.
+        internal string[] Rungs=Array.Empty<string>();
     }
 
     // Homesteads of the guests. The one from the scene stays with the host, or with the community on a server.
@@ -126,7 +128,7 @@ namespace Conclusion.World
         }
 
         // ------------------------------------------------------------ the household over the wire
-        internal static bool Kept(Item i)=>i is Item.Axe or Item.Bow or Item.Arrow or Item.Coin or Item.Armour or Item.Bullet or Item.Powder or Item.Sabre or Item.Musket;
+        internal static bool Kept(Item i)=>Gear.Heavy(i) || i is Item.Bow or Item.Arrow or Item.Coin or Item.Armour or Item.Bullet or Item.Powder or Item.Sabre or Item.Musket or Item.Sickle;
         // Moves everything that is not a tool, a weapon or money. The rest stays when the chest is full.
         internal static int Unload(Stock bag,Stock store)
         {
@@ -160,10 +162,11 @@ namespace Conclusion.World
         {
             if(v.Fighter.Helpless || (uint)index>=(uint)farm.recipes.Length) return "Зараз не вийде";
             var recipe=farm.recipes[index];
-            var kind=StationOf(recipe);
+            var kind=recipe.station;
             var s=OwnBeside(v,x=>x.kind==kind);
-            if(!s) return kind==SiteKind.Oven?"Підійдіть до своєї печі":"Підійдіть до свого верстата";
-            if(!s.Shop.Start(StoreOf(s.Lot),recipe,Seconds,(float)PaceOf(v.Skills))) return s.Shop.Busy?"Верстат зайнятий":"У скрині бракує матеріалів";
+            if(!s) return "Підійдіть ближче  •  "+Labels.Station(kind).ToLower();
+            if(Level(v.Fighter,Skill.Crafting)<recipe.level) return $"Потрібне ремесло рівня {recipe.level}";
+            if(!s.Shop.Start(StoreOf(s.Lot),recipe,Seconds,(float)PaceOf(v.Skills,s.Lot))) return s.Shop.Busy?"Майстерня зайнята":"У скрині бракує матеріалів";
             Train(v.Fighter,Skill.Crafting,recipe.hours*farm.xpPerHour);
             SaveSoon();
             return null;
@@ -171,7 +174,7 @@ namespace Conclusion.World
         internal string ServeBuild(Visitor v,string id,Vector3 at,float turn)
         {
             if(v.Fighter.Helpless) return "Ви поранені";
-            var no=Erect(PartyOf(v),id,at,turn,PaceOf(v.Skills),out var rule);
+            var no=Erect(PartyOf(v),id,at,turn,PaceOf(v.Skills,PartyOf(v).lot),out var rule);
             if(no==null) Train(v.Fighter,Skill.Crafting,rule.hours*farm.xpPerHour);
             return no;
         }
@@ -182,6 +185,9 @@ namespace Conclusion.World
             var no=TakeDown(PartyOf(v),b);
             return no ?? "Розібрано  •  матеріали у скрині";
         }
+
+        internal string ServeImprove(Visitor v,string name)
+            => v.Fighter.Helpless?"Ви поранені":Better(PartyOf(v),buildings.Find(x=>x.name==name),v.Fighter,PaceOf(v.Skills,PartyOf(v).lot));
 
         internal string ServeShift(Visitor v,string name,Vector3 at,float turn)
             => v.Fighter.Helpless?"Ви поранені":Rearrange(PartyOf(v),buildings.Find(x=>x.name==name),at,turn);
@@ -203,7 +209,7 @@ namespace Conclusion.World
         void TillTick(Visitor v,WorldSite s,double elapsed)
         {
             if(s.Plot.Labour<s.Plot.Duration) Train(v.Fighter,Skill.Farming,elapsed/3600*farm.xpPerHour);
-            if(s.Plot.Work(Seconds,elapsed,StoreOf(s.Lot),RateOf(s,v.Skills,16,null,true)))
+            if(s.Plot.Work(Seconds,elapsed,StoreOf(s.Lot),RateOf(s,v.Skills,16,null,ToolFor(s,v.Fighter))))
             {
                 Halt(v);
                 Say(v,s.Plot.Stage==Phase.Growing?"Поле засіяно":"Жнива завершено • зерно у скрині");
@@ -244,7 +250,7 @@ namespace Conclusion.World
         }
 
         // ------------------------------------------------------------ keeping
-        EstateData[] CaptureEstates(bool open=true)=>estates.ConvertAll(e=>new EstateData{lot=e.Lot,name=e.Name,owner=open?e.Owner:"",store=open?List(i=>e.Store[i]+Stolen(i,e.Lot)):Array.Empty<Amount>(),raid=open?e.Raid:new()}).ToArray();
+        EstateData[] CaptureEstates(bool open=true)=>estates.ConvertAll(e=>new EstateData{lot=e.Lot,name=e.Name,owner=open?e.Owner:"",store=open?List(i=>e.Store[i]+Stolen(i,e.Lot)):Array.Empty<Amount>(),raid=open?e.Raid:new(),rungs=open?e.Rungs:Array.Empty<string>()}).ToArray();
         // Before the buildings, because they stand on somebody's land.
         void RestoreEstates(EstateData[] list)
         {
@@ -258,6 +264,8 @@ namespace Conclusion.World
             foreach(var d in list)
             {
                 if(EstateAt(d.lot) is not {Store:{}} e || e.Owner!=d.owner) continue;
+                e.Rungs=d.rungs;
+                e.Store.Grow(StageSlots(StageOf(e.Rungs)));
                 Fill(e.Store,d.store);
                 e.Raid=d.raid;
                 // A world from before these raids starts with quiet days too.
@@ -279,6 +287,7 @@ namespace Conclusion.World
             if(danger && !Raiding && (p.raid<0?Pantry && Vector3.Distance(Pantry.access.position,player.transform.position)<60:Ours(p.raid))) Alarms++;
             Raiding=danger;
             RaidLot=danger?p.raid:-1;
+            mineRungs=p.rungs;
             Store.Grow(Math.Max(1,p.room)-Store.Capacity);
             Fill(Store,p.store);
         }
@@ -293,7 +302,7 @@ namespace Conclusion.World
             {
                 if(s.Shop==null) continue;
                 var c=Array.Find(list,x=>x.place==s.name);
-                int at=c==null?-1:Array.FindIndex(farm.recipes,r=>r.product.ToString()==c.product);
+                int at=c==null?-1:RecipeOf(c,s);
                 if(at<0) s.Shop.Clear(); else s.Shop.Restore(farm.recipes[at],c.started,c.finish);
             }
         }

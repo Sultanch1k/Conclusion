@@ -138,7 +138,7 @@ namespace Conclusion.World
             {
                 var item=i;
                 int n=item==Item.Coin?host.farm.kin.coinGift:1;
-                if(item is Item.Axe or Item.Bow or Item.Sabre or Item.Musket && host.Bag[item]<2) continue; // never offer the last tool
+                if((Gear.Heavy(item) || item is Item.Bow or Item.Sabre or Item.Musket or Item.Sickle) && host.Bag[item]<2) continue; // never offer the last tool
                 if(host.Bag[item]<n || host.GiftValue(item)<=0) continue;
                 list.Add(new(){icon=item.ToString(),name=Labels.Name(item)+(n>1?" ×"+n:""),can=()=>host.Bag[item]>=n,act=()=>
                 {

@@ -10,7 +10,7 @@ namespace Conclusion.World
         IOrderTarget OrderFor(Relative r,string key,Kind kind)
         {
             if(kind==Kind.Permanent && System.Enum.TryParse(key,out SiteKind job) &&
-                job is SiteKind.Berries or SiteKind.Timber or SiteKind.Stone or SiteKind.Ore or SiteKind.Snare)
+                job is SiteKind.Berries or SiteKind.Timber or SiteKind.Stone or SiteKind.Ore or SiteKind.Snare or SiteKind.Clay or SiteKind.Coal)
                 return new GatherTarget(this,r,job);
             if(kind==Kind.Permanent && key==nameof(SiteKind.Hunt)) return new HuntTarget(this,r);
             if(kind==Kind.Permanent && key==nameof(SiteKind.Learn)) return r.Learns==null?null:new LearnTarget(this,r);

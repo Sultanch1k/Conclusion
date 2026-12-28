@@ -384,7 +384,7 @@ namespace Conclusion.World
         {
             if(f.Helpless || f.Airborne || f.Work || Time.time<f.nextStrike-f.Spare) return false;
             if(f.InHand==Item.Count) { if(!Array.Exists(wild,p=>p.Alive && p.gameObject.activeSelf && Vector3.Distance(p.transform.position,f.Place)<4)) return false; }
-            else if(f.InHand is not (Item.Axe or Item.Sabre)) return false;
+            else if(f.InHand!=Item.Sabre && !Gear.Heavy(f.InHand)) return false;
             Quiet(f);
             f.foe=null;
             float near=3.2f;
@@ -396,7 +396,7 @@ namespace Conclusion.World
                 f.foe=p;
             }
             f.Swung=f.InHand;
-            f.nextStrike=Time.time+(f.Swung==Item.Axe?hunt.axeInterval:f.Swung==Item.Sabre?hunt.sabreInterval:hunt.fistInterval);
+            f.nextStrike=Time.time+(Gear.Heavy(f.Swung)?hunt.axeInterval:f.Swung==Item.Sabre?hunt.sabreInterval:hunt.fistInterval);
             f.strikeAt=Time.time+hunt.strikeLand;
             f.strikeEnd=Mathf.Min(f.nextStrike-.06f,Time.time+hunt.strikeTime);
             f.Strikes++;
@@ -420,7 +420,7 @@ namespace Conclusion.World
             }
             if(!best) return;
             if(Parries(best,Level(f,Skill.Melee))) { Say(f,"Розбійник відбив удар"); return; }
-            float weapon=f.Swung==Item.Axe?hunt.axeDamage:f.Swung==Item.Sabre?hunt.sabreDamage:hunt.fistDamage;
+            float weapon=Gear.Heavy(f.Swung)?hunt.axeDamage*(Gear.Steel(f.Swung)?Tools.blow:1):f.Swung==Item.Sabre?hunt.sabreDamage:hunt.fistDamage;
             Struck(f,best,hunt.Damage(weapon,Level(f,Skill.Melee),luck(),!best.Faces(f.Place))*Trained(f),Skill.Melee);
         }
 

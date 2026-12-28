@@ -116,13 +116,12 @@ namespace Conclusion.World
             if(!Active || sender!=Owner || Helpless || (uint)index>=farm.recipes.Length) return false;
             var near=Nearby();
             var recipe=farm.recipes[index];
-            if(!near || !near.TryGetComponent<WorldSite>(out var s) || s.kind!=StationOf(recipe) || !Ours(s.Lot)) return false;
+            if(!near || !near.TryGetComponent<WorldSite>(out var s) || s.kind!=recipe.station || !Ours(s.Lot) || LevelOf(null,Skill.Crafting)<recipe.level) return false;
             if(!Visiting) return MakeAt(s,recipe);
             if(s.Shop.Busy || !Store.CanMake(recipe) || !Link.Current) return false;
             Link.Current.AskCraft(index);
             return true;
         }
-        static SiteKind StationOf(Recipe r)=>r.product==Item.Food?SiteKind.Oven:SiteKind.Bench;
 
         bool MakeAt(WorldSite s,Recipe recipe)
         {
@@ -147,6 +146,7 @@ namespace Conclusion.World
             StandUp(Hero);
             bool sow=s.Plot!=null && s.Plot.Stage is Phase.Empty or Phase.Sowing;
             if(s.Plot?.Stage==Phase.Growing) return "Дозрівання • "+Eta(s.Plot.RipeAt-Seconds);
+            if(Lacks(s) is {} lacks) return lacks;
             if(!s.TryReserve(Owner,Act.Work,out var reason)) return reason;
             if(s.Plot!=null && !s.Plot.Begin(sow,Store))
             {
@@ -166,17 +166,18 @@ namespace Conclusion.World
 
         public double Rate(WorldSite s,Relative r=null)
         {
-            // The families of the players come with their own axes.
-            return RateOf(s,r?r.Skills:hero,r?r.Context.Age:16,r?r.State:null,r && (r.Lot>=0 || HomeLot>=0) || Bag[Item.Axe]+Store[Item.Axe]>0)*MoodPace(r)*KinPace(r);
+            return RateOf(s,r?r.Skills:hero,r?r.Context.Age:16,r?r.State:null,ToolFor(s,Hero,r))*MoodPace(r)*KinPace(r);
         }
-        double RateOf(WorldSite s,Worker skills,int age,NPCNeedsState state,bool axe)
+        double RateOf(WorldSite s,Worker skills,int age,NPCNeedsState state,Item tool)
         {
-            float tool=s.kind==SiteKind.Timber && !axe?farm.noTool:farm.quality;
-            double m=farm.Modifier(age,farm.Level(skills.xp[(int)SkillOf(s.kind)]),state,tool);
+            bool reaps=s.Plot!=null && s.Plot.Stage is (Phase.Ready or Phase.Harvesting) && tool==Item.Sickle;
+            float grade=s.kind!=SiteKind.Field?Grade(s.kind,tool):reaps?Tools.sickle:1;
+            double m=farm.Modifier(age,farm.Level(skills.xp[(int)SkillOf(s.kind)]),state,grade);
             return m*(s.kind switch
             {
                 SiteKind.Berries=>berryRate, SiteKind.Timber=>timberRate, SiteKind.Stone=>stoneRate,
                 SiteKind.Ore=>farm.oreRate, SiteKind.Snare=>farm.snareRate, SiteKind.Field=>1,
+                SiteKind.Clay=>farm.clayRate, SiteKind.Oak=>timberRate*farm.oakShare, SiteKind.Vein=>farm.oreRate*farm.veinShare,
                 _=>farm.mineralRate
             });
         }
@@ -214,6 +215,7 @@ namespace Conclusion.World
                 }
                 return s.Plot.Labour>=s.Plot.Duration?Progress.Failed:Progress.Running;
             }
+            if(Gear.Lacks(s.kind,ToolFor(s,Hero,r)) is {} lacks) { reason=lacks; return Progress.Failed; }
             if(!output.Fits(s.Product,1)) return Progress.Failed;
             Practice(r,SkillOf(s.kind),elapsed/3600*farm.xpPerHour);
             ref double part=ref worker.fraction[(int)s.Product];
@@ -226,6 +228,7 @@ namespace Conclusion.World
             {
                 HasGathered=true;
                 Report("+1  "+Labels.Name(s.Product)+"  •  наплічник");
+                Blunt(Hero,s.kind);
             }
             return s.units==0?Progress.Done:Progress.Running;
         }
@@ -257,6 +260,7 @@ namespace Conclusion.World
             }
             ShopTick();
             BuildTick();
+            LadderTick();
             StudyTick(elapsed);
             BookTick();
             // The last hour of a day belongs to that day.

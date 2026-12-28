@@ -96,22 +96,22 @@ Label { padding: 0; margin: 0; }
 .columns { flex-grow: 1; flex-shrink: 1; align-items: stretch; }
 .section { background-color: rgba(214,190,142,.24); border-radius: 20px; padding: 14px; border-width: 3px; border-color: rgba(0,0,0,0); transition: border-color .12s; }
 .section.target { border-color: rgb(63,158,156); background-color: rgba(63,158,156,.16); }
-.section-head { justify-content: space-between; } .count { font-size: 15px; }
+.section-head { justify-content: space-between; flex-shrink: 0; } .section > .bar { flex-shrink: 0; } .count { font-size: 15px; }
 .bag-side { width: 392px; flex-shrink: 0; margin-right: 16px; } .store-side { flex-grow: 1; flex-shrink: 1; }
 .scroll { flex-grow: 1; flex-shrink: 1; } .grid { flex-direction: row; flex-wrap: wrap; }
 .slot { width: 82px; height: 82px; margin: 3px; border-radius: 16px; background-color: rgb(255,252,243); border-width: 3px; border-bottom-width: 5px; border-color: rgba(150,118,70,.32); align-items: center; justify-content: center; transition: scale .1s, border-color .1s; }
 .slot:hover { scale: 1.06; border-color: rgb(240,170,62); } .slot.on { border-color: rgb(63,158,156); background-color: rgb(226,243,236); } .slot.lifted { opacity: .35; }
 .slot.empty { background-color: rgba(150,118,70,.10); border-color: rgba(150,118,70,.10); }
 .slot-icon { width: 62px; height: 62px; background-size: contain; } .slot-count { position: absolute; right: 4px; bottom: 1px; font-size: 16px; -unity-text-outline-width: .4px; }
-.gear-row { margin-bottom: 10px; padding-bottom: 8px; border-bottom-width: 2px; border-color: rgba(150,118,70,.22); }
-.slot.gear { width: 54px; height: 54px; margin: 2px; border-radius: 13px; } .slot.gear .slot-icon { width: 40px; height: 40px; } .slot.gear .slot-count { font-size: 13px; right: 3px; } .ghostly { opacity: .16; }
-.slot.money { width: 112px; flex-direction: row; background-color: rgb(255,232,166); border-color: rgb(224,166,54); } .slot.money .slot-count { position: relative; right: 0; font-size: 20px; margin-left: 4px; color: rgb(116,72,8); }
+.gear-row { flex-shrink: 0; margin-bottom: 8px; padding-bottom: 6px; border-bottom-width: 2px; border-color: rgba(150,118,70,.22); }
+.slot.gear { width: 47px; height: 47px; margin: 1px; border-radius: 12px; } .slot.gear .slot-icon { width: 36px; height: 36px; } .slot.gear .slot-count { font-size: 13px; right: 3px; } .ghostly { opacity: .16; }
+.slot.gear.money { width: 98px; flex-direction: row; background-color: rgb(255,232,166); border-color: rgb(224,166,54); } .slot.money .slot-count { position: relative; right: 0; font-size: 20px; margin-left: 4px; color: rgb(116,72,8); }
 .slot.goods { width: 65px; height: 65px; margin: 3px; } .slot.goods .slot-icon { width: 50px; height: 50px; } .slot.goods .slot-count { font-size: 14px; }
 .details-acts { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; width: 500px; flex-shrink: 0; } .details-acts .action { height: 40px; margin-bottom: 5px; font-size: 15px; padding: 0 14px; } .uses { color: rgb(38,122,72); }
 .ghost.falls { scale: .8; opacity: .55; }
 .trade-button.dear { color: rgb(198,64,47); }
 .ghost { position: absolute; width: 74px; height: 74px; translate: -50% -50%; background-size: contain; }
-.filters { margin-bottom: 8px; }
+.filters { margin-bottom: 8px; flex-shrink: 0; }
 .chip { height: 34px; padding: 0 15px; border-radius: 17px; margin-right: 6px; background-color: rgba(47,115,118,.13); font-size: 15px; } .chip:hover { background-color: rgba(47,115,118,.26); } .chip.on { background-color: rgb(47,115,118); color: rgb(252,244,224); } .chip.small { padding: 0 12px; }
 .details { flex-direction: row; align-items: center; height: 92px; margin-top: 12px; flex-shrink: 0; } .details-hint { font-size: 15px; flex-grow: 1; -unity-text-align: middle-center; }
 .action { height: 42px; padding: 0 18px; border-radius: 21px; background-color: rgb(226,236,222); border-bottom-width: 4px; border-color: rgba(47,115,118,.38); font-size: 16px; margin-left: 8px; } .action:hover { background-color: rgb(206,228,212); translate: 0 -1px; } .action:active { translate: 0 2px; }
@@ -231,3 +231,14 @@ Label { padding: 0; margin: 0; }
 .rank-sum { margin-top: 10px; } .rank-part { flex-grow: 1; flex-basis: 0; margin-right: 8px; padding: 6px 10px; border-radius: 12px; background-color: rgba(255,255,255,.55); } .rank-part.wide { flex-grow: 1.7; } .rank-part .name { font-size: 15px; } .rank-part .note { font-size: 13px; white-space: normal; }
 .rank-duel { margin-top: 9px; } .rank-side { flex-basis: 0; margin-right: 14px; } .rank-side .bar { flex-grow: 0; height: 12px; margin-top: 4px; }
 .rank-ask { margin-top: 12px; } .rank-choices { flex-wrap: wrap; margin-top: 2px; } .rank-choice { flex-direction: row; align-items: center; margin-left: 0; margin-right: 8px; margin-top: 6px; padding: 0 12px; font-size: 15px; } .rank-choice .icon-s { margin-right: 5px; } .rank-choice.on { background-color: rgb(47,115,118); color: rgb(252,244,224); }
+
+/* ---------------------------------------------------------------- workshops and the steps of the homestead */
+.belt-wear { position: absolute; left: 7px; right: 7px; bottom: 3px; height: 6px; } .belt-wear .bar-fill { background-color: rgb(112,166,72); } .belt-wear .bar-fill.low { background-color: rgb(217,70,54); }
+.wear { flex-grow: 0; height: 7px; } .slot .wear { position: absolute; left: 6px; right: 6px; bottom: 2px; height: 5px; margin: 0; }
+.shop-tab { flex-direction: row; align-items: center; min-width: 0; padding: 0 14px 0 9px; margin-right: 8px; } .shop-tab .icon-s { margin-right: 7px; } .shop-tab.absent { opacity: .62; }
+.recipe-side { width: 470px; margin-right: 16px; } .recipe-side .recipe-list { width: 100%; margin-right: 0; } .recipe.small { width: 101px; height: 104px; } .recipe.small .recipe-icon { width: 58px; height: 58px; } .recipe.small .recipe-name { font-size: 13px; white-space: normal; -unity-text-align: upper-center; width: 100%; padding: 0 5px; }
+.repairs { margin-top: 10px; padding: 10px 14px; } .repair { margin-top: 5px; } .repair .icon-m { margin-right: 10px; } .repair .bar { flex-grow: 0; } .repair .action { flex-direction: row; align-items: center; height: 38px; margin-left: 14px; padding: 0 12px; } .repair .action .icon-s { width: 24px; height: 24px; margin-left: 7px; } .repair .action .number { margin-left: 2px; }
+.where { margin-top: 9px; color: rgb(142,84,38); } .build-pay { flex-wrap: wrap; } .build-card.wanted { border-color: rgb(240,170,62); } .step-card { background-color: rgba(247,196,96,.24); } .step-card .bar { flex-grow: 0; height: 11px; margin-top: 6px; margin-right: 12px; }
+.ladder { flex-grow: 1; align-items: stretch; margin-top: 10px; } .stage { flex-grow: 1; flex-basis: 0; margin-right: 10px; padding: 12px; } .stage.now { border-color: rgb(240,170,62); background-color: rgba(247,196,96,.16); } .stage.done { background-color: rgba(112,166,72,.18); } .stage.later { opacity: .78; }
+.stage .gain { color: rgb(38,122,72); min-height: 36px; margin-top: 2px; flex-shrink: 0; } .rung { flex-direction: row; align-items: center; -unity-text-align: middle-left; margin-top: 6px; padding: 4px 9px; min-height: 74px; flex-shrink: 0; border-radius: 16px; background-color: rgb(255,252,243); border-width: 3px; border-bottom-width: 5px; border-color: rgba(150,118,70,.28); } .rung:hover { border-color: rgb(240,170,62); }
+.rung.have { background-color: rgb(224,240,214); border-color: rgba(84,152,74,.5); } .rung.on { border-color: rgb(240,170,62); } .rung-body { margin-left: 9px; } .rung .name { font-size: 16px; } .rung .note { font-size: 13px; }

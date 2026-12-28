@@ -39,7 +39,7 @@ namespace Conclusion.World
                 {
                     new(){id="Citizen",name="Міське право",note="Вас впишуть до міської книги. Мита в містечку більше не платитимете",kind=Favour.Citizen,icon="a_Orders",trust=45,coins=90}
                 },
-                wants=new[]{new Want(Item.Wood,60,16,3),new Want(Item.Board,24,6,6)},
+                wants=new[]{new Want(Item.Wood,60,16,3),new Want(Item.Board,24,6,6),new Want(Item.Brick,80,20,6),new Want(Item.Lime,30,8,9)},
                 talk=new[]{"У вівторок і суботу торг. Тоді містечко не впізнати.","Кожному своє право, і кожне записане в книгу.","Мито йде на міст, на вал і на сторожу.","Воду й драбини тримаємо напоготові. Дерево горить швидко."}},
             new(){id="Stores",name="У шафаря",place="Замкова комора",side=Side.Crown,opens=7,closes=20,
                 office=new Office{to="шафаря",goods=new[]{Item.Food,Item.Grain,Item.Board,Item.Leather,Item.Stone,Item.Ingot,Item.Arrow},beasts=true},
@@ -49,7 +49,7 @@ namespace Conclusion.World
                     new(){id="Powder",name="Порох із замку",note="Відміряє сам і записує кожну мірку",gives=Item.Powder,n=5,coins=36,daily=3,trust=30},
                     new(){id="Arrows",name="В’язка стріл",note="Зі старих замкових запасів",gives=Item.Arrow,n=15,coins=48,daily=2,trust=30}
                 },
-                wants=new[]{new Want(Item.Grain,60,16,3),new Want(Item.Hide,10,3,24),new Want(Item.Stone,40,10,5)},
+                wants=new[]{new Want(Item.Grain,60,16,3),new Want(Item.Hide,10,3,24),new Want(Item.Stone,40,10,5),new Want(Item.Oak,20,5,13),new Want(Item.Nails,60,12,2)},
                 talk=new[]{"Що записано, те є. Чого не записано, того й не було.","Вал осипається щороку. Каменю ніколи не досить.","Гайдуки їдять за двох, а просять за трьох.","Ключ від комори сплю з ним під подушкою."}},
             new(){id="Stall",name="Крамарі",place="Крамна комора",side=Side.Crown,opens=7,closes=19,
                 services=new Service[]
@@ -57,6 +57,7 @@ namespace Conclusion.World
                     new(){id="Basket",name="Кошик харчів",note="Хліб, сир і в’ялена риба",gives=Item.Food,n=8,coins=28,daily=4},
                     new(){id="Seed",name="Насіння з ярмарку",note="Привезене здалеку, чисте",gives=Item.Seeds,n=10,coins=19,daily=3},
                     new(){id="Bow",name="Лук",note="Прийшов із товаром з Поділля",gives=Item.Bow,coins=36,daily=1},
+                    new(){id="Glass",name="Віконне скло",note="З гути, перекладене соломою. Без нього кам’яниці не буде",gives=Item.Glass,n=2,coins=34,daily=3},
                     new(){id="Trade",name="Урок виживання в дорозі",note="Розкаже, як ночувати в полі й не лишитися без воза. Досвід у виживанні",kind=Favour.Teach,icon="a_Berries",skill=Skill.Survival,xp=15,coins=20,daily=1,trust=30}
                 },
                 wants=new[]{new Want(Item.Leather,12,3,29),new Want(Item.Saltpeter,12,3,9)},
@@ -67,10 +68,11 @@ namespace Conclusion.World
                     new(){id="Shot",name="Відлити кулі",note="Удвічі більше, ніж удома з того самого заліза",gives=Item.Bullet,n=20,first=Item.Ingot,a=1,coins=6,daily=4},
                     new(){id="Mend",name="Полагодити броню",note="Знову ціла, як нова",kind=Favour.Mend,icon="Armour",first=Item.Leather,a=1,coins=10},
                     new(){id="Edge",name="Нагострити сокиру",note="Рубати й добувати на чверть швидше, цього вистачає на 20 хвилин",kind=Favour.Sharpen,icon="Axe",coins=8},
-                    new(){id="Sabre",name="Шабля",note="З ваших злитків, його робота",gives=Item.Sabre,first=Item.Ingot,a=2,coins=50,daily=1,trust=45,uses=Item.Coal},
+                    new(){id="Fix",name="Полагодити інструмент",note="Береться за те, що ось-ось зламається",kind=Favour.Fix,icon="Pick",coins=10},
+                    new(){id="Sabre",name="Шабля",note="З вашого заліза, його робота",gives=Item.Sabre,first=Item.Ingot,a=2,coins=50,daily=1,trust=45,uses=Item.Coal},
                     new(){id="Musket",name="Мушкет",note="Із печаткою майстра на стволі",gives=Item.Musket,coins=165,daily=1,trust=40,uses=Item.Ingot}
                 },
-                wants=new[]{new Want(Item.Ingot,12,3,18),new Want(Item.Coal,16,5,6),new Want(Item.Ore,10,3,11)},
+                wants=new[]{new Want(Item.Ingot,12,3,18),new Want(Item.Coal,16,5,6),new Want(Item.Ore,10,3,11),new Want(Item.Steel,8,2,52)},
                 talk=new[]{"Ствол має бути рівний, як слово честі.","Замок у мушкеті примхливіший за коня.","Учень уже сам гартує. Я лише бурчу поруч.","Кулі ллю щодня, а сплю спокійно, коли їх не купують."}},
             new(){id="Haiduks",name="Гайдуки",place="Замкова сторожа",side=Side.Crown,opens=0,closes=24,
                 services=new Service[]

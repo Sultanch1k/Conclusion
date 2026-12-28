@@ -9,6 +9,19 @@ namespace Conclusion.World
 {
     public enum Spot { Yard, Room, Anywhere }
 
+    // The same building made better on its own place: other walls, more room, and what lies in it stays.
+    [Serializable]
+    public sealed class Upgrade
+    {
+        public string name, note, icon;
+        public Price[] cost={};
+        [Tooltip("Game hours of building at the pace of 1")] public float hours;
+        public GameObject look, across;
+        public float scale=1, turn;
+        public Vector3 shift;
+        [Tooltip("Added to what the building gave before")] public int slots, comfort;
+    }
+
     [Serializable]
     public sealed class Buildable
     {
@@ -34,7 +47,18 @@ namespace Conclusion.World
         [Tooltip("Lies on the floor: people walk over it and other things stand on it")] public bool flat;
         [Tooltip("What it adds to the comfort of a house")] public int comfort;
         [Tooltip("Shines this far, metres")] public float glow;
+        [Tooltip("What it costs besides the two above")] public Price[] more={};
+        [Tooltip("How it can be made better, one step after another")] public Upgrade[] steps={};
         public bool Movable=>spot!=Spot.Yard;
+        public IEnumerable<Price> Cost
+        {
+            get
+            {
+                if(a>0) yield return new Price(first,a);
+                if(b>0) yield return new Price(second,b);
+                foreach(var p in more) if(p.n>0) yield return p;
+            }
+        }
     }
 
     [Serializable]
@@ -67,16 +91,57 @@ namespace Conclusion.World
         NavMeshObstacle hole;
         // The house it is, or null.
         public House House { get; private set; }
+        // How many times it has been made better, and the hours of the work on the next step. It serves as before until that is done.
+        public int Level { get; private set; }
+        public double UpFrom { get; private set; }
+        public double UpTo { get; private set; }
+        public bool Improving=>UpTo>0;
+        public Upgrade Next=>Level<Rule.steps.Length?Rule.steps[Level]:null;
+        public string Name=>Level>0?Rule.steps[Level-1].name:Rule.name;
+        public int Slots { get { int n=Rule.slots; for(int i=0;i<Level;i++) n+=Rule.steps[i].slots; return n; } }
+        // What the walls themselves add to the comfort of a house.
+        public int Cosy { get { int n=0; for(int i=0;i<Level;i++) n+=Rule.steps[i].comfort; return n; } }
+        public float UpProgress=>UpTo<=UpFrom?0:Mathf.Clamp01((float)((host.Seconds-UpFrom)/(UpTo-UpFrom)));
+        Construction mending;
+        internal void Begin(double from,double until)
+        {
+            if(until==UpTo) return;
+            UpFrom=from;
+            UpTo=until;
+            if(Improving && !mending) mending=Construction.Mend(this,look.gameObject,Sounds);
+        }
+        // Other walls on the same place.
+        internal void Improve(int level)
+        {
+            UpFrom=UpTo=0;
+            if(level==Level) return;
+            Level=level;
+            var old=look.gameObject;
+            look=Model(Rule,transform,host.SideOf(Lot),Level).transform;
+            House=look.GetComponent<House>();
+            Dress();
+            old.SetActive(false);
+            Destroy(old);
+            if(House && Ready) House.Stand(Lot);
+        }
+        // What a look brings along: a roof that steps aside when it hides the hero, a fire that burns while something is being made.
+        void Dress()
+        {
+            if(look.TryGetComponent<Shelter>(out var roof)) roof.host=host;
+            if(look.TryGetComponent<Lamp>(out var fire)) fire.site=Site;
+        }
+        SoundKit Sounds=>host.player.TryGetComponent<VillagerSound>(out var sound)?sound.kit:null;
 
-        internal void Raise(HamletServer server,Buildable rule,double from,double until,int lot)
+        internal void Raise(HamletServer server,Buildable rule,double from,double until,int lot,int level=0)
         {
             host=server;
             Rule=rule;
             Lot=lot;
+            Level=Mathf.Clamp(level,0,rule.steps.Length);
             Started=from;
             DoneAt=until;
             Strength=rule.strength;
-            look=Model(rule,transform,server.SideOf(lot)).transform;
+            look=Model(rule,transform,server.SideOf(lot),Level).transform;
             House=look.GetComponent<House>();
             var box=body=gameObject.AddComponent<BoxCollider>();
             box.size=rule.size;
@@ -110,10 +175,11 @@ namespace Conclusion.World
                 Site.access.localPosition=Vector3.back*rule.access;
                 if(Field) Site.Ground=box;
             }
+            Dress();
             if(rule.glow>0) Glow.Kindle(transform,rule.size.y,rule.glow);
             // Nobody puts a scaffold over a field.
             if(until>server.Seconds && !Field)
-                Work=Construction.Begin(this,look.gameObject,server.player.TryGetComponent<VillagerSound>(out var sound)?sound.kit:null);
+                Work=Construction.Begin(this,look.gameObject,Sounds);
         }
 
         // A finished house is walls and a doorway, not a block any more.
@@ -154,12 +220,14 @@ namespace Conclusion.World
             return (transform.position,Quaternion.LookRotation(way));
         }
 
-        internal static GameObject Model(Buildable rule,Transform parent,Side custom=Side.Host)
+        internal static GameObject Model(Buildable rule,Transform parent,Side custom=Side.Host,int level=0)
         {
-            var g=Instantiate(custom==Side.Crown && rule.across?rule.across:rule.look,parent);
-            g.transform.localPosition=rule.shift;
-            g.transform.localRotation=Quaternion.Euler(0,rule.turn,0);
-            g.transform.localScale=Vector3.one*rule.scale;
+            var step=level>0 && rule.steps[level-1].look?rule.steps[level-1]:null;
+            var across=step!=null?step.across:rule.across;
+            var g=Instantiate(custom==Side.Crown && across?across:step!=null?step.look:rule.look,parent);
+            g.transform.localPosition=step!=null?step.shift:rule.shift;
+            g.transform.localRotation=Quaternion.Euler(0,step!=null?step.turn:rule.turn,0);
+            g.transform.localScale=Vector3.one*(step!=null?step.scale:rule.scale);
             foreach(var c in g.GetComponentsInChildren<Collider>()) c.enabled=false;
             return g;
         }
@@ -208,7 +276,7 @@ namespace Conclusion.World
         static readonly Collider[] hits=new Collider[32];
 
         public bool CanPay(Buildable b)=>CanPay(b,Store);
-        static bool CanPay(Buildable b,Stock store)=>store!=null && store[b.first]>=b.a && (b.second==Item.Count || store[b.second]>=b.b);
+        static bool CanPay(Buildable b,Stock store)=>store!=null && store.Has(b.Cost);
         public int CountOf(Buildable b)=>CountOf(b,Here.lot);
         public int CountOf(string id)=>buildings.FindAll(x=>x.Rule.id==id && Ours(x.Lot)).Count;
         int CountOf(Buildable b,int lot)=>buildings.FindAll(x=>x.Lot==lot && x.Rule.id==b.id).Count;
@@ -349,11 +417,69 @@ namespace Conclusion.World
             at.y=0;
             var no=CheckPlace(who,rule,at,turn);
             if(no!=null) return no;
-            who.store.Take(rule.first,rule.a);
-            if(rule.second!=Item.Count) who.store.Take(rule.second,rule.b);
+            who.store.Pay(rule.Cost);
             Put(rule,rule.id+"-"+(++built),at,turn,Seconds,Seconds+rule.hours*3600/pace,who.lot);
             SaveSoon();
             return null;
+        }
+
+        // ------------------------------------------------------------ the same building, only better
+        public string Improve(string sender,Building b)
+        {
+            if(!Active || sender!=Owner || Helpless) return "Зараз не вийде";
+            if(!Visiting) return Better(Here,b,Hero,CraftPace);
+            if(!Link.Current) return "Зараз не вийде";
+            if(CheckStep(Here,b) is {} why) return why;
+            Link.Current.AskImprove(b.name);
+            return null;
+        }
+        // Null when the work on the next step can begin.
+        public string CheckStep(Building b)=>CheckStep(Here,b);
+        string CheckStep(in Party who,Building b)
+        {
+            if(!b || b.Lot!=who.lot || !buildings.Contains(b) || !b.Ready) return "Зараз не вийде";
+            if(b.Next is not {} step) return "Краще вже нема куди";
+            if(b.Improving) return "Робота вже триває";
+            if(Vector3.Distance(b.Closest(who.body.position),who.body.position)>farm.build.reach+.5f) return "Підійдіть ближче";
+            return who.store==null || !who.store.Has(step.cost)?who.lot<0?"У коморі бракує матеріалів":"У скрині бракує матеріалів":null;
+        }
+        string Better(in Party who,Building b,Fighter f,double pace)
+        {
+            if(CheckStep(who,b) is {} no) return no;
+            var step=b.Next;
+            who.store.Pay(step.cost);
+            b.Begin(Seconds,Seconds+step.hours*3600/pace);
+            Train(f,Skill.Crafting,step.hours*farm.xpPerHour);
+            BuildRevision++;
+            SaveSoon();
+            return null;
+        }
+        // The new walls stand. Nothing in the house or in the store has been touched.
+        void Finish(Building b)
+        {
+            int before=b.Slots;
+            b.Improve(b.Level+1);
+            StoreOf(b.Lot)?.Grow(b.Slots-before);
+            BuildRevision++;
+            Physics.SyncTransforms();
+            Herald(b.Lot,"Перебудовано  •  "+b.Name);
+            SaveSoon();
+        }
+
+        // The house of the old yard stands in the scene. From now on it is a building like any other, so it can be made better too.
+        const string YardHouse="House-yard";
+        void Adopt()
+        {
+            var rule=Array.Find(farm.build.list,b=>b.id=="House");
+            if(rule==null || !rule.look || buildings.Exists(b=>b.name==YardHouse)) return;
+            House home=null;
+            foreach(var h in House.All) if(h && h.standing && h.whose==-1) home=h;
+            if(!home) return;
+            float turn=home.transform.eulerAngles.y-rule.turn;
+            var at=home.transform.position-Quaternion.Euler(0,turn,0)*rule.shift;
+            at.y=0;
+            Open(Put(rule,YardHouse,at,turn,Seconds,Seconds,-1));
+            Physics.SyncTransforms();
         }
 
         // The same thing on another place. Nothing is paid and nothing is lost.
@@ -371,7 +497,7 @@ namespace Conclusion.World
         {
             if(!b || b.Lot!=who.lot || !buildings.Contains(b) || !b.Ready || !b.Rule.Movable) return "Зараз не вийде";
             if(Vector3.Distance(b.Closest(who.body.position),who.body.position)>farm.build.reach+.5f) return "Підійдіть ближче";
-            if(b.Busy) return "Зараз зайнято";
+            if(b.Busy || b.Improving) return "Зараз зайнято";
             at.y=0;
             if(CheckPlace(who,b.Rule,at,turn,b) is {} why) return why;
             b.Shift(at,turn);
@@ -380,13 +506,14 @@ namespace Conclusion.World
             return null;
         }
 
-        Building Put(Buildable rule,string name,Vector3 at,float turn,double from,double until,int lot)
+        Building Put(Buildable rule,string name,Vector3 at,float turn,double from,double until,int lot,int level=0)
         {
+            if(name==YardHouse) foreach(var h in new List<House>(House.All)) if(h && h.standing && h.whose==-1) h.gameObject.SetActive(false);
             var g=new GameObject(name);
             g.transform.SetParent(transform,false);
             g.transform.SetPositionAndRotation(at,Quaternion.Euler(0,turn,0));
             var b=g.AddComponent<Building>();
-            b.Raise(this,rule,from,until,lot);
+            b.Raise(this,rule,from,until,lot,level);
             buildings.Add(b);
             BuildRevision++;
             return b;
@@ -396,6 +523,7 @@ namespace Conclusion.World
         {
             foreach(var b in buildings.ToArray())
             {
+                if(b.Ready && b.Improving && Seconds>=b.UpTo) { Finish(b); continue; }
                 if(b.Ready || Seconds<b.DoneAt) continue;
                 Open(b);
                 if(!b.Fence) Herald(b.Lot,"Збудовано  •  "+b.Rule.name);
@@ -411,7 +539,7 @@ namespace Conclusion.World
             b.Inhabit();
             BuildRevision++;
             // A guest is told how large his store is.
-            if(!Visiting) StoreOf(b.Lot)?.Grow(b.Rule.slots);
+            if(!Visiting) StoreOf(b.Lot)?.Grow(b.Slots);
             if(!b.Site) return;
             if(b.Site.kind==SiteKind.Pantry) b.Site.FoodStore=StoreOf(b.Lot);
             if(b.Field) Plough(b);
@@ -431,6 +559,8 @@ namespace Conclusion.World
         {
             if(!b || b.Lot!=who.lot || !buildings.Contains(b)) return "Зараз не вийде";
             if(b.Rule.gift) return "Скриня лишається на своєму місці";
+            if(b.name==YardHouse) return "Ця хата стоїть тут споконвіку";
+            if(b.Improving) return "Спершу дочекайтеся кінця роботи";
             var from=who.body.position;
             var store=who.store;
             if(Vector3.Distance(b.Closest(from),from)>farm.build.reach) return "Підійдіть ближче";
@@ -441,11 +571,13 @@ namespace Conclusion.World
                 if(Fighters.Exists(f=>b.House.Inside(f.Place)) || Array.Exists(family,r=>b.House.Inside(r.transform.position))) return "У хаті хтось є";
             }
             if(b.Field && b.Site.Plot!=null && b.Site.Plot.Stage!=Phase.Empty) return "Спершу зберіть урожай";
-            if(b.Ready && store.Used>store.Capacity-b.Rule.slots) return who.lot<0?"Спершу звільніть комору":"Спершу звільніть скриню";
+            if(b.Ready && store.Used>store.Capacity-b.Slots) return who.lot<0?"Спершу звільніть комору":"Спершу звільніть скриню";
             int Back(int n)=>Mathf.FloorToInt(n*farm.build.refund);
             var after=store.Copy();
-            if(b.Ready) after.Grow(-b.Rule.slots);
-            if(!after.Add(b.Rule.first,Back(b.Rule.a)) || b.Rule.second!=Item.Count && !after.Add(b.Rule.second,Back(b.Rule.b))) return who.lot<0?"Комора повна":"Скриня повна";
+            if(b.Ready) after.Grow(-b.Slots);
+            var paid=new List<Price>(b.Rule.Cost);
+            for(int i=0;i<b.Level;i++) paid.AddRange(b.Rule.steps[i].cost);
+            foreach(var p in paid) if(Back(p.n)>0 && !after.Add(p.item,Back(p.n))) return who.lot<0?"Комора повна":"Скриня повна";
             Remove(b);
             store.Commit(after);
             SaveSoon();
@@ -456,7 +588,7 @@ namespace Conclusion.World
         {
             buildings.Remove(b);
             BuildRevision++;
-            if(b.Ready && !Visiting) StoreOf(b.Lot)?.Grow(-b.Rule.slots);
+            if(b.Ready && !Visiting) StoreOf(b.Lot)?.Grow(-b.Slots);
             if(b.Site) sites=Array.FindAll(sites,s=>s!=b.Site);
             b.gameObject.SetActive(false);
             Destroy(b.gameObject);
@@ -482,7 +614,7 @@ namespace Conclusion.World
             b.Strength-=damage;
             if(b.Strength>0) return;
             Remove(b);
-            Herald(b.Lot,"Звір проламав паркан");
+            Herald(b.Lot,"Проламано  •  "+b.Rule.name);
             SaveSoon();
         }
 
@@ -519,7 +651,7 @@ namespace Conclusion.World
         {
             d.built=built;
             d.buildings=buildings.ConvertAll(b=>new BuildData{id=b.name,kind=b.Rule.id,at=b.transform.position,turn=b.transform.eulerAngles.y,
-                started=b.Started,done=b.DoneAt,ready=b.Ready,strength=b.Strength,estate=b.Lot+1}).ToArray();
+                started=b.Started,done=b.DoneAt,ready=b.Ready,strength=b.Strength,estate=b.Lot+1,level=b.Level,upFrom=b.UpFrom,upTo=b.UpTo}).ToArray();
             var busy=Array.FindAll(sites,s=>s.Shop!=null && s.Shop.Busy);
             d.crafts=Array.ConvertAll(busy,s=>new CraftData{place=s.name,product=s.Shop.Current.product.ToString(),started=s.Shop.Started,finish=s.Shop.Finish});
         }
@@ -531,9 +663,10 @@ namespace Conclusion.World
             {
                 var rule=Array.Find(farm.build.list,r=>r.id==x.kind);
                 if(rule==null || !rule.look || x.estate>0 && EstateAt(x.estate-1)==null) continue;
-                var b=Put(rule,x.id,x.at,x.turn,x.started,x.done,x.estate-1);
+                var b=Put(rule,x.id,x.at,x.turn,x.started,x.done,x.estate-1,x.level);
                 if(b.Fence) b.Strength=Mathf.Clamp(x.strength,1,rule.strength);
                 if(x.ready) Open(b);
+                if(x.ready && b.Next!=null) b.Begin(x.upFrom,x.upTo);
             }
             Physics.SyncTransforms();
         }
@@ -542,12 +675,19 @@ namespace Conclusion.World
             var list=d.crafts.Length>0?d.crafts:new[]{d.craft};
             foreach(var c in list)
             {
-                int at=Array.FindIndex(farm.recipes,r=>r.product.ToString()==c.product);
+                var s=Array.Find(sites,x=>x.Shop!=null && x.name==c.place);
+                int at=RecipeOf(c,s);
                 if(at<0) continue;
-                var kind=StationOf(farm.recipes[at]);
-                var s=Array.Find(sites,x=>x.Shop!=null && x.name==c.place) ?? Array.Find(sites,x=>x.kind==kind && x.Lot<0);
+                var kind=farm.recipes[at].station;
+                if(!s) s=Array.Find(sites,x=>x.kind==kind && x.Lot<0) ?? Array.Find(sites,x=>x.kind==SiteKind.Bench && x.Lot<0);
                 if(s) s.Shop.Restore(farm.recipes[at],c.started,c.finish);
             }
+        }
+        // Two workshops can make the same thing in their own way. An older file may name a place that does not make it any more.
+        int RecipeOf(CraftData c,WorldSite s)
+        {
+            int at=s?Array.FindIndex(farm.recipes,r=>r.product.ToString()==c.product && r.station==s.kind):-1;
+            return at>=0?at:Array.FindIndex(farm.recipes,r=>r.product.ToString()==c.product);
         }
     }
 }

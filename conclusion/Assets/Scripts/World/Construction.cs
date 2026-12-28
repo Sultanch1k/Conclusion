@@ -37,6 +37,33 @@ namespace Conclusion.World
             return null;
         }
 
+        // Only the scaffold and the noise around a building that people go on living in.
+        internal static Construction Mend(Building b,GameObject look,SoundKit kit)
+        {
+            var c=new GameObject("Construction").AddComponent<Construction>();
+            c.transform.SetParent(b.transform,false);
+            c.building=b;
+            c.kit=kit;
+            c.pieces=System.Array.Empty<Piece>();
+            c.mends=true;
+            c.level=b.Level;
+            c.Poles(look.GetComponentsInChildren<Renderer>(true));
+            c.Voice();
+            return c;
+        }
+        bool mends;
+        int level;
+        float nextBlow;
+        void Mends()
+        {
+            if(scaffold) scaffold.localScale=new Vector3(1,Mathf.MoveTowards(scaffold.localScale.y,1,Time.deltaTime*(first?1000:1.4f)),1);
+            first=false;
+            if(!building.Improving || building.Level!=level) { closing=Time.time; return; }
+            if(Time.time<nextBlow) return;
+            nextBlow=Time.time+Random.Range(.35f,1.6f);
+            if(kit && kit.chops.Length>0) { voice.pitch=Random.Range(.8f,1.2f); voice.PlayOneShot(kit.chops[Random.Range(0,kit.chops.Length)],.35f*Loudness.Get(Mix.Effects)); }
+        }
+
         bool Prepare()
         {
             // The finest level of detail only.
@@ -64,12 +91,16 @@ namespace Conclusion.World
             }
             whole.SetActive(false);
             Poles(sources);
+            Voice();
+            return true;
+        }
+        void Voice()
+        {
             voice=gameObject.AddComponent<AudioSource>();
             voice.spatialBlend=1;
             voice.minDistance=3;
             voice.maxDistance=28;
             voice.rolloffMode=AudioRolloffMode.Linear;
-            return true;
         }
 
         // Four posts and two rows of rails around the place. Low things need none.
@@ -108,6 +139,7 @@ namespace Conclusion.World
         void Update()
         {
             if(closing>=0) { Close(); return; }
+            if(mends) { Mends(); return; }
             if(building.Ready) { closing=Time.time; for(int i=0;i<pieces.Length;i++) Place(i,true); whole.SetActive(true); foreach(var p in pieces) p.body.gameObject.SetActive(false); return; }
             float done=building.Progress;
             Shown=0;

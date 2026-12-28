@@ -142,7 +142,7 @@ namespace Conclusion.World
                     }
             WorldSite best=null;
             int least=int.MaxValue;
-            foreach(var kind in new[]{SiteKind.Berries,SiteKind.Timber,SiteKind.Stone,SiteKind.Ore,SiteKind.Snare})
+            foreach(var kind in new[]{SiteKind.Berries,SiteKind.Timber,SiteKind.Stone,SiteKind.Ore,SiteKind.Snare,SiteKind.Clay})
             {
                 if(kind==ordered || kind!=SiteKind.Berries && !grown) continue;
                 var s=Closest(r,kind,Act.Work);
