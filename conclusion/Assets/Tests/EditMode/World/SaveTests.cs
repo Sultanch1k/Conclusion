@@ -71,7 +71,7 @@ public class SaveTests
         var d=World(5);
         d.guests=new[]{new GuestData{id="ivan",name="Іван",health=50}};
         var text=JsonUtility.ToJson(d);
-        foreach(var gone in new[]{",\"folk\":\\{.*?\"ranks\":\\[\\],\"powers\":\\{[^}]*\\}\\}",",\"regards\":\\[\\]",",\"keen\":[0-9.]+"}) text=System.Text.RegularExpressions.Regex.Replace(text,gone,"");
+        foreach(var gone in new[]{",\"folk\":\\{.*?\"ranks\":\\[\\],\"powers\":\\{[^}]*\\},\"lairs\":\\{[^}]*\\}\\}",",\"regards\":\\[\\]",",\"keen\":[0-9.]+"}) text=System.Text.RegularExpressions.Regex.Replace(text,gone,"");
         StringAssert.DoesNotContain("folk",text); StringAssert.DoesNotContain("regards",text); StringAssert.DoesNotContain("keen",text);
         Directory.CreateDirectory(folder);
         File.WriteAllText(Main,text);

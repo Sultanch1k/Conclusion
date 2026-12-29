@@ -93,7 +93,7 @@ namespace Conclusion.World
             if(f.Drawing) body.transform.forward=Vector3.RotateTowards(body.transform.forward,Flatten(f.AimWay),14*dt,0);
             else if(f.Striking && f.foe && f.foe.Alive) body.transform.forward=Vector3.RotateTowards(body.transform.forward,Flatten(f.foe.transform.position-f.Place),12*dt,0);
             else if(way.sqrMagnitude>.001f) body.transform.forward=Vector3.RotateTowards(body.transform.forward,way.normalized,(rides?6:12)*dt,0);
-            legs.Move(body,way*((run?sprint:walk)*(rides?farm.ride:1)*Burden(f.Bag)*(f.Drawing?.4f:f.Striking?.75f:1)),gravity,dt);
+            legs.Move(body,way*((run?sprint:walk)*(rides?farm.ride*Gallop(f):1)*Burden(f.Bag)*(f.Drawing?.4f:f.Striking?.75f:1)),gravity,dt);
         }
 
         // Four people and four suits make sixteen different players. The first four wear their own.

@@ -10,6 +10,7 @@ namespace Conclusion.World
         [Tooltip("He belongs to the court and never leaves it")] public bool royal;
         public override string Breed=>"Trooper";
         public override string Victim=>"вояка";
+        // A Rover has his own strength.
         public override float Whole=>Kind.health*(host.Armed(side)?host.farm.taxes.arms:1)*Edge;
         internal override float Force=>Blow;
         // Against players the guards bring their best men. The sergeant is the best of them.

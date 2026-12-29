@@ -15,7 +15,7 @@ public class CourtPlayTests : WirePlay
     const string Owner=HamletServer.Owner, Hetman="Богдан Хмельницький";
     WarRules War=>host.farm.war;
     WarNews Now=>host.Campaign;
-    Trooper[] All=>host.wild.OfType<Trooper>().ToArray();
+    Trooper[] All=>host.wild.OfType<Trooper>().Where(t=>t is not Rover).ToArray();
     Trooper[] Out(Side side)=>All.Where(t=>t.side==side && t.gameObject.activeSelf && t.Alive).ToArray();
     Outpost Court=>War.posts.First(p=>p.id==HamletServer.Court);
     int At=>Array.IndexOf(War.posts,Court);

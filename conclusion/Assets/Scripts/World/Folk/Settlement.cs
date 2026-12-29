@@ -18,7 +18,7 @@ namespace Conclusion.World
         public int terms, scandals, owed, paid=-1; public string verdict=""; }
     // A household of craftsmen as it changes: what lies in the house and what was made today.
     [Serializable] public sealed class HomeData { public string id=""; public Amount[] stock={}, sold={}; }
-    [Serializable] public sealed class FolkData { public int day=-1; public HomeData[] homes={}; public Regard[] regards={}; public RankData[] ranks={}; public PowersData powers=new(); }
+    [Serializable] public sealed class FolkData { public int day=-1; public HomeData[] homes={}; public Regard[] regards={}; public RankData[] ranks={}; public PowersData powers=new(); public LairsData lairs=new(); }
     // The same for the eyes of one guest, with the last words he has heard.
     [Serializable] public sealed class FolkLetter { public FolkData now=new(); public string speaker="", words=""; public int spoken; public Quest[] offers={}; public RankNews[] ranks={}; public StateData[] states={}; public WarLetter war=new(); public RealmNews[] realms={}; public bool fair; public VenueData[] venues={}; }
 
@@ -448,7 +448,7 @@ namespace Conclusion.World
         }
         FolkData CaptureFolk(Ties of)
         {
-            var d=new FolkData{day=folkDay,homes=new HomeData[houses.Count],regards=of==null?Array.Empty<Regard>():Pack(of),powers=PowersFor(of==null || of==ties?null:Visitors.Find(v=>v.Ties==of)?.Key ?? "")};
+            var d=new FolkData{day=folkDay,homes=new HomeData[houses.Count],regards=of==null?Array.Empty<Regard>():Pack(of),powers=PowersFor(of==null || of==ties?null:Visitors.Find(v=>v.Ties==of)?.Key ?? ""),lairs=LairsFor(of==null || of==ties?null:Visitors.Find(v=>v.Ties==of)?.Key ?? "")};
             for(int i=0;i<houses.Count;i++)
             {
                 var h=houses[i];
@@ -473,6 +473,7 @@ namespace Conclusion.World
             }
             folkDay=d.day;
             RestorePowers(d.powers);
+            RestoreLairs(d.lairs);
             Unpack(d.regards,ties);
             if(!Visiting) RestoreRanks(d.ranks);
             FolkRevision++;

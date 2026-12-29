@@ -17,7 +17,7 @@ public class RealmPlayTests : WirePlay
     RealmData Data=>host.RealmOf(Owner);
     WarNews Now=>host.Campaign;
     float Clock=>(float)((host.Seconds/3600+8)%24);
-    Trooper[] Out(Side side)=>host.wild.OfType<Trooper>().Where(t=>t.side==side && t.gameObject.activeSelf).ToArray();
+    Trooper[] Out(Side side)=>host.wild.OfType<Trooper>().Where(t=>t is not Rover).Where(t=>t.side==side && t.gameObject.activeSelf).ToArray();
     void Stand(Vector3 at)
     {
         host.player.enabled=false;

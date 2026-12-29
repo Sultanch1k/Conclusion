@@ -54,7 +54,7 @@ namespace Conclusion.World
         int Posts(Side side) { int n=0; foreach(var p in war.posts) if(p.side==side) n++; return n; }
         Vector3 Grounded(Vector2 p) { var at=new Vector3(p.x,0,p.y); return land?land.Rest(at):at; }
         // A soldier the player at this computer fights with, or only looks at.
-        public bool Ally(Trooper t)=>t.side==MyFlag;
+        public bool Ally(Trooper t)=>t is not Rover && t.side==MyFlag;
         // What a man under a helmet has just said, for the words over his head.
         public string WordsOf(Trooper t)=>Visiting?warWords==t?warSaid:null:speaker==t && Time.time<spokenAt+4?speech:null;
         Trooper warWords;
@@ -96,7 +96,7 @@ namespace Conclusion.World
         // ------------------------------------------------------------ the beginning and the file
         void InitWar()
         {
-            troops=Array.ConvertAll(Array.FindAll(wild,p=>p is Trooper),p=>(Trooper)p);
+            troops=Array.ConvertAll(Array.FindAll(wild,p=>p is Trooper and not Rover),p=>(Trooper)p);
             war=new WarData{posts=Array.ConvertAll(War.posts,p=>new PostData{id=p.id,side=p.side})};
             war.next=Clock(War.firstDay,War.hourFrom+1);
             InitCourt();
@@ -550,6 +550,7 @@ namespace Conclusion.World
             // Nobody above a free community thanks its people.
             if(t!=null && Flag(f)!=Side.Free) Warm(RegardOf(t,Chief(f.Side)),(won?War.regard:War.regardLost)*Warmth(f));
             Deed(f,Course.Tactics,won?2:1);
+            if(won) { PathOf(f.Key).marches++; if(throne && Flag(f)==war.side && Flag(f)!=Side.Crown && !Trophy(f.Key,Side.Crown)) { PathOf(f.Key).thrones|=1<<(int)Side.Crown; Say(f,"Трон короля, назавжди: "+GiftOf(Side.Crown)); } }
             Train(f,Skill.Melee,War.xp*(won?1:.5));
             bool theirs=Flag(f)==war.side;
             Say(f,Fit(won?theirs?throne?"Короля переможено! Двір ваш":$"Заставу «{goal.name}» взято":$"Заставу «{goal.name}» втримано":theirs?"Загін відступив":$"Заставу «{goal.name}» втрачено",goal)+(coins>0?$"  •  +{coins} монет":"")+(won?"  •  вам вірять більше":""));
@@ -621,6 +622,7 @@ namespace Conclusion.World
         // The nearest enemy he may go for.
         internal Transform Foe(Trooper me)
         {
+            if(me is Rover rover) return Prowl(rover);
             if(war.stage!=March.Fight || me.Notice<=0) return null;
             if(me.royal && !KingFights) return null;
             if(Truce) return me is King && KingFights?Fighters.Find(f=>f.Key==captain && !f.Gone && !f.Helpless)?.At:null;
@@ -641,12 +643,14 @@ namespace Conclusion.World
         internal Vector3 Rear(Trooper me)
         {
             Vector3 from=me.transform.position-me.transform.forward;
+            if(me is Rover) return Spread(from-me.transform.forward*6);
             float near=float.MaxValue;
             foreach(var t in me.Attacks?guards:party) if(t.Stands) { float d=(t.transform.position-me.transform.position).sqrMagnitude; if(d<near) { near=d; from=t.transform.position; } }
             return Spread(me.transform.position+Vector3.Scale(me.transform.position-from,new Vector3(1,0,1)).normalized*8);
         }
         internal void Fell(Trooper t)
         {
+            if(t is Rover rover) { Beaten(rover); return; }
             var friends=t.Attacks?party:guards;
             foreach(var x in friends) if(x!=t && x.Stands) x.Spirit.Shake(hunt.morale.friendFell*.6f,hunt.morale);
             foreach(var x in t.Attacks?guards:party) if(x.Stands) x.Spirit.Lift(hunt.morale.victory);
@@ -663,14 +667,15 @@ namespace Conclusion.World
         internal bool MayStrike(Fighter f,Prey p)
         {
             if(p is not Trooper t) return true;
+            if(t is Rover r) return Strikable(f,r);
             if(t.side==Flag(f) || Campaign.stage!=March.Fight) return false;
             // While two men settle it, the others keep their sabres down.
             if(Visiting) return warNews.court switch { 2=>false, 3=>t is King && warNews.leads, 4=>true, _=>!t.royal };
             if(Truce) return t is King && KingFights && f.Key==captain;
             return party.Contains(t) || guards.Contains(t);
         }
-        public bool CanRaise(Trooper t)=>!t.Alive && !t.Raised && t.side==MyFlag && Campaign.stage is March.Way or March.Fight;
-        void Angered(Fighter f,Prey p) { if(p is Trooper && angry.Add(f.Key)) warRevision++; if(p is Trooper) Count(f.Key,1); }
+        public bool CanRaise(Trooper t)=>t is not Rover && !t.Alive && !t.Raised && t.side==MyFlag && Campaign.stage is March.Way or March.Fight;
+        void Angered(Fighter f,Prey p) { if(p is Rover) return; if(p is Trooper && angry.Add(f.Key)) warRevision++; if(p is Trooper) Count(f.Key,1); }
 
         // A friend on the ground. A hand is enough once.
         string Raise(Fighter f,Trooper t)

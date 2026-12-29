@@ -41,7 +41,7 @@ namespace Conclusion.World
             Button Act(Parley act,string classes,string text,AudioClip good) => Push(side,classes,()=>Sound(host.Speak(Me,act,n)?good:kit.sounds.error),text);
 
             if(!string.IsNullOrEmpty(r?.verdict)) card.Text(r.verdict,"rank-verdict");
-            if(purse) Push(side,"action",()=>{ taxes=true; powers=false; Show(Panel.Realm); },"Податки й казна");
+            if(purse) Push(side,"action",()=>{ taxes=true; powers=holds=false; Show(Panel.Realm); },"Податки й казна");
             // What was earned waits for him even when he does not serve any more.
             if(d.mine || r?.owed>0) DrawWage(side,n,r?.owed ?? 0);
             if(d.mine) DrawService(card,side,n,k,d); else

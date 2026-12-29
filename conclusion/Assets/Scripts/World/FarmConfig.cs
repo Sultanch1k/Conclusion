@@ -75,6 +75,7 @@ namespace Conclusion.World
         public AngleRules angling=new();
         [System.NonSerialized] public GardenRules garden=new();
         [System.NonSerialized] public PowerRules powers=new();
+        [System.NonSerialized] public LairRules lairs=new();
         // Combs in a full hive.
         [System.NonSerialized] public int hive=8;
         // Not in the assets: the numbers are here and nowhere else. New ones go to the end, a letter names a recipe by its place.

@@ -346,8 +346,9 @@ namespace Conclusion.World
             if(host.hunt && !host.HasHunted) return "Візьміть лук у руки й уполюйте козулю чи кабана";
             if(host.Hero.Fresh<=0) return "Відпочиньте вдома: праця піде швидше";
             if(host.HomeLot>=0 && !Owns(SiteKind.Bench)) return BenchGoal();
+            if(host.MyPath.step>0 && Onward() is {} far) return far;
             if(host.Comfort(host.Abode)<40) return "Обставте хату:  B, вкладка «У хаті»";
-            return Step() ?? "Садиба живе. Розвивайте господарство";
+            return Onward() ?? Step() ?? "Садиба живе. Розвивайте господарство";
         }
         // The first workshop. Its boards are sawn by hand.
         string BenchGoal()

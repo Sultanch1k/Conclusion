@@ -110,6 +110,17 @@ namespace Conclusion.World
                 Set(title,host.SpotOf(p)+Vector3.back*22/mapZoom);
                 if(mapZoom<1.6f) title.style.visibility=Visibility.Hidden;
             }
+            // The holdings: grey is a band, green is yours, gold is a throne.
+            foreach(var l in host.Wilds.places)
+            {
+                var pin=Mark("fort lair"); pin.style.backgroundColor=HoldColour(l);
+                Set(pin,host.SpotOf(l));
+                if(l.throne) continue;
+                var title=paper.Text(l.name+(host.HolderOf(l)==null?"":host.Mine(l)?"\nВаше":"\n"+host.HolderOf(l).name),"place-name fort-name");
+                Set(title,host.SpotOf(l)+Vector3.back*22/mapZoom);
+                if(mapZoom<1.6f) title.style.visibility=Visibility.Hidden;
+            }
+            var wagon=Mark("kin wagon"); wagon.style.backgroundColor=new Color(.85f,.6f,.12f);
             // The banners of the communities, large where the head lives.
             foreach(var r in host.Realms)
                 foreach(int lot in r.lots)
@@ -135,6 +146,9 @@ namespace Conclusion.World
             if(host.Household.Length>0) info.Text("Ваша родина","note legend kin");
             if(host.Company.Count>0) info.Text("Інші гравці","note legend others");
             if(host.Packs.Exists(host.Mine)) info.Text("Ваші речі","note legend goods");
+            if(host.NextStep is {} step && host.StepSpot() is {} spotTo) Push(quick,"chip small on",()=>GoTo(spotTo,"Шлях"),"Шлях");
+            info.Text("Володіння: сірі у ватаг, зелені ваші, золоті престоли","note");
+            info.Text("Торговий віз","note legend").style.borderLeftColor=new Color(.85f,.6f,.12f);
             info.Text("Застави Війська","note legend host-fort");
             info.Text("Застави Речі Посполитої","note legend crown-fort");
             foreach(var r in host.Realms) info.Text($"Громада «{r.name}»","note legend").style.borderLeftColor=host.ColorOf(r);
@@ -160,6 +174,7 @@ namespace Conclusion.World
             {
                 var man=host.player.transform.position;
                 Set(me,man);
+                wagon.Show(host.Wagon && host.Wagon.gameObject.activeSelf); if(host.Wagon) Set(wagon,host.Wagon.transform.position);
                 me.style.rotate=new Rotate(host.player.transform.eulerAngles.y);
                 for(int i=0;i<kin.Length;i++) Set(kin[i],folk[i].transform.position);
                 while(friends.Count<host.Company.Count) friends.Add((Mark("others"),paper.Text("","friend-name")));

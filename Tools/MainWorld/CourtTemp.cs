@@ -11,7 +11,7 @@ using UnityEngine.UIElements;
 public class CourtTemp : MonoBehaviour
 {
     static bool Asked(string s)=>Environment.GetCommandLineArgs().Contains(s);
-    [RuntimeInitializeOnLoadMethod] static void Begin() { if(Asked("-power-tour") || Asked("-land-tour") || Asked("-court-tour") || Asked("-wide-tour") || Asked("-tap-tour")) DontDestroyOnLoad(new GameObject("court").AddComponent<CourtTemp>().gameObject); }
+    [RuntimeInitializeOnLoadMethod] static void Begin() { if(Asked("-hold-tour") || Asked("-power-tour") || Asked("-land-tour") || Asked("-court-tour") || Asked("-wide-tour") || Asked("-tap-tour")) DontDestroyOnLoad(new GameObject("court").AddComponent<CourtTemp>().gameObject); }
     const string Me=HamletServer.Owner;
     const BindingFlags F=BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance|BindingFlags.Static;
     HamletServer host; PlayerView view;
@@ -43,7 +43,7 @@ public class CourtTemp : MonoBehaviour
         host=FindAnyObjectByType<HamletServer>(); view=host.player.GetComponent<PlayerView>();
         host.hunt.raid.firstDay=9999;
         yield return Hour(10);
-        if(Asked("-power-tour")) yield return Powers(); else if(Asked("-tap-tour")) yield return Rock(); else if(Asked("-land-tour")) yield return Land(); else if(Asked("-wide-tour")) yield return Wide(); else yield return Royal();
+        if(Asked("-hold-tour")) yield return Holds(); else if(Asked("-power-tour")) yield return Powers(); else if(Asked("-tap-tour")) yield return Rock(); else if(Asked("-land-tour")) yield return Land(); else if(Asked("-wide-tour")) yield return Wide(); else yield return Royal();
         Debug.Log("TOUR done"); Application.Quit();
     }
     IEnumerator Royal()
@@ -159,6 +159,28 @@ public class CourtTemp : MonoBehaviour
         view.hud.Toggle(GameHud.Panel.Map); yield return new WaitForSeconds(1.5f); yield return Shot("map");
     }
 
+    // Block 44: the holdings, a band, the wagon, the new windows and the map.
+    IEnumerator Holds()
+    {
+        host.Begin(Me,Side.Host,-1); view.hud.GetType().GetMethod("Show",F,null,new[]{typeof(GameHud.Panel)},null).Invoke(view.hud,new object[]{GameHud.Panel.None}); yield return Hour(10);
+        typeof(Stock).GetMethod("Grow",F).Invoke(host.Bag,new object[]{300});
+        foreach(var id in new[]{"Bor","Steppe","Salt","Forest","Mine","Grave","Hills","Ruins"})
+        {
+            var l=host.Wilds.places.First(x=>x.id==id); var p=host.SpotOf(l); var way=Quaternion.Euler(0,l.turn,0)*Vector3.forward;
+            Face(p+way*22,p); for(float end=Time.time+2.6f;Time.time<end;) { typeof(Fighter).GetProperty("Health",F).SetValue(host.Hero,100f); yield return null; }
+            yield return Cam(p+way*13+Vector3.right*3+Vector3.up*3.4f,p+Vector3.up*1.2f,.5f); yield return Shot("h-"+id);
+            Debug.Log($"TOUR {id} men {host.wild.OfType<Rover>().Count(r=>r is not Carter && r.gameObject.activeSelf && r.Alive)}");
+            if(id is "Bor" or "Salt" or "Mine") typeof(HamletServer).GetMethod("Claim",F,null,new[]{typeof(Fighter),typeof(Lair),typeof(System.Collections.Generic.List<Fighter>)},null).Invoke(host,new object[]{host.Hero,l,new System.Collections.Generic.List<Fighter>{host.Hero}});
+        }
+        var c=host.Wagon; Debug.Log("TOUR wagon "+c.gameObject.activeSelf+" "+c.transform.position);
+        Go(5400); Face(c.transform.position+new Vector3(5,0,0),c.transform.position); yield return new WaitForSeconds(9); Face(c.transform.position+c.transform.right*6,c.transform.position); yield return new WaitForSeconds(1);
+        yield return Cam(c.transform.position+c.transform.right*8+c.transform.forward*4+Vector3.up*2.6f,c.transform.position-c.transform.forward*2+Vector3.up*1.2f,.1f); yield return Shot("h-wagon");
+        yield return Cam(new Vector3(128,7,-284),new Vector3(108,0,-302),.6f); yield return Shot("h-ford-south"); yield return Cam(new Vector3(156,7,284),new Vector3(136,0,299),.6f); yield return Shot("h-ford-north");
+        Put(new Vector3(0,0,-26),0); view.enabled=true; Hud(true); yield return new WaitForSeconds(1); yield return Shot("h-hud");
+        view.hud.Toggle(GameHud.Panel.Realm); view.hud.GetType().GetField("holds",F).SetValue(view.hud,true); view.hud.GetType().GetField("drawn",F).SetValue(view.hud,0); yield return new WaitForSeconds(1); yield return Shot("h-holds");
+        view.hud.Toggle(GameHud.Panel.Map); view.hud.GetType().GetField("mapZoom",F).SetValue(view.hud,1f); view.hud.GetType().GetField("drawn",F).SetValue(view.hud,0); yield return new WaitForSeconds(1); yield return Shot("h-map");
+        Debug.Log("TOUR done"); Application.Quit();
+    }
     IEnumerator Wide()
     {
         pre="w";

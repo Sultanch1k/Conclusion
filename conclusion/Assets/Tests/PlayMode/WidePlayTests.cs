@@ -46,7 +46,7 @@ public class WidePlayTests : WirePlay
             Assert.AreEqual(NavMeshPathStatus.PathComplete,path.status,n.called+" "+s.name);
         }
         foreach(var name in new[]{"Путивль","Ор-Капи","Кіш","Печерний монастир"}) Assert.True(host.land.places.Any(p=>p.name==name && p.chart),name);
-        foreach(var p in host.wild) Assert.False(host.havens.Any(r=>r.Contains(new Vector2(p.transform.position.x,p.transform.position.z))),p.name+" lives in a town");
+        foreach(var p in host.wild.Where(x=>x is not Rover)) Assert.False(host.havens.Any(r=>r.Contains(new Vector2(p.transform.position.x,p.transform.position.z))),p.name+" lives in a town");
     }
 
     [UnityTest] public IEnumerator EachCountryTakesItsTollUntilItsPaperIsBought()

@@ -237,6 +237,7 @@ namespace Conclusion.World
         }
         internal bool Outnumbers(Bandit b)
         {
+            if(b is Rover) return false;
             if(b is Trooper t) return Standing(t.Attacks?guards:party)>Standing(t.Attacks?party:guards)+1;
             int ours=0, theirs=0;
             foreach(var f in Fighters) if(!f.Helpless && (f==Hero && Raiding && Ours(RaidLot) || Vector3.Distance(f.Place,b.transform.position)<30)) ours++;

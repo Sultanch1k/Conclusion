@@ -164,6 +164,7 @@ namespace Conclusion.World
             for(int i=0;i<wild.Length;i++) wild[i].Spawn(this,2648+i);
             InitRaids();
             InitWar();
+            InitLairs();
         }
 
         // Orders of the player at this computer. In somebody else's world they are shown at once and decided over there.
@@ -378,7 +379,7 @@ namespace Conclusion.World
             prey.MarkedUntil=Time.time+hunt.helpHunt;
             prey.Wound(damage,f);
             foreach(var p in wild) if(p!=prey && p.wolf && prey.wolf && p.Alive && (p.transform.position-prey.transform.position).sqrMagnitude<144) p.Provoke(true,f);
-            if(prey is Trooper && !prey.Alive) { Say(f,"Вояк більше не б’ється"); return; }
+            if(prey is Trooper and not Rover && !prey.Alive) { Say(f,"Вояк більше не б’ється"); return; }
             if(prey is Bandit && !prey.Alive) return;
             Say(f,prey.Alive?$"Влучно  •  {prey.Kind.name}: {Mathf.CeilToInt(prey.Health)}":$"{char.ToUpper(prey.Victim[0])+prey.Victim.Substring(1)} уполювано  •  заберіть здобич");
         }
@@ -422,7 +423,7 @@ namespace Conclusion.World
                 reach=to.magnitude;
             }
             if(!best) return;
-            if(Parries(best,Level(f,Skill.Melee))) { Say(f,best is Trooper?"Вояк відбив удар":best is Bandit {chief:true}?"Ватажок відбив удар":"Розбійник відбив удар"); return; }
+            if(Parries(best,Level(f,Skill.Melee))) { Say(f,best is Trooper and not Rover?"Вояк відбив удар":best is Bandit {chief:true}?"Ватажок відбив удар":"Розбійник відбив удар"); return; }
             float weapon=Gear.Heavy(f.Swung)?hunt.axeDamage*(Gear.Steel(f.Swung)?Tools.blow:1):f.Swung==Item.Sabre?hunt.sabreDamage:hunt.fistDamage;
             Struck(f,best,hunt.Damage(weapon,Level(f,Skill.Melee),luck(),!best.Faces(f.Place))*Trained(f),Skill.Melee);
         }
@@ -492,6 +493,7 @@ namespace Conclusion.World
             HerdTick();
             RaidTick();
             WarTick(dt);
+            LairTick(dt);
             RhythmTick();
             AngleTick(dt);
             foreach(var r in family) r.Context.Threat=Foe(r);
@@ -511,7 +513,7 @@ namespace Conclusion.World
         string TakeCarcass(Fighter f,Prey p)
         {
             if(p is King k && k.Alive) return Audience(f,k);
-            if(p is Trooper t && t.side==Flag(f)) return Raise(f,t);
+            if(p is Trooper t && t is not Rover && t.side==Flag(f)) return Raise(f,t);
             if(p.Alive) return "Ще живий";
             var bag=f.Bag;
             int arrows=0;

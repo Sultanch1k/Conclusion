@@ -26,6 +26,15 @@ ROADS={ # name: (half width, points)
 }
 RIVER=[(150,446),(138,404),(148,360),(134,318),(140,280),(128,246),(118,205),(104,168),(100,132),(108,98),(101,62),(94,34),(94.5,10),(101,-18),(107,-46),(97,-80),(99,-112),(114,-142),(110,-176),(98,-210),(102,-246),(114,-286),(104,-326),(116,-366),(106,-404),(112,-446)]
 BRIDGE=(94.5,12.); FORD=(97.,-79.)
+# Block 44: one ring of roads through all the capitals, two more fords, and a way to every empty place. They come after the trees have their numbers, see RING() below.
+MORE={
+ 'Північне коло':(1.5,[(2,284),(40,286),(80,292),(112,297),(137,298),(170,296),(205,288),(236,276),(256,268)]),
+ 'Південне коло':(1.5,[(284,-262),(250,-282),(212,-286),(176,-276),(140,-292),(110,-301),(98,-293),(84,-288),(60,-286),(38,-284),(23,-278)]),
+ 'До Чорного лісу':(1.,[(-268,260),(-282,278),(-294,290)]),'До Дикого Поля':(1.,[(-140,-272),(-152,-286),(-157,-297)]),
+ 'До Княжої могили':(1.,[(-218,-263),(-226,-278),(-224,-291)]),'До Вовчих горбів':(1.,[(256,268),(284,298),(306,328)]),
+ 'До Дальнього бору':(1.,[(-279,176),(-306,172),(-328,165)]),'До Соляних ям':(1.,[(98,-293),(95,-303),(88,-311),(82,-315)]),'До руїн':(1.,[(284,-262),(289,-275)])}
+FORDS=[FORD,(137.,298.),(110.,-301.)]; NOW=[FORD]
+LAIRS=[('Bor',-337,163),('Steppe',-160,-306),('Salt',80,-322),('Forest',-300,300),('Mine',258,254),('Grave',-224,-300),('Hills',318,340),('Ruins',291,-284)]
 LAKE=(-104.,112.,33.,24.)
 # Eight places for homesteads: x, z, half sizes, the road point the drive leaves from
 LANDS=[('Тернова балка',-58,38,17,15,(-46,1)),('Заозерна',-150,52,17,15,(-150,3)),('Діброва',-50,-58,17,15,(-78,-48)),('Калинівка',58,-42,17,15,(62,-78)),
@@ -93,6 +102,7 @@ WIDE=[dict(name='Путивль',side='Tsar',at=(0.,322.),r=36,hx=35.,hz=29.,gat
 def beyond(X,Z):
     d=np.full(X.shape,1e3)
     for w in WIDE: d=np.minimum(d,boxed(X,Z,*w['at'],w['hx'],w['hz']))
+    for _,x,z in LAIRS: d=np.minimum(d,boxed(X,Z,x,z,8.,8.))
     return d
 LATER=[('Займище',126,-97,17,15,(126,-76)),('Перевіз',134,-51,15,13,(136,-71)),
  # Block 42: room for eight players and for the fields of the good houses. Found by Checks/b42/find.py on ground without work places.
@@ -186,7 +196,7 @@ def fields(X,Z):
     f['edge']=np.maximum(np.abs(X),np.abs(Z))-HALF
     # the quarry: a bowl of rock open to the south-west
     r=np.hypot(X-QUARRY[0]-6,(Z-QUARRY[1]-4)*1.1); o=np.hypot(X-QUARRY[0]+3,(Z-QUARRY[1]+8)*1.05); f['rock']=np.maximum(r-29,18-o)+2.6*(FINE(X*.7,Z*.7)-.5); f['pit']=o-18
-    f['ford']=np.hypot(X-FORD[0],(Z-FORD[1])*1.); f['bridge']=np.hypot(X-BRIDGE[0],Z-BRIDGE[1])
+    f['ford']=np.minimum.reduce([np.hypot(X-a,Z-b) for a,b in NOW]); f['bridge']=np.hypot(X-BRIDGE[0],Z-BRIDGE[1])
     f['mill']=np.hypot(X-MILL[0],Z-MILL[1])
     return f
 def height(X,Z,f):
@@ -197,7 +207,7 @@ def height(X,Z,f):
     h=h+st(0,38,far)*(9+16*ROLL(X*.8,Z*.8))*notch
     h=np.where(f['pit']<0,h*st(0,-3,f['pit'])*0,h)
     h=h+6.8*st(0,-3.4,f['rock'])*(.8+.5*FINE(X*.5,Z*.5))
-    bed=-1.55-.25*FINE(X,Z); ford=st(8.5,4.5,np.abs(Z-FORD[1]+.12*(X-FORD[0])))*(np.abs(X-FORD[0])<16); bed=bed*(1-ford)+(-.40)*ford
+    bed=-1.55-.25*FINE(X,Z); ford=np.maximum.reduce([st(8.5,4.5,np.abs(Z-b+.12*(X-a)))*(np.abs(X-a)<16) for a,b in NOW]); bed=bed*(1-ford)+(-.40)*ford
     k=st(.4,-3.,f['water']); return h*(1-k)+bed*k
 def sloboda(X,Z):
   """How far the trodden ground of the settlement is, and the floors of its houses."""
@@ -241,6 +251,11 @@ for kind,n,(cx,cz),r in WORK:
         SITES.append((kind,round(x,2),round(z,2))); made+=1
     if made<n: print('only',made,'of',n,kind,cx,cz)
 
+OLDROADS=dict(roads); NEWROADS={n:(w,curve(p)) for n,(w,p) in MORE.items()}
+def RING(on):
+    roads.clear(); roads.update(OLDROADS); NOW[:]=FORDS if on else [FORD]
+    if on: roads.update(NEWROADS)
+RING(True)
 # ------------------------------------------------------------------ ground
 def grid(n,mid):
     a=(np.arange(n)+.5)/n*FULL-FULL/2 if mid else np.arange(n)/(n-1)*FULL-FULL/2; return np.meshgrid(a,a)
@@ -270,7 +285,7 @@ with open(os.path.join(HERE,'base-woods.bytes'),'rb') as i_:
     for _ in range(n_): k_,x_,y_,z_,s_,r_=struct.unpack('<Bfffff',i_.read(21)); old_.append((k_,x_,z_,y_,s_,r_))
 a_=np.array([(t[1],t[2]) for t in old_]); f_=fields(a_[:,0],a_[:,1]); w_=wood(a_[:,0],a_[:,1],f_); y_=exact(a_[:,0],a_[:,1]); m_=np.abs(a_).max(1)
 # The ring of hills and woods at the old edge opens. Whatever has to go keeps its number and has no size.
-ALL_=(LATER,NEW); LATER,NEW=LATER[:2],NEW[:2]   # the trees grow as before block 42, so every one keeps its number; the new lots only hide some
+ALL_=(LATER,NEW); LATER,NEW=LATER[:2],NEW[:2]; RING(False)   # the trees grow as before block 42, so every one keeps its number; the new lots only hide some
 bad_=(m_>OLD-3)&((w_<.30)|(f_['road']<1.6)|(f_['water']<1.4)|(later(a_[:,0],a_[:,1])<1.6))
 old_=[(t[0],t[1],t[2],float(y_[i]) if m_[i]>120 else t[3],0. if bad_[i] else t[4],t[5]) for i,t in enumerate(old_)]
 trees=[]
@@ -299,9 +314,9 @@ for t in trees: # nothing grows into another thing
             for o,ox,oz in cell.get((c[0]+i,c[1]+j),()): bad|=math.hypot(tx-ox,tz-oz)<r+o
     if bad: continue
     cell.setdefault(c,[]).append((r,tx,tz)); kept.append(t)
-LATER,NEW=ALL_; o1_,o2_=np.array([t[1] for t in old_]),np.array([t[2] for t in old_]); gone_=(np.minimum.reduce([boxed(o1_,o2_,*l[1:5]) for l in LATER[2:]])<1.6)|(np.minimum.reduce([along(n[0],o1_,o2_,12.)[0]-1.1 for n in NEW[2:]])<1.4)
+LATER,NEW=ALL_; RING(True); o1_,o2_=np.array([t[1] for t in old_]),np.array([t[2] for t in old_]); gone_=(np.minimum.reduce([boxed(o1_,o2_,*l[1:5]) for l in LATER[2:]])<1.6)|(np.minimum.reduce([along(n[0],o1_,o2_,12.)[0]-1.1 for n in NEW[2:]]+[along(l,o1_,o2_,12.)[0]-w for w,l in NEWROADS.values()])<1.4)|(beyond(o1_,o2_)<1.6)
 old_=[tuple(t[:4])+(0. if gone_[i] else t[4],)+tuple(t[5:]) for i,t in enumerate(old_)]
-tx_,tz_=np.array([t[1] for t in kept]),np.array([t[2] for t in kept]); away=later(tx_,tz_); lanes=np.minimum.reduce([along(l,tx_,tz_,12.)[0]-1.1 for l in [n[0] for n in NEW]+[curve(l,.8) for _,l in sum([q['lanes'] for q in WIDE],[])]])
+tx_,tz_=np.array([t[1] for t in kept]),np.array([t[2] for t in kept]); away=later(tx_,tz_); lanes=np.minimum.reduce([along(l,tx_,tz_,12.)[0]-1.1 for l in [n[0] for n in NEW]+[l for _,l in NEWROADS.values()]+[curve(l,.8) for _,l in sum([q['lanes'] for q in WIDE],[])]])
 dig=dug(tx_,tz_)
 trees=[tuple(t[:4])+(0. if away[i]<1.6 or lanes[i]<1.4 or dig[i]<.6 else t[4],)+tuple(t[5:]) for i,t in enumerate(kept)]
 trees=old_+trees
@@ -343,7 +358,7 @@ def blocks():
     out=[]; dist=np.concatenate([[0],np.cumsum(np.hypot(*np.diff(river,axis=0).T))]); s=0; step=5.
     while s<dist[-1]-step:
         t=(s+step/2)/dist[-1]; a=np.array([np.interp(s,dist,river[:,i]) for i in(0,1)]); b=np.array([np.interp(s+step,dist,river[:,i]) for i in(0,1)]); c=(a+b)/2; s+=step
-        if max(abs(c))>HALF+8 or abs(c[1]-BRIDGE[1])<4.6 and abs(c[0]-BRIDGE[0])<9 or math.hypot(c[0]-FORD[0],c[1]-FORD[1])<9.5: continue
+        if max(abs(c))>HALF+8 or abs(c[1]-BRIDGE[1])<4.6 and abs(c[0]-BRIDGE[0])<9 or min(math.hypot(c[0]-a,c[1]-b) for a,b in FORDS)<9.5: continue
         i=np.argmin(np.hypot(*(river-c).T)); half=float(wide(np.array([i/(len(river)-1)]))[0])-1.0
         out.append((round(float(c[0]),2),round(float(c[1]),2),round(2*half,2),round(step+1.0,2),round(math.degrees(math.atan2(b[0]-a[0],b[1]-a[1])),1)))
     for zz in np.arange(LAKE[1]-LAKE[3]-6,LAKE[1]+LAKE[3]+6,3.):

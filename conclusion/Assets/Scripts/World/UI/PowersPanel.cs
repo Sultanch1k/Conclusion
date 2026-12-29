@@ -57,6 +57,16 @@ namespace Conclusion.World
                 Act(tones,Parley.Speech,"Відповісти твердо",(int)Tone.Firm); Act(tones,Parley.Speech,"Відповісти приязно",(int)Tone.Kind); Act(tones,Parley.Speech,"Відповісти хитро",(int)Tone.Sly);
                 return;
             }
+            // A foreign throne may be taken from its ruler, but only at the end of a long road.
+            if(Array.Find(host.Wilds.places,l=>l.throne && l.seat==side) is {} seat && host.MyFlag!=side)
+            {
+                into.Text("Престол","subtitle spaced");
+                var card=into.Box("section",true);
+                var no=host.Refuses(seat);
+                card.Text($"Переможіть поборника. Нагорода: {host.Wilds.prize} монет, данина {seat.perDay} на день і назавжди {HamletServer.GiftOf(side)}","note dark");
+                if(no!=null) card.Text(no,"note alert");
+                Push(card,"action",()=>{ bool on=host.Holding(Me,1,seat); Sound(on?kit.sounds.done:kit.sounds.error); if(on) Show(Panel.None); },"Кинути виклик за трон").SetEnabled(no==null);
+            }
             if(side!=host.MySide) return;
             into.Text("Чужі держави","subtitle spaced");
             var own=into.Box("section",true);

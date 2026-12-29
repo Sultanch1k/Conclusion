@@ -113,7 +113,7 @@ namespace Conclusion.World
             foreach(var p in world.powers)
             {
                 int trades=world.pairs.Count(x=>x.pact==Pact.Trade && (x.a==p.side || x.b==p.side));
-                p.force=Mathf.Clamp(p.force+2.5f,0,100); p.gold=Mathf.Min(200,p.gold+3+2*trades);
+                p.force=Mathf.Clamp(p.force+2.5f,0,100); p.gold=Mathf.Min(200,p.gold+3+2*trades+Wilds.places.Count(l=>HolderOf(l)?.flag==p.side));
             }
             Deed(States5[dice.Next(States5.Length)]);
             SaveSoon();
@@ -299,6 +299,7 @@ namespace Conclusion.World
             else
             {
                 var next=p.pact switch { Pact.War=>Pact.Truce, Pact.Alliance=>Pact.Alliance, Pact.Trade when p.liking>=40=>Pact.Alliance, Pact.Trade=>Pact.Trade, _=>p.liking>=-20?Pact.Trade:Pact.Truce };
+                PathOf(f.Key).envoys++;
                 bool changed=next!=p.pact;
                 Seal(p,next);
                 e.outcome=changed?$"Угоду укладено: {NameOf(next)}":"Дружбу підтверджено";

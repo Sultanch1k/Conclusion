@@ -14,7 +14,7 @@ public class WarPlayTests : WirePlay
     const string Owner=HamletServer.Owner, Hetman="Богдан Хмельницький";
     WarRules War=>host.farm.war;
     WarNews Now=>host.Campaign;
-    Trooper[] All=>host.wild.OfType<Trooper>().ToArray();
+    Trooper[] All=>host.wild.OfType<Trooper>().Where(t=>t is not Rover).ToArray();
     Trooper[] Out(Side side)=>All.Where(t=>t.side==side && t.gameObject.activeSelf).ToArray();
     Outpost Post(string id)=>War.posts.First(p=>p.id==id);
     float Clock=>(float)((host.Seconds/3600+8)%24);

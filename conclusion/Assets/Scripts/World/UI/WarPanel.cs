@@ -148,6 +148,8 @@ namespace Conclusion.World
             var words=host.WordsOf(t);
             if(!string.IsNullOrEmpty(words)) { Put(head,words,ally?"":"goal"); return; }
             bool fight=host.Campaign.stage==March.Fight;
+            if(t is Carter) { Put(head,"Торговий віз",""); return; }
+            if(t is Rover r) { Put(head,(r.lawless?r.first?"Отаман ватаги":"Розбійник":r.first?"Поборник":"Варта трону")+(t.Hits>0?"  "+Mathf.CeilToInt(t.Health):""),"goal"); return; }
             if(!fight && far>15) return;
             if(t is King) { Put(head+Vector3.up*.25f,"Король",host.Campaign.court>=2?"goal":""); return; }
             Put(head,(ally?t.called:"Чужий  •  "+t.called.ToLower())+(t.Hits>0?"  "+Mathf.CeilToInt(t.Health):""),ally || !fight?"":"goal");
