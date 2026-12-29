@@ -69,7 +69,7 @@ namespace Conclusion.World
             sign.Add(host.InHand); sign.Add(AtChest); sign.Add(host.AtMarket); sign.Add(host.Market.Revision); sign.Add(host.Shop.Busy); sign.Add(host.ShopFor(craftAt).Busy); sign.Add(host.ShopFor(craftAt).Left); sign.Add(host.QuestRevision); sign.Add(host.BuildRevision); sign.Add(host.EstateRevision); sign.Add(host.StudyRevision); sign.Add(Link.Revision);
             if(Shown==Panel.Deal) { var d=host.Dealing; sign.Add(d.revision); sign.Add(d.mine); sign.Add(d.theirs); sign.Add(d.with); }
             sign.Add(host.AtOffice); sign.Add(host.Armoured); sign.Add(Mathf.CeilToInt(host.Hero.ArmourLeft*100)); sign.Add(host.Store.Capacity);
-            sign.Add(chosen); sign.Add(chosenInBag); sign.Add(shelf); sign.Add(recipe); sign.Add(amount); sign.Add(member); sign.Add(nature); foreach(var r in host.family) { sign.Add(r.Nature.Memories.Count); sign.Add(r.Learns); }
+            sign.Add(chosen); sign.Add(chosenInBag); sign.Add(shelf); sign.Add(stall); sign.Add(ownOnly); sign.Add(recipe); sign.Add(amount); sign.Add(member); sign.Add(nature); foreach(var r in host.family) { sign.Add(r.Nature.Memories.Count); sign.Add(r.Learns); }
             foreach(var f in host.Fields) sign.Add(f.Plot.Stage);
             sign.Add(Station); sign.Add(craftAt); sign.Add(host.RungCount); sign.Add(host.AtForge); sign.Add(House.Within); sign.Add(host.StationFor(craftAt)); sign.Add(host.Making?.left ?? 0);
             foreach(var i in Gear.Worn) sign.Add(Mathf.CeilToInt(host.Hero.ToolLeft(i)*25));
@@ -663,6 +663,20 @@ namespace Conclusion.World
 
         // ------------------------------------------------------------ market
         int amount=1;
+        // Fifty goods in one list were too many: they lie on shelves of their own.
+        static readonly (string name,Item icon,Func<Item,bool> holds)[] stalls=
+        {
+            ("Усе",Item.Count,_=>true),
+            ("Їжа",Item.Food,i=>i is Item.Food or Item.Fish or Item.BigFish or Item.Crumbs or Item.Beer or Item.Mead || Meals.Is(i)),
+            ("Поле й город",Item.Grain,i=>i is Item.Grain or Item.Seeds or Item.Onion or Item.Cabbage or Item.Beet or Item.Hops or Item.Hemp or Item.Compost),
+            ("Сировина",Item.Wood,i=>i is Item.Wood or Item.Oak or Item.Stone or Item.Ore or Item.Coal or Item.Clay or Item.Hide or Item.Saltpeter or Item.Sulfur or Item.Comb),
+            ("Для будови",Item.Board,i=>i is Item.Board or Item.Brick or Item.Lime or Item.Nails or Item.Glass or Item.Ingot or Item.Steel),
+            ("Зброя",Item.Sabre,i=>i is Item.Bow or Item.Arrow or Item.Sabre or Item.Musket or Item.Bullet or Item.Powder or Item.Armour),
+            ("Вироби",Item.Pick,null)
+        };
+        static int StallOf(Item i) { for(int k=1;k<stalls.Length-1;k++) if(stalls[k].holds(i)) return k; return stalls.Length-1; }
+        int stall;
+        bool ownOnly;
         void DrawMarket()
         {
             var market=host.Market;
@@ -676,15 +690,31 @@ namespace Conclusion.World
             if(host.Quests.Count>0) Push(top,"chip",()=>Show(Panel.Quests),"Доручення "+host.Quests.Count);
             foreach(int n in new[]{1,5,10,50}) Push(top,"chip small"+(amount==n?" on":""),()=>amount=n,"×"+n);
 
+            var tabs=page.Box("row stalls",true);
+            for(int k=0;k<stalls.Length;k++)
+            {
+                int at=k;
+                if(k>0 && !Array.Exists(host.marketConfig.goods,g=>StallOf(g.item)==at)) continue;
+                var tab=Push(tabs,"chip stall"+(stall==k?" on":""),()=>stall=at);
+                if(stalls[k].icon!=Item.Count) tab.Icon(kit.Of(stalls[k].icon),"icon-s");
+                tab.Text(stalls[k].name,"stall-word");
+            }
+            Push(tabs,"chip stall own"+(ownOnly?" on":""),()=>ownOnly=!ownOnly,"Що можу продати").tooltip="Лише те, що лежить у вашому наплічнику";
+
             var head=page.Box("row trade-head",true);
             head.Text("Товар","note col-name"); head.Text("У вас","note col-n"); head.Text("У лавці","note col-n");
             head.Text("Купити","note col-b"); head.Text("Продати","note col-b");
             var list=page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll trade");
             var goods=host.marketConfig.goods;
-            for(int i=0;i<goods.Length;i++)
+            // The same kinds lie together also when everything is shown.
+            int last=-1, shown=0;
+            foreach(int i in Enumerable.Range(0,goods.Length).OrderBy(i=>StallOf(goods[i].item)))
             {
-                int n=i;
+                int n=i, kind=StallOf(goods[i].item);
                 var item=goods[i].item;
+                if(stall>0 && kind!=stall || ownOnly && stock[item]==0) continue;
+                shown++;
+                if(stall==0 && kind!=last) { last=kind; list.Text(stalls[kind].name,"stall-name"); }
                 var row=list.Box("row good",true);
                 var name=row.Box("row col-name",true);
                 name.Icon(kit.Of(item),"icon-m");
@@ -704,6 +734,7 @@ namespace Conclusion.World
                     b.tooltip="Залишок на день: "+market.Remaining(i,buy);
                 }
             }
+            if(shown==0) list.Text(ownOnly?"У наплічнику нічого з цієї полиці немає":"Тут порожньо","note");
             page.Text(host.AtMarket?"Ціна вказана за обрану кількість. Товар і монети беруться з наплічника."+TaxNote(host.WellState):"Ціни видно звідусіль. Щоб торгувати, підійдіть до прилавка.","note foot");
         }
 

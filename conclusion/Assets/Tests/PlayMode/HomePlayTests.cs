@@ -169,12 +169,49 @@ public class HomePlayTests : WirePlay
         }
         Assert.IsNull(home.Next);
         Assert.IsNull(host.Locked(Rule("School").house));
-        // Inside every workshop is at hand, outside none of them.
+        // Every workshop stands in the room as a thing of its own, and one has to come up to it.
         var made=new[]{SiteKind.Bench,SiteKind.Oven,SiteKind.Trestle,SiteKind.Forge,SiteKind.Kiln,SiteKind.Brew};
-        Stand(home.House.transform.position);
+        Assert.True(home.House.Loft,"The palace has an upper room");
+        Assert.AreEqual(0,home.Rooms.Count,"There was room for all of them");
+        var stood=new List<Building>();
+        foreach(var k in made)
+        {
+            var b=host.Buildings.Single(x=>x.Lot==0 && x.Rule.id.StartsWith("Room") && x.Site.kind==k);
+            stood.Add(b);
+            Assert.True(home.House.Inside(b.transform.position),k+" is under the roof");
+            Assert.IsNotNull(host.Demolish(Owner,b));
+            Put(b.Site.access.position);
+            yield return null;
+            Assert.AreEqual(b.Site,host.StationFor(k),k.ToString());
+        }
+        void Put(Vector3 at) { host.player.enabled=false; host.player.transform.position=at+Vector3.up*.05f; host.player.enabled=true; Physics.SyncTransforms(); }
+        // Up the stairs on foot, and a bed can be put there. The family finds the way as well.
+        var h=home.House.transform;
+        Put(h.TransformPoint(new Vector3(1.05f,0,2.05f)));
+        for(int i=0;i<150;i++) { host.player.Move((h.TransformDirection(Vector3.left)*2+Vector3.down*3)*.02f); }
+        Assert.Greater(host.player.transform.position.y,2.7f,"The stairs lead up");
+        for(int i=0;i<60;i++) host.player.Move((h.TransformDirection(Vector3.back)*2+Vector3.down*3)*.02f);
+        Assert.Greater(host.player.transform.position.y,2.7f,"The floor holds");
         yield return null;
-        foreach(var k in made) Assert.True(host.StationFor(k) && host.StationFor(k).Inner,k.ToString());
-        Assert.True(host.AtForge);
+        var upper=Vector3.zero;
+        for(float x=-2.4f;x<2.6f && upper==Vector3.zero;x+=.2f) for(float z=-1.8f;z<1.8f && upper==Vector3.zero;z+=.2f)
+        {
+            var spot=h.TransformPoint(new Vector3(x,2.9f,z));
+            if((spot-host.player.transform.position).magnitude<host.farm.build.reach && host.CheckPlace(Rule("Bed"),spot,h.eulerAngles.y+180)==null) upper=spot;
+        }
+        Assert.AreNotEqual(Vector3.zero,upper,"Room for a bed upstairs");
+        Give(Rule("Bed").Cost);
+        Assert.IsNull(host.Build(Owner,"Bed",upper,h.eulerAngles.y+180));
+        var bed=host.Buildings.Last();
+        Assert.Greater(bed.transform.position.y,2.7f);
+        yield return null;
+        var way=new NavMeshPath();
+        Assert.True(NavMesh.SamplePosition(h.TransformPoint(new Vector3(1.4f,2.9f,.4f)),out var up,.6f,NavMesh.AllAreas));
+        Assert.True(NavMesh.SamplePosition(h.TransformPoint(new Vector3(0,0,-4.5f)),out var yardSpot,1.5f,NavMesh.AllAreas));
+        NavMesh.CalculatePath(yardSpot.position,up.position,NavMesh.AllAreas,way);
+        Assert.AreEqual(NavMeshPathStatus.PathComplete,way.status,"The family can go upstairs "+string.Join(" ",way.corners.Select(c=>h.InverseTransformPoint(c).ToString("F2")))+" to "+h.InverseTransformPoint(up.position));
+        Put(stood[0].Site.access.position);
+        yield return null;
         int board=Array.FindIndex(host.farm.recipes,r=>r.product==Item.Board && r.station==SiteKind.Bench);
         host.Bag.Add(Item.Wood,20);
         Assert.True(host.Craft(Owner,board));
@@ -184,6 +221,7 @@ public class HomePlayTests : WirePlay
         int have=host.Bag[Item.Board];
         host.Advance(3600*4);
         Assert.Greater(host.Bag[Item.Board],have);
+        var back=d.buildings.Single(x=>x.id==home.name+" Bench"); Assert.AreEqual("RoomBench",back.kind);
         Stand(home.transform.position-home.transform.forward*9);
         yield return null;
         Assert.False(host.StationFor(SiteKind.Kiln));
@@ -192,9 +230,9 @@ public class HomePlayTests : WirePlay
     [UnityTest] public IEnumerator EveryTreeByTheHousesCanBeFelled()
     {
         var land=host.Woods;
-        Assert.AreEqual(6114,land.Count);
+        Assert.AreEqual(15419,land.Count);
         int bad=0, tried=0;
-        for(int id=land.Count-93;id<land.Count;id++)
+        for(int id=6021;id<6114;id++)
         {
             Assert.AreEqual(SiteKind.Timber,land.Of(id).gives,id.ToString());
             if(id%6!=0) continue;

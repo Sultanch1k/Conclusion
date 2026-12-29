@@ -232,6 +232,7 @@ namespace Conclusion.World
                 b.Begin(x.upFrom,x.upTo);
                 BuildRevision++;
             }
+            OutfitAll();
             SeeKin(l.kin);
             RestorePlots(l.plots);
             SeeCrafts(l.crafts);

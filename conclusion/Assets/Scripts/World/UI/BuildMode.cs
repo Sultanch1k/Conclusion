@@ -277,9 +277,10 @@ namespace Conclusion.World
             free=root.panel.Pick(RuntimePanelUtils.ScreenToPanel(root.panel,new Vector2(mouse.x,Screen.height-mouse.y)))==null;
             var ray=player.view.ScreenPointToRay(mouse);
             if(ray.direction.y>-.02f) return false;
-            at=ray.GetPoint(-ray.origin.y/ray.direction.y);
             var man=host.player.transform.position;
-            man.y=0;
+            // Upstairs the floor lies higher than the ground.
+            man.y=House.Around(man) is {} h?h.LevelOf(man):0;
+            at=ray.GetPoint((man.y-ray.origin.y)/ray.direction.y);
             at=man+Vector3.ClampMagnitude(at-man,host.farm.build.reach);
             return true;
         }

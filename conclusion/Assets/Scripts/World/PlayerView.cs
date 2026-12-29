@@ -165,6 +165,7 @@ namespace Conclusion.World
             float inside=Mathf.SmoothStep(0,1,indoors);
             var rotation=Quaternion.Euler(Mathf.Lerp(pitch,Mathf.Max(pitch,roomPitch),inside),yaw,0);
             var ray=rotation*Vector3.back;
+            House.Feet=feet;
             House.Look(host.Drawing?null:home,rotation*Vector3.forward,Time.deltaTime);
             if(field==0) field=view.fieldOfView;
             lean=Mathf.MoveTowards(lean,host.Drawing?1:0,Time.deltaTime*4);

@@ -6,7 +6,7 @@ namespace Conclusion.World
 {
     // A house one can walk into. While the hero is inside, the roof is gone and the walls before the camera sink to the knee.
     // The door looks to the back of the object, where people come from, as with every other building.
-    public sealed class House : MonoBehaviour
+    public sealed partial class House : MonoBehaviour
     {
         [Tooltip("Stands in the scene from the start, nobody has built it")] public bool standing;
         [Tooltip("-1 is the old yard, Foreign belongs to the settlement")] public int whose=-1;
@@ -36,7 +36,7 @@ namespace Conclusion.World
         static readonly Vector3[] outward={Vector3.back,Vector3.forward,Vector3.left,Vector3.right};
 
         void Awake() { if(standing) Stand(whose); }
-        void OnDestroy()=>all.Remove(this);
+        void OnDestroy() { all.Remove(this); Close(); }
         void OnDisable()=>all.Remove(this);
 
         // From now on it has real walls, a doorway and a floor to walk on.
@@ -52,10 +52,13 @@ namespace Conclusion.World
             Wall("Back",new(0,high/2,z+t/2),new((x+t)*2,high,t),new(0,high/2,z+t/2),new((x+t)*2,high,.1f));
             for(int s=-1;s<=1;s+=2) Wall(s<0?"Left":"Right",new((x+t/2)*s,high/2,0),new(t,high,z*2),new((x+t/2)*s,high/2,0),new(.1f,high,z*2));
             Wall("Lintel",new(0,(lintel+high)/2,-z-t/2),new(opening*2,high-lintel,t));
-            Wall("Roof",new(0,(high+.12f+top)/2,eavesAt),new(eaves.x*2,top-high-.12f,eaves.y*2));
+            if(TwoStoreys && lot!=Foreign) BuildLoft();
+            Wall("Roof",new(0,(Under+top)/2,eavesAt),new(eaves.x*2,top-Under,eaves.y*2));
             foreach(var l in lamps) Glow.Kindle(l,Vector3.down*.1f,8.5f,3.4f);
             Physics.SyncTransforms();
         }
+        // Where the roof begins that nobody can jump through.
+        float Under=>Loft?Storey+2.62f:high+.12f;
         void Wall(string called,Vector3 at,Vector3 size,Vector3? hole=null,Vector3 bite=default)
         {
             var g=new GameObject(called);
@@ -77,7 +80,7 @@ namespace Conclusion.World
         public bool Inside(Vector3 point,float spare=0)
         {
             var l=Local(point);
-            return Mathf.Abs(l.x)<inner.x+spare && l.z<inner.y+spare && l.z>-inner.y-spare && l.y>-1 && l.y<high+1;
+            return Mathf.Abs(l.x)<inner.x+spare && l.z<inner.y+spare && l.z>-inner.y-spare && l.y>-1 && l.y<(Loft?Storey+2.5f:high+1);
         }
         // Null when a thing of this size fits here, otherwise the reason.
         internal string Fits(Vector3 at,Quaternion turn,Vector3 size,bool flat)
@@ -87,7 +90,8 @@ namespace Conclusion.World
                 var l=Local(at+turn*new Vector3(size.x*.5f*x,0,size.z*.5f*z));
                 if(Mathf.Abs(l.x)>inner.x+.03f || Mathf.Abs(l.z)>inner.y+.03f) return "Не вміщується між стінами";
             }
-            if(flat) return null;
+            if(OnStairs(at,turn,size) is {} steps) return steps;
+            if(flat || Above(at)) return null;
             for(float x=-opening;x<=opening+.01f;x+=opening/2) for(float z=0;z<=Lane+.01f;z+=Lane/4)
             {
                 var l=Quaternion.Inverse(turn)*(transform.TransformPoint(new Vector3(x,0,-inner.y+z))-at);
@@ -119,10 +123,11 @@ namespace Conclusion.World
             else foreach(var c in cover) if(c && c.activeSelf==within) c.SetActive(!within);
             forward.y=0;
             forward=transform.InverseTransformDirection(forward.normalized);
+            bool upper=ShowLoft(within,forward,dt);
             for(int i=0;i<walls.Length;i++)
             {
                 // Turning on the spot must not make a wall jump up and down.
-                bool low=within && -Vector3.Dot(outward[i],forward)>(down[i]>.5f?.12f:.22f);
+                bool low=within && !upper && -Vector3.Dot(outward[i],forward)>(down[i]>.5f?.12f:.22f);
                 float now=Mathf.MoveTowards(down[i],low?1:0,dt*5);
                 if(now==down[i]) continue;
                 down[i]=now;
@@ -159,6 +164,7 @@ namespace Conclusion.World
         // Doors are only for the eyes, so every computer moves them itself.
         void LateUpdate()
         {
+            SeeStorey();
             foreach(var h in House.All)
             {
                 var at=h.Doorway;

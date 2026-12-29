@@ -1098,6 +1098,163 @@ MonoBehaviour:
       flat: 0
       comfort: 0
       glow: 0
+    - id: RoomBench
+      icon: b_Bench
+      name: "\u0412\u0435\u0440\u0441\u0442\u0430\u043A"
+      note: "\u0421\u0442\u043E\u0457\u0442\u044C \u0443 \u0445\u0430\u0442\u0456. \u041F\u0456\u0434\u0456\u0439\u0434\u0456\u0442\u044C, \u0449\u043E\u0431 \u043F\u0440\u0430\u0446\u044E\u0432\u0430\u0442\u0438"
+      first: 7
+      second: 1
+      a: 0
+      b: 0
+      hours: 0
+      look: {fileID: 891208152028170700, guid: 87de91a202943924180717b4634bbc43, type: 3}
+      scale: 0.8
+      turn: 180
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 1.84, y: 0.88, z: 0.92}
+      access: 0.96
+      station: 1
+      kind: 5
+      slots: 0
+      strength: 0
+      most: 9
+      lotOnly: 0
+      gift: 1
+      spot: 1
+      flat: 0
+      comfort: 0
+      glow: 0
+    - id: RoomOven
+      icon: b_Oven
+      name: "\u041A\u0443\u0445\u043E\u043D\u043D\u0430 \u043F\u0456\u0447"
+      note: "\u0421\u0442\u043E\u0457\u0442\u044C \u0443 \u0445\u0430\u0442\u0456. \u041F\u0456\u0434\u0456\u0439\u0434\u0456\u0442\u044C, \u0449\u043E\u0431 \u043F\u0440\u0430\u0446\u044E\u0432\u0430\u0442\u0438"
+      first: 2
+      second: 34
+      a: 0
+      b: 0
+      hours: 0
+      look: {fileID: 1508562170379238838, guid: c8caa7f1e2d69b4409f1fa9e3831bcc0, type: 3}
+      scale: 0.86
+      turn: 180
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 1.634, y: 1.72, z: 1.462}
+      access: 1.23
+      station: 1
+      kind: 10
+      slots: 0
+      strength: 0
+      most: 9
+      lotOnly: 0
+      gift: 1
+      spot: 1
+      flat: 0
+      comfort: 0
+      glow: 0
+    - id: RoomTrestle
+      icon: b_Trestle
+      name: "\u041A\u043E\u0437\u043B\u0438 \u0437 \u043F\u0438\u043B\u043A\u043E\u044E"
+      note: "\u0421\u0442\u043E\u0457\u0442\u044C \u0443 \u0445\u0430\u0442\u0456. \u041F\u0456\u0434\u0456\u0439\u0434\u0456\u0442\u044C, \u0449\u043E\u0431 \u043F\u0440\u0430\u0446\u044E\u0432\u0430\u0442\u0438"
+      first: 1
+      second: 30
+      a: 0
+      b: 0
+      hours: 0
+      look: {fileID: 4688438306518497831, guid: e685e7e4ccccb8445b2cb8df4ebf709e, type: 3}
+      scale: 0.62
+      turn: 0
+      shift: {x: 0, y: 0, z: -0.167}
+      size: {x: 1.86, y: 1.24, z: 1.054}
+      access: 1.03
+      station: 1
+      kind: 20
+      slots: 0
+      strength: 0
+      most: 9
+      lotOnly: 0
+      gift: 1
+      spot: 1
+      flat: 0
+      comfort: 0
+      glow: 0
+    - id: RoomForge
+      icon: b_Forge
+      name: "\u0425\u0430\u0442\u043D\u0454 \u0433\u043E\u0440\u043D\u043E"
+      note: "\u0421\u0442\u043E\u0457\u0442\u044C \u0443 \u0445\u0430\u0442\u0456. \u041F\u0456\u0434\u0456\u0439\u0434\u0456\u0442\u044C, \u0449\u043E\u0431 \u043F\u0440\u0430\u0446\u044E\u0432\u0430\u0442\u0438"
+      first: 2
+      second: 7
+      a: 0
+      b: 0
+      hours: 0
+      look: {fileID: 5095235843116220016, guid: 8c5cacb3f62569248a522fb242c1f9d5, type: 3}
+      scale: 0.62
+      turn: 0
+      shift: {x: 0, y: 0, z: -0.171}
+      size: {x: 2.17, y: 1.612, z: 1.271}
+      access: 1.14
+      station: 1
+      kind: 18
+      slots: 0
+      strength: 0
+      most: 9
+      lotOnly: 0
+      gift: 1
+      spot: 1
+      flat: 0
+      comfort: 0
+      glow: 0
+    - id: RoomKiln
+      icon: b_Kiln
+      name: "\u0413\u043E\u043D\u0447\u0430\u0440\u043D\u0430 \u043F\u0456\u0447"
+      note: "\u0421\u0442\u043E\u0457\u0442\u044C \u0443 \u0445\u0430\u0442\u0456. \u041F\u0456\u0434\u0456\u0439\u0434\u0456\u0442\u044C, \u0449\u043E\u0431 \u043F\u0440\u0430\u0446\u044E\u0432\u0430\u0442\u0438"
+      first: 2
+      second: 22
+      a: 0
+      b: 0
+      hours: 0
+      look: {fileID: 1394930063652150457, guid: b28729e7e3105da428dd0722e67afbf5, type: 3}
+      scale: 0.62
+      turn: 0
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 1.984, y: 1.426, z: 1.364}
+      access: 1.18
+      station: 1
+      kind: 19
+      slots: 0
+      strength: 0
+      most: 9
+      lotOnly: 0
+      gift: 1
+      spot: 1
+      flat: 0
+      comfort: 0
+      glow: 0
+    - id: RoomBrew
+      icon: b_Brew
+      name: "\u0411\u0440\u043E\u0432\u0430\u0440\u043D\u0438\u0439 \u043A\u0443\u0442\u043E\u043A"
+      note: "\u0421\u0442\u043E\u0457\u0442\u044C \u0443 \u0445\u0430\u0442\u0456. \u041F\u0456\u0434\u0456\u0439\u0434\u0456\u0442\u044C, \u0449\u043E\u0431 \u043F\u0440\u0430\u0446\u044E\u0432\u0430\u0442\u0438"
+      first: 24
+      second: 7
+      a: 0
+      b: 0
+      hours: 0
+      look: {fileID: 2054605485089480819, guid: f55adfd06358cb549b4ff8bceae6fb7f, type: 3}
+      across: {fileID: 0}
+      scale: 0.62
+      turn: 0
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 2.294, y: 1.116, z: 1.364}
+      access: 1.18
+      station: 1
+      kind: 28
+      slots: 0
+      strength: 0
+      most: 9
+      lotOnly: 0
+      gift: 1
+      spot: 1
+      flat: 0
+      comfort: 0
+      glow: 0
     estate:
       chest: 40
       gifts:

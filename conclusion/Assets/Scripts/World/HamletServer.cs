@@ -182,7 +182,8 @@ namespace Conclusion.World
             if(a==Act.Defend) return new DefendTarget(this,r);
             if(a==Act.Protect) return new RescueTarget(this,r);
             if(a is Act.Wander or Act.Idle or Act.Inspect or Act.Socialize) return new LeisureTarget(this,r,a);
-            var site=Closest(r,a==Act.Eat?SiteKind.Pantry:SiteKind.Bed,a);
+            if(a==Act.Eat) return Meal(r);
+            var site=Closest(r,SiteKind.Bed,a);
             if(a==Act.Sleep && site) r.Bed=site.transform;
             return site ? new NavMeshNeedTarget(r.id,r.Agent,site,a,reach) : null;
         }

@@ -68,7 +68,7 @@ public class EstatePlayTests : WirePlay
         Put(anna,Middle(1));
         yield return null;
         yield return Take(a,1);
-        Assert.AreEqual("У вас уже є садиба",note);
+        Assert.AreEqual("Ще одну ділянку дає краща хата",note);
         Assert.AreEqual(1,host.Estates.Count);
         Put(borys,Middle(1)+Vector3.right*2);
         yield return null;

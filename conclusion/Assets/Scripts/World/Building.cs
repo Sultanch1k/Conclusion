@@ -305,6 +305,7 @@ namespace Conclusion.World
         // True when two footprints lie over each other.
         internal static bool Over(Vector3 at,Quaternion turn,Vector3 size,Building b)
         {
+            if(Mathf.Abs(at.y-b.transform.position.y)>1.6f) return false;
             for(int x=-1;x<=1;x++) for(int z=-1;z<=1;z++)
             {
                 var p=at+turn*new Vector3(size.x*.48f*x,0,size.z*.48f*z);
@@ -363,13 +364,13 @@ namespace Conclusion.World
         string CheckPlace(in Party who,Buildable b,Vector3 at,float turn,Building moved=null)
         {
             if(who.lot==Nowhere) return "Спершу оселіться на вільній ділянці";
-            if(!moved && (b.gift || b.lotOnly && who.lot<0)) return "Зараз не вийде";
+            if(!moved && !fitting && (b.gift || b.lotOnly && who.lot<0)) return "Зараз не вийде";
             bool field=b.station && b.kind==SiteKind.Field;
             var body=who.body;
             if(float.IsNaN(at.sqrMagnitude+turn) || float.IsInfinity(at.sqrMagnitude+turn)) return "Тут не вийде";
-            if(!moved && CountOf(b,who.lot)>=b.most) return "Більше таких споруд не потрібно";
+            if(!moved && !fitting && CountOf(b,who.lot)>=b.most) return "Більше таких споруд не потрібно";
             if(!moved && Locked(who.lot,b.house) is {} low) return low;
-            if(Vector3.Distance(at,body.position)>farm.build.reach+.5f) return "Задалеко від вас";
+            if(!fitting && Vector3.Distance(at,body.position)>farm.build.reach+.5f) return "Задалеко від вас";
             var rotation=Quaternion.Euler(0,turn,0);
             var half=b.size*.5f;
             var room=House.Around(at);
@@ -387,7 +388,7 @@ namespace Conclusion.World
             for(int i=0;i<n;i++)
             {
                 if(field && hits[i] is CharacterController || moved && hits[i].transform.IsChildOf(moved.transform)) continue;
-                if(hits[i].transform==body) return "Відійдіть трохи далі";
+                if(hits[i].transform==body) { if(fitting) continue; return "Відійдіть трохи далі"; }
                 // Neighbouring sections may touch at the corner.
                 if(b.strength>0 && hits[i].TryGetComponent<Building>(out var next) && next.Fence && Touch(next)) continue;
                 return "Місце зайняте";
@@ -403,15 +404,15 @@ namespace Conclusion.World
             // Nothing else stands among the tables of a tavern.
             if(!b.flat || field) foreach(var x in buildings) if(x!=moved && x.Premises && x.Ready && Building.Over(at,rotation,b.size,x)) return "Місце зайняте";
             foreach(var x in buildings) if(x!=moved && (field || x.Field || b.flat && x.Rule.flat) && Building.Over(at,rotation,b.size,x)) return x.Field?"Тут поле":"Місце зайняте";
-            if(!field && !b.flat) foreach(var r in family)
+            if(!field && !b.flat && !fitting) foreach(var r in family)
             {
-                if(!r.gameObject.activeSelf) continue;
+                if(!r.gameObject.activeSelf || Mathf.Abs(r.transform.position.y-at.y)>1.6f) continue;
                 var l=Quaternion.Inverse(rotation)*(r.transform.position-at);
                 if(Mathf.Abs(l.x)<half.x+.4f && Mathf.Abs(l.z)<half.z+.4f) return "Тут стоїть "+r.Name;
             }
-            if(!field && !b.flat) foreach(var (other,name,_) in Company)
+            if(!field && !b.flat && !fitting) foreach(var (other,name,_) in Company)
             {
-                if(!other || other==body) continue;
+                if(!other || other==body || Mathf.Abs(other.position.y-at.y)>1.6f) continue;
                 var l=Quaternion.Inverse(rotation)*(other.position-at);
                 if(Mathf.Abs(l.x)<half.x+.4f && Mathf.Abs(l.z)<half.z+.4f) return "Тут стоїть "+name;
             }
@@ -420,7 +421,7 @@ namespace Conclusion.World
             bool Covers(Vector3 door)
             {
                 var l=Quaternion.Inverse(rotation)*(door-at);
-                return !b.flat && Mathf.Abs(l.x)<half.x+spare && Mathf.Abs(l.z)<half.z+spare;
+                return !b.flat && Mathf.Abs(l.y)<1.6f && Mathf.Abs(l.x)<half.x+spare && Mathf.Abs(l.z)<half.z+spare;
             }
             foreach(var x in buildings) if(x!=moved && !x.Ready && x.Site && Covers(x.Site.access.position)) return "Затулить підхід";
             foreach(var h in House.All) if(h!=room && Covers(h.Doorway-h.transform.forward*.9f)) return "Затулить двері";
@@ -455,7 +456,7 @@ namespace Conclusion.World
             {
                 var plan=Array.Find(farm.build.list,x=>x.id==id);
                 if(plan==null || !Link.Current) return "Зараз не вийде";
-                at.y=0;
+                Level(ref at);
                 if(CheckPlace(plan,at,turn) is {} why) return why;
                 Link.Current.AskBuild(id,at,turn);
                 return null;
@@ -466,7 +467,7 @@ namespace Conclusion.World
         {
             var rule=Array.Find(farm.build.list,x=>x.id==id);
             if(rule==null || !rule.look) return "Зараз не вийде";
-            at.y=0;
+            Level(ref at);
             var no=CheckPlace(who,rule,at,turn);
             if(no!=null) return no;
             var b=Put(rule,rule.id+"-"+(++built),at,turn,0,0,who.lot,0,true);
@@ -517,6 +518,7 @@ namespace Conclusion.World
             var step=b.Next;
             b.Improve(b.Level+1);
             StoreOf(b.Lot)?.Grow(b.Slots-before);
+            ToTheWalls(b);
             Outfit(b);
             foreach(var id in step.takes) Absorb(b,id);
             BuildRevision++;
@@ -546,7 +548,7 @@ namespace Conclusion.World
         {
             if(!Active || sender!=Owner || Helpless) return "Зараз не вийде";
             if(!Visiting) return Rearrange(Here,b,at,turn);
-            at.y=0;
+            Level(ref at);
             if(!b || !Link.Current) return "Зараз не вийде";
             if(CheckPlace(b.Rule,at,turn,b) is {} why) return why;
             Link.Current.AskShift(b.name,at,turn);
@@ -557,10 +559,12 @@ namespace Conclusion.World
             if(!b || b.Lot!=who.lot || !buildings.Contains(b) || !b.Ready || !b.Rule.Movable) return "Зараз не вийде";
             if(Vector3.Distance(b.Closest(who.body.position),who.body.position)>farm.build.reach+.5f) return "Підійдіть ближче";
             if(b.Busy || b.Improving || b.Waits) return "Зараз зайнято";
-            at.y=0;
+            Level(ref at);
             if(CheckPlace(who,b.Rule,at,turn,b) is {} why) return why;
+            var was=b.transform.position;
             b.Shift(at,turn);
             BuildRevision++;
+            Refit(was,b.Lot);
             SaveSoon();
             return null;
         }
@@ -620,7 +624,7 @@ namespace Conclusion.World
         string TakeDown(in Party who,Building b)
         {
             if(!b || b.Lot!=who.lot || !buildings.Contains(b)) return "Зараз не вийде";
-            if(b.Rule.gift) return "Скриня лишається на своєму місці";
+            if(b.Rule.gift) return b.Rule.kind==SiteKind.Pantry?"Скриня лишається на своєму місці":"Це частина хати, її можна лише переставити";
             if(b.name==YardHouse) return "Ця хата стоїть тут споконвіку";
             if(b.Improving) return "Спершу дочекайтеся кінця роботи";
             if(VenueAt(b) is {} venue && venue.Data.till>0) return "Спершу заберіть виторг";
@@ -630,7 +634,9 @@ namespace Conclusion.World
             if(b.Busy) return "Споруда зайнята";
             if(b.House && b.Ready)
             {
-                if(buildings.Exists(x=>x!=b && b.House.Inside(x.transform.position))) return "Спершу винесіть меблі";
+                var own=Fittings(b);
+                if(own.Exists(x=>x.Site && x.Site.Shop.Busy)) return "У хаті ще триває робота";
+                if(buildings.Exists(x=>x!=b && !own.Contains(x) && b.House.Inside(x.transform.position))) return "Спершу винесіть меблі";
                 if(Fighters.Exists(f=>b.House.Inside(f.Place)) || Array.Exists(family,r=>b.House.Inside(r.transform.position))) return "У хаті хтось є";
             }
             if(b.Field && b.Site.Plot!=null && b.Site.Plot.Stage!=Phase.Empty) return "Спершу зберіть урожай";
@@ -642,12 +648,16 @@ namespace Conclusion.World
             // What only lies there and waits comes back whole.
             if(b.Site && b.Site.Shop!=null) foreach(var p in b.Site.Shop.Belongs()) if(!after.Add(p.item,p.n)) return who.lot<0?"Комора повна":"Скриня повна";
             foreach(var r in b.Rooms) if(r.Shop!=null) foreach(var p in r.Shop.Belongs()) if(!after.Add(p.item,p.n)) return who.lot<0?"Комора повна":"Скриня повна";
+            if(b.House) foreach(var x in Fittings(b)) if(x.Site) foreach(var p in x.Site.Shop.Belongs()) if(!after.Add(p.item,p.n)) return who.lot<0?"Комора повна":"Скриня повна";
             foreach(var p in b.Brought) if(!after.Add(p.item,p.n)) return who.lot<0?"Комора повна":"Скриня повна";
             var paid=new List<Price>();
             if(!b.Planned) paid.AddRange(b.Rule.Cost);
             for(int i=0;i<b.Level;i++) paid.AddRange(b.Rule.steps[i].cost);
             foreach(var p in paid) if(Back(p.n)>0 && !after.Add(p.item,Back(p.n))) return who.lot<0?"Комора повна":"Скриня повна";
+            if(b.House) foreach(var x in Fittings(b)) Remove(x);
+            var stood=b.transform.position;
             Remove(b);
+            Refit(stood,b.Lot);
             store.Commit(after);
             SaveSoon();
             return null;
@@ -749,7 +759,10 @@ namespace Conclusion.World
         void RestoreBuildings(SaveData d)
         {
             built=d.built;
+            restoring=true;
             foreach(var x in d.buildings) Reraise(x);
+            restoring=false;
+            OutfitAll();
             Physics.SyncTransforms();
         }
         void Reraise(BuildData x)

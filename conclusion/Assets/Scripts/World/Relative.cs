@@ -71,6 +71,8 @@ namespace Conclusion.World
         // Work for a building: what he says he does, what he has in his arms, and the place he bends over.
         public string Doing { get; internal set; }
         public Item Carries { get; internal set; }=Item.Count;
+        // How often he has failed to get something to eat, so that he tries another way.
+        internal int Foiled;
         public Transform Toils { get; internal set; }
         internal SiteKind Craft;
         // Where a restored guard stood. Used once, when the order is given again.

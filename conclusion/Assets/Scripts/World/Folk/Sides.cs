@@ -410,6 +410,7 @@ namespace Conclusion.World
                 e.Fields=Array.Empty<int>();
                 Lands.Lot a=land.lots[old], z=land.lots[lot];
                 float turn=Vector2.Dot(a.inward,z.inward)<-.5f?180:0;
+                restoring=true;
                 foreach(var x in d.buildings)
                 {
                     if(x.estate!=old+1) continue;
@@ -420,6 +421,8 @@ namespace Conclusion.World
                     y.estate=lot+1;
                     Reraise(y);
                 }
+                restoring=false;
+                OutfitAll();
                 Physics.SyncTransforms();
                 RestorePlots(Array.FindAll(plots,p=>mine.Exists(b=>b.name==p.id)));
                 if(crafts.Length>0) RestoreCrafts(new SaveData{crafts=crafts});
@@ -440,7 +443,7 @@ namespace Conclusion.World
                 e.Store.Grow(StageSlots(StageOf(e.Rungs)));
                 PlaceChest(lot);
                 var rule=Array.Find(farm.build.list,x=>x.id==HouseId);
-                if(rule!=null && Room(lot,rule) is {} place) { var made=Put(rule,rule.id+"-"+(++built),place.at,place.turn,Seconds,Seconds,lot,Mathf.Max(0,level)); Open(made); Physics.SyncTransforms(); Furnish(made.House,lot); }
+                if(rule!=null && Room(lot,rule) is {} place) { var made=Put(rule,rule.id+"-"+(++built),place.at,place.turn,Seconds,Seconds,lot,Mathf.Max(0,level)); restoring=true; Open(made); restoring=false; Physics.SyncTransforms(); Furnish(made.House,lot); Outfit(made); }
                 // The barns he has built come along, so there is room for everything.
                 foreach(var b in buildings.FindAll(Barn))
                 {

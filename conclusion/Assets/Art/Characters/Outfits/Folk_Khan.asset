@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Conclusion.World::Conclusion.World.CharacterOutfit
   parts:
   - Head_M
-  - Hair_Bowl
+  - Beard_Full
   - Moustache_Long
   - Zhupan
   - Sash_Wide
@@ -26,17 +26,17 @@ MonoBehaviour:
   - surface: Skin
     material: {fileID: 2100000, guid: e6b1f7a9eca3862459a1f1ee8a64851d, type: 2}
   - surface: Hair
-    material: {fileID: 2100000, guid: 3323e603b962dda40873d0a1fce485f6, type: 2}
+    material: {fileID: 2100000, guid: 108224e31f3f48243be1dec9a3c93073, type: 2}
   - surface: Linen
     material: {fileID: 2100000, guid: 1766c506dafffc241bf7c708f6751a76, type: 2}
   - surface: ClothA
-    material: {fileID: 2100000, guid: 8cb5dc2c2400adb4590cc9e69ffb6875, type: 2}
+    material: {fileID: 2100000, guid: c0569f34b900e744c9183ec67d8810f6, type: 2}
   - surface: ClothB
-    material: {fileID: 2100000, guid: 8d7702de6e93f2e40a707a4ea5f31523, type: 2}
+    material: {fileID: 2100000, guid: 4841e045c34ffa6429ff2a16028e40d6, type: 2}
   - surface: Trim
     material: {fileID: 2100000, guid: a9ef72d4949a2c64aa01ceece95688dd, type: 2}
   - surface: Accent
-    material: {fileID: 2100000, guid: fb99e7816a62f9940a8c3e397d365a54, type: 2}
+    material: {fileID: 2100000, guid: eba4363bc5c322441a7931e903f3b4b3, type: 2}
   - surface: Leather
     material: {fileID: 2100000, guid: 6fc128cb22100504a8f0062578bfee7f, type: 2}
   - surface: Sole

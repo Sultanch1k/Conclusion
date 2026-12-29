@@ -22,6 +22,8 @@ namespace Conclusion.World
         [Tooltip("Compost for one field, what it adds to the harvest and what part of the time it saves")] public int compost=2;
         public float rich=.5f, sooner=.25f;
         [Tooltip("The ground is tired of the same crop")] public float tired=.3f;
+        [Tooltip("A vegetable stands this much longer than rye would with the same hours. The hours themselves are those of the calm game, the quick one hurries all crops alike")] public float slower=2;
+        public const float Calm=72;
         public CropRule[] crops={
             new(){item=Item.Grain,seed=Item.Seeds,sown=5,yield=30,hours=72,name="жито",from="насіння є в Микити",leaf=new(118,150,62,255),fruit=new(222,178,82,255)},
             new(){item=Item.Onion,seed=Item.Onion,sown=3,yield=16,hours=48,name="цибулю",from="у мельників Криничного",leaf=new(92,146,74,255),fruit=new(214,158,84,255)},

@@ -256,28 +256,6 @@ namespace Conclusion.World
                 buildings.Exists(b=>b.Lot==lot && b.Ready && b.Rule.id==id);
         }
 
-        // Places of work for everything the house has taken in so far. Their names never change, a save finds them again.
-        void Outfit(Building b)
-        {
-            if(!b.House || !b.Ready) return;
-            for(int i=0;i<b.Level;i++) foreach(var id in b.Rule.steps[i].takes)
-            {
-                var rule=Array.Find(farm.build.list,x=>x.id==id);
-                var called=b.name+" "+id;
-                if(rule==null || !rule.station || !WorldSite.Makes(rule.kind) || b.Rooms.Exists(s=>s.name==called)) continue;
-                var s=new GameObject(called).AddComponent<WorldSite>();
-                s.transform.SetParent(b.transform,false);
-                s.kind=rule.kind;
-                s.Lot=b.Lot;
-                s.Home=b;
-                s.access=new GameObject("Approach").transform;
-                s.access.SetParent(s.transform,false);
-                s.access.position=b.House.transform.TransformPoint(new Vector3(0,0,-b.House.inner.y*.35f));
-                b.Rooms.Add(s);
-                Array.Resize(ref sites,sites.Length+1);
-                sites[^1]=s;
-            }
-        }
         // The workshop in the yard is not needed any more: what was being made there is finished under the roof.
         void Absorb(Building house,string id)
         {
@@ -286,7 +264,8 @@ namespace Conclusion.World
                 if(b.Lot==house.Lot && b.Ready && b.Rule.id==id && !b.Waits && !b.Improving && (!old || (b.transform.position-house.transform.position).sqrMagnitude<(old.transform.position-house.transform.position).sqrMagnitude)) old=b;
             if(!old) return;
             var room=house.Rooms.Find(s=>s.name==house.name+" "+id);
-            if(room && old.Site && old.Site.Shop!=null) old.Site.Shop.Move(room.Shop);
+            var made=buildings.Find(x=>x.name==Fitting(house,id));
+            if(old.Site && old.Site.Shop!=null) { if(made && made.Site) old.Site.Shop.Move(made.Site.Shop); else if(room) old.Site.Shop.Move(room.Shop); }
             Remove(old);
         }
 

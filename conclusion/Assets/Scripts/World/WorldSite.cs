@@ -167,7 +167,7 @@ namespace Conclusion.World
         {
             Act.Sleep => kind == SiteKind.Bed,
             Act.Idle => kind == SiteKind.Seat,
-            Act.Eat => kind == SiteKind.Pantry && units > 0,
+            Act.Eat => kind == SiteKind.Pantry && (FoodStore==null ? units > 0 : HamletServer.Portion(FoodStore)!=Item.Count),
             Act.Work => kind==SiteKind.Field || HamletServer.Keeps(kind) || Product!=Item.Count && units>0,
             _ => false
         };
@@ -187,7 +187,7 @@ namespace Conclusion.World
         public bool TryTakePortion(string id)
         {
             if (!Holds(id, Act.Eat)) return false;
-            if(FoodStore!=null) return FoodStore.Take(Item.Food,1);
+            if(FoodStore!=null) { var dish=HamletServer.Portion(FoodStore); return dish!=Item.Count && FoodStore.Take(dish,1); }
             units--;
             return true;
         }

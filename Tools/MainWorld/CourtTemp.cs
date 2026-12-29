@@ -11,7 +11,7 @@ using UnityEngine.UIElements;
 public class CourtTemp : MonoBehaviour
 {
     static bool Asked(string s)=>Environment.GetCommandLineArgs().Contains(s);
-    [RuntimeInitializeOnLoadMethod] static void Begin() { if(Asked("-hold-tour") || Asked("-power-tour") || Asked("-land-tour") || Asked("-court-tour") || Asked("-wide-tour") || Asked("-tap-tour")) DontDestroyOnLoad(new GameObject("court").AddComponent<CourtTemp>().gameObject); }
+    [RuntimeInitializeOnLoadMethod] static void Begin() { if(Asked("-cap-tour") || Asked("-hold-tour") || Asked("-power-tour") || Asked("-land-tour") || Asked("-court-tour") || Asked("-wide-tour") || Asked("-tap-tour")) DontDestroyOnLoad(new GameObject("court").AddComponent<CourtTemp>().gameObject); }
     const string Me=HamletServer.Owner;
     const BindingFlags F=BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance|BindingFlags.Static;
     HamletServer host; PlayerView view;
@@ -43,7 +43,7 @@ public class CourtTemp : MonoBehaviour
         host=FindAnyObjectByType<HamletServer>(); view=host.player.GetComponent<PlayerView>();
         host.hunt.raid.firstDay=9999;
         yield return Hour(10);
-        if(Asked("-hold-tour")) yield return Holds(); else if(Asked("-power-tour")) yield return Powers(); else if(Asked("-tap-tour")) yield return Rock(); else if(Asked("-land-tour")) yield return Land(); else if(Asked("-wide-tour")) yield return Wide(); else yield return Royal();
+        if(Asked("-cap-tour")) yield return Capitals(); else if(Asked("-hold-tour")) yield return Holds(); else if(Asked("-power-tour")) yield return Powers(); else if(Asked("-tap-tour")) yield return Rock(); else if(Asked("-land-tour")) yield return Land(); else if(Asked("-wide-tour")) yield return Wide(); else yield return Royal();
         Debug.Log("TOUR done"); Application.Quit();
     }
     IEnumerator Royal()
@@ -157,6 +157,33 @@ public class CourtTemp : MonoBehaviour
         int now=host.HomeLot; Put(At(now,8),Yaw(now)); yield return Eye(Yaw(now),14,2.5f); yield return Shot("home");
         var c=host.land.lots[now].at; yield return Cam(new Vector3(c.x-20,16,c.y-24),new Vector3(c.x,0,c.y),1.5f); yield return Shot("home-above");
         view.hud.Toggle(GameHud.Panel.Map); yield return new WaitForSeconds(1.5f); yield return Shot("map");
+    }
+
+    // Block 45: the capitals, the khan, the palace with its upper room, the shelves of the merchant.
+    static System.Collections.Generic.List<WorldSite> Rooms(Building b)=>(System.Collections.Generic.List<WorldSite>)(typeof(Building).GetField("Rooms",F)?.GetValue(b) ?? typeof(Building).GetProperty("Rooms",F).GetValue(b));
+    void High(Vector3 p,float turn) { host.player.enabled=false; host.player.transform.SetPositionAndRotation(p,Quaternion.Euler(0,turn,0)); host.player.enabled=true; Physics.SyncTransforms(); }
+    IEnumerator Capitals()
+    {
+        host.Begin(Me,host.land.lots[0].side,0); yield return new WaitForSecondsRealtime(6); host=FindAnyObjectByType<HamletServer>(); view=host.player.GetComponent<PlayerView>(); host.hunt.raid.firstDay=9999; view.hud.GetType().GetMethod("Show",F,null,new[]{typeof(GameHud.Panel)},null).Invoke(view.hud,new object[]{GameHud.Panel.None}); yield return Hour(10);
+        foreach(var (n,at,to,from) in new[]{("tsar",new Vector3(0,0,302),new Vector3(0,2.2f,326),new Vector3(6,6.5f,300)),("tsar2",new Vector3(9,0,318),new Vector3(-9,1.4f,326),new Vector3(9,4,315)),("khan",new Vector3(22,0,-304),new Vector3(22,2,-326),new Vector3(27.5f,6,-301)),("khan2",new Vector3(28,0,-315),new Vector3(14,1.2f,-326),new Vector3(31,4,-314)),("khan3",new Vector3(30,0,-322),new Vector3(35,1,-317),new Vector3(26.5f,3.2f,-322.5f)),("camels",new Vector3(1,0,-334),new Vector3(-6.6f,.9f,-328.5f),new Vector3(-1,2.4f,-333)),("sich",new Vector3(-304,0,6),new Vector3(-324,1.8f,10),new Vector3(-300.5f,6,0)),("sich2",new Vector3(-316,0,-6),new Vector3(-307,1,-7.5f),new Vector3(-316,4.2f,1)),("crown",In(3,-15),In(0,3)+Vector3.up*3,In(3,-23)+Vector3.up*5),("crown2",In(0,8),In(3,20)+Vector3.up*1.6f,In(-4,6)+Vector3.up*3.4f)})
+        { Face(at,new Vector3(to.x,0,to.z)); yield return new WaitForSeconds(3); yield return Cam(host.land.Rest(new Vector3(from.x,0,from.z))+Vector3.up*from.y,to,.6f); yield return Shot("c-"+n); }
+        var khan=host.NeighbourNamed("Іслам Ґерай").transform; Face(khan.position+khan.forward*4,khan.position); yield return new WaitForSeconds(2);
+        yield return Cam(khan.position+khan.forward*1.9f+khan.right*.7f+Vector3.up*1.5f,khan.position+Vector3.up*1.05f,.5f); yield return Shot("c-khan-face"); yield return Cam(khan.position+khan.forward*2.6f-khan.right*1.8f+Vector3.up*1.5f,khan.position+Vector3.up*.85f,.5f); yield return Shot("c-khan-side");
+        var home=host.Buildings.First(b=>b.Lot==0 && b.Rule.id=="House"); while(home.Next!=null) Call("Finish",home); yield return new WaitForSeconds(1);
+        Debug.Log("TOUR rooms left "+((System.Collections.Generic.List<WorldSite>)Rooms(home)).Count+" "+string.Join(", ",host.Buildings.Where(b=>b.name.StartsWith(home.name+" ")).Select(b=>b.Rule.id+" "+home.House.transform.InverseTransformPoint(b.transform.position)+" "+(b.transform.eulerAngles.y-home.transform.eulerAngles.y))));
+        var t=home.House.transform; float yaw=t.eulerAngles.y; view.enabled=true;
+        foreach(var left in Rooms(home))
+        {
+            var rule=host.farm.build.list.First(b=>b.id=="Room"+left.name.Split(' ')[^1]); typeof(HamletServer).GetField("fitting",F).SetValue(host,true); var why=new System.Collections.Generic.Dictionary<string,int>();
+            foreach(float up in new[]{0f,2.9f}) for(float x=-3.6f;x<3.7f;x+=.3f) for(float z=-2.4f;z<2.5f;z+=.3f) foreach(int turn in new[]{0,90,180,270}) { var at=t.TransformPoint(new Vector3(x,up,z)); string w=up+" "+(host.CheckPlace(rule,at,yaw+turn)??"OK"); why[w]=why.TryGetValue(w,out int k)?k+1:1; }
+            Debug.Log("TOUR no room for "+left.name+" "+rule.size+": "+string.Join("; ",why.Select(w=>w.Key+"="+w.Value))); typeof(HamletServer).GetField("fitting",F).SetValue(host,false);
+        }
+        Put(t.TransformPoint(new Vector3(.6f,0,-.4f)),yaw); yield return Eye(yaw,14,1.2f); yield return Shot("h-below"); yield return Eye(yaw+130,14,1.2f); yield return Shot("h-below2"); yield return Eye(yaw,48,1.2f); yield return Shot("h-below3");
+        High(t.TransformPoint(new Vector3(1.6f,2.95f,-.6f)),yaw); yield return Eye(yaw,14,1.2f); yield return Shot("h-up"); yield return Eye(yaw+160,14,1.2f); yield return Shot("h-up2"); yield return Eye(yaw,45,1.2f); yield return Shot("h-up3"); Debug.Log("TOUR up "+t.InverseTransformPoint(host.player.transform.position));
+        High(t.TransformPoint(new Vector3(-1,1.5f,2.05f)),yaw); yield return Eye(yaw+20,14,1.2f); yield return Shot("h-stairs"); Put(t.TransformPoint(new Vector3(0,0,-9)),yaw); yield return Eye(yaw,8,1); yield return Shot("h-out");
+        foreach(var i in new[]{Item.Grain,Item.Fish}) typeof(Stock).GetMethod("Add",F).Invoke(host.Bag,new object[]{i,5}); view.hud.Toggle(GameHud.Panel.Market); yield return new WaitForSeconds(1); yield return Shot("m-all");
+        foreach(int k in new[]{1,5}) { view.hud.GetType().GetField("stall",F).SetValue(view.hud,k); yield return new WaitForSeconds(.8f); yield return Shot("m-"+k); }
+        Debug.Log("TOUR done"); Application.Quit();
     }
 
     // Block 44: the holdings, a band, the wagon, the new windows and the map.

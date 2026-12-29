@@ -18,7 +18,7 @@ namespace Conclusion.World
         public bool Fed;
         CropRule Rule=>config.garden.Of(Crop);
         // Seconds from the sowing to the harvest.
-        public double Grows=>(Crop==Grain?config.growHours:Rule.hours)*3600*(Fed?1-config.garden.sooner:1);
+        public double Grows=>(Crop==Grain?config.growHours:Rule.hours*(config.growHours<GardenRules.Calm?config.growHours/GardenRules.Calm*config.garden.slower:1))*3600*(Fed?1-config.garden.sooner:1);
         static bool Has(CropRule c,Stock stock)=>stock[c.seed]>=c.sown;
         // The planned crop if there is something to plant. Otherwise another one, better not the same as last time.
         public CropRule Pick(Stock stock)
@@ -69,6 +69,8 @@ namespace Conclusion.World
         }
         internal void Tick(double now)
         {
+            // Sown in an older version, when vegetables took an hour of real time.
+            if(Stage==Phase.Growing) RipeAt=Math.Min(RipeAt,now+Grows);
             if(Stage==Phase.Growing && now>=RipeAt) Stage=Phase.Ready;
         }
         internal bool Work(double now,double seconds,Stock stock,double modifier)
