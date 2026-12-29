@@ -25,6 +25,7 @@ namespace Conclusion.World
             into.Text($"Володіння, ваших {host.Holdings}","subtitle spaced");
             into.Text("Розбийте ватагу й станьте коло прапора. Товар копиться три дні, його забирають коло прапора. Без варти ватага повернеться","note");
             foreach(var l in w.places) if(!l.throne) Card(l);
+            DrawFirms(into);
             into.Text("Престоли","subtitle spaced");
             into.Text($"Потрібна війна між державами, {w.holdings} володіння й сусіднє з престолом місце. Виклик кидають правителю в розмові","note");
             foreach(var l in w.places) if(l.throne && l.seat!=host.MySide) Card(l);

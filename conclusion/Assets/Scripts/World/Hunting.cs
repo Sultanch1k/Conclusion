@@ -494,6 +494,7 @@ namespace Conclusion.World
             RaidTick();
             WarTick(dt);
             LairTick(dt);
+            FirmTick();
             RhythmTick();
             AngleTick(dt);
             foreach(var r in family) r.Context.Threat=Foe(r);

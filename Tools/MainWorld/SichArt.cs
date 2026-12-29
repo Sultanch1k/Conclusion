@@ -10,7 +10,7 @@ public static partial class FolkArt
         foreach(var n in new[]{"Hetman yard","Kosh side 2"}) if(spots.Find(n) is {} old) Object.DestroyImmediate(old.gameObject);
         at.Clear();
         foreach(var s in Object.FindObjectsByType<Standing>(FindObjectsInactive.Include,FindObjectsSortMode.None)) at[s.name]=s;
-        var hall=Rest(-327.4f,16); const float yaw=270;
+        var hall=Rest(173.4f,-232); const float yaw=90;
         Vector3 P(float x,float z)=>hall+Quaternion.Euler(0,yaw,0)*new Vector3(x,0,z);
         at["Hetman yard"]=Spot("Hetman yard",Doing.Stand,P(-.9f,-4.6f),yaw+180); at["Kosh side 2"]=Spot("Kosh side 2",Doing.Stand,P(1.9f,-1.15f),yaw+180);
         void Day(string who,params (float from,string spots)[] day)

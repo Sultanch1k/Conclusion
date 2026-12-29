@@ -46,7 +46,7 @@ namespace Conclusion.World
         // At home comfort is one's own, in somebody else's house it is his.
         int ComfortAt(WorldSite s)=>House.Around(s.transform.position) is {} h?Comfort(h.Lot):0;
         public float FreshGain(int comfort)=>Rest.gain+Rest.gainMore*comfort/100;
-        internal double Vigour(Fighter f)=>(1+(f.Fresh>0?f.FreshGain:0)+(f.Full>0?Rest.fullGain:0)+(Enjoys(f,Outlay.Crafts)?Fisc.crafts:0))*Strength(f);
+        internal double Vigour(Fighter f)=>(1+(f.Fresh>0?f.FreshGain:0)+(f.Full>0?Rest.fullGain:0)+(Enjoys(f,Outlay.Crafts)?Fisc.crafts:0)+(Has(f,Boon.Brisk)?Firms.brisk:0))*Strength(f);
 
         // ------------------------------------------------------------ sitting and lying
         // Food for a dinner is what he has brought to the table.

@@ -174,7 +174,7 @@ public static partial class FolkArt
         court.source=root.gameObject.AddComponent<AudioSource>(); court.source.playOnAwake=false; court.source.spatialBlend=1; court.source.minDistance=14; court.source.maxDistance=110; court.source.rolloffMode=AudioRolloffMode.Linear;
         court.gate=AssetDatabase.LoadAssetAtPath<AudioClip>(WarSounds+"war_gate.wav");
         foreach(var l in kit.flames) { l.shadows=LightShadows.None; l.range=8; }
-        root.SetPositionAndRotation(Rest(-138,-92)+Vector3.up*.03f,Quaternion.Euler(0,270,0));
+        root.SetPositionAndRotation(Rest(-306,6)+Vector3.up*.03f,Quaternion.Euler(0,270,0));
         return root;
     }
     static void Crown(GameObject man)
@@ -212,7 +212,7 @@ public static partial class FolkArt
         var rules=new WarRules();
         var post=rules.posts.First(p=>p.id=="Court");
         var land=host.land;
-        land.places=land.places.Where(p=>p.name!=post.name).Append(new Lands.Place{name=post.name,at=new Vector2(-156,-92),radius=30,chart=true,side=Side.Crown}).ToArray();
+        land.places=land.places.Where(p=>p.name!=post.name).Append(new Lands.Place{name=post.name,at=new Vector2(-324,6),radius=30,chart=true,side=Side.Crown}).ToArray();
         EditorUtility.SetDirty(land);
         Fort(post,hamlet.Find("Posts"));
         var court=CourtBuild(hamlet);

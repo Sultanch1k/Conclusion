@@ -36,7 +36,7 @@ namespace Conclusion.World
             new(){id="Ruins",name="Руїни замку",what="мито з торгового шляху",at=new(291,-284),turn=330,good=Item.Coin,perDay=140,men=6,edge=1.4f},
             new(){id="ThroneTsar",name="Двір воєводи, Путивль",what="данина царських міст",at=new(0,306),turn=180,good=Item.Coin,perDay=220,men=5,edge=1.5f,throne=true,seat=Side.Tsar,key="Mine"},
             new(){id="ThroneKhan",name="Двір бея, Ор-Капи",what="данина ханських воріт",at=new(22,-310),turn=0,good=Item.Coin,perDay=220,men=5,edge=1.5f,throne=true,seat=Side.Khan,key="Salt"},
-            new(){id="ThroneFree",name="Двір на Січі",what="частка січової скарбниці",at=new(-312,6),turn=90,good=Item.Coin,perDay=220,men=5,edge=1.5f,throne=true,seat=Side.Free,key="Bor"}
+            new(){id="ThroneFree",name="Двір на Січі",what="частка січової скарбниці",at=new(158,-222),turn=270,good=Item.Coin,perDay=220,men=5,edge=1.5f,throne=true,seat=Side.Free,key="Bor"}
         };
         [Header("The band")] public float wake=75, sleep=130, notice=24, leash=34;
         [Tooltip("For every player after the first one")] public int more=1;
@@ -49,13 +49,14 @@ namespace Conclusion.World
         [Tooltip("Days the ruler pays, game hours until one may try again")] public float reign=4, again=12;
         public float forceLost=22, goldLost=25;
         [Header("What a throne gives for good")] public float blade=1.1f, income=1.5f, horse=1.12f, cheap=.5f;
-        [Header("The wagon")] public Vector2[] stops={new(22,-292),new(-292,7),new(1,288),new(296,24)};
+        [Header("The wagon")] public Vector2[] stops={new(22,-292),new(-284,7),new(1,288),new(296,24),new(134,-222)};
         // Bend after bend, from every gate to the next one.
         public static readonly Vector2[][] route={
-            new Vector2[]{new(23,-278),new(28,-250),new(-20,-262),new(-80,-250),new(-140,-272),new(-200,-262),new(-262,-268),new(-284,-214),new(-270,-140),new(-284,-70),new(-270,6),new(-292,7)},
+            new Vector2[]{new(23,-278),new(28,-250),new(-20,-262),new(-80,-250),new(-140,-272),new(-200,-262),new(-262,-268),new(-284,-214),new(-270,-140),new(-284,-70),new(-270,6),new(-284,7)},
             new Vector2[]{new(-272,8),new(-286,84),new(-272,150),new(-286,214),new(-270,262),new(-214,256),new(-150,268),new(-96,250),new(-40,262),new(3,250),new(1,274),new(1,288)},
             new Vector2[]{new(40,286),new(80,292),new(112,297),new(137,298),new(170,296),new(205,288),new(236,276),new(256,268),new(262,246),new(274,190),new(258,134),new(268,76),new(258,24),new(296,24)},
-            new Vector2[]{new(262,23),new(272,-30),new(262,-90),new(276,-150),new(268,-214),new(284,-262),new(250,-282),new(212,-286),new(176,-276),new(140,-292),new(110,-301),new(98,-293),new(84,-288),new(60,-286),new(38,-284),new(23,-278),new(22,-292)}
+            new Vector2[]{new(262,23),new(272,-30),new(262,-90),new(276,-150),new(268,-214),new(284,-262),new(250,-282),new(212,-286),new(176,-276),new(152,-285),new(150,-276),new(136,-248),new(134,-222)},
+            new Vector2[]{new(136,-248),new(150,-276),new(152,-285),new(140,-292),new(110,-301),new(98,-293),new(84,-288),new(60,-286),new(38,-284),new(23,-278),new(22,-292)}
         };
         [Tooltip("Game hours at a gate, how near a companion walks, coins for a real second beside it, the most, the least seconds")] public float stay=1.5f, beside=26, perSecond=1.1f, least=35;
         public int most1=260, ambush=3;
@@ -128,7 +129,7 @@ namespace Conclusion.World
         public bool Trophy(Side of)=>Trophy(Myself,of);
         public static string GiftOf(Side s)=>s switch { Side.Crown=>"удари шаблею й сокирою на 10% сильніші", Side.Tsar=>"володіння дають у півтора раза більше", Side.Khan=>"кінь скаче на 12% швидше", Side.Free=>"варта для володінь удвічі дешевша", _=>"" };
         internal float Gallop(Fighter f)=>Trophy(f==Hero?Myself:f.Key,Side.Khan)?Wilds.horse:1;
-        internal float Blade(Fighter f)=>Trophy(f.Key,Side.Crown)?Wilds.blade:1;
+        internal float Blade(Fighter f)=>(Trophy(f.Key,Side.Crown)?Wilds.blade:1)*(Has(f,Boon.Hand)?Firms.hand:1);
         public int GuardPrice=>Mathf.RoundToInt(Wilds.guardCoins*(Trophy(Side.Free)?Wilds.cheap:1));
 
         // Where the next step waits.

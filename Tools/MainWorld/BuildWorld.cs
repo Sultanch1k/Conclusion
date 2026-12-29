@@ -182,11 +182,11 @@ public static class BuildWorld
         paint.SetTexture("_BumpMap",Tex("Ripples",true,false,512));
         paint.SetFloat("_BumpScale",.35f);
         paint.EnableKeyword("_NORMALMAP");
-        Asset(paint,"Water.mat");
+        paint=Asset(paint,"Water.mat");
         GameObject Sheet(string name,Mesh m,Vector2 drift)
         {
             m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
-            Asset(m,name+".asset");
+            m=Asset(m,name+".asset"); // The one in the file, the new one is gone by now.
             var g=new GameObject(name);
             g.transform.SetParent(root,false);
             g.transform.position=Vector3.up*level;

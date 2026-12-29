@@ -59,11 +59,12 @@ namespace Conclusion.World
         {
             var n=facing;
             var h=host.HomeOf(n);
-            if(h==null) return;
+            // Never an empty sheet, whoever he is.
+            if(h==null) { page.Text(n.called+", "+n.craft,"title folk-name"); var plain=page.Text("","saying-text"); live.Add(()=>plain.Set(answered==""?"…":answered)); return; }
             float opinion=host.OpinionOf(h), off=host.Discount(opinion);
 
             var top=page.Box("row market-top",true);
-            top.Icon(kit.Of("p_"+n.GetComponent<VillagerPose>().visual.outfit.name),"portrait portrait-big");
+            top.Icon(kit.Of("p_"+n.GetComponent<VillagerPose>().visual.outfit.name) ?? kit.Of("p_Folk_"+(n.called switch{"Тугай-бей"=>"OrBey","Мурад"=>"Garrison1","Борис"=>"Voivode","Іларіон"=>"Clerk",_=>n.feminine?"TraderWife":"Trader"})),"portrait portrait-big");
             var who=top.Box("grow",true);
             who.Text(n.called+", "+n.craft,"title folk-name");
             var line=who.Box("folk-says",true).Text("","saying-text");
@@ -79,10 +80,10 @@ namespace Conclusion.World
             Push(acts,"action",()=>host.Speak(Me,Parley.Talk,n),"Поговорити");
             if(h.Rule.news) Push(acts,"action strong",()=>host.Speak(Me,Parley.News,n),"Що чути в околиці?");
             var hours=acts.Text("","note gap");
-            hours.Show(h.Rule.services.Length>0);
+            hours.Show(h.Rule.services.Length>0 && host.FirmOf(n)==null);
             live.Add(()=>hours.Set(h.Rule.army || HamletServer.Leads(h)?host.Works(h)?$"Приймає до {h.Rule.closes%24:0}:00":$"Приймає з {h.Rule.opens:0}:00 до {h.Rule.closes%24:0}:00":host.Works(h)?$"Працюють до {h.Rule.closes%24:0}:00":$"Зараз відпочивають. Працюють з {h.Rule.opens:0}:00 до {h.Rule.closes%24:0}:00"));
 
-            if(Town(h) || h.Rule.side is Side.Tsar or Side.Khan)
+            if(host.FirmOf(n)==null && (Town(h) || h.Rule.side is Side.Tsar or Side.Khan))
             {
                 float toll=host.Toll(h);
                 string gate=toll>0?$"Мито для чужих {Mathf.RoundToInt(toll*100)}%, його вже враховано":h.Rule.side!=Side.Crown?"Ваш папір дійсний, мита немає":host.MySide==Side.Crown?"Ви підданий цієї держави, мита немає":host.IsCitizen?"Ви в міській книзі, мита немає":"Сьогодні вільний торг, мита немає";
@@ -90,6 +91,7 @@ namespace Conclusion.World
             }
 
             var scroll=page.Add(new ScrollView(ScrollViewMode.Vertical){horizontalScrollerVisibility=ScrollerVisibility.Hidden},"scroll folk-scroll");
+            if(host.FirmOf(n) is {} firm) { DrawFirm(scroll,firm); return; }
             if(HamletServer.Leads(h)) { DrawMarch(scroll,n,h); DrawLiberty(scroll,n,h); DrawCharge(scroll,n,h); DrawRank(scroll,n,h); }
             DrawEnvoy(scroll,n,h);
             DrawSway(scroll,n,h);

@@ -18,7 +18,7 @@ namespace Conclusion.World
         public int terms, scandals, owed, paid=-1; public string verdict=""; }
     // A household of craftsmen as it changes: what lies in the house and what was made today.
     [Serializable] public sealed class HomeData { public string id=""; public Amount[] stock={}, sold={}; }
-    [Serializable] public sealed class FolkData { public int day=-1; public HomeData[] homes={}; public Regard[] regards={}; public RankData[] ranks={}; public PowersData powers=new(); public LairsData lairs=new(); }
+    [Serializable] public sealed class FolkData { public int day=-1; public HomeData[] homes={}; public Regard[] regards={}; public RankData[] ranks={}; public PowersData powers=new(); public FirmsData firms=new(); public LairsData lairs=new(); }
     // The same for the eyes of one guest, with the last words he has heard.
     [Serializable] public sealed class FolkLetter { public FolkData now=new(); public string speaker="", words=""; public int spoken; public Quest[] offers={}; public RankNews[] ranks={}; public StateData[] states={}; public WarLetter war=new(); public RealmNews[] realms={}; public bool fair; public VenueData[] venues={}; }
 
@@ -71,7 +71,14 @@ namespace Conclusion.World
             return false;
         }
         public Neighbour NeighbourNamed(string called)=>Array.Find(folk,n=>n && n.called==called);
-        public FolkHouse HomeOf(Neighbour n)=>n?houses.Find(h=>h.Rule.id==n.home):null;
+        public FolkHouse HomeOf(Neighbour n)=>n?houses.Find(h=>h.Rule.id==n.home) ?? Host(n):null;
+        // Courtiers and keepers of business have no house of their own: they belong to one of their country.
+        static readonly Dictionary<string,string> under=new(){["Boyar"]="Streltsy",["Dyak"]="Prikaz",["Gold"]="Merchant",["Murza"]="Garrison",["Murza 2"]="Customs",["Roses"]="Bazaar",["Drummer"]="Kurin",["Boat"]="Forge",["Cook"]="Kurin"};
+        FolkHouse Host(Neighbour n)
+        {
+            string id=under.TryGetValue(n.home ?? "",out var known)?known:FirmOf(n) is {} f?f.side switch{Side.Tsar=>"Merchant",Side.Khan=>"Bazaar",Side.Crown=>"Stall",Side.Free=>"Kurin",_=>"Hospice"}:null;
+            return id==null?null:houses.Find(h=>h.Rule.id==id);
+        }
         public bool Works(FolkHouse h)=>Hour>=h.Rule.opens && Hour<h.Rule.closes || Hour+24<h.Rule.closes;
 
         // ------------------------------------------------------------ their household
@@ -273,10 +280,25 @@ namespace Conclusion.World
         }
 
         // ------------------------------------------------------------ talk
+        // What the people of the courts talk about: each one leads to something worth doing.
+        static readonly Dictionary<string,string[]> gossip=new()
+        {
+            ["Тугай-бей"]=new[]{"Мої вершники знають Дике Поле. Відбийте його у ватаги, і матимете коноплі щодня.","Перед боєм ідіть на ханське стрільбище до Османа: рука стане певніша."},
+            ["Мурад"]=new[]{"Скарбниця любить лік. Купіть кав’ярню Селіма: податок ханові, решта вам.","Мито з руїн замку дає сто сорок монет на день. Тільки ватага там зла."},
+            ["Гюльнар"]=new[]{"Троянди люблять ранок, а люди каву. Кав’ярня стоїть на захід від брами.","Хан добрий до тих, хто приносить дари."},
+            ["Борис"]=new[]{"Воєвода любить порядок, а я люблю лазню. Вона на схід, коло річки: після неї праця кипить.","Вовчі горби повні шкур. Та й вовків там повно."},
+            ["Іларіон"]=new[]{"Кожен заклад я записую в книгу: хто власник і скільки податку. Лазня нині вільна.","Без свідоцтва посади не дадуть. Учіться."},
+            ["Степанида"]=new[]{"Золота нитка береться зі Старої рудні через десять рук.","Ямський двір везе аж до Січі, якщо є монети."},
+            ["Дем’ян"]=new[]{"Чуєте литаври? Так кличуть на раду. А гуляють у шинку Солохи за брамою.","Січ тепер на самому Дніпрі: до чайок рукою подати."},
+            ["Омелян"]=new[]{"Чайка бере п’ятдесят козаків. Смоли б іще та конопель.","Рибу несіть Мусієві в коптильню: з трьох зробить п’ять."},
+            ["Федір"]=new[]{"Куліш на сотню ротів! Рибу я беру з коптильні Мусія.","Поїсте в шинку, і ноги самі понесуть."}
+        };
         string Chat(Fighter f,Ties t,Errands e,Regard r,FolkHouse h,Neighbour n)
         {
             string hello=r.opinion>=65?(n.feminine?"Рада вас бачити, мов рідних!":"Радий вас бачити, мов рідних!"):Hour<11?"Доброго ранку!":Hour<18?"День добрий!":"Добрий вечір!";
             if(Held(f) is {} rank && hello.Length<16) hello=hello[..^1]+", "+Named(rank.id).address+"!";
+            if(FirmOf(n) is {} firm) return hello+" "+(StateOf(firm).broken?$"Біда: {firm.breaks}. Полагодите, віддячу.":t.tale%2==0?$"{firm.serves}? {firm.gain}.":"Заклад добрий, та й продати можу, якщо маєте гроші.");
+            if(gossip.TryGetValue(n.called,out var tales) && t.tale%3!=2) return hello+" "+tales[t.tale%tales.Length];
             if(Leads(h)) return Audience(f,t,e,r,h,hello);
             if(h.Rule.side==Side.Crown && Fair && t.tale%3==0) return hello+" Сьогодні торг, беремо більше й платимо краще.";
             // Whoever has been to a shop or a tavern of the player tells him how it was.
@@ -448,7 +470,7 @@ namespace Conclusion.World
         }
         FolkData CaptureFolk(Ties of)
         {
-            var d=new FolkData{day=folkDay,homes=new HomeData[houses.Count],regards=of==null?Array.Empty<Regard>():Pack(of),powers=PowersFor(of==null || of==ties?null:Visitors.Find(v=>v.Ties==of)?.Key ?? ""),lairs=LairsFor(of==null || of==ties?null:Visitors.Find(v=>v.Ties==of)?.Key ?? "")};
+            var d=new FolkData{day=folkDay,homes=new HomeData[houses.Count],regards=of==null?Array.Empty<Regard>():Pack(of),powers=PowersFor(of==null || of==ties?null:Visitors.Find(v=>v.Ties==of)?.Key ?? ""),lairs=LairsFor(of==null || of==ties?null:Visitors.Find(v=>v.Ties==of)?.Key ?? ""),firms=FirmsFor(of==null || of==ties?null:Visitors.Find(v=>v.Ties==of)?.Key ?? "")};
             for(int i=0;i<houses.Count;i++)
             {
                 var h=houses[i];
@@ -474,6 +496,7 @@ namespace Conclusion.World
             folkDay=d.day;
             RestorePowers(d.powers);
             RestoreLairs(d.lairs);
+            RestoreFirms(d.firms);
             Unpack(d.regards,ties);
             if(!Visiting) RestoreRanks(d.ranks);
             FolkRevision++;

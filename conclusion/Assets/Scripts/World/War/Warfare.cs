@@ -45,7 +45,7 @@ namespace Conclusion.World
         public Side HolderOf(Outpost p) { int i=Array.IndexOf(War.posts,p); return (uint)i<(uint)Campaign.posts.Length?Campaign.posts[i]:p.side; }
         public Outpost Goal=>PostNamed(Campaign.goal);
         public Vector3 SpotOf(Outpost p)=>Grounded(p.at);
-        public Vector3 MusterOf(Side side)=>side==Side.Free?SeatNamed(Seat+(Visiting?Campaign.realm:war.realm)) is {} seat?SpotOf(seat):Grounded(Commune.yard):Grounded(War.muster[(int)side]);
+        public Vector3 MusterOf(Side side)=>Campaign.goal==Court && Campaign.stage!=March.Peace && side!=Side.Crown?Grounded(War.royal):side==Side.Free?SeatNamed(Seat+(Visiting?Campaign.realm:war.realm)) is {} seat?SpotOf(seat):Grounded(Commune.yard):Grounded(War.muster[(int)side]);
         public string RealmHolding(Outpost p) { int i=Array.IndexOf(War.posts,p); return (uint)i<(uint)Campaign.realms.Length?Campaign.realms[i]:""; }
         public int Held(Side side) { int n=0; foreach(var s in Campaign.posts) if(s==side) n++; return n; }
         // The banner of a community is a place to fight for as well, but nobody can keep it.

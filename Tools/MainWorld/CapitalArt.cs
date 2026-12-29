@@ -157,7 +157,9 @@ public static partial class FolkArt
         // Somebody who belongs to the court: two places by day, one for the evening. They keep no house of their own.
         void Courtier(string name,string craft,string look,string id,bool feminine,(Doing act,float x,float z,float yaw) a,(Doing act,float x,float z,float yaw) c)
         {
-            Spot(id+" a",a.act,new(a.x,0,a.z),a.yaw); Spot(id+" b",c.act,new(c.x,0,c.z),c.yaw);
+            // A talk or a book needs its other side; here they only stand.
+            Doing Plain(Doing d)=>d is Doing.Talk or Doing.Read or Doing.Sit or Doing.Dine or Doing.Sleep?Doing.Stand:d;
+            Spot(id+" a",Plain(a.act),new(a.x,0,a.z),a.yaw); Spot(id+" b",Plain(c.act),new(c.x,0,c.z),c.yaw);
             folk.Add(Person(name,craft,look,feminine,id,(5,id+" a"),(11.5f,id+" b"),(13,id+" a"),(18.5f,id+" b")));
         }
         // ------------------------------------------------ Putyvl: crimson and gold, spruces, a great bell, cannon at the gate
@@ -201,7 +203,7 @@ public static partial class FolkArt
             Begin("Host"); var b=Heap(); const string rasp="9E2A4B";
             Chaika(b,-306,-8.6f,14); Fish(b,-314.6f,-13,0); Fish(b,-318.8f,-13.4f,8); Kettle(b,-311.6f,-3.4f); Rug(b,-322.4f,16,270,2.4f,3,rasp,"2F4F8A",GoldC);
             foreach(var (x,z,c) in new[]{(-323.6f,11.6f,rasp),(-323.6f,20.2f,"2F4F8A"),(-302.4f,1.6f,rasp),(-302.4f,12,"2F4F8A")}) Pennon(b,x,z,90,c,c==rasp?"cross":"star",5.2f);
-            Bunchuk(b,-325.4f,12.6f,Snow); Bunchuk(b,-325.4f,19.4f,"3A302C"); Shields(b,-309,24.4f,0,rasp); Shields(b,-329.6f,1.6f,90,"2F4F8A");
+            /* the west gate looks at the road */ Bunchuk(b,-325.4f,12.6f,Snow); Bunchuk(b,-325.4f,19.4f,"3A302C"); Shields(b,-309,24.4f,0,rasp); Shields(b,-329.6f,1.6f,90,"2F4F8A");
             // Logs round the fire, a pillar of the council, oars and nets.
             for(int i=0;i<3;i++) { float a=60+i*85; var d=Quaternion.Euler(0,a,0)*Vector3.forward*2.3f; On(b,-311.6f+d.x,-3.4f+d.z,a); b.Box(LogC,0,.22f,0,1.7f,.36f,.4f); b.Solid(0,.2f,0,1.7f,.4f,.4f); }
             On(b,-319,9.2f,0); b.Turned(LogC,0,0,0,8,0,(.3f,0),(.26f,.3f),(.2f,.4f),(.18f,3.4f),(.3f,3.5f),(.3f,3.7f)); Cross(b,0,3.7f,0); b.Box(rasp,0,2.7f,-.22f,.5f,.8f,.03f); b.Solid(0,1.5f,0,.5f,3,.5f);
@@ -209,6 +211,7 @@ public static partial class FolkArt
             foreach(var (x,z) in new[]{(-343.5f,7f),(-342.8f,3.4f),(-303.6f,25.6f)}) Tree(b,x,z,5.6f,false);
             b.Finish(Keep,"Host"); foreach(float z in new[]{15.4f,18.8f,22.2f}) Put("Cannon",-303,z,90); Put("Shot",-305.6f,17,0); Put("Kegs",-306,21.6f,0); Put("Drum",-322.6f,10.2f,0); Put("Feast",-311,15.4f,90);
             Courtier("Дем’ян","довбиш","Folk_Sich2","Drummer",false,(Doing.Tend,-322.6f,8.9f,0),(Doing.Talk,-314,1.8f,90)); Courtier("Омелян","корабел","Folk_SichSmith","Boat",false,(Doing.Forge,-308.4f,-7.6f,100),(Doing.Tend,-303.6f,-6.4f,280)); Courtier("Федір","січовий кухар","Folk_Osavul","Cook",false,(Doing.Tend,-311.6f,-2.2f,180),(Doing.Tend,-314.6f,-12,180));
+            Downriver(place);
         }
         // ------------------------------------------------ Warsaw: armour, white and red, clipped green, the king on his column before the gate
         {

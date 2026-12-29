@@ -3,7 +3,8 @@ using System; using System.Collections.Generic; using System.Linq; using UnityEd
 public static partial class FolkArt
 {
     // The three last steps in one start of the editor.
-    public static void RingScene() { WideScene(); SichScene(); CapitalScene(); LairScene(); }
+    public static void RingScene() { WideScene(); SichScene(); CapitalScene(); FirmScene(); LairScene(); }
+    public static void MapScene() { CourtScene(); RingScene(); }
     public static void LairScene()
     {
         var scene=EditorSceneManager.OpenScene("Assets/Scenes/MainWorld.unity");

@@ -120,6 +120,14 @@ namespace Conclusion.World
                 Set(title,host.SpotOf(l)+Vector3.back*22/mapZoom);
                 if(mapZoom<1.6f) title.style.visibility=Visibility.Hidden;
             }
+            // The places of business: violet, yours are green.
+            foreach(var f in host.Firms.places)
+            {
+                var pin=Mark("kin firm"); pin.style.backgroundColor=FirmColour(f);
+                Set(pin,host.SpotOf(f));
+                var title=paper.Text(f.name,"place-name fort-name"); Set(title,host.SpotOf(f)+Vector3.back*18/mapZoom);
+                if(mapZoom<1.9f) title.style.visibility=Visibility.Hidden;
+            }
             var wagon=Mark("kin wagon"); wagon.style.backgroundColor=new Color(.85f,.6f,.12f);
             // The banners of the communities, large where the head lives.
             foreach(var r in host.Realms)
@@ -142,6 +150,7 @@ namespace Conclusion.World
             Push(glass,"chip small",()=>Closer(1/1.4f),"Далі");
             Push(glass,"chip small",()=>{ mapZoom=1; drawn=0; },"Увесь край");
             Push(glass,"chip small",()=>{ mapEye=null; mapZoom=Mathf.Max(2,mapZoom); drawn=0; },"Де я");
+            info.Text("Заклади: фіолетові можна купити, зелені ваші","note");
             info.Text("Ваше місце","note legend mine");
             if(host.Household.Length>0) info.Text("Ваша родина","note legend kin");
             if(host.Company.Count>0) info.Text("Інші гравці","note legend others");

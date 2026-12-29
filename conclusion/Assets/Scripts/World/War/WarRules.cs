@@ -26,9 +26,10 @@ namespace Conclusion.World
             new(){id="Hill",name="Лиса Гірка",at=new(82,99),turn=180,side=Side.Host},
             new(){id="Fork",name="Вільховий Горб",at=new(134,-129),turn=0,side=Side.Crown},
             // The last one. Nobody comes here before he has the other three.
-            new(){id="Court",name="Королівський двір",at=new(-127,-92),turn=90,side=Side.Crown}
+            new(){id="Court",name="Королівський двір",at=new(-295,6),turn=90,side=Side.Crown}
         };
         [Header("The call")] [Tooltip("Where a party gathers: the army, the town")] public Vector2[] muster={new(17,-73),new(146,15)};
+        [Tooltip("The last campaign gathers in the west, by the road to the king")] public Vector2 royal=new(-190,10);
         [Tooltip("Days of the world between two campaigns")] public float every=1.5f;
         [Tooltip("The first one comes on this day")] public int firstDay=1;
         [Tooltip("Game hours from the call to the start. An hour is fifty real seconds")] public float notice=3;

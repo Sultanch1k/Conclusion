@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=36, Most=8;
+        public const int Protocol=37, Most=8;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -267,7 +267,7 @@ namespace Conclusion.World
             });
         }
 
-        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand, Drop, Hew, Shift, Folk, Lecture, Book, Improve, Fix, Counter, Handmade, War, Realm, Supply, Tax, Tap, Angle, Sow, Meal, Chum, Lair }
+        enum Ask : byte { Use, Trade, Hold, Deal, Offer, Agree, Quit, Draw, Release, Swing, Eat, Wear, Settle, Move, Craft, Build, Demolish, Order, Talk, Gift, Attend, Errand, Drop, Hew, Shift, Folk, Lecture, Book, Improve, Fix, Counter, Handmade, War, Realm, Supply, Tax, Tap, Angle, Sow, Meal, Chum, Lair, Firm }
         void Answer(ulong client,FastBufferReader data)
         {
             var m=members.Find(x=>x.client==client);
@@ -318,6 +318,7 @@ namespace Conclusion.World
                     Ask.Sow=>host.ServeSow(m.who,r.ReadString(),(Item)r.ReadByte()),
                     Ask.Chum=>host.Chum(m.who.Fighter,Look.Point(r)),
                     Ask.Lair=>host.ServeLair(m.who.Fighter,r.ReadByte(),r.ReadInt32(),out _),
+                    Ask.Firm=>host.ServeFirm(m.who.Fighter,r.ReadByte(),r.ReadInt32(),r.ReadInt32(),out _),
                     Ask.Meal=>host.ServeMeal(m.who,(Item)r.ReadByte()),
                     Ask.Tax=>host.ServeTax(m.who,r.ReadString(),r.ReadBoolean(),r.ReadInt32()),
                     Ask.Realm=>host.ServeRealm(m.who,(RealmAct)r.ReadByte(),r.ReadString(),r.ReadInt32(),r.ReadInt32()),
@@ -733,6 +734,7 @@ namespace Conclusion.World
         internal void AskRealm(RealmAct what,string text,int a,int b) => Beg(w=>{ w.Write((byte)Ask.Realm); w.Write((byte)what); w.Write(text ?? ""); w.Write(a); w.Write(b); });
         internal void AskSow(string field,Item what) => Beg(w=>{ w.Write((byte)Ask.Sow); w.Write(field ?? ""); w.Write((byte)what); });
         internal void AskChum(Vector3 way) => Beg(w=>{ w.Write((byte)Ask.Chum); Look.Put(w,way); });
+        internal void AskFirm(byte what,int place,int n) => Beg(w=>{ w.Write((byte)Ask.Firm); w.Write(what); w.Write(place); w.Write(n); });
         internal void AskLair(byte what,int place) => Beg(w=>{ w.Write((byte)Ask.Lair); w.Write(what); w.Write(place); });
         internal void AskMeal(Item what) => Beg(w=>{ w.Write((byte)Ask.Meal); w.Write((byte)what); });
         internal void AskFix(Item tool) => Beg(w=>{ w.Write((byte)Ask.Fix); w.Write((byte)tool); });

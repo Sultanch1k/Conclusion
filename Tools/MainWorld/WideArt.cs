@@ -224,7 +224,7 @@ public static partial class FolkArt
         foreach(var p in world["places"])
         {
             string name=(string)p["name"];
-            if(land.places.Any(q=>q.name==name)) continue;
+            if(land.places.FirstOrDefault(q=>q.name==name) is {} known) { known.at=new Vector2(F(p,"x"),F(p,"z")); continue; }
             land.places=land.places.Append(new Lands.Place{name=name,at=new Vector2(F(p,"x"),F(p,"z")),radius=F(p,"r"),chart=(bool)p["chart"],side=Enum.TryParse<Side>((string)p["side"],out var s)?s:Side.Host}).ToArray();
         }
         EditorUtility.SetDirty(land);
@@ -338,11 +338,12 @@ public static partial class FolkArt
             b.Turned(Copper,-3.7f,6.35f,0,4,0,(4.1f,0),(2.1f,1.3f),(.2f,3.4f),(0,3.5f)); b.Turned(Copper,3.7f,6.35f,0,4,0,(4.1f,0),(2.1f,1.3f),(.2f,3.4f),(0,3.5f)); b.Turned("8A4A34",0,6.3f,0,8,0,(1.5f,0),(1.5f,2.6f)); Onion(b,GoldC,0,8.8f,0,1.75f); b.Solid(0,3,0,15,6,2.9f);
             foreach(int s in new[]{-1,1}) { On(b,s*9.2f,346.2f,0); b.Box("A2563A",0,4.2f,0,3.8f,8.4f,3.8f); b.Box(Lime,0,.4f,0,4.1f,.8f,4.1f); b.Box(GoldC,0,8.4f,0,4.4f,.28f,4.4f); b.Box(Lime,0,6.6f,-1.93f,1.1f,1.8f,.1f); b.Box(Slit,0,6.6f,-1.99f,.72f,1.4f,.08f); b.Turned(RedC,0,8.5f,0,4,0,(3.3f,0),(1.7f,2.2f),(.3f,5.2f),(0,5.3f)); Onion(b,GoldC,0,13.3f,0,.6f); b.Solid(0,4.2f,0,4,8.4f,4); }
             var hall=Rest(0,330.4f); Throne(b,hall,0,"8A2230","7A4A2A",GoldC,false);
+            Manor(b,0,342,0,Side.Tsar);
             b.Finish(Keep,"Putyvl");
             Wear("Folk_Voivode","Folk_Steward",("ClothA","8A2230"),("ClothB","D2A24A"),("Trim","E4C46A")); Wear("Folk_Clerk","Folk_Scribe",("ClothA","2F4468"),("ClothB","6C5A48"));
             Wear("Folk_Strelets1","Folk_Guard1",("ClothA","B62F2C"),("ClothB","7C2422"),("Trim","E4AC46")); Wear("Folk_Strelets2","Folk_Guard3",("ClothA","B62F2C"),("ClothB","5B2C28"),("Trim","E9D7A0"));
             Wear("Folk_Guest","Folk_Trader",("ClothA","2F5A43"),("ClothB","B98A3E")); Wear("Folk_GuestWife","Folk_TraderWife",("ClothA","B0413A"),("ClothB","E9D7A0")); Wear("Folk_Armourer","Folk_Gunner",("ClothA","5C4A3A"),("ClothB","8C6A44"));
-            foreach(var h in w["houses"]) Live(h,"HouseTown",(string)h[0] switch{"Voivode"=>"Kegs","Prikaz"=>"ScribeChest","Streltsy"=>"ArmsRack","Merchant"=>"Sacks",_=>"Barrels"});
+            foreach(var h in w["houses"]) Live(h,(string)h[0]=="Voivode"?"HousePalace":"HouseTown",(string)h[0] switch{"Voivode"=>"Kegs","Prikaz"=>"ScribeChest","Streltsy"=>"ArmsRack","Merchant"=>"Sacks",_=>"Barrels"});
             Put("StallCloth",-9.6f,316.5f,270); Put("StallFood",9.6f,316.5f,90); Put("TownWell",5.4f,322.6f,0);
             Wear("Folk_Tsar","Folk_King",("ClothA","D8A83A"),("ClothB","8A2230"),("Trim","F0E2B8"));
             var tsar=Reign("Voivode",hall,0,("Олексій","цар московський","Folk_Tsar"),("Никифор","воєвода","Folk_Voivode"),("Єфим","стрілець охорони","Folk_Strelets1"));
@@ -372,11 +373,13 @@ public static partial class FolkArt
             var hall=Rest(22,-330.4f); Throne(b,hall,180,"1F6E78",Lime,GoldC,true);
             // Camps of herdsmen in the open steppe.
             Yurt(b,-150,-292,20,2.8f,RedC); Yurt(b,-157,-297,60,2.4f,BlueC); Yurt(b,-146,-300,330,2.4f,Copper);
+            Manor(b,22,-342,180,Side.Khan);
             b.Finish(Keep,"OrQapi");
             Wear("Folk_OrBey","Folk_Reeve",("ClothA","1F6354"),("ClothB","D2A24A"),("Trim","E4C46A")); Wear("Folk_Tollman","Folk_Stores",("ClothA","2F5580"),("ClothB","C9B27A"));
             Wear("Folk_Garrison1","Folk_Guard2",("ClothA","2F6F66"),("ClothB","A5682C"),("Trim","E4AC46")); Wear("Folk_Garrison2","Folk_Guard4",("ClothA","4C7A8C"),("ClothB","A33B32"),("Trim","E9D7A0"));
             Wear("Folk_Herdsman","Folk_Miller",("ClothA","96683C"),("ClothB","5C4430")); Wear("Folk_Bazaar","Folk_Trader",("ClothA","8E3F63"),("ClothB","D9A441")); Wear("Folk_BazaarWife","Folk_Weaver",("ClothA","3F8296"),("ClothB","E9C46A"));
-            foreach(var h in w["houses"]) Live(h,"House",(string)h[0] switch{"OrBey"=>"Kegs","Customs"=>"ScribeChest","Garrison"=>"ArmsRack","Herdsman"=>"Barrels",_=>"Sacks"});
+            foreach(var h in w["houses"]) Live(h,(string)h[0]=="OrBey"?"HousePalace":"House",(string)h[0] switch{"OrBey"=>"Kegs","Customs"=>"ScribeChest","Garrison"=>"ArmsRack","Herdsman"=>"Barrels",_=>"Sacks"});
+            Dye(22,-342,Side.Khan);
             Put("StallCloth",13.4f,-321.4f,90); Put("StallFood",13.4f,-316,90); Put("StallCloth",30.6f,-321.4f,270); Put("TownWell",29.6f,-314.6f,0);
             Wear("Folk_Khan","Folk_King",("ClothA","1F7A6A"),("ClothB","F0E6CE"),("Trim","E4C46A"));
             var khan=Reign("OrBey",hall,180,("Іслам Ґерай","кримський хан","Folk_Khan"),("Каплан","ор-бей","Folk_OrBey"),("Ґазі","ханський вартовий","Folk_Garrison1"));
@@ -387,7 +390,9 @@ public static partial class FolkArt
         }
         // ---------------------------------------------------------------- the Sich
         {
-            var w=wide["Кіш"]; Begin("Sich"); var middle=new Vector2(-322,6);
+            // Block 46: drawn where it stood before, then the whole of it is turned round and set down on the bank of the Dnipro.
+            havens.Add(Rect.MinMaxRect(139,-249,197,-195)); int before=havens.Count;
+            var w=JObject.Parse("{x:-322,z:6,hx:25,hz:23,gate:[-298,6],houses:[['Kosh',-338,16,'E'],['Kurin',-338,-4,'E'],['Forge',-318,22,'S']]}"); Begin("Sich"); var middle=new Vector2(-322,6);
             var b=new Bricks(new GameObject("Towers").transform); b.root.SetParent(place,false);
             Ring(w,"Palisade",Rows("Palisade",middle),2.9f);
             Put("TownGate",-299,6,270);
@@ -397,16 +402,19 @@ public static partial class FolkArt
             foreach(int s in new[]{-1,1}) { b.Turned(Shingle,s*3.4f,5.4f,0,4,0,(3.9f,-.1f),(2,1.3f),(.25f,3.6f),(0,3.7f)); b.Box(LogD,s*4.6f,3.2f,-1.56f,1.1f,1.3f,.1f); b.Box(Slit,s*4.6f,3.2f,-1.62f,.75f,.95f,.08f); b.Box(BlueC,s*2.4f,3.6f,-1.6f,.95f,2.4f,.06f); b.Box(GoldC,s*2.4f,3.8f,-1.65f,.42f,.42f,.06f,0,45); }
             b.Turned(LogC,0,5.4f,0,8,0,(1.2f,0),(1.2f,2.4f)); b.Turned(Shingle,0,7.8f,0,8,0,(1.75f,-.1f),(.9f,1.3f),(0,3.2f)); b.Box(LogD,0,11.6f,0,.09f,1.8f,.09f); b.Box(BlueC,.62f,12,0,1.2f,.7f,.05f); b.Box(GoldC,.62f,12,0,.3f,.3f,.08f,0,45); b.Solid(0,2.6f,0,13.2f,5.2f,2.9f);
             var hall=Rest(-327.4f,16); Throne(b,hall,270,"2F4F8A",LogC,GoldC,false);
+            Manor(b,-338,16,270,Side.Free);
             b.Finish(Keep,"Sich");
             Wear("Folk_Koshovy","Folk_Guard1",("ClothA","3C5E92"),("ClothB","B62F2C"),("Trim","E4AC46"),("Accent","E4AC46")); Wear("Folk_Sich1","Folk_Guard2",("ClothA","A8672E"),("ClothB","37566B")); Wear("Folk_Sich2","Folk_Guard3",("ClothA","6B7C3F"),("ClothB","A33B32"));
             Wear("Folk_SichSmith","Folk_Smith",("ClothA","6E4A34"),("ClothB","3F4A55"));
-            foreach(var h in w["houses"]) Live(h,"House",(string)h[0]=="Kurin"?"Barrels":(string)h[0]=="Kosh"?"Kegs":"ArmsRack");
+            foreach(var h in w["houses"]) Live(h,(string)h[0]=="Kosh"?"HousePalace":"House",(string)h[0]=="Kurin"?"Barrels":(string)h[0]=="Kosh"?"Kegs":"ArmsRack");
+            Dye(-338,16,Side.Free);
             Wear("Folk_Osavul","Folk_Guard4",("ClothA","7C2F2A"),("ClothB","37566B"),("Trim","E4AC46"));
             Reign("Kosh",hall,270,("Лук’ян","кошовий отаман","Folk_Koshovy"),("Захар","військовий осавул","Folk_Osavul"),("Панько","козак варти","Folk_Sich1"));
             Watch("Kurin",new Vector2(-298,6),90,("Овсій","козак куреня","Folk_Sich1"),("Тиміш","козак куреня","Folk_Sich2"));
             Man("Сава","січовий коваль","Folk_SichSmith","Forge",1);
             var feast=Put("Feast",-317.5f,1.4f,0).transform; Bench("Seat of the Sich 1",feast,-.55f,.72f,180,-.64f); Bench("Seat of the Sich 2",feast,.55f,-.72f,0,-.64f);
             Lantern(-303.5f,9.6f,0); Lantern(-329,10,90);
+            Downriver(place); havens.RemoveRange(before,havens.Count-before);
         }
         // ---------------------------------------------------------------- the cloister
         {
