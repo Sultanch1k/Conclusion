@@ -387,7 +387,7 @@ namespace Conclusion.World
                     if(ok) t.Hear(n.called,act switch { Parley.Plead=>"Подумаю й розпитаю людей. Відповідь буде скоро.", Parley.Decree=>"Так і зробимо.", Parley.PassOn=>"Добре, хай хтось іще покаже себе.", Parley.Wage=>"Чесно зароблено. Перелічіть.", _=>"Шкода. Двері для вас відчинені." });
                     break;
                 case Parley.Enlist: case Parley.Lead:
-                    if(h.Rule.id!=Chief(f.Side)) return false;
+                    if(!Gathers(h,f.Side)) return false;
                     note=act==Parley.Enlist?Enlist(f,out ok):Lead(f,t,index,out ok);
                     if(ok) t.Hear(n.called,act==Parley.Lead?"Люди ваші. Бережіть їх.":Joined(f)?"Добре. Ставайте до гурту.":"Що ж, діла й тут не бракує.");
                     break;

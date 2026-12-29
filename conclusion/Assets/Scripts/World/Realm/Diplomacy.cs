@@ -191,6 +191,7 @@ namespace Conclusion.World
         string EnvoyRefuses(Fighter f,Ties t,Side to)
         {
             if(to==f.Side || !States5.Contains(to)) return "Це наш власний двір";
+            if(to is Side.Host or Side.Free && f.Side is Side.Host or Side.Free) return "Гетьман і кошовий сидять в одному дворі, листа не треба";
             if((f.guest is null && Visiting?Embassy:EnvoyOf(f.Key))!=null) return "Спершу завершіть одне посольство";
             float o=t.regards.TryGetValue(Ruler(f.Side),out var r)?r.opinion:Folk.start;
             return o<Politics.trusts?$"Листа довірять із приязні {Politics.trusts:0}, зараз {o:0}":null;

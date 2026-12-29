@@ -82,7 +82,15 @@ public class CampPlayTests : WirePlay
         Assert.True(place.chart);
         var path=new NavMeshPath();
         Assert.True(NavMesh.SamplePosition(host.land.Rest(new Vector3(11,0,-73)),out var gate,2,NavMesh.AllAreas));
-        foreach(var s in People.SelectMany(n=>n.day).Where(d=>!d.duty).SelectMany(d=>d.spots).Distinct())
+        // The hetman holds his court at the Sich, the rest of the army stays in the camp.
+        var kish=host.land.places.Single(p=>p.name=="Кіш"); var chair=Who(Hetman);
+        Assert.True(NavMesh.SamplePosition(chair.day[0].spots[0].transform.position,out var court,.45f,NavMesh.AllAreas));
+        foreach(var s in chair.day.SelectMany(d=>d.spots).Distinct())
+        {
+            Assert.Less(Vector2.Distance(kish.at,new Vector2(s.transform.position.x,s.transform.position.z)),kish.radius,s.name); Assert.True(host.InYard(s.transform.position),s.name);
+            Assert.True(NavMesh.SamplePosition(s.transform.position,out var seat,.6f,NavMesh.AllAreas) && NavMesh.CalculatePath(court.position,seat.position,NavMesh.AllAreas,path) && path.status==NavMeshPathStatus.PathComplete,s.name);
+        }
+        foreach(var s in People.Where(n=>n!=chair).SelectMany(n=>n.day).Where(d=>!d.duty).SelectMany(d=>d.spots).Distinct())
         {
             Assert.Less(Vector2.Distance(place.at,new Vector2(s.transform.position.x,s.transform.position.z)),place.radius,s.name);
             Assert.True(host.InYard(s.transform.position),s.name);
@@ -96,13 +104,15 @@ public class CampPlayTests : WirePlay
         // What they carry: a mace, a feather on the hat, pikes at the gate, a book at the desk.
         yield return Hour(10);
         Stand(new Vector3(-2,0,-70));
-        yield return Until(()=>People.All(n=>n.Seen),5);
+        yield return Until(()=>People.All(n=>n==chair || n.Seen),5);
         yield return null; yield return null;
         bool Shows(string who,string thing)=>Who(who).GetComponentsInChildren<Transform>().Any(t=>t.name==thing);
-        Assert.True(Shows(Hetman,"Plume")); Assert.False(Shows(Hetman,"Mace"),"He sits at his table");
+        yield return Visit(Hetman); yield return null;
+        Assert.True(Shows(Hetman,"Plume")); Assert.False(Shows(Hetman,"Mace"),"He sits on the high seat");
+        Stand(new Vector3(-2,0,-70)); yield return Until(()=>People.All(n=>n==chair || n.Seen),5); yield return null;
         foreach(var n in People.Where(n=>n.At.name.StartsWith("Gate"))) Assert.True(Shows(n.called,"Pike"),n.called);
-        yield return Hour(7);
-        Stand(new Vector3(-2,0,-70));
+        yield return Hour(6.6f);
+        yield return Visit(Hetman);
         yield return Until(()=>Shows(Hetman,"Mace"),5);
         Assert.True(Shows(Hetman,"Mace"));
         yield return Hour(14.3f);

@@ -106,6 +106,10 @@ public class CourtTemp : MonoBehaviour
     IEnumerator Powers()
     {
         pre="p"; Debug.Log("TOUR begin "+host.Begin(Me,Side.Host,-1)); view.hud.GetType().GetMethod("Show",F,null,new[]{typeof(GameHud.Panel)},null).Invoke(view.hud,new object[]{GameHud.Panel.None}); yield return new WaitForSeconds(1);
+        // The hetman at the Sich.
+        Put(new Vector3(-318,0,12),270); yield return new WaitForSeconds(2.5f);
+        yield return Cam(new Vector3(-318.6f,2.6f,13.4f),new Vector3(-327.4f,1.5f,16.2f),1); yield return Shot("sich-1");
+        yield return Cam(new Vector3(-323.6f,1.8f,14.9f),new Vector3(-327.6f,1.25f,16.4f),1); yield return Shot("sich-2");
         typeof(Stock).GetMethod("Grow",F).Invoke(host.Bag,new object[]{300});
         foreach(var i in new[]{Item.Crumbs,Item.BigFish,Item.FriedFish,Item.Soup,Item.Borscht,Item.Onion,Item.Cabbage,Item.Beet,Item.Hops,Item.Hemp,Item.Bandage,Item.Compost,Item.Mead}) Hold(i,8);
         Hold(Item.Coin,900);

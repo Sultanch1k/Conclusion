@@ -64,11 +64,11 @@ namespace Conclusion.World
             else if(e!=null) own.Text($"Лист чекає на вас у державі {HamletServer.Realm(e.to)}. Лишилося {host.Eta(e.until-host.Seconds)}","note dark");
             else
             {
-                string no=null;
+                string no=null; bool any=false;
                 own.Text("Повезти листа до іншого правителя. Візьміть дар і слухайте, якого слова він чекає","note");
                 var row=own.Box("row fields",true);
-                foreach(var s in HamletServer.States5) if(s!=side) { var why=host.EnvoyRefuses(s); no??=why; Act(row,Parley.Envoy,HamletServer.Realm(s),(int)s,0,why==null); }
-                if(no!=null) own.Text(no,"note alert");
+                foreach(var s in HamletServer.States5) if(s!=side) { var why=host.EnvoyRefuses(s); no??=why; any|=why==null; Act(row,Parley.Envoy,HamletServer.Realm(s),(int)s,0,why==null); }
+                if(!any && no!=null) own.Text(no,"note alert");
             }
             var rules=host.farm.powers;
             float o=host.OpinionOf(h);

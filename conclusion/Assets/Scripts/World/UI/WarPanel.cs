@@ -17,7 +17,7 @@ namespace Conclusion.World
         // In the window of the hetman and of the steward of the castle.
         void DrawMarch(VisualElement into,Neighbour n,FolkHouse h)
         {
-            if(host.RankOf(h) is not {decree:Decree.Watch}) return;
+            if(host.RankOf(h) is not {decree:Decree.Watch} && h.Rule.id!="Quarter") return;
             var w=host.Campaign;
             var rules=host.farm.war;
             var side=h.Rule.side;

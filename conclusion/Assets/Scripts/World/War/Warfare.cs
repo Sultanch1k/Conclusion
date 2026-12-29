@@ -182,6 +182,8 @@ namespace Conclusion.World
             }
             if(best!=null) Call(side,best,null);
         }
+        // The hetman sits at the Sich, far from the banner. In the camp his quartermaster writes the names down.
+        public static bool Gathers(FolkHouse h,Side side)=>h.Rule.id==Chief(side) || side!=Side.Crown && h.Rule.id=="Quarter";
         string Enlist(Fighter f,out bool ok)
         {
             ok=false;

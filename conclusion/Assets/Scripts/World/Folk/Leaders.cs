@@ -33,7 +33,7 @@ namespace Conclusion.World
 
         public Homefolk[] homes=
         {
-            new(){id="Hetman",name="У гетьмана",place="Намет гетьмана",opens=7,closes=21,army=true,office=new Office{to="гетьмана",trust=35,goods=new[]{Item.Food,Item.Powder},beasts=true,bands=true},
+            new(){id="Hetman",name="У гетьмана",place="Січ, двір гетьмана",opens=7,closes=21,army=true,office=new Office{to="гетьмана",trust=35,goods=new[]{Item.Food,Item.Powder},beasts=true,bands=true},
                 services=new Service[]
                 {
                     new(){id="Writ",name="Охоронний універсал",note="Лист із печаткою. Розбійники вдвічі рідше йдуть до вашого двору",kind=Favour.Writ,icon="a_Orders",trust=60},

@@ -387,6 +387,10 @@
 3. Вплив: мито `Gate`, розбійники `Unrest`, ціни `PayFor`, походи `Warfare.Call`.
 4. Вікно: `UI/PowersPanel.cs`. Швидко подивитися: `bash Tools/MainWorld/court.sh power`, знімки `Checks/Shots/p-*.png`.
 
+## Гетьман на Січі
+
+`FolkArt.SichScene` (`Tools/MainWorld/SichArt.cs`) запускають після `WideScene`. Він змінює лише місця й розклад людей. У похід записує той, для кого `HamletServer.Gathers` каже «так».
+
 ## Свідоцтва й посади
 
 1. Випробування наук: `CourseRules.trials` у `Courses.cs`. Справи надсилає `Did(гравець, Feat, скільки, позначка)`.
