@@ -140,7 +140,7 @@ FIRMS = [('Banya', 135, 272), ('YamTsar', 30, 295), ('YamCrown', -255, 78), ('Ya
 FIRM_NAMES = dict(Banya='лазня', YamTsar='ямський двір', YamCrown='поштова станція', YamHost='полкова станція', YamKhan='караван-сарай', YamSich='перевіз',
  Kavyarnia="кав'ярня", Archery='стрільбище', Fence='фехтувальна зала', Barber='цирульня', Shynok='шинок', Smoke='коптильня', Bakery='проскурня', Hunters='мисливці')
 OUTPOSTS = [('Застава Лозовий Брід', -45, -178), ('Митниця в руїнах', 345, -270), ('Митниця на мості', -84, 10), ('Застава на тракті', -215, 295), ('Соляна застава', 128, -350)]
-PROPS = [('Windmill', -330, -165), ('Windmill', 345, 75), ('Windmill', -5, 28), ('CraneWell', 32, 50), ('Cross', -60, 20), ('Cross', 20, 100)]
+PROPS = [('Windmill', -330, -165), ('Windmill', 345, 75), ('Windmill', -5, 28), ('CraneWell', 48, 46), ('Cross', -60, 20), ('Cross', 20, 100)]
 # where roads meet water: about where, half of the crossing along the road, what it is. The script moves it onto the road.
 CROSSINGS = [(-98, 0, 6, 'bridge', 'Міст із митницею'), (196, -34, 15, 'bridge', 'Дніпровський міст'), (187, -160, 9, 'bridge', 'Січовий міст'),
  (243, -165, 9, 'bridge', 'Східний міст Січі'), (-240, 306, 7, 'bridge', 'Місток'), (-32, -200, 6, 'ford', 'Лозовий Брід'), (162, -199, 6, 'ford', 'Соляний брід'),
@@ -158,6 +158,21 @@ WHOSE = {'Тернова': 'Crown', 'Острівна': 'Crown', 'Вільшан
  'Кринична': 'Host', 'Балчанська': 'Host', 'Вербова': 'Host', 'Дібрівна': 'Host',
  'Кермецька': 'Khan', 'Соляна': 'Khan', 'Курганна': 'Khan', 'Колодязна': 'Khan',
  'Плавнева': 'Sich', 'Лугова': 'Sich', "Кам'янська": 'Sich', 'Очеретяна': 'Sich'}
+# [ПРОПОЗИЦІЯ] Keep the four original plots per town first. Extra lots remain meadows until settled.
+RESERVE = {
+    'Crown': [(-216, 36), (-272, -88), (-228, 72), (-320, -52), (-328, -88), (-360, -4), (-288, 81)],
+    'Tsar': [(-20, 260), (84, 344), (-92, 328), (100, 308), (92, 268), (-104, 264), (-136, 308)],
+    'Host': [(12, 124), (-32, 92), (-8, -36), (-52, 44), (-36, 128), (-64, -20), (8, 160)],
+    'Khan': [(-60, -340), (-92, -304), (92, -312), (-92, -248), (-124, -340), (-136, -252), (156, -296)],
+    'Sich': [(128, -96), (128, -232), (328, -168), (312, -80), (320, -236), (352, -124), (368, -88)],
+}
+CENTRES = dict(Crown='Мостище', Tsar='Путивль', Host='Криничне', Khan='Ор-Капи', Sich='Січ')
+for country, plots in RESERVE.items():
+    for number, (x, z) in enumerate(plots, 1):
+        name = f'{CENTRES[country]} • {number}'
+        LANDS.append((name, x, z))
+        WHOSE[name] = country
+
 # work far from home: kind, how many, middle, radius
 WORK = [('Timber', 8, (-280, 360), 40), ('Timber', 6, (-360, 120), 34), ('Timber', 6, (-40, 120), 34),
  ('Timber', 5, (320, 320), 30), ('Timber', 4, (280, 120), 24), ('Timber', 4, (-200, 280), 30),
@@ -273,6 +288,8 @@ LOTS = []                                       # name, x, z, gate, way in
 for n, x, z in LANDS:
     _, px, pz = nearest_road(x, z)
     gate, way = min((((x - a * LANDS_HX, z - b * LANDS_HZ), (float(a), float(b))) for a, b in ((0, 1), (0, -1), (1, 0), (-1, 0))), key=lambda q: math.hypot(q[0][0] - px, q[0][1] - pz))
+    if (x, z) == (-288, 81):  # face the western road, not the courtyard wall
+        gate, way = (x - LANDS_HX, z), (1., 0.)
     LOTS.append((n, x, z, gate, way))
 # even ground: x, z, half sizes
 FLATS = [(*T['at'], T['hx'], T['hz']) for T in TOWNS] + [(x, z, LANDS_HX, LANDS_HZ) for _, x, z in LANDS] + [(p['x'], p['z'], 5., 5.) for p in SMALL]
@@ -314,7 +331,7 @@ def make_lanes():
         while way[-1] in back: way.append(back[way[-1]])
         pts = [(float(a[c]), float(a[b])) for b, c in way][::-1]; pts[0] = nearest_road(*pts[0])[1:]
         if len(pts) > 2: pts = [pts[0]] + pts[2:-1:3] + [pts[-1]]
-        if end: pts.append(end)
+        if end: pts.extend([(x, z), end])
         if len(pts) > 1: ROADS_P['до: ' + name] = (.9, curve(pts))
 make_lanes()
 
@@ -338,20 +355,9 @@ def fields(X, Z):
 def swell(X, Z, water):
     """The broad hills that roads and towns lie on."""
     return 7.5 * per_zone(P['hills'], X, Z) * st(.25, .85, HILL(X, Z)) * st(5, 60, water) * st(16, 60, np.hypot(X - QUARRY[0], Z - QUARRY[1]))
-def flat_heights():
-    """Heights of the even places. Two near ones may differ only as much as a gentle road between them allows."""
-    x, z, hx, hz = np.array(FLATS, float).T; y = swell(x, z, water_of(x, z)); gap = np.hypot(np.maximum(np.abs(x[:, None] - x) - hx[:, None] - hx, 0), np.maximum(np.abs(z[:, None] - z) - hz[:, None] - hz, 0))
-    for _ in range(60): y = .5 * (y + np.minimum(y, (y + .10 * gap).min(1)))
-    return y
-TOPS = []
 def height(X, Z, f):
-    if not TOPS: TOPS.extend(flat_heights())
-    h = swell(X, Z, f['water'])
-    top = np.zeros(X.shape); total = np.full(X.shape, 1e-9); most = np.zeros(X.shape)      # near two even places the nearer one wins
-    for q, t in zip(FLATS, TOPS):
-        d = boxed(X, Z, *q); w = st(22, 1.5, d); most = np.maximum(most, w)
-        w = w / (np.maximum(d, 0) + .03) ** 2; top += w * t; total += w
-    h = h * (1 - most) + top / total * most
+    # Roads and building pads share a datum. Let hills rise gradually outside them.
+    h = swell(X, Z, f['water']) * st(2, 32, f['road']) * st(2, 30, f['flat'])
     calm = st(2, 16, f['road']) * st(2, 20, f['water']) * st(2, 16, f['flat']) * st(3, 12, f['site']) * st(-2, 12, f['field'])
     h = h + calm * (.3 + .8 * per_zone(P['hills'], X, Z)) * np.maximum(0, ROLL(X, Z) - .42) * 12
     for x, z, r, t in KURGANS: h = h + t * st(1, 0, np.hypot(X - x, Z - z) / r) * st(1.5, 5, f['road']) * st(1, 6, f['flat'])
@@ -427,7 +433,8 @@ def check_plan():
     a = np.arange(-HALF, HALF + .5, 1.); x, z = np.meshgrid(a, a); q = fields(x, z)
     way = (q['road'] < .3) & ((q['water'] > 0) | (q['cross'] < 3))
     ys, xs = np.nonzero(way); s = int(np.argmin(np.hypot(xs - HALF, ys - HALF - 330)))
-    ny, nx = np.nonzero(flood(way, (ys[s], xs[s])))
+    net = flood(way, (ys[s], xs[s]))
+    ny, nx = np.nonzero(net)
     far = [(p['name'], p['kind'], round(float(np.hypot(nx - HALF - p['x'], ny - HALF - p['z']).min()), 1)) for p in PLACES]
     check('zones: by road from every one to every one', [f for f in far if f[1] == 'zone' and f[2] > 12])
     check('other places: a road or a lane to every one', [f for f in far if f[1] != 'zone' and f[2] > (17 if f[1] in ('land', 'town') else 10)])
@@ -470,9 +477,20 @@ def check_plan():
         d, i = min((min(math.dist(p, s) for s in seen), i) for i, p in enumerate(left)); worst = max(worst, d); seen.append(left.pop(i))
     check('chain of all places: no step over 150 m', [worst] if worst > 150 else [], '(longest %.0f m)' % worst)
     check('hearts: each inside its own square', [ZONES[i][0] for i in range(25) if max(abs(HEARTS[ZONES[i][0]][0][0] + 320 - 160 * (i % 5)), abs(HEARTS[ZONES[i][0]][0][1] - 320 + 160 * (i // 5))) > 80])
-    check('four lots for every country', [k for k in ('Crown', 'Host', 'Tsar', 'Khan', 'Sich') if list(WHOSE.values()).count(k) != 4])
+    check('unique plots', [] if len(WHOSE) == len(LANDS) else ['duplicate name'])
+    for players in (1, 5, 50):
+        demand = players if players <= 5 else math.ceil(players / len(CENTRES))  # solo or group together; full server split across five countries
+        missing = []
+        for country, town in CENTRES.items():
+            nearby = [name for name, x, z, gate, _ in LOTS if WHOSE[name] == country
+                      and math.dist((x, z), HEARTS[town][0]) <= 150
+                      and net[round(gate[1] + HALF), round(gate[0] + HALF)]]
+            if len(nearby) < demand:
+                missing.append((country, len(nearby), demand))
+        check(f'{players} players: reachable plots near towns', missing)
+
 check_plan()
-if QUICK: raise SystemExit(1 if FAILS else 0)
+if QUICK or FAILS: raise SystemExit(1 if FAILS else 0)
 
 # ------------------------------------------------------------------ the paint
 x, z = grid(SRES, True); f = fields(x, z); Pp = paint(x, z, f, sample(S0, x, z)); FP = f; W = wood(x, z, f)
@@ -554,7 +572,7 @@ def blocks(step=4.):
     """Bodies people cannot enter: rows of deep water, open at every bridge and ford."""
     out = []; a = np.arange(-HALF - 8, HALF + 8, .5)
     for z in np.arange(-HALF - 8, HALF + 8, step) + step / 2:
-        x = a; f = fields(x, np.full(x.shape, z)); on = np.concatenate([[False], (f['water'] < -1.6) & (f['cross'] > 1.5), [False]]); e = np.flatnonzero(on[1:] != on[:-1])
+        x = a; f = {key: exact(x, z, F[key]) for key in ('water', 'cross')}; on = np.concatenate([[False], (f['water'] < -1.6) & (f['cross'] > 1.5), [False]]); e = np.flatnonzero(on[1:] != on[:-1])
         for i, j in zip(e[::2], e[1::2]):
             if j - i > 2: out.append(dict(x=round(float(x[i] + x[j - 1]) / 2, 2), z=round(float(z), 2), wide=round((j - i) * .5, 2), long=step + .1, turn=0.))
     return out
