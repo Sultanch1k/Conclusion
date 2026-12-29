@@ -28,3 +28,4 @@ __pycache__/
 # Working numbers of the world plan, made again by world.py
 /Tools/World/out/fields.npz
 /Tools/World/out/preview.png
+!Tools/Rules/**/*.csproj
