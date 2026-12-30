@@ -9,7 +9,8 @@ namespace Conclusion.World
     // A game started with -join 192.168.0.10 goes straight to that world.
     public sealed class Dedicated : MonoBehaviour
     {
-        public const int Seats=8;
+        // Checked with 64 and more connections [ТЕСТ]. Beyond that a server has too little time for the families.
+        public const int Seats=8, Largest=64;
         // Putting an empty file with this name beside the save asks the server to save and to stop.
         const string Stop="stop";
         static string Word(string key) => Link.Told(key);
@@ -47,14 +48,14 @@ namespace Conclusion.World
                 QualitySettings.vSyncCount=0;
                 foreach(var c in Camera.allCameras) c.enabled=false;
                 ushort port=ushort.TryParse(Word("-port"),out var p)?p:Link.Port;
-                int seats=int.TryParse(Word("-seats"),out var s)?Mathf.Clamp(s,1,16):Seats;
+                int seats=int.TryParse(Word("-seats"),out var s)?Mathf.Clamp(s,1,Largest):Seats;
                 if(Link.Serve(host,Word("-name") ?? "Хутір","0.0.0.0",port,seats) is {} why) { Debug.LogError(why); Application.Quit(1); return; }
                 Debug.Log($"SERVER ready  port {port}  seats {seats}  day {host.Days+1}  saves {SaveFiles.Folder}");
             }
             if(Time.unscaledTime<next) return;
             next=Time.unscaledTime+.5f;
             if(!Has("-always")) host.Doze();
-            Application.targetFrameRate=host.Asleep?10:60;
+            Application.targetFrameRate=host.Asleep?10:Link.Current && Link.Current.Crowded?40:60;
             if(!File.Exists(Ending)) return;
             enabled=false;
             bool saved=host.Save(HamletServer.Owner);

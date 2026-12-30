@@ -75,15 +75,14 @@ public class TogetherPlayTests : WirePlay
             var raw=new byte[size];
             data.ReadBytesSafe(ref raw,size);
             using var r=new BinaryReader(new MemoryStream(raw));
-            r.ReadDouble(); r.ReadDouble(); r.ReadBytes(3); r.ReadUInt32(); r.ReadBytes(12);
-            all=r.ReadByte();
-            int seen=0;
-            var mask=r.ReadBytes((all+7)/8);
-            for(int i=0;i<all;i++) if((mask[i>>3]>>(i&7)&1)!=0) { Beast.Read(r); if(host.wild[i] is Bandit) Look.Read(r); else Look.ReadPlace(r); seen++; }
-            near=seen;
-            for(int n=r.ReadByte();n>0;n--) { r.ReadByte(); Look.Read(r); }
+            r.ReadDouble(); r.ReadDouble(); r.ReadBytes(5); r.ReadUInt32(); r.ReadBytes(12);
+            Assert.True(r.ReadBoolean(),"A few people fit into one letter");
+            int seen=r.ReadByte();
+            for(int k=0;k<seen;k++) { int i=r.ReadByte(); Beast.Read(r); if(host.wild[i] is Bandit) Look.Read(r); else Look.ReadPlace(r); }
+            near=seen; all=host.wild.Length;
+            for(int n=r.ReadUInt16();n>0;n--) { r.ReadUInt16(); Look.Read(r); }
             people=0;
-            while(r.ReadByte()!=255) { Look.Read(r); people++; }
+            while(r.ReadUInt16()!=ushort.MaxValue) { Look.Read(r); people++; }
         });
         yield return Until(()=>host.Company.Count==1 && all>0,10);
         int Near(Vector3 eye)=>host.wild.Count(p=>p.gameObject.activeSelf && Vector3.Distance(p.transform.position,eye)<Link.Horizon);
@@ -121,7 +120,7 @@ public class TogetherPlayTests : WirePlay
         string place=null, note=null; int room=0, people=0, first=-1;
         var anna=Guest("anna");
         BinaryReader Read(FastBufferReader r) { var b=new byte[r.Length-r.Position]; r.ReadBytesSafe(ref b,b.Length); return new BinaryReader(new MemoryStream(b)); }
-        anna.CustomMessagingManager.RegisterNamedMessageHandler("names",(_,data)=>{ var r=Read(data); place=r.ReadString(); room=r.ReadByte(); people=r.ReadByte(); first=r.ReadByte(); });
+        anna.CustomMessagingManager.RegisterNamedMessageHandler("names",(_,data)=>{ var r=Read(data); place=r.ReadString(); room=r.ReadUInt16(); people=r.ReadUInt16(); first=r.ReadUInt16(); });
         anna.CustomMessagingManager.RegisterNamedMessageHandler("note",(_,data)=>note=Read(data).ReadString());
         yield return Until(()=>people==1,10);
         host.Doze();
@@ -141,7 +140,7 @@ public class TogetherPlayTests : WirePlay
         yield return Until(()=>note!=null,3);
         Assert.AreEqual("Це належить громаді",note);
         note=null;
-        Tell(anna,w=>{ w.Write((byte)3); w.Write((byte)0); },"ask");
+        Tell(anna,w=>{ w.Write((byte)3); w.Write((ushort)0); },"ask");
         yield return Until(()=>note!=null,3);
         Assert.AreEqual("Гравця немає поруч",note);
 
@@ -473,7 +472,8 @@ public class TogetherPlayTests : WirePlay
     static void Ask(NetworkManager who,byte what,params int[] more) => Tell(who,w=>
     {
         w.Write(what);
-        if(what is 3 or 4) w.Write((byte)more[0]);
+        if(what==3) w.Write((ushort)more[0]);
+        if(what==4) w.Write((byte)more[0]);
         if(what==4) w.Write(more[1]);
         if(what==5) w.Write(more[0]);
     },"ask");

@@ -62,7 +62,7 @@ namespace Conclusion.World
         public static readonly string[] fees={"дешево","звичайно","дорого"};
     }
 
-    [Serializable] public sealed class FirmData { public string id="", who="", name=""; public int day, till, stock, fee=1, ask, taxed; public bool broken; }
+    [Serializable] public sealed class FirmData { public string id="", who="", name=""; public int day, till, stock, fee=1, ask, taxed, treat; public bool broken; }
     [Serializable] public sealed class BoonData { public string who=""; public Boon kind; public double until; }
     [Serializable] public sealed class DueData { public string who=""; public int coins; }
     [Serializable] public sealed class FirmsData
@@ -192,10 +192,13 @@ namespace Conclusion.World
                     {
                         if(p.station) return null;
                         if(d.broken) return $"Зачинено: {p.breaks}";
-                        int fee=mine?0:FeeOf(p);
+                        // The owner takes ready goods for nothing once a day, then he pays like everybody.
+                        bool goods=mine && p.gives!=Item.Count && p.takes==Item.Count;
+                        int fee=mine && !(goods && d.treat==FolkDays+1)?0:FeeOf(p);
                         if(p.takes!=Item.Count && f.Bag[p.takes]<p.takesN) return $"Потрібно: {Labels.Name(p.takes)} {p.takesN}";
                         if(p.gives!=Item.Count && !f.Bag.Fits(p.gives,p.givesN)) return "У наплічнику немає місця";
                         if(!f.Bag.Take(Item.Coin,fee)) return $"Потрібно монет: {fee}";
+                        if(goods) d.treat=FolkDays+1;
                         if(p.takes!=Item.Count) f.Bag.Take(p.takes,p.takesN);
                         if(p.gives!=Item.Count) f.Bag.Add(p.gives,p.givesN);
                         if(d.who!="" && fee>0) Earn(p,d,fee);

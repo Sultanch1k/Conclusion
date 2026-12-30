@@ -1,0 +1,2716 @@
+diff -ruN '--exclude=*.meta' conclusion/Assets/Scripts/World/HamletServer.cs SliceCheck/Assets/Scripts/World/HamletServer.cs
+--- conclusion/Assets/Scripts/World/HamletServer.cs	2026-12-29 14:03:43.147401200 +0100
++++ SliceCheck/Assets/Scripts/World/HamletServer.cs	2026-12-30 11:23:18.508295200 +0100
+@@ -102,10 +102,10 @@
+             if(input!=Vector3.zero) { nursing=null; StandUp(Hero); }
+             if(Hosted) Lead(Hero,legs,input,running,dt);
+             input=Vector3.zero;
+-            Advance(dt*gameSecondsPerSecond*Speed);
+-            HuntTick(dt);
++            using(Gauge.At("advance")) Advance(dt*gameSecondsPerSecond*Speed);
++            using(Gauge.At("hunt")) HuntTick(dt);
+             DealTick();
+-            KeepTick();
++            using(Gauge.At("keep")) KeepTick();
+         }
+ 
+         // Split at decision boundaries. Never credit travel time as work or sleep.
+diff -ruN '--exclude=*.meta' conclusion/Assets/Scripts/World/Hunting.cs SliceCheck/Assets/Scripts/World/Hunting.cs
+--- conclusion/Assets/Scripts/World/Hunting.cs	2026-12-29 15:33:17.396296300 +0100
++++ SliceCheck/Assets/Scripts/World/Hunting.cs	2026-12-30 11:59:22.188176800 +0100
+@@ -1,811 +1,827 @@
+-using System;
+-using System.Collections.Generic;
+-using UnityEngine;
+-using UnityEngine.AI;
+-using Conclusion.AI;
+-
+-namespace Conclusion.World
+-{
+-    // Bow, axe, wounds and wild animals. The view only asks to draw, aim and release.
+-    public sealed partial class HamletServer
+-    {
+-        [Header("Hunting")]
+-        public HuntConfig hunt;
+-        public Prey[] wild=Array.Empty<Prey>();
+-        public ArrowFlight arrowModel;
+-        [Tooltip("Animals never follow anyone in here")] public Rect yard=Rect.MinMaxRect(-19,-9.5f,20,14);
+-        [Tooltip("The same for the settlement")] public Rect village;
+-        [Tooltip("And for the camp of the army")] public Rect camp;
+-        // The players of this world: the hero first, then the guests.
+-        internal readonly List<Fighter> Fighters=new();
+-        Fighter self1;
+-        public Fighter Hero=>self1??=new Fighter(this);
+-        internal Worker HeroSkills=>hero;
+-        public float Health { get=>Hero.Health; private set=>Hero.Health=value; }
+-        public float HealthShare => hunt?Health/hunt.health:1;
+-        public int Harmed=>Hero.Harmed;
+-        public bool Drawing { get=>Hero.Drawing; private set=>Hero.Drawing=value; }
+-        public float DrawShare=>Hero.DrawShare;
+-        public Vector3 AimWay=>Hero.AimWay;
+-        public float AimRange=>Hero.AimRange;
+-        public float Load=>Hero.Load;
+-        public bool Loading=>Hero.Loading;
+-        public int Blasts=>Hero.Blasts;
+-        public Item Swung=>Hero.Swung;
+-        public bool Armoured=>Hero.Armoured;
+-        public bool Striking=>Hero.Striking;
+-        public int Shots=>Hero.Shots;
+-        public int Marksman => LevelOf(null,Skill.Shooting);
+-        public float NextShot => Mathf.Max(0,Hero.nextShot-Time.time);
+-        public bool HasHunted { get; private set; }
+-        internal Func<double> luck=new System.Random(1648).NextDouble;
+-
+-        internal Fighter FighterAt(Transform t)=>Fighters.Find(f=>!f.Gone && f.At==t);
+-        // The word goes to the one it is about.
+-        internal void Say(Fighter f,string text) { if(!f.Gone) Say(f.guest,text); }
+-        internal void Tell(string text)
+-        {
+-            foreach(var f in Fighters) Say(f,text);
+-            if(!Hosted) Report(text);
+-        }
+-        internal int Level(Fighter f,Skill s)=>farm.Level(f.Skills.xp[(int)s]);
+-        // Whom an animal has in mind. It does not jump from one person to another at every step.
+-        internal Fighter Mark(Vector3 at,Fighter keep)
+-        {
+-            Fighter best=Hero;
+-            float near=float.PositiveInfinity;
+-            foreach(var f in Fighters)
+-            {
+-                float d=Vector2.Distance(new Vector2(at.x,at.z),new Vector2(f.Place.x,f.Place.z))*(f==keep?.7f:1)+(f.Spared || InYard(f.Place)?1000:0);
+-                if(d>=near) continue;
+-                best=f;
+-                near=d;
+-            }
+-            return best;
+-        }
+-
+-        int packAt=-1;
+-        float packMove, packQuiet;
+-        bool howled;
+-
+-        // The pack goes around the yard. It comes for a hero who stays in the forest and keeps away after a fight.
+-        void PackTick()
+-        {
+-            var trail=hunt.trail;
+-            var lead=Array.Find(wild,p=>p.wolf && p.herd==0 && p.Alive && p.gameObject.activeSelf);
+-            if(!lead || trail.Length<3) return;
+-            static float Off(Vector2 a,Vector3 b)=>Vector2.Distance(a,new Vector2(b.x,b.z));
+-            // The nearest of those who walk in the forest.
+-            Fighter prey=null;
+-            foreach(var f in Fighters) if(!f.Spared && !InYard(f.Place) && (prey==null || Off(new Vector2(f.Place.x,f.Place.z),lead.transform.position)<Off(new Vector2(prey.Place.x,prey.Place.z),lead.transform.position))) prey=f;
+-            var man=prey?.Place ?? default;
+-            if(Array.Exists(wild,p=>p.wolf && p.herd==0 && p.Mood is Mood.Chase or Mood.Attack)) { packQuiet=Time.time+hunt.packRest; howled=false; }
+-            if(packAt<0)
+-            {
+-                for(int i=packAt=0;i<trail.Length;i++) if(Off(trail[i],lead.transform.position)<Off(trail[packAt],lead.transform.position)) packAt=i;
+-                SettlePack();
+-                packMove=Time.time+hunt.packPause;
+-            }
+-            if(Time.time<packMove || lead.Mood!=Mood.Calm) return;
+-            packMove=Time.time+hunt.packPause/Stride;
+-            int next=(packAt+1)%trail.Length, back=(packAt+trail.Length-1)%trail.Length;
+-            bool quiet=Time.time<packQuiet;
+-            if(prey==null) packAt=luck()<.5?next:back;
+-            else
+-            {
+-                int near=Off(trail[next],man)<Off(trail[back],man)?next:back;
+-                if(quiet) packAt=near==next?back:next;
+-                else if(Off(trail[near],man)<Off(trail[packAt],man)) packAt=near;
+-                if(!quiet && !howled && Off(trail[packAt],man)<26)
+-                {
+-                    howled=true;
+-                    lead.Howls++;
+-                    Say(prey,"Десь поруч виють вовки");
+-                }
+-            }
+-            SettlePack();
+-        }
+-        void SettlePack()
+-        {
+-            int i=0;
+-            foreach(var p in wild) if(p.wolf && p.herd==0 && p.Alive) p.Settle(new Vector3(hunt.trail[packAt].x,0,hunt.trail[packAt].y)+Vector3.right*(i++%2==0?1.2f:-1.2f));
+-        }
+-
+-        // The animal a relative should help with. Anyone awake nearby answers an attack, a companion also joins the hunt.
+-        internal Prey Foe(Relative r)
+-        {
+-            if(!hunt || r.Plight.Down || !Raiding && Fighters.TrueForAll(f=>f.Helpless) || r.State.ActivityMode==NPCActivityMode.Sleeping) return null;
+-            // Whoever goes to the wounded fights only when a robber stands over them.
+-            if(Charge(r) is {} wounded && !Peril(wounded)) return null;
+-            var act=r.Brain.Orders.Get(Conclusion.AI.Kind.Situational)?.Target.Action;
+-            if(act==Act.Retreat) return null;
+-            Prey best=null;
+-            float near=HelpRange(r);
+-            if(Raiding)
+-            {
+-                near*=Raids.alarm;
+-                // Those who work far from their homestead run back when it is robbed.
+-                if(r.Lot>=0 && r.Lot==RaidLot && near>0) near=Homes.workRange+Raids.afar;
+-                // The wounded and the frightened only keep away from the nearest robber.
+-                if(r.Spirit.Flees || Weak(r)) near=9;
+-                foreach(var b in robbers)
+-                {
+-                    float d=Vector3.Distance(b.transform.position,r.transform.position);
+-                    if(!b.Alive || !b.gameObject.activeSelf || b.Doing==Bandit.Plan.Leave && b.Carried==0 || d>=near) continue;
+-                    best=b;
+-                    near=d;
+-                }
+-                if(best) return best;
+-            }
+-            foreach(var p in wild)
+-            {
+-                if(p is Trooper || !p.Alive || !p.gameObject.activeSelf || !(Time.time<p.TroubleUntil || act==Act.Escort && Time.time<p.MarkedUntil)) continue;
+-                float d=Vector3.Distance(p.transform.position,r.transform.position);
+-                if(d>=near || !Fighters.Exists(f=>Vector3.Distance(p.transform.position,f.Place)<=hunt.helpLeash)) continue;
+-                best=p;
+-                near=d;
+-            }
+-            return best;
+-        }
+-
+-        internal bool Night { get { double h=(Seconds/3600+8)%24; return h<5 || h>=21; } }
+-        // Keeps wild animals in step with relatives when the calendar runs faster.
+-        internal float Stride => Mathf.Clamp(Mathf.Sqrt(Speed/farm.normal),1,2);
+-        public bool InYard(Vector3 p) => InHaven(new Vector2(p.x,p.z)) || yard.Contains(new Vector2(p.x,p.z)) || village.Contains(new Vector2(p.x,p.z)) || camp.Contains(new Vector2(p.x,p.z)) || town.Contains(new Vector2(p.x,p.z));
+-
+-        void InitHunt()
+-        {
+-            Fighters.Clear();
+-            Fighters.Add(Hero);
+-            if(!hunt) return;
+-            Health=hunt.health;
+-            Store.Add(Item.Bow,hunt.pantryBows);
+-            Store.Add(Item.Arrow,hunt.pantryArrows);
+-            for(int i=0;i<wild.Length;i++) wild[i].Spawn(this,2648+i);
+-            InitRaids();
+-            InitWar();
+-            InitLairs();
+-        }
+-
+-        // Orders of the player at this computer. In somebody else's world they are shown at once and decided over there.
+-        bool Commands(string sender)=>Active && sender==Owner && hunt;
+-        Link Away=>Visiting?Link.Current:null;
+-        public bool Draw(string sender,bool on)
+-        {
+-            if(!Commands(sender)) return false;
+-            bool was=Drawing, done=Draw(Hero,on);
+-            if(Away && Drawing!=was) Away.AskDraw(on);
+-            return done;
+-        }
+-        public void Aim(string sender,Vector3 way)
+-        {
+-            if(Commands(sender) && Sound(way)) Hero.AimWay=way.normalized;
+-        }
+-        public bool Release(string sender)
+-        {
+-            if(!Commands(sender) || !Drawing) return false;
+-            if(!Away) return Release(Hero);
+-            bool ready=DrawShare>=1;
+-            Drawing=false;
+-            if(!ready) { Away.AskDraw(false); return false; }
+-            Away.AskRelease(AimWay);
+-            // The bang and the pause are ours, the arrow comes from the host.
+-            Hero.Shots++;
+-            if(Hero.Gun) { Hero.Blasts++; Hero.Load=0; } else Hero.nextShot=Time.time+hunt.bowInterval-hunt.draw;
+-            return true;
+-        }
+-        public bool Swing(string sender)
+-        {
+-            if(!Commands(sender) || !Swing(Hero)) return false;
+-            if(!Away) return true;
+-            Hero.strikeAt=float.PositiveInfinity;
+-            Away.AskSwing();
+-            return true;
+-        }
+-        public bool Eat(string sender)
+-        {
+-            if(!Commands(sender)) return false;
+-            if(!Away) return Eat(Hero);
+-            if(Helpless || !Meals.Is(InHand)) return false;
+-            Away.AskEat();
+-            return true;
+-        }
+-        public bool Wear(string sender,bool on)
+-        {
+-            if(!Commands(sender) || Helpless || on && Bag[Item.Armour]==0) return false;
+-            if(!Away) return Wear(Hero,on);
+-            Away.AskWear(on);
+-            return true;
+-        }
+-
+-        internal static bool Sound(Vector3 way)=>way.sqrMagnitude>.001f && !float.IsInfinity(way.sqrMagnitude);
+-        internal bool Wear(Fighter f,bool on)
+-        {
+-            if(f.Helpless || on && f.Bag[Item.Armour]==0) return false;
+-            f.wears=on;
+-            SaveSoon();
+-            return true;
+-        }
+-
+-        void Quiet(Fighter f)
+-        {
+-            if(f.guest is null) { StopWork(); nursing=null; } else { Halt(f.guest); f.guest.Nursing=null; }
+-            StandUp(f);
+-        }
+-
+-        internal bool Draw(Fighter f,bool on)
+-        {
+-            if(!on) { f.Drawing=false; return true; }
+-            if(f.Drawing) return true;
+-            if(f.Helpless || f.Airborne || !(f.Gun || f.InHand==Item.Bow) || Time.time<f.nextShot-f.Spare) return false;
+-            if(f.Gun && !f.Armed) { Say(f,"Для пострілу потрібні куля й порох у наплічнику"); return false; }
+-            if(f.Gun && f.Load<1-f.Spare*.2f) { Say(f,"Мушкет ще заряджається"); return false; }
+-            if(!f.Gun && f.Bag[Item.Arrow]==0) { Say(f,"Немає стріл. Зробіть їх руками або на верстаті (C)"); return false; }
+-            Quiet(f);
+-            f.Drawing=true;
+-            f.drawStart=Time.time;
+-            return true;
+-        }
+-
+-        // The arrow obeys LOGIC 8.3: the aim picks the animal, skill, distance and movement decide the hit.
+-        internal bool Release(Fighter f)
+-        {
+-            if(!f.Drawing) return false;
+-            bool ready=f.DrawShare>=1-f.Spare*1.5f;
+-            f.Drawing=false;
+-            if(ready && f.Gun) return Blast(f);
+-            if(!ready || f.InHand!=Item.Bow || !f.Bag.Take(Item.Arrow,1)) return false;
+-            f.nextShot=Time.time+hunt.bowInterval-hunt.draw;
+-            f.Shots++;
+-            f.graceUntil=-1;
+-            var from=f.Eye;
+-            var prey=Sight(f,out float chance,out _);
+-            float distance=prey?Vector3.Distance(from,prey.Heart):0;
+-            if(prey && luck()<chance)
+-            {
+-                float damage=hunt.Damage(hunt.bowDamage,Level(f,Skill.Shooting),luck(),!prey.Faces(from))*Trained(f);
+-                Fly(from,prey.Heart,prey,()=>Struck(f,prey,damage));
+-                return true;
+-            }
+-            var way=f.AimWay;
+-            if(!prey)
+-            {
+-                var end=Lob(from,way*hunt.arrowSpeed,out float air);
+-                Fly(from,end,null,null,air);
+-                return true;
+-            }
+-            way=Quaternion.AngleAxis(Mathf.Atan2(prey.size*.8f,distance)*Mathf.Rad2Deg*(luck()<.5?-1:1),Vector3.up)*way;
+-            Fly(from,Landing(from,way,f.AimRange),null,()=>{ if(prey) prey.Provoke(false,f); });
+-            return true;
+-        }
+-
+-        // One loud shot. The bullet arrives at once, everything around hears it.
+-        bool Blast(Fighter f)
+-        {
+-            if(!f.Armed || f.Load<1-f.Spare*.2f) return false;
+-            f.Bag.Take(Item.Bullet,1);
+-            f.Bag.Take(Item.Powder,1);
+-            f.Load=0;
+-            f.Shots++;
+-            f.Blasts++;
+-            f.graceUntil=-1;
+-            var from=f.Eye;
+-            var prey=Sight(f,out float chance,out _);
+-            bool hit=prey && luck()<chance;
+-            float damage=hit?hunt.Damage(hunt.musketDamage,Level(f,Skill.Shooting),luck(),!prey.Faces(from))*Trained(f):0;
+-            foreach(var p in wild) if((p!=prey || !hit) && Vector3.Distance(p.transform.position,from)<hunt.noise) p.Startle(from);
+-            if(hit) Struck(f,prey,damage);
+-            return true;
+-        }
+-
+-        internal static Vector3 Flatten(Vector3 v) { v.y=0; return v.normalized; }
+-
+-        // Where an arrow comes down when nothing is in its way sooner, and how long it flies.
+-        static Vector3 Lob(Vector3 from,Vector3 speed,out float air)
+-        {
+-            const float step=.04f;
+-            var at=from;
+-            for(air=0;air<12;)
+-            {
+-                air+=step;
+-                var next=from+speed*air+Vector3.down*(ArrowFlight.Weight*air*air/2);
+-                if(Physics.Linecast(at,next,out var hit,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) { air-=step*(1-hit.distance/Vector3.Distance(at,next)); return hit.point; }
+-                if(next.y<=0) { air-=step*Mathf.Clamp01(-next.y/Mathf.Max(.001f,at.y-next.y)); next.y=0; return next; }
+-                at=next;
+-            }
+-            return at;
+-        }
+-
+-        Vector3 Landing(Vector3 from,Vector3 way,float range)
+-        {
+-            if(Physics.Raycast(from,way,out var hit,range,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) return hit.point;
+-            var end=from+way*range;
+-            end.y=0;
+-            return end;
+-        }
+-
+-        // What the weapon points at and how likely it is to hit.
+-        public Prey Sight(out float chance,out float cover)=>Sight(Hero,out chance,out cover);
+-        internal Prey Sight(Fighter f,out float chance,out float cover)
+-        {
+-            var eye=f.Eye;
+-            var p=Along(f,eye,f.AimWay,f.AimRange,out float d);
+-            cover=p?Cover(eye,p):0;
+-            chance=p?hunt.Chance(Level(f,Skill.Shooting),d,f.Body.velocity.sqrMagnitude>1,cover,f.Gun):0;
+-            return p;
+-        }
+-
+-        Prey Along(Fighter f,Vector3 from,Vector3 way,float range,out float distance)
+-        {
+-            Prey best=null;
+-            distance=range;
+-            foreach(var p in wild)
+-            {
+-                if(!p.Alive || !p.gameObject.activeSelf || !MayStrike(f,p)) continue;
+-                var to=p.Heart-from;
+-                float along=Vector3.Dot(to,way);
+-                if(along<0 || along>distance) continue;
+-                float off=(to-way*along).magnitude;
+-                if(off>p.Girth+hunt.assist || Cover(from,p)<0) continue;
+-                best=p;
+-                distance=along;
+-            }
+-            return best;
+-        }
+-
+-        static bool Open(Vector3 from,Vector3 to)=>!Physics.Linecast(from,to,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+-        internal static bool Sees(Vector3 from,Prey p)=>Open(from,p.Heart);
+-        // LOGIC 8.3. Hidden legs are light cover, a body with only the back in sight is heavy cover. Below zero nothing can be seen.
+-        internal float Cover(Vector3 from,Prey p)
+-        {
+-            var up=Vector3.up*p.size;
+-            if(Open(from,p.Heart)) return Open(from,p.transform.position+up*.22f)?0:hunt.lightCover;
+-            return Open(from,p.Heart+up*.32f)?hunt.heavyCover:-1;
+-        }
+-
+-        void Fly(Vector3 from,Vector3 to,Prey prey,Action landed,float air=0)
+-        {
+-            var a=Instantiate(arrowModel,transform);
+-            a.Launch(from,to,hunt.arrowSpeed*Stride,prey,landed,luck()<hunt.arrowSurvives,++flown,air);
+-            if(Link.Current) Link.Current.Shot(flown,from,to,prey?Array.IndexOf(wild,prey):-1,a.Whole,air);
+-        }
+-
+-        int flown;
+-        void Struck(Fighter f,Prey prey,float damage,Skill with=Skill.Shooting)
+-        {
+-            if(!prey.Alive) return;
+-            Angered(f,prey);
+-            Train(f,with,hunt.hitXp);
+-            prey.MarkedUntil=Time.time+hunt.helpHunt;
+-            prey.Wound(damage,f);
+-            foreach(var p in wild) if(p!=prey && p.wolf && prey.wolf && p.Alive && (p.transform.position-prey.transform.position).sqrMagnitude<144) p.Provoke(true,f);
+-            if(prey is Trooper and not Rover && !prey.Alive) { Say(f,"Вояк більше не б’ється"); return; }
+-            if(prey is Bandit && !prey.Alive) return;
+-            Say(f,prey.Alive?$"Влучно  •  {prey.Kind.name}: {Mathf.CeilToInt(prey.Health)}":$"{char.ToUpper(prey.Victim[0])+prey.Victim.Substring(1)} уполювано  •  заберіть здобич");
+-        }
+-
+-        internal bool Swing(Fighter f)
+-        {
+-            if(f.Helpless || f.Airborne || f.Work || Time.time<f.nextStrike-f.Spare) return false;
+-            if(f.InHand==Item.Count) { if(!Array.Exists(wild,p=>p.Alive && p.gameObject.activeSelf && MayStrike(f,p) && Vector3.Distance(p.transform.position,f.Place)<4)) return false; }
+-            else if(f.InHand!=Item.Sabre && !Gear.Heavy(f.InHand)) return false;
+-            Quiet(f);
+-            f.foe=null;
+-            float near=3.2f;
+-            foreach(var p in wild)
+-            {
+-                float d=Vector3.Distance(p.transform.position,f.Place);
+-                if(!p.Alive || !p.gameObject.activeSelf || d>=near || !MayStrike(f,p)) continue;
+-                near=d;
+-                f.foe=p;
+-            }
+-            f.Swung=f.InHand;
+-            f.nextStrike=Time.time+(Gear.Heavy(f.Swung)?hunt.axeInterval:f.Swung==Item.Sabre?hunt.sabreInterval:hunt.fistInterval);
+-            f.strikeAt=Time.time+hunt.strikeLand;
+-            f.strikeEnd=Mathf.Min(f.nextStrike-.06f,Time.time+hunt.strikeTime);
+-            f.Strikes++;
+-            return true;
+-        }
+-
+-        void Land(Fighter f)
+-        {
+-            f.strikeAt=float.PositiveInfinity;
+-            if(f.Helpless) return;
+-            Prey best=null;
+-            float reach=2.5f;
+-            foreach(var p in wild)
+-            {
+-                if(!p.Alive || !p.gameObject.activeSelf || !MayStrike(f,p)) continue;
+-                var to=p.transform.position-f.Place;
+-                to.y=0;
+-                if(to.magnitude>=reach || Vector3.Dot(to.normalized,f.At.forward)<.3f) continue;
+-                best=p;
+-                reach=to.magnitude;
+-            }
+-            if(!best) return;
+-            if(Parries(best,Level(f,Skill.Melee))) { Say(f,best is Trooper and not Rover?"Вояк відбив удар":best is Bandit {chief:true}?"Ватажок відбив удар":"Розбійник відбив удар"); return; }
+-            float weapon=Gear.Heavy(f.Swung)?hunt.axeDamage*(Gear.Steel(f.Swung)?Tools.blow:1):f.Swung==Item.Sabre?hunt.sabreDamage:hunt.fistDamage;
+-            Struck(f,best,hunt.Damage(weapon,Level(f,Skill.Melee),luck(),!best.Faces(f.Place))*Trained(f),Skill.Melee);
+-        }
+-
+-        internal bool Eat(Fighter f)
+-        {
+-            if(f.Helpless || !Meals.Is(f.InHand)) return false;
+-            return Eat(f,f.InHand);
+-        }
+-        // From the hand or straight out of the backpack.
+-        internal bool Eat(Fighter f,Item what)
+-        {
+-            var dish=Meals.Of(what);
+-            if(f.Helpless || dish==null) return false;
+-            if(f.Health>=hunt.health && f.Satiety>=95) { Say(f,"Ви здорові й ситі"); return false; }
+-            if(!f.Bag.Take(what,1)) return false;
+-            f.Health=Mathf.Min(hunt.health,f.Health+Mathf.Max(hunt.mealHealth,dish.heals));
+-            Feed(f,what==Item.Food?Hunger.bread:dish.sates);
+-            if(dish.hearty) f.Full=Mathf.Max(f.Full,Rest.full);
+-            Say(f,$"{(dish.hearty?"Наїлися досхочу, праця йде жвавіше":"Смачно")}  •  ситість {Mathf.RoundToInt(f.Satiety)} зі 100");
+-            SaveSoon();
+-            return true;
+-        }
+-
+-        public void Harm(float amount,Prey by) { if(IsServer) Harm(Hero,amount); }
+-        internal void Harm(Visitor v,float amount) { if(IsServer) Harm(v.Fighter,amount); }
+-        internal void Harm(Fighter f,float amount)
+-        {
+-            if(f.Gone || f.Helpless || !(amount>0)) return;
+-            if(f.Armoured)
+-            {
+-                // What the leather takes upon itself is torn out of it.
+-                float soaked=amount*hunt.leatherArmour;
+-                amount-=soaked;
+-                f.ArmourLeft-=soaked/hunt.armourStrength;
+-                if(f.ArmourLeft<=0) { Ruin(f); Say(f,"Броня зламалася"); }
+-            }
+-            f.Health=Mathf.Max(0,f.Health-amount);
+-            f.Harmed++;
+-            f.lastHarm=Time.time;
+-            Quiet(f);
+-            f.Drawing=false;
+-            if(f.Health<=0) Fall(f.Plight);
+-        }
+-        // Broken armour is gone for good.
+-        void Ruin(Fighter f)
+-        {
+-            f.Bag.Take(Item.Armour,1);
+-            f.wears=false;
+-            f.ArmourLeft=1;
+-        }
+-
+-        // The same on both sides of the wire: what the hands are busy with.
+-        void Handle(Fighter f,float dt)
+-        {
+-            if(f.Drawing && (!(f.Gun || f.InHand==Item.Bow) || f.Airborne || f.Helpless)) f.Drawing=false;
+-            if(!f.Loading) return;
+-            f.Load=Mathf.Min(1,f.Load+dt/hunt.musketLoad);
+-            if(f.Load>=1 && f.guest is null) Report("Мушкет заряджено");
+-        }
+-
+-        void HuntTick(float dt)
+-        {
+-            if(!hunt) return;
+-            foreach(var p in wild) p.Tick(dt*Stride);
+-            PackTick();
+-            HerdTick();
+-            RaidTick();
+-            WarTick(dt);
+-            LairTick(dt);
+-            FirmTick();
+-            RhythmTick();
+-            AngleTick(dt);
+-            foreach(var r in family) r.Context.Threat=Foe(r);
+-            foreach(var f in Fighters)
+-            {
+-                if(Time.time>=f.strikeAt) Land(f);
+-                Handle(f,dt);
+-                DigTick(f,dt);
+-                RestTick(f,dt);
+-                if(!f.Helpless && Time.time-f.lastHarm>hunt.mendDelay) f.Health=Mathf.Min(hunt.health,f.Health+hunt.mendPerSecond*(float)Mending(f)*dt);
+-            }
+-            NightTick();
+-            LifeTick(dt);
+-            ListenTick();
+-        }
+-
+-        string TakeCarcass(Fighter f,Prey p)
+-        {
+-            if(p is King k && k.Alive) return Audience(f,k);
+-            if(p is Trooper t && t is not Rover && t.side==Flag(f)) return Raise(f,t);
+-            if(p.Alive) return "Ще живий";
+-            var bag=f.Bag;
+-            int arrows=0;
+-            while(p.Arrows>0 && bag.Add(Item.Arrow,1)) { p.Arrows--; arrows++; }
+-            int hides=bag[p.Kind.loot], food=bag[p.Kind.second];
+-            int n=p.TakeLoot(bag);
+-            hides=bag[p.Kind.loot]-hides;
+-            food=p.Kind.more>0?bag[p.Kind.second]-food:0;
+-            if(n>0 && p is not Bandit && f==Hero) HasHunted=true;
+-            SaveSoon();
+-            if(n+arrows==0) return "Наплічник повний";
+-            return (hides>0?$"+{hides}  {Labels.Name(p.Kind.loot)}":"")+(food>0?$"{(hides>0?"  •  ":"")}+{food}  {Labels.Name(p.Kind.second)}":"")+(arrows>0?$"{(n>0?"  •  ":"")}+{arrows}  {Labels.Name(Item.Arrow)}":"");
+-        }
+-
+-        internal bool CollectArrow(Vector3 at,int number)
+-        {
+-            foreach(var f in Fighters)
+-            {
+-                var d=at-f.Place;
+-                d.y=0;
+-                if(d.sqrMagnitude>=1.7f || f.Helpless || !f.Bag.Add(Item.Arrow,1)) continue;
+-                Say(f,"+1  "+Labels.Name(Item.Arrow)+"  •  підібрано");
+-                if(Link.Current) Link.Current.Picked(number);
+-                return true;
+-            }
+-            return false;
+-        }
+-
+-        internal Prey Game(Relative r)
+-        {
+-            if(!r.Agent.isOnNavMesh) return null;
+-            game.Clear();
+-            foreach(var p in wild)
+-                if(p.Alive && !p.Kind.predator && p.gameObject.activeSelf && (!p.Hunter || p.Hunter==r) && FromHome(r,p)<hunt.herds.reach)
+-                    game.Add((Vector3.Distance(p.transform.position,r.transform.position)+FromHome(r,p)*.4f,p));
+-            game.Sort((a,b)=>a.far.CompareTo(b.far));
+-            // Long ways are dear to look for, so the first one that leads there is enough.
+-            var path=new NavMeshPath();
+-            for(int i=0;i<game.Count && i<8;i++)
+-                if(NavMesh.SamplePosition(game[i].prey.transform.position,out var at,2,NavMesh.AllAreas) && r.Agent.CalculatePath(at.position,path) && path.status==NavMeshPathStatus.PathComplete) return game[i].prey;
+-            return null;
+-        }
+-        readonly List<(float far,Prey prey)> game=new();
+-        internal float FromHome(Relative r,Prey p)
+-        {
+-            var home=Hearth(r.Lot);
+-            return home?Vector3.Distance(p.transform.position,home.access.position):0;
+-        }
+-
+-        internal void Helped(Relative r,Prey p,float damage)
+-        {
+-            if(!p.Alive) return;
+-            p.Wound(damage,null,r);
+-            if(!p.Alive && p is not Bandit) Herald(r.Lot,r.Name+(r.feminine?" здолала ":" здолав ")+p.Victim+"  •  заберіть здобич");
+-        }
+-
+-        // A relative spends arrows from the pantry. The game goes straight home, like every other yield.
+-        internal void Loose(Relative r,Prey p,bool helps=false)
+-        {
+-            var store=StoreOf(r.Lot);
+-            store.Take(Item.Arrow,1);
+-            r.Shots++;
+-            var from=r.transform.position+Vector3.up*1.4f+r.transform.forward*.6f;
+-            int skill=LevelOf(r,Skill.Shooting);
+-            float d=Vector3.Distance(from,p.Heart);
+-            bool hit=luck()<hunt.Chance(skill,d,false);
+-            float damage=hunt.Damage(hunt.bowDamage,skill,luck());
+-            var to=hit?p.Heart:Landing(from,Quaternion.AngleAxis(luck()<.5?-7:7,Vector3.up)*(p.Heart-from).normalized,hunt.range);
+-            Fly(from,to,hit?p:null,()=>
+-            {
+-                if(!hit || !p.Alive) return;
+-                Practice(r,Skill.Shooting,hunt.hitXp);
+-                if(helps) { Helped(r,p,damage); return; }
+-                p.Hands.Add(r.Household);
+-                p.Wound(damage,null);
+-                if(p.Alive) return;
+-                int n=p.TakeLoot(store);
+-                while(p.Arrows>0 && store.Add(Item.Arrow,1)) p.Arrows--;
+-                r.Collected+=n;
+-                Herald(r.Lot,r.Name+" • уполював"+(r.feminine?"ла":"")+" "+p.Victim+", до "+(r.Lot<0?"комори":"скрині")+" +"+n);
+-            });
+-        }
+-    }
+-
+-    // Shoots from afar when the pantry has a bow, otherwise runs in with the axe. The kill stays for the hero.
+-    internal sealed class DefendTarget : IOrderTarget
+-    {
+-        readonly HamletServer host;
+-        readonly Relative actor;
+-        Prey foe;
+-        float repath, ready, land=float.PositiveInfinity;
+-        public Act Action=>Act.Defend;
+-        public int MinimumAge=>16;
+-        public bool Interruptible=>true;
+-        public float Distance=>foe?Vector3.Distance(actor.transform.position,foe.transform.position):float.PositiveInfinity;
+-        public DefendTarget(HamletServer host,Relative actor) { this.host=host; this.actor=actor; }
+-
+-        public bool Available(out string reason)
+-        {
+-            reason="Небезпека минула";
+-            foe=host.Foe(actor);
+-            return foe && actor.Agent.isOnNavMesh;
+-        }
+-        public bool Reserve(out string reason) { reason=null; return true; }
+-        public Progress Approach(out string reason) { reason=null; return Progress.Done; }
+-        public bool Begin(out string reason)
+-        {
+-            reason=null;
+-            actor.Quarry=foe;
+-            actor.Defending=true;
+-            actor.Problem=null;
+-            ready=Time.time+.5f;
+-            return true;
+-        }
+-
+-        public Progress Poll(out string reason)
+-        {
+-            reason="Небезпека минула";
+-            var agent=actor.Agent;
+-            if(!agent.isOnNavMesh) return Progress.Failed;
+-            if(Time.time>=land)
+-            {
+-                land=float.PositiveInfinity;
+-                if(foe && foe.Alive && Distance<3)
+-                {
+-                    host.Practice(actor,Skill.Melee,host.hunt.hitXp);
+-                    if(!host.Parried(foe,actor)) host.Helped(actor,foe,host.MeleeDamage(actor,host.hunt.axeDamage,!foe.Faces(actor.transform.position)));
+-                }
+-            }
+-            if(actor.Striking) return Progress.Running;
+-            if(!foe || !foe.Alive || !foe.gameObject.activeSelf || host.Foe(actor)!=foe)
+-            {
+-                foe=host.Foe(actor);
+-                if(!foe) return Progress.Done;
+-                actor.Quarry=foe;
+-            }
+-            if(foe is Bandit && (actor.Spirit.Flees || host.Weak(actor))) { KeepAway(); return Progress.Running; }
+-            if(foe is Bandit thief && host.Awaits(actor,thief)) { Gather(); return Progress.Running; }
+-            bool bow=Distance>4.5f && Distance<host.hunt.relativeRange && host.StoreOf(actor.Lot)[Item.Bow]>0 && host.StoreOf(actor.Lot)[Item.Arrow]>0 &&
+-                HamletServer.Sees(actor.transform.position+Vector3.up*1.4f,foe);
+-            actor.Melee=!bow;
+-            if(bow)
+-            {
+-                if(agent.hasPath) agent.ResetPath();
+-                if(!actor.Aiming) { actor.Aiming=true; ready=Mathf.Max(ready,Time.time+.7f); }
+-                if(Time.time<ready) return Progress.Running;
+-                ready=Time.time+host.hunt.bowInterval/host.Stride;
+-                host.Loose(actor,foe,true);
+-                return Progress.Running;
+-            }
+-            actor.Aiming=false;
+-            if(Distance<2.1f)
+-            {
+-                if(agent.hasPath) agent.ResetPath();
+-                if(Time.time<ready) return Progress.Running;
+-                ready=Time.time+host.hunt.axeInterval;
+-                actor.StrikeUntil=Time.time+host.hunt.strikeTime;
+-                actor.Strikes++;
+-                land=Time.time+host.hunt.strikeLand;
+-                return Progress.Running;
+-            }
+-            if(Time.time<repath) return Progress.Running;
+-            repath=Time.time+.2f;
+-            agent.isStopped=false;
+-            if(NavMesh.SamplePosition(foe.transform.position,out var at,2,NavMesh.AllAreas)) agent.SetDestination(at.position);
+-            return Progress.Running;
+-        }
+-        // Beside the chest, with the face to the danger.
+-        void Gather()
+-        {
+-            actor.Aiming=actor.Melee=false;
+-            var post=host.Hearth(actor.Lot).access.position;
+-            var way=foe.transform.position-post;
+-            way.y=0;
+-            post+=way.normalized*2+Vector3.Cross(Vector3.up,way.normalized)*(actor.feminine?1.2f:-1.2f);
+-            var agent=actor.Agent;
+-            if(Vector3.Distance(actor.transform.position,post)<1.5f)
+-            {
+-                if(agent.hasPath) agent.ResetPath();
+-                actor.transform.rotation=Quaternion.RotateTowards(actor.transform.rotation,Quaternion.LookRotation(way),360*Time.deltaTime);
+-                return;
+-            }
+-            if(Time.time<repath) return;
+-            repath=Time.time+.4f;
+-            agent.isStopped=false;
+-            if(NavMesh.SamplePosition(post,out var at,3,NavMesh.AllAreas)) agent.SetDestination(at.position);
+-        }
+-        void KeepAway()
+-        {
+-            actor.Aiming=actor.Melee=false;
+-            if(Time.time<repath) return;
+-            repath=Time.time+.5f;
+-            var away=actor.transform.position-foe.transform.position;
+-            away.y=0;
+-            for(int turn=0;turn<180;turn+=30) for(int side=-1;side<2;side+=2)
+-            {
+-                var goal=actor.transform.position+Quaternion.Euler(0,turn*side,0)*away.normalized*5;
+-                if(!NavMesh.SamplePosition(goal,out var at,1,NavMesh.AllAreas) || actor.Lot<0 && !host.hunt.land.Contains(new Vector2(goal.x,goal.z))) continue;
+-                actor.Agent.isStopped=false;
+-                actor.Agent.SetDestination(at.position);
+-                return;
+-            }
+-        }
+-        public void Complete()=>Interrupt();
+-        public void Interrupt()
+-        {
+-            if(actor.Agent && actor.Agent.isOnNavMesh) actor.Agent.ResetPath();
+-            actor.Quarry=null;
+-            actor.Aiming=actor.Defending=actor.Melee=false;
+-            actor.StrikeUntil=0;
+-            foe=null;
+-        }
+-    }
+-
+-    // Follow the nearest boar, shoot from a distance, repeat until it falls.
+-    internal sealed class HuntTarget : IOrderTarget
+-    {
+-        readonly HamletServer host;
+-        readonly Relative actor;
+-        Prey prey;
+-        double repath, ready;
+-        public Act Action=>Act.Work;
+-        public int MinimumAge=>16;
+-        public bool Interruptible=>true;
+-        public float Distance=>prey?Vector3.Distance(actor.transform.position,prey.transform.position):float.PositiveInfinity;
+-        public HuntTarget(HamletServer host,Relative actor) { this.host=host; this.actor=actor; }
+-
+-        public bool Available(out string reason)
+-        {
+-            reason="Немає настрою працювати";
+-            if(host.Refuses(actor)) return false;
+-            var store=host.StoreOf(actor.Lot);
+-            reason=actor.Lot<0?"Покладіть до комори лук і стріли":"Покладіть до скрині лук і стріли";
+-            if(!host.hunt || store[Item.Bow]==0 || store[Item.Arrow]==0) return false;
+-            reason="Поблизу немає звірини";
+-            prey=host.Game(actor);
+-            return prey;
+-        }
+-        public bool Reserve(out string reason)
+-        {
+-            reason="Звір утік";
+-            if(!prey || !prey.Alive || prey.Hunter && prey.Hunter!=actor) return false;
+-            prey.Hunter=actor;
+-            return true;
+-        }
+-        public Progress Approach(out string reason) { reason=null; return Progress.Done; }
+-        public bool Begin(out string reason)
+-        {
+-            reason="Звір утік";
+-            if(!prey || prey.Hunter!=actor) return false;
+-            actor.Quarry=prey;
+-            actor.Problem=null;
+-            return true;
+-        }
+-
+-        public Progress Poll(out string reason)
+-        {
+-            reason="Полювання перервано";
+-            var agent=actor.Agent;
+-            if(!prey || !agent.isOnNavMesh) return Progress.Failed;
+-            if(!prey.Alive) return Progress.Done;
+-            // Nobody runs after an animal to the end of the world.
+-            if(host.FromHome(actor,prey)>host.hunt.herds.reach*1.4f) { reason="Звір утік"; return Progress.Failed; }
+-            if(host.StoreOf(actor.Lot)[Item.Arrow]==0) { reason="Закінчилися стріли"; return Progress.Failed; }
+-            double second=host.gameSecondsPerSecond*host.Speed;
+-            bool close=Distance<host.hunt.relativeRange && HamletServer.Sees(actor.transform.position+Vector3.up*1.4f,prey);
+-            if(!close)
+-            {
+-                actor.Aiming=false;
+-                ready=host.Seconds+second*.9;
+-                if(host.Seconds<repath) return Progress.Running;
+-                repath=host.Seconds+second*.5;
+-                agent.isStopped=false;
+-                if(NavMesh.SamplePosition(prey.transform.position,out var at,2,NavMesh.AllAreas)) agent.SetDestination(at.position);
+-                return Progress.Running;
+-            }
+-            if(agent.hasPath) agent.ResetPath();
+-            actor.Aiming=true;
+-            if(host.Seconds<ready) return Progress.Running;
+-            ready=host.Seconds+second*host.hunt.bowInterval/host.Stride;
+-            host.Loose(actor,prey);
+-            return Progress.Running;
+-        }
+-        public void Complete()=>Interrupt();
+-        public void Interrupt()
+-        {
+-            if(actor.Agent && actor.Agent.isOnNavMesh) actor.Agent.ResetPath();
+-            if(prey && prey.Hunter==actor) prey.Hunter=null;
+-            actor.Quarry=null;
+-            actor.Aiming=false;
+-            prey=null;
+-        }
+-    }
+-}
++using System;
++using System.Collections.Generic;
++using UnityEngine;
++using UnityEngine.AI;
++using Conclusion.AI;
++
++namespace Conclusion.World
++{
++    // Bow, axe, wounds and wild animals. The view only asks to draw, aim and release.
++    public sealed partial class HamletServer
++    {
++        [Header("Hunting")]
++        public HuntConfig hunt;
++        public Prey[] wild=Array.Empty<Prey>();
++        public ArrowFlight arrowModel;
++        [Tooltip("Animals never follow anyone in here")] public Rect yard=Rect.MinMaxRect(-19,-9.5f,20,14);
++        [Tooltip("The same for the settlement")] public Rect village;
++        [Tooltip("And for the camp of the army")] public Rect camp;
++        // The players of this world: the hero first, then the guests.
++        internal readonly List<Fighter> Fighters=new();
++        Fighter self1;
++        public Fighter Hero=>self1??=new Fighter(this);
++        internal Worker HeroSkills=>hero;
++        public float Health { get=>Hero.Health; private set=>Hero.Health=value; }
++        public float HealthShare => hunt?Health/hunt.health:1;
++        public int Harmed=>Hero.Harmed;
++        public bool Drawing { get=>Hero.Drawing; private set=>Hero.Drawing=value; }
++        public float DrawShare=>Hero.DrawShare;
++        public Vector3 AimWay=>Hero.AimWay;
++        public float AimRange=>Hero.AimRange;
++        public float Load=>Hero.Load;
++        public bool Loading=>Hero.Loading;
++        public int Blasts=>Hero.Blasts;
++        public Item Swung=>Hero.Swung;
++        public bool Armoured=>Hero.Armoured;
++        public bool Striking=>Hero.Striking;
++        public int Shots=>Hero.Shots;
++        public int Marksman => LevelOf(null,Skill.Shooting);
++        public float NextShot => Mathf.Max(0,Hero.nextShot-Time.time);
++        public bool HasHunted { get; private set; }
++        internal Func<double> luck=new System.Random(1648).NextDouble;
++
++        internal Fighter FighterAt(Transform t)=>Fighters.Find(f=>!f.Gone && f.At==t);
++        // The word goes to the one it is about.
++        internal void Say(Fighter f,string text) { if(!f.Gone) Say(f.guest,text); }
++        internal void Tell(string text)
++        {
++            foreach(var f in Fighters) Say(f,text);
++            if(!Hosted) Report(text);
++        }
++        internal int Level(Fighter f,Skill s)=>farm.Level(f.Skills.xp[(int)s]);
++        // Where everybody stands is the same for all animals of one frame.
++        readonly List<(Fighter f,Vector2 place,float away)> mustered=new();
++        int musteredAt=-1;
++        void Muster()
++        {
++            if(musteredAt==Time.frameCount && mustered.Count==Fighters.Count) return;
++            musteredAt=Time.frameCount;
++            mustered.Clear();
++            foreach(var f in Fighters) { var p=f.Place; mustered.Add((f,new Vector2(p.x,p.z),f.Spared || InYard(p)?1000:0)); }
++        }
++        // Whom an animal has in mind. It does not jump from one person to another at every step.
++        internal Fighter Mark(Vector3 at,Fighter keep)
++        {
++            Fighter best=Hero;
++            float near=float.PositiveInfinity;
++            Muster();
++            var from=new Vector2(at.x,at.z);
++            foreach(var (f,place,away) in mustered)
++            {
++                float d=Vector2.Distance(from,place)*(f==keep?.7f:1)+away;
++                if(d>=near) continue;
++                best=f;
++                near=d;
++            }
++            return best;
++        }
++
++        int packAt=-1;
++        float packMove, packQuiet;
++        bool howled;
++
++        // The pack goes around the yard. It comes for a hero who stays in the forest and keeps away after a fight.
++        void PackTick()
++        {
++            var trail=hunt.trail;
++            var lead=Array.Find(wild,p=>p.wolf && p.herd==0 && p.Alive && p.gameObject.activeSelf);
++            if(!lead || trail.Length<3) return;
++            static float Off(Vector2 a,Vector3 b)=>Vector2.Distance(a,new Vector2(b.x,b.z));
++            // The nearest of those who walk in the forest.
++            Fighter prey=null;
++            foreach(var f in Fighters) if(!f.Spared && !InYard(f.Place) && (prey==null || Off(new Vector2(f.Place.x,f.Place.z),lead.transform.position)<Off(new Vector2(prey.Place.x,prey.Place.z),lead.transform.position))) prey=f;
++            var man=prey?.Place ?? default;
++            if(Array.Exists(wild,p=>p.wolf && p.herd==0 && p.Mood is Mood.Chase or Mood.Attack)) { packQuiet=Time.time+hunt.packRest; howled=false; }
++            if(packAt<0)
++            {
++                for(int i=packAt=0;i<trail.Length;i++) if(Off(trail[i],lead.transform.position)<Off(trail[packAt],lead.transform.position)) packAt=i;
++                SettlePack();
++                packMove=Time.time+hunt.packPause;
++            }
++            if(Time.time<packMove || lead.Mood!=Mood.Calm) return;
++            packMove=Time.time+hunt.packPause/Stride;
++            int next=(packAt+1)%trail.Length, back=(packAt+trail.Length-1)%trail.Length;
++            bool quiet=Time.time<packQuiet;
++            if(prey==null) packAt=luck()<.5?next:back;
++            else
++            {
++                int near=Off(trail[next],man)<Off(trail[back],man)?next:back;
++                if(quiet) packAt=near==next?back:next;
++                else if(Off(trail[near],man)<Off(trail[packAt],man)) packAt=near;
++                if(!quiet && !howled && Off(trail[packAt],man)<26)
++                {
++                    howled=true;
++                    lead.Howls++;
++                    Say(prey,"Десь поруч виють вовки");
++                }
++            }
++            SettlePack();
++        }
++        void SettlePack()
++        {
++            int i=0;
++            foreach(var p in wild) if(p.wolf && p.herd==0 && p.Alive) p.Settle(new Vector3(hunt.trail[packAt].x,0,hunt.trail[packAt].y)+Vector3.right*(i++%2==0?1.2f:-1.2f));
++        }
++
++        // The animal a relative should help with. Anyone awake nearby answers an attack, a companion also joins the hunt.
++        internal Prey Foe(Relative r)
++        {
++            if(!hunt || r.Plight.Down || !Raiding && Fighters.TrueForAll(f=>f.Helpless) || r.State.ActivityMode==NPCActivityMode.Sleeping) return null;
++            // Whoever goes to the wounded fights only when a robber stands over them.
++            if(Charge(r) is {} wounded && !Peril(wounded)) return null;
++            var act=r.Brain.Orders.Get(Conclusion.AI.Kind.Situational)?.Target.Action;
++            if(act==Act.Retreat) return null;
++            Prey best=null;
++            float near=HelpRange(r);
++            if(Raiding)
++            {
++                near*=Raids.alarm;
++                // Those who work far from their homestead run back when it is robbed.
++                if(r.Lot>=0 && r.Lot==RaidLot && near>0) near=Homes.workRange+Raids.afar;
++                // The wounded and the frightened only keep away from the nearest robber.
++                if(r.Spirit.Flees || Weak(r)) near=9;
++                foreach(var b in robbers)
++                {
++                    float d=Vector3.Distance(b.transform.position,r.transform.position);
++                    if(!b.Alive || !b.gameObject.activeSelf || b.Doing==Bandit.Plan.Leave && b.Carried==0 || d>=near) continue;
++                    best=b;
++                    near=d;
++                }
++                if(best) return best;
++            }
++            foreach(var p in wild)
++            {
++                if(p is Trooper || !p.Alive || !p.gameObject.activeSelf || !(Time.time<p.TroubleUntil || act==Act.Escort && Time.time<p.MarkedUntil)) continue;
++                float d=Vector3.Distance(p.transform.position,r.transform.position);
++                if(d>=near || !Fighters.Exists(f=>Vector3.Distance(p.transform.position,f.Place)<=hunt.helpLeash)) continue;
++                best=p;
++                near=d;
++            }
++            return best;
++        }
++
++        internal bool Night { get { double h=(Seconds/3600+8)%24; return h<5 || h>=21; } }
++        // Keeps wild animals in step with relatives when the calendar runs faster.
++        internal float Stride => Mathf.Clamp(Mathf.Sqrt(Speed/farm.normal),1,2);
++        public bool InYard(Vector3 p) => InHaven(new Vector2(p.x,p.z)) || yard.Contains(new Vector2(p.x,p.z)) || village.Contains(new Vector2(p.x,p.z)) || camp.Contains(new Vector2(p.x,p.z)) || town.Contains(new Vector2(p.x,p.z));
++
++        void InitHunt()
++        {
++            Fighters.Clear();
++            Fighters.Add(Hero);
++            if(!hunt) return;
++            Health=hunt.health;
++            Store.Add(Item.Bow,hunt.pantryBows);
++            Store.Add(Item.Arrow,hunt.pantryArrows);
++            for(int i=0;i<wild.Length;i++) wild[i].Spawn(this,2648+i);
++            InitRaids();
++            InitWar();
++            InitLairs();
++        }
++
++        // Orders of the player at this computer. In somebody else's world they are shown at once and decided over there.
++        bool Commands(string sender)=>Active && sender==Owner && hunt;
++        Link Away=>Visiting?Link.Current:null;
++        public bool Draw(string sender,bool on)
++        {
++            if(!Commands(sender)) return false;
++            bool was=Drawing, done=Draw(Hero,on);
++            if(Away && Drawing!=was) Away.AskDraw(on);
++            return done;
++        }
++        public void Aim(string sender,Vector3 way)
++        {
++            if(Commands(sender) && Sound(way)) Hero.AimWay=way.normalized;
++        }
++        public bool Release(string sender)
++        {
++            if(!Commands(sender) || !Drawing) return false;
++            if(!Away) return Release(Hero);
++            bool ready=DrawShare>=1;
++            Drawing=false;
++            if(!ready) { Away.AskDraw(false); return false; }
++            Away.AskRelease(AimWay);
++            // The bang and the pause are ours, the arrow comes from the host.
++            Hero.Shots++;
++            if(Hero.Gun) { Hero.Blasts++; Hero.Load=0; } else Hero.nextShot=Time.time+hunt.bowInterval-hunt.draw;
++            return true;
++        }
++        public bool Swing(string sender)
++        {
++            if(!Commands(sender) || !Swing(Hero)) return false;
++            if(!Away) return true;
++            Hero.strikeAt=float.PositiveInfinity;
++            Away.AskSwing();
++            return true;
++        }
++        public bool Eat(string sender)
++        {
++            if(!Commands(sender)) return false;
++            if(!Away) return Eat(Hero);
++            if(Helpless || !Meals.Is(InHand)) return false;
++            Away.AskEat();
++            return true;
++        }
++        public bool Wear(string sender,bool on)
++        {
++            if(!Commands(sender) || Helpless || on && Bag[Item.Armour]==0) return false;
++            if(!Away) return Wear(Hero,on);
++            Away.AskWear(on);
++            return true;
++        }
++
++        internal static bool Sound(Vector3 way)=>way.sqrMagnitude>.001f && !float.IsInfinity(way.sqrMagnitude);
++        internal bool Wear(Fighter f,bool on)
++        {
++            if(f.Helpless || on && f.Bag[Item.Armour]==0) return false;
++            f.wears=on;
++            SaveSoon();
++            return true;
++        }
++
++        void Quiet(Fighter f)
++        {
++            if(f.guest is null) { StopWork(); nursing=null; } else { Halt(f.guest); f.guest.Nursing=null; }
++            StandUp(f);
++        }
++
++        internal bool Draw(Fighter f,bool on)
++        {
++            if(!on) { f.Drawing=false; return true; }
++            if(f.Drawing) return true;
++            if(f.Helpless || f.Airborne || !(f.Gun || f.InHand==Item.Bow) || Time.time<f.nextShot-f.Spare) return false;
++            if(f.Gun && !f.Armed) { Say(f,"Для пострілу потрібні куля й порох у наплічнику"); return false; }
++            if(f.Gun && f.Load<1-f.Spare*.2f) { Say(f,"Мушкет ще заряджається"); return false; }
++            if(!f.Gun && f.Bag[Item.Arrow]==0) { Say(f,"Немає стріл. Зробіть їх руками або на верстаті (C)"); return false; }
++            Quiet(f);
++            f.Drawing=true;
++            f.drawStart=Time.time;
++            return true;
++        }
++
++        // The arrow obeys LOGIC 8.3: the aim picks the animal, skill, distance and movement decide the hit.
++        internal bool Release(Fighter f)
++        {
++            if(!f.Drawing) return false;
++            bool ready=f.DrawShare>=1-f.Spare*1.5f;
++            f.Drawing=false;
++            if(ready && f.Gun) return Blast(f);
++            if(!ready || f.InHand!=Item.Bow || !f.Bag.Take(Item.Arrow,1)) return false;
++            f.nextShot=Time.time+hunt.bowInterval-hunt.draw;
++            f.Shots++;
++            f.graceUntil=-1;
++            var from=f.Eye;
++            var prey=Sight(f,out float chance,out _);
++            float distance=prey?Vector3.Distance(from,prey.Heart):0;
++            if(prey && luck()<chance)
++            {
++                float damage=hunt.Damage(hunt.bowDamage,Level(f,Skill.Shooting),luck(),!prey.Faces(from))*Trained(f);
++                Fly(from,prey.Heart,prey,()=>Struck(f,prey,damage));
++                return true;
++            }
++            var way=f.AimWay;
++            if(!prey)
++            {
++                var end=Lob(from,way*hunt.arrowSpeed,out float air);
++                Fly(from,end,null,null,air);
++                return true;
++            }
++            way=Quaternion.AngleAxis(Mathf.Atan2(prey.size*.8f,distance)*Mathf.Rad2Deg*(luck()<.5?-1:1),Vector3.up)*way;
++            Fly(from,Landing(from,way,f.AimRange),null,()=>{ if(prey) prey.Provoke(false,f); });
++            return true;
++        }
++
++        // One loud shot. The bullet arrives at once, everything around hears it.
++        bool Blast(Fighter f)
++        {
++            if(!f.Armed || f.Load<1-f.Spare*.2f) return false;
++            f.Bag.Take(Item.Bullet,1);
++            f.Bag.Take(Item.Powder,1);
++            f.Load=0;
++            f.Shots++;
++            f.Blasts++;
++            f.graceUntil=-1;
++            var from=f.Eye;
++            var prey=Sight(f,out float chance,out _);
++            bool hit=prey && luck()<chance;
++            float damage=hit?hunt.Damage(hunt.musketDamage,Level(f,Skill.Shooting),luck(),!prey.Faces(from))*Trained(f):0;
++            foreach(var p in wild) if((p!=prey || !hit) && Vector3.Distance(p.transform.position,from)<hunt.noise) p.Startle(from);
++            if(hit) Struck(f,prey,damage);
++            return true;
++        }
++
++        internal static Vector3 Flatten(Vector3 v) { v.y=0; return v.normalized; }
++
++        // Where an arrow comes down when nothing is in its way sooner, and how long it flies.
++        static Vector3 Lob(Vector3 from,Vector3 speed,out float air)
++        {
++            const float step=.04f;
++            var at=from;
++            for(air=0;air<12;)
++            {
++                air+=step;
++                var next=from+speed*air+Vector3.down*(ArrowFlight.Weight*air*air/2);
++                if(Physics.Linecast(at,next,out var hit,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) { air-=step*(1-hit.distance/Vector3.Distance(at,next)); return hit.point; }
++                if(next.y<=0) { air-=step*Mathf.Clamp01(-next.y/Mathf.Max(.001f,at.y-next.y)); next.y=0; return next; }
++                at=next;
++            }
++            return at;
++        }
++
++        Vector3 Landing(Vector3 from,Vector3 way,float range)
++        {
++            if(Physics.Raycast(from,way,out var hit,range,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) return hit.point;
++            var end=from+way*range;
++            end.y=0;
++            return end;
++        }
++
++        // What the weapon points at and how likely it is to hit.
++        public Prey Sight(out float chance,out float cover)=>Sight(Hero,out chance,out cover);
++        internal Prey Sight(Fighter f,out float chance,out float cover)
++        {
++            var eye=f.Eye;
++            var p=Along(f,eye,f.AimWay,f.AimRange,out float d);
++            cover=p?Cover(eye,p):0;
++            chance=p?hunt.Chance(Level(f,Skill.Shooting),d,f.Body.velocity.sqrMagnitude>1,cover,f.Gun):0;
++            return p;
++        }
++
++        Prey Along(Fighter f,Vector3 from,Vector3 way,float range,out float distance)
++        {
++            Prey best=null;
++            distance=range;
++            foreach(var p in wild)
++            {
++                if(!p.Alive || !p.gameObject.activeSelf || !MayStrike(f,p)) continue;
++                var to=p.Heart-from;
++                float along=Vector3.Dot(to,way);
++                if(along<0 || along>distance) continue;
++                float off=(to-way*along).magnitude;
++                if(off>p.Girth+hunt.assist || Cover(from,p)<0) continue;
++                best=p;
++                distance=along;
++            }
++            return best;
++        }
++
++        static bool Open(Vector3 from,Vector3 to)=>!Physics.Linecast(from,to,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
++        internal static bool Sees(Vector3 from,Prey p)=>Open(from,p.Heart);
++        // LOGIC 8.3. Hidden legs are light cover, a body with only the back in sight is heavy cover. Below zero nothing can be seen.
++        internal float Cover(Vector3 from,Prey p)
++        {
++            var up=Vector3.up*p.size;
++            if(Open(from,p.Heart)) return Open(from,p.transform.position+up*.22f)?0:hunt.lightCover;
++            return Open(from,p.Heart+up*.32f)?hunt.heavyCover:-1;
++        }
++
++        void Fly(Vector3 from,Vector3 to,Prey prey,Action landed,float air=0)
++        {
++            var a=Instantiate(arrowModel,transform);
++            a.Launch(from,to,hunt.arrowSpeed*Stride,prey,landed,luck()<hunt.arrowSurvives,++flown,air);
++            if(Link.Current) Link.Current.Shot(flown,from,to,prey?Array.IndexOf(wild,prey):-1,a.Whole,air);
++        }
++
++        int flown;
++        void Struck(Fighter f,Prey prey,float damage,Skill with=Skill.Shooting)
++        {
++            if(!prey.Alive) return;
++            Angered(f,prey);
++            Train(f,with,hunt.hitXp);
++            prey.MarkedUntil=Time.time+hunt.helpHunt;
++            prey.Wound(damage,f);
++            foreach(var p in wild) if(p!=prey && p.wolf && prey.wolf && p.Alive && (p.transform.position-prey.transform.position).sqrMagnitude<144) p.Provoke(true,f);
++            if(prey is Trooper and not Rover && !prey.Alive) { Say(f,"Вояк більше не б’ється"); return; }
++            if(prey is Bandit && !prey.Alive) return;
++            Say(f,prey.Alive?$"Влучно  •  {prey.Kind.name}: {Mathf.CeilToInt(prey.Health)}":$"{char.ToUpper(prey.Victim[0])+prey.Victim.Substring(1)} уполювано  •  заберіть здобич");
++        }
++
++        internal bool Swing(Fighter f)
++        {
++            if(f.Helpless || f.Airborne || f.Work || Time.time<f.nextStrike-f.Spare) return false;
++            if(f.InHand==Item.Count) { if(!Array.Exists(wild,p=>p.Alive && p.gameObject.activeSelf && MayStrike(f,p) && Vector3.Distance(p.transform.position,f.Place)<4)) return false; }
++            else if(f.InHand!=Item.Sabre && !Gear.Heavy(f.InHand)) return false;
++            Quiet(f);
++            f.foe=null;
++            float near=3.2f;
++            foreach(var p in wild)
++            {
++                float d=Vector3.Distance(p.transform.position,f.Place);
++                if(!p.Alive || !p.gameObject.activeSelf || d>=near || !MayStrike(f,p)) continue;
++                near=d;
++                f.foe=p;
++            }
++            f.Swung=f.InHand;
++            f.nextStrike=Time.time+(Gear.Heavy(f.Swung)?hunt.axeInterval:f.Swung==Item.Sabre?hunt.sabreInterval:hunt.fistInterval);
++            f.strikeAt=Time.time+hunt.strikeLand;
++            f.strikeEnd=Mathf.Min(f.nextStrike-.06f,Time.time+hunt.strikeTime);
++            f.Strikes++;
++            return true;
++        }
++
++        void Land(Fighter f)
++        {
++            f.strikeAt=float.PositiveInfinity;
++            if(f.Helpless) return;
++            Prey best=null;
++            float reach=2.5f;
++            foreach(var p in wild)
++            {
++                if(!p.Alive || !p.gameObject.activeSelf || !MayStrike(f,p)) continue;
++                var to=p.transform.position-f.Place;
++                to.y=0;
++                if(to.magnitude>=reach || Vector3.Dot(to.normalized,f.At.forward)<.3f) continue;
++                best=p;
++                reach=to.magnitude;
++            }
++            if(!best) return;
++            if(Parries(best,Level(f,Skill.Melee))) { Say(f,best is Trooper and not Rover?"Вояк відбив удар":best is Bandit {chief:true}?"Ватажок відбив удар":"Розбійник відбив удар"); return; }
++            float weapon=Gear.Heavy(f.Swung)?hunt.axeDamage*(Gear.Steel(f.Swung)?Tools.blow:1):f.Swung==Item.Sabre?hunt.sabreDamage:hunt.fistDamage;
++            Struck(f,best,hunt.Damage(weapon,Level(f,Skill.Melee),luck(),!best.Faces(f.Place))*Trained(f),Skill.Melee);
++        }
++
++        internal bool Eat(Fighter f)
++        {
++            if(f.Helpless || !Meals.Is(f.InHand)) return false;
++            return Eat(f,f.InHand);
++        }
++        // From the hand or straight out of the backpack.
++        internal bool Eat(Fighter f,Item what)
++        {
++            var dish=Meals.Of(what);
++            if(f.Helpless || dish==null) return false;
++            if(f.Health>=hunt.health && f.Satiety>=95) { Say(f,"Ви здорові й ситі"); return false; }
++            if(!f.Bag.Take(what,1)) return false;
++            f.Health=Mathf.Min(hunt.health,f.Health+Mathf.Max(hunt.mealHealth,dish.heals));
++            Feed(f,what==Item.Food?Hunger.bread:dish.sates);
++            if(dish.hearty) f.Full=Mathf.Max(f.Full,Rest.full);
++            Say(f,$"{(dish.hearty?"Наїлися досхочу, праця йде жвавіше":"Смачно")}  •  ситість {Mathf.RoundToInt(f.Satiety)} зі 100");
++            SaveSoon();
++            return true;
++        }
++
++        public void Harm(float amount,Prey by) { if(IsServer) Harm(Hero,amount); }
++        internal void Harm(Visitor v,float amount) { if(IsServer) Harm(v.Fighter,amount); }
++        internal void Harm(Fighter f,float amount)
++        {
++            if(f.Gone || f.Helpless || !(amount>0)) return;
++            if(f.Armoured)
++            {
++                // What the leather takes upon itself is torn out of it.
++                float soaked=amount*hunt.leatherArmour;
++                amount-=soaked;
++                f.ArmourLeft-=soaked/hunt.armourStrength;
++                if(f.ArmourLeft<=0) { Ruin(f); Say(f,"Броня зламалася"); }
++            }
++            f.Health=Mathf.Max(0,f.Health-amount);
++            f.Harmed++;
++            f.lastHarm=Time.time;
++            Quiet(f);
++            f.Drawing=false;
++            if(f.Health<=0) Fall(f.Plight);
++        }
++        // Broken armour is gone for good.
++        void Ruin(Fighter f)
++        {
++            f.Bag.Take(Item.Armour,1);
++            f.wears=false;
++            f.ArmourLeft=1;
++        }
++
++        // The same on both sides of the wire: what the hands are busy with.
++        void Handle(Fighter f,float dt)
++        {
++            if(f.Drawing && (!(f.Gun || f.InHand==Item.Bow) || f.Airborne || f.Helpless)) f.Drawing=false;
++            if(!f.Loading) return;
++            f.Load=Mathf.Min(1,f.Load+dt/hunt.musketLoad);
++            if(f.Load>=1 && f.guest is null) Report("Мушкет заряджено");
++        }
++
++        void HuntTick(float dt)
++        {
++            if(!hunt) return;
++            using(Gauge.At("h.wild")) foreach(var p in wild) p.Tick(dt*Stride);
++            using(Gauge.At("h.pack")) PackTick();
++            using(Gauge.At("h.herd")) HerdTick();
++            using(Gauge.At("h.raid")) RaidTick();
++            using(Gauge.At("h.war")) WarTick(dt);
++            using(Gauge.At("h.lair")) LairTick(dt);
++            using(Gauge.At("h.firm")) FirmTick();
++            using(Gauge.At("h.rhythm")) RhythmTick();
++            using(Gauge.At("h.angle")) AngleTick(dt);
++            using(Gauge.At("h.foe")) {
++                // Many relatives look around in turn, everybody ten times a second.
++                int share=family.Length>40?4:1;
++                for(int i=Time.frameCount%share;i<family.Length;i+=share) family[i].Context.Threat=Foe(family[i]);
++            }
++            using(Gauge.At("h.fighters")) foreach(var f in Fighters)
++            {
++                if(Time.time>=f.strikeAt) Land(f);
++                Handle(f,dt);
++                DigTick(f,dt);
++                RestTick(f,dt);
++                if(!f.Helpless && Time.time-f.lastHarm>hunt.mendDelay) f.Health=Mathf.Min(hunt.health,f.Health+hunt.mendPerSecond*(float)Mending(f)*dt);
++            }
++            using(Gauge.At("h.night")) NightTick();
++            using(Gauge.At("h.life")) LifeTick(dt);
++            using(Gauge.At("h.listen")) ListenTick();
++        }
++
++        string TakeCarcass(Fighter f,Prey p)
++        {
++            if(p is King k && k.Alive) return Audience(f,k);
++            if(p is Trooper t && t is not Rover && t.side==Flag(f)) return Raise(f,t);
++            if(p.Alive) return "Ще живий";
++            var bag=f.Bag;
++            int arrows=0;
++            while(p.Arrows>0 && bag.Add(Item.Arrow,1)) { p.Arrows--; arrows++; }
++            int hides=bag[p.Kind.loot], food=bag[p.Kind.second];
++            int n=p.TakeLoot(bag);
++            hides=bag[p.Kind.loot]-hides;
++            food=p.Kind.more>0?bag[p.Kind.second]-food:0;
++            if(n>0 && p is not Bandit && f==Hero) HasHunted=true;
++            SaveSoon();
++            if(n+arrows==0) return "Наплічник повний";
++            return (hides>0?$"+{hides}  {Labels.Name(p.Kind.loot)}":"")+(food>0?$"{(hides>0?"  •  ":"")}+{food}  {Labels.Name(p.Kind.second)}":"")+(arrows>0?$"{(n>0?"  •  ":"")}+{arrows}  {Labels.Name(Item.Arrow)}":"");
++        }
++
++        internal bool CollectArrow(Vector3 at,int number)
++        {
++            foreach(var f in Fighters)
++            {
++                var d=at-f.Place;
++                d.y=0;
++                if(d.sqrMagnitude>=1.7f || f.Helpless || !f.Bag.Add(Item.Arrow,1)) continue;
++                Say(f,"+1  "+Labels.Name(Item.Arrow)+"  •  підібрано");
++                if(Link.Current) Link.Current.Picked(number);
++                return true;
++            }
++            return false;
++        }
++
++        internal Prey Game(Relative r)
++        {
++            if(!r.Agent.isOnNavMesh) return null;
++            game.Clear();
++            foreach(var p in wild)
++                if(p.Alive && !p.Kind.predator && p.gameObject.activeSelf && (!p.Hunter || p.Hunter==r) && FromHome(r,p)<hunt.herds.reach)
++                    game.Add((Vector3.Distance(p.transform.position,r.transform.position)+FromHome(r,p)*.4f,p));
++            game.Sort((a,b)=>a.far.CompareTo(b.far));
++            // Long ways are dear to look for, so the first one that leads there is enough.
++            var path=new NavMeshPath();
++            for(int i=0;i<game.Count && i<8;i++)
++                if(NavMesh.SamplePosition(game[i].prey.transform.position,out var at,2,NavMesh.AllAreas) && r.Agent.CalculatePath(at.position,path) && path.status==NavMeshPathStatus.PathComplete) return game[i].prey;
++            return null;
++        }
++        readonly List<(float far,Prey prey)> game=new();
++        internal float FromHome(Relative r,Prey p)
++        {
++            var home=Hearth(r.Lot);
++            return home?Vector3.Distance(p.transform.position,home.access.position):0;
++        }
++
++        internal void Helped(Relative r,Prey p,float damage)
++        {
++            if(!p.Alive) return;
++            p.Wound(damage,null,r);
++            if(!p.Alive && p is not Bandit) Herald(r.Lot,r.Name+(r.feminine?" здолала ":" здолав ")+p.Victim+"  •  заберіть здобич");
++        }
++
++        // A relative spends arrows from the pantry. The game goes straight home, like every other yield.
++        internal void Loose(Relative r,Prey p,bool helps=false)
++        {
++            var store=StoreOf(r.Lot);
++            store.Take(Item.Arrow,1);
++            r.Shots++;
++            var from=r.transform.position+Vector3.up*1.4f+r.transform.forward*.6f;
++            int skill=LevelOf(r,Skill.Shooting);
++            float d=Vector3.Distance(from,p.Heart);
++            bool hit=luck()<hunt.Chance(skill,d,false);
++            float damage=hunt.Damage(hunt.bowDamage,skill,luck());
++            var to=hit?p.Heart:Landing(from,Quaternion.AngleAxis(luck()<.5?-7:7,Vector3.up)*(p.Heart-from).normalized,hunt.range);
++            Fly(from,to,hit?p:null,()=>
++            {
++                if(!hit || !p.Alive) return;
++                Practice(r,Skill.Shooting,hunt.hitXp);
++                if(helps) { Helped(r,p,damage); return; }
++                p.Hands.Add(r.Household);
++                p.Wound(damage,null);
++                if(p.Alive) return;
++                int n=p.TakeLoot(store);
++                while(p.Arrows>0 && store.Add(Item.Arrow,1)) p.Arrows--;
++                r.Collected+=n;
++                Herald(r.Lot,r.Name+" • уполював"+(r.feminine?"ла":"")+" "+p.Victim+", до "+(r.Lot<0?"комори":"скрині")+" +"+n);
++            });
++        }
++    }
++
++    // Shoots from afar when the pantry has a bow, otherwise runs in with the axe. The kill stays for the hero.
++    internal sealed class DefendTarget : IOrderTarget
++    {
++        readonly HamletServer host;
++        readonly Relative actor;
++        Prey foe;
++        float repath, ready, land=float.PositiveInfinity;
++        public Act Action=>Act.Defend;
++        public int MinimumAge=>16;
++        public bool Interruptible=>true;
++        public float Distance=>foe?Vector3.Distance(actor.transform.position,foe.transform.position):float.PositiveInfinity;
++        public DefendTarget(HamletServer host,Relative actor) { this.host=host; this.actor=actor; }
++
++        public bool Available(out string reason)
++        {
++            reason="Небезпека минула";
++            foe=host.Foe(actor);
++            return foe && actor.Agent.isOnNavMesh;
++        }
++        public bool Reserve(out string reason) { reason=null; return true; }
++        public Progress Approach(out string reason) { reason=null; return Progress.Done; }
++        public bool Begin(out string reason)
++        {
++            reason=null;
++            actor.Quarry=foe;
++            actor.Defending=true;
++            actor.Problem=null;
++            ready=Time.time+.5f;
++            return true;
++        }
++
++        public Progress Poll(out string reason)
++        {
++            reason="Небезпека минула";
++            var agent=actor.Agent;
++            if(!agent.isOnNavMesh) return Progress.Failed;
++            if(Time.time>=land)
++            {
++                land=float.PositiveInfinity;
++                if(foe && foe.Alive && Distance<3)
++                {
++                    host.Practice(actor,Skill.Melee,host.hunt.hitXp);
++                    if(!host.Parried(foe,actor)) host.Helped(actor,foe,host.MeleeDamage(actor,host.hunt.axeDamage,!foe.Faces(actor.transform.position)));
++                }
++            }
++            if(actor.Striking) return Progress.Running;
++            if(!foe || !foe.Alive || !foe.gameObject.activeSelf || host.Foe(actor)!=foe)
++            {
++                foe=host.Foe(actor);
++                if(!foe) return Progress.Done;
++                actor.Quarry=foe;
++            }
++            if(foe is Bandit && (actor.Spirit.Flees || host.Weak(actor))) { KeepAway(); return Progress.Running; }
++            if(foe is Bandit thief && host.Awaits(actor,thief)) { Gather(); return Progress.Running; }
++            bool bow=Distance>4.5f && Distance<host.hunt.relativeRange && host.StoreOf(actor.Lot)[Item.Bow]>0 && host.StoreOf(actor.Lot)[Item.Arrow]>0 &&
++                HamletServer.Sees(actor.transform.position+Vector3.up*1.4f,foe);
++            actor.Melee=!bow;
++            if(bow)
++            {
++                if(agent.hasPath) agent.ResetPath();
++                if(!actor.Aiming) { actor.Aiming=true; ready=Mathf.Max(ready,Time.time+.7f); }
++                if(Time.time<ready) return Progress.Running;
++                ready=Time.time+host.hunt.bowInterval/host.Stride;
++                host.Loose(actor,foe,true);
++                return Progress.Running;
++            }
++            actor.Aiming=false;
++            if(Distance<2.1f)
++            {
++                if(agent.hasPath) agent.ResetPath();
++                if(Time.time<ready) return Progress.Running;
++                ready=Time.time+host.hunt.axeInterval;
++                actor.StrikeUntil=Time.time+host.hunt.strikeTime;
++                actor.Strikes++;
++                land=Time.time+host.hunt.strikeLand;
++                return Progress.Running;
++            }
++            if(Time.time<repath) return Progress.Running;
++            repath=Time.time+.2f;
++            agent.isStopped=false;
++            if(NavMesh.SamplePosition(foe.transform.position,out var at,2,NavMesh.AllAreas)) agent.SetDestination(at.position);
++            return Progress.Running;
++        }
++        // Beside the chest, with the face to the danger.
++        void Gather()
++        {
++            actor.Aiming=actor.Melee=false;
++            var post=host.Hearth(actor.Lot).access.position;
++            var way=foe.transform.position-post;
++            way.y=0;
++            post+=way.normalized*2+Vector3.Cross(Vector3.up,way.normalized)*(actor.feminine?1.2f:-1.2f);
++            var agent=actor.Agent;
++            if(Vector3.Distance(actor.transform.position,post)<1.5f)
++            {
++                if(agent.hasPath) agent.ResetPath();
++                actor.transform.rotation=Quaternion.RotateTowards(actor.transform.rotation,Quaternion.LookRotation(way),360*Time.deltaTime);
++                return;
++            }
++            if(Time.time<repath) return;
++            repath=Time.time+.4f;
++            agent.isStopped=false;
++            if(NavMesh.SamplePosition(post,out var at,3,NavMesh.AllAreas)) agent.SetDestination(at.position);
++        }
++        void KeepAway()
++        {
++            actor.Aiming=actor.Melee=false;
++            if(Time.time<repath) return;
++            repath=Time.time+.5f;
++            var away=actor.transform.position-foe.transform.position;
++            away.y=0;
++            for(int turn=0;turn<180;turn+=30) for(int side=-1;side<2;side+=2)
++            {
++                var goal=actor.transform.position+Quaternion.Euler(0,turn*side,0)*away.normalized*5;
++                if(!NavMesh.SamplePosition(goal,out var at,1,NavMesh.AllAreas) || actor.Lot<0 && !host.hunt.land.Contains(new Vector2(goal.x,goal.z))) continue;
++                actor.Agent.isStopped=false;
++                actor.Agent.SetDestination(at.position);
++                return;
++            }
++        }
++        public void Complete()=>Interrupt();
++        public void Interrupt()
++        {
++            if(actor.Agent && actor.Agent.isOnNavMesh) actor.Agent.ResetPath();
++            actor.Quarry=null;
++            actor.Aiming=actor.Defending=actor.Melee=false;
++            actor.StrikeUntil=0;
++            foe=null;
++        }
++    }
++
++    // Follow the nearest boar, shoot from a distance, repeat until it falls.
++    internal sealed class HuntTarget : IOrderTarget
++    {
++        readonly HamletServer host;
++        readonly Relative actor;
++        Prey prey;
++        double repath, ready;
++        public Act Action=>Act.Work;
++        public int MinimumAge=>16;
++        public bool Interruptible=>true;
++        public float Distance=>prey?Vector3.Distance(actor.transform.position,prey.transform.position):float.PositiveInfinity;
++        public HuntTarget(HamletServer host,Relative actor) { this.host=host; this.actor=actor; }
++
++        public bool Available(out string reason)
++        {
++            reason="Немає настрою працювати";
++            if(host.Refuses(actor)) return false;
++            var store=host.StoreOf(actor.Lot);
++            reason=actor.Lot<0?"Покладіть до комори лук і стріли":"Покладіть до скрині лук і стріли";
++            if(!host.hunt || store[Item.Bow]==0 || store[Item.Arrow]==0) return false;
++            reason="Поблизу немає звірини";
++            prey=host.Game(actor);
++            return prey;
++        }
++        public bool Reserve(out string reason)
++        {
++            reason="Звір утік";
++            if(!prey || !prey.Alive || prey.Hunter && prey.Hunter!=actor) return false;
++            prey.Hunter=actor;
++            return true;
++        }
++        public Progress Approach(out string reason) { reason=null; return Progress.Done; }
++        public bool Begin(out string reason)
++        {
++            reason="Звір утік";
++            if(!prey || prey.Hunter!=actor) return false;
++            actor.Quarry=prey;
++            actor.Problem=null;
++            return true;
++        }
++
++        public Progress Poll(out string reason)
++        {
++            reason="Полювання перервано";
++            var agent=actor.Agent;
++            if(!prey || !agent.isOnNavMesh) return Progress.Failed;
++            if(!prey.Alive) return Progress.Done;
++            // Nobody runs after an animal to the end of the world.
++            if(host.FromHome(actor,prey)>host.hunt.herds.reach*1.4f) { reason="Звір утік"; return Progress.Failed; }
++            if(host.StoreOf(actor.Lot)[Item.Arrow]==0) { reason="Закінчилися стріли"; return Progress.Failed; }
++            double second=host.gameSecondsPerSecond*host.Speed;
++            bool close=Distance<host.hunt.relativeRange && HamletServer.Sees(actor.transform.position+Vector3.up*1.4f,prey);
++            if(!close)
++            {
++                actor.Aiming=false;
++                ready=host.Seconds+second*.9;
++                if(host.Seconds<repath) return Progress.Running;
++                repath=host.Seconds+second*.5;
++                agent.isStopped=false;
++                if(NavMesh.SamplePosition(prey.transform.position,out var at,2,NavMesh.AllAreas)) agent.SetDestination(at.position);
++                return Progress.Running;
++            }
++            if(agent.hasPath) agent.ResetPath();
++            actor.Aiming=true;
++            if(host.Seconds<ready) return Progress.Running;
++            ready=host.Seconds+second*host.hunt.bowInterval/host.Stride;
++            host.Loose(actor,prey);
++            return Progress.Running;
++        }
++        public void Complete()=>Interrupt();
++        public void Interrupt()
++        {
++            if(actor.Agent && actor.Agent.isOnNavMesh) actor.Agent.ResetPath();
++            if(prey && prey.Hunter==actor) prey.Hunter=null;
++            actor.Quarry=null;
++            actor.Aiming=false;
++            prey=null;
++        }
++    }
++}
+diff -ruN '--exclude=*.meta' conclusion/Assets/Scripts/World/Net/Company.cs SliceCheck/Assets/Scripts/World/Net/Company.cs
+--- conclusion/Assets/Scripts/World/Net/Company.cs	2026-12-29 15:33:19.904903400 +0100
++++ SliceCheck/Assets/Scripts/World/Net/Company.cs	2026-12-30 11:31:35.005987300 +0100
+@@ -37,7 +37,9 @@
+         Vector3 way;
+         bool run;
+         int jumps=-1;
+-        float heard;
++        float heard, late;
++        static int came;
++        readonly int odd=came++;
+         public uint Heard { get; private set; }
+ 
+         internal void Wish(in Step s)
+@@ -56,7 +58,11 @@
+         {
+             if(Time.time-heard>.5f || Fighter.Helpless) way=Vector3.zero;
+             if(Walks) Host.StandUp(Fighter);
+-            Host.Lead(Fighter,Legs,way,run,Time.deltaTime);
++            // In a crowd everybody takes one longer step in two frames, others see twenty places a second anyway.
++            late+=Time.deltaTime;
++            if(Link.Current && Link.Current.Crowded && ((Time.frameCount^odd)&1)!=0 && !Legs.Airborne && !Fighter.Drawing && late<.06f) return;
++            using(Gauge.At("walk")) Host.Lead(Fighter,Legs,way,run,late);
++            late=0;
+         }
+     }
+ 
+diff -ruN '--exclude=*.meta' conclusion/Assets/Scripts/World/Net/Dedicated.cs SliceCheck/Assets/Scripts/World/Net/Dedicated.cs
+--- conclusion/Assets/Scripts/World/Net/Dedicated.cs	2026-12-28 03:06:54.413362900 +0100
++++ SliceCheck/Assets/Scripts/World/Net/Dedicated.cs	2026-12-30 11:54:21.353667400 +0100
+@@ -47,14 +47,15 @@
+                 QualitySettings.vSyncCount=0;
+                 foreach(var c in Camera.allCameras) c.enabled=false;
+                 ushort port=ushort.TryParse(Word("-port"),out var p)?p:Link.Port;
+-                int seats=int.TryParse(Word("-seats"),out var s)?Mathf.Clamp(s,1,16):Seats;
++                int seats=int.TryParse(Word("-seats"),out var s)?Mathf.Clamp(s,1,Has("-trial")?200:16):Seats;
+                 if(Link.Serve(host,Word("-name") ?? "Хутір","0.0.0.0",port,seats) is {} why) { Debug.LogError(why); Application.Quit(1); return; }
++                if(Has("-trial") && int.TryParse(Word("-kin"),out var kin)) { try { host.Populate(kin); } catch(System.Exception e) { Debug.LogException(e); } Debug.Log($"SERVER relatives {host.family.Length} lots {host.land.lots.Length}"); }
+                 Debug.Log($"SERVER ready  port {port}  seats {seats}  day {host.Days+1}  saves {SaveFiles.Folder}");
+             }
+             if(Time.unscaledTime<next) return;
+             next=Time.unscaledTime+.5f;
+             if(!Has("-always")) host.Doze();
+-            Application.targetFrameRate=host.Asleep?10:60;
++            Application.targetFrameRate=host.Asleep?10:Link.Current && Link.Current.Crowded?40:60;
+             if(!File.Exists(Ending)) return;
+             enabled=false;
+             bool saved=host.Save(HamletServer.Owner);
+diff -ruN '--exclude=*.meta' conclusion/Assets/Scripts/World/Net/Gauge.cs SliceCheck/Assets/Scripts/World/Net/Gauge.cs
+--- conclusion/Assets/Scripts/World/Net/Gauge.cs	1970-01-01 01:00:00.000000000 +0100
++++ SliceCheck/Assets/Scripts/World/Net/Gauge.cs	2026-12-30 12:19:39.434532700 +0100
+@@ -0,0 +1,51 @@
++using System;
++using System.Collections.Generic;
++using System.Diagnostics;
++using UnityEngine;
++using Debug=UnityEngine.Debug;
++
++namespace Conclusion.World
++{
++    // CHECK COPY ONLY (47U). With -gauge the game writes every five seconds how long its frames were and what they were made of.
++    [DefaultExecutionOrder(-32000)]
++    public sealed class Gauge : MonoBehaviour
++    {
++        public static double Net; public static long Sent;
++        // Where the time of the scripts goes: using(Gauge.At("walk")) { ... }
++        static readonly SortedDictionary<string,(long sum,long most)> parts=new();
++        public readonly struct Part : IDisposable
++        {
++            readonly string name; readonly long began;
++            public Part(string n) { name=n; began=Stopwatch.GetTimestamp(); }
++            public void Dispose() { parts.TryGetValue(name,out var t); long d=Stopwatch.GetTimestamp()-began; parts[name]=(t.sum+d,Math.Max(t.most,d)); }
++        }
++        public static Part At(string name)=>new(name);
++        static readonly List<float> frames=new(), nets=new(), scripts=new();
++        internal static long Began;
++        float next, shot=20; int gc; TimeSpan cpu; double wall;
++
++        [RuntimeInitializeOnLoadMethod] static void Begin()
++        {
++            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-gauge")<0) return;
++            Application.SetStackTraceLogType(LogType.Log,StackTraceLogType.None);
++            DontDestroyOnLoad(new GameObject("Gauge",typeof(Gauge),typeof(GaugeEnd)));
++        }
++        void Update()
++        {
++            Began=Stopwatch.GetTimestamp();
++            frames.Add(Time.unscaledDeltaTime*1000);
++            if(Net>0) nets.Add((float)Net);
++            Net=0;
++            if(Link.Told("-shoot") is {} folder && Time.unscaledTime>shot) { shot=Time.unscaledTime+15; ScreenCapture.CaptureScreenshot(folder+"/client"+(int)shot+".png"); }
++            if(Time.unscaledTime<next) return;
++            using var me=Process.GetCurrentProcess();
++            double now=Time.realtimeSinceStartupAsDouble;
++            if(next>0) Debug.Log($"GAUGE t {now:0} people {(Link.Current?Link.Current.People:0)} frame {P(frames,.5f):0.0}/{P(frames,.95f):0.0}/{P(frames,.99f):0.0} net {P(nets,.5f):0.0}/{P(nets,.95f):0.0}/{P(nets,.99f):0.0} script {P(scripts,.5f):0.0}/{P(scripts,.95f):0.0}/{P(scripts,.99f):0.0} fps {frames.Count/(now-wall):0} sent KB/s {Sent/1024/(now-wall):0} cpu {(me.TotalProcessorTime-cpu).TotalSeconds/(now-wall)*100:0}% rss {me.WorkingSet64>>20} heap {GC.GetTotalMemory(false)>>20} gc {GC.CollectionCount(0)-gc}");
++            if(next>0) { var s="PARTS ms a frame^most "; foreach(var p in parts) s+=$" {p.Key} {p.Value.sum*1000.0/Stopwatch.Frequency/frames.Count:0.00}^{p.Value.most*1000.0/Stopwatch.Frequency:0}"; Debug.Log(s); }
++            parts.Clear();
++            next=Time.unscaledTime+5; wall=now; cpu=me.TotalProcessorTime; gc=GC.CollectionCount(0); Sent=0; frames.Clear(); nets.Clear(); scripts.Clear();
++        }
++        static float P(List<float> l,float s)=>Throng.Most(l,s);
++        internal static void End() { if(Began!=0) scripts.Add((Stopwatch.GetTimestamp()-Began)*1000f/Stopwatch.Frequency); }
++    }
++}
+diff -ruN '--exclude=*.meta' conclusion/Assets/Scripts/World/Net/GaugeEnd.cs SliceCheck/Assets/Scripts/World/Net/GaugeEnd.cs
+--- conclusion/Assets/Scripts/World/Net/GaugeEnd.cs	1970-01-01 01:00:00.000000000 +0100
++++ SliceCheck/Assets/Scripts/World/Net/GaugeEnd.cs	2026-12-30 11:00:05.392483100 +0100
+@@ -0,0 +1,5 @@
++using UnityEngine;
++namespace Conclusion.World
++{
++    [DefaultExecutionOrder(32000)] public sealed class GaugeEnd : MonoBehaviour { void LateUpdate()=>Gauge.End(); }
++}
+diff -ruN '--exclude=*.meta' conclusion/Assets/Scripts/World/Net/Kindred.cs SliceCheck/Assets/Scripts/World/Net/Kindred.cs
+--- conclusion/Assets/Scripts/World/Net/Kindred.cs	2026-12-28 17:28:17.004937100 +0100
++++ SliceCheck/Assets/Scripts/World/Net/Kindred.cs	2026-12-30 11:54:21.352667000 +0100
+@@ -126,6 +126,24 @@
+             KinRevision++;
+             return r;
+         }
++        // CHECK COPY ONLY (47U): many relatives with real minds to weigh them. They live at the lots of the map, twenty at each if need be.
++        internal void Populate(int n)
++        {
++            var dice=new System.Random(47);
++            var free=new List<int>();
++            for(int i=0;i<land.lots.Length;i++) if(!Taken(i) && EstateAt(i)==null) { free.Add(i); var e=Found(i,"bot"+(free.Count-1),"Рід "+free.Count); PlaceChest(i); e.Store.Add(Item.Food,50); }
++            if(free.Count==0) return;
++            for(int i=0;i<n;i++)
++            {
++                int lot=free[i%free.Count];
++                var l=land.lots[lot];
++                var r=Bring("trial-"+i,FreshName(i%2==0,dice),lot,i,i%2==0,new Vector3(l.at.x+dice.Next(-8,9),0,l.at.y+dice.Next(-8,9)));
++                r.job=i%2==0?SiteKind.Berries:SiteKind.Timber;
++                r.initialFood=Homes.food;
++                r.initialEnergy=Homes.rest;
++                Enlist(r,2+i,null);
++            }
++        }
+         void Enlist(Relative r,int index,PersonData past)
+         {
+             r.Spawn(this,1648+index,past);
+diff -ruN '--exclude=*.meta' conclusion/Assets/Scripts/World/Net/Link.cs SliceCheck/Assets/Scripts/World/Net/Link.cs
+--- conclusion/Assets/Scripts/World/Net/Link.cs	2026-12-29 15:33:20.753082400 +0100
++++ SliceCheck/Assets/Scripts/World/Net/Link.cs	2026-12-30 11:49:08.331875900 +0100
+@@ -18,7 +18,7 @@
+     [DefaultExecutionOrder(100)]
+     public sealed class Link : MonoBehaviour
+     {
+-        public const int Protocol=37, Most=8;
++        public const int Protocol=38, Most=8;
+         public const ushort Port=7777;
+         const int Limit=4<<20;
+         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
+@@ -31,7 +31,7 @@
+         public static int Revision { get; private set; }
+ 
+         [Serializable] sealed class Card { public int protocol; public string id, name; public byte side; }
+-        sealed class Member { public int stage=-1; public float reeled; public ulong client; public int slot; public string id, name; public Side side; public float asked, calm, told; public string purse, kin, folk; public float heard, met; public int board=-1; public Visitor who; }
++        sealed class Member { public int stage=-1; public float reeled; public ulong client; public int slot; public string id, name; public Side side; public float asked, calm, told; public string purse, kin, folk; public float heard, met; public int board=-1; public Visitor who; public double[] last={}; public int vital; }
+ 
+         Stage stage;
+         NetworkManager net;
+@@ -100,6 +100,7 @@
+             l.seats=seats;
+             l.server=name;
+             l.wire.SetConnectionData(true,"127.0.0.1",port,listen);
++            if(seats>16) l.wire.MaxPacketQueueSize=2048;
+             l.net.ConnectionApprovalCallback=l.Judge;
+             l.net.OnClientConnectedCallback+=l.Arrive;
+             l.net.OnClientDisconnectCallback+=l.Depart;
+@@ -219,7 +220,7 @@
+             var at=m.who.transform.position;
+             Send("world",client,w=>
+             {
+-                w.Write((byte)m.slot);
++                w.Write((ushort)m.slot);
+                 w.Write((byte)m.who.Look);
+                 Look.Put(w,at);
+                 Pack(w,JsonUtility.ToJson(host.Postcard()));
+@@ -246,13 +247,23 @@
+             if(!host) return;
+             host.Company.Clear();
+             foreach(var m in members) if(m.who) host.Company.Add((m.who.transform,m.name,m.slot));
++            unnamed=true;
++            Names();
++        }
++        // Many who come at once are told about in one list.
++        bool unnamed; float nextNames;
++        void Names()
++        {
++            if(!unnamed || Time.unscaledTime<nextNames) return;
++            unnamed=false;
++            nextNames=Time.unscaledTime+(members.Count>16?1:0);
+             SendAll("names",w=>
+             {
+                 w.Write(server ?? "");
+-                w.Write((byte)(seats+(server==null?1:0)));
+-                w.Write((byte)Seen);
+-                if(server==null) { w.Write((byte)0); w.Write((byte)0); w.Write(PlayerName); }
+-                foreach(var m in members) if(m.who) { w.Write((byte)m.slot); w.Write((byte)m.who.Look); w.Write(m.name); }
++                w.Write((ushort)(seats+(server==null?1:0)));
++                w.Write((ushort)Seen);
++                if(server==null) { w.Write((ushort)0); w.Write((byte)0); w.Write(PlayerName); }
++                foreach(var m in members) if(m.who) { w.Write((ushort)m.slot); w.Write((byte)m.who.Look); w.Write(m.name); }
+             });
+         }
+ 
+@@ -282,7 +293,7 @@
+                     Ask.Use=>host.Serve(m.who,r.ReadString()),
+                     Ask.Trade=>host.Serve(m.who,r.ReadByte(),r.ReadBoolean(),r.ReadInt32(),r.ReadInt32()),
+                     Ask.Hold=>host.Serve(m.who,(Item)r.ReadByte()),
+-                    Ask.Deal=>host.ServeDeal(m.who,r.ReadByte()),
++                    Ask.Deal=>host.ServeDeal(m.who,r.ReadUInt16()),
+                     Ask.Offer=>host.ServeOffer(m.who,(Item)r.ReadByte(),r.ReadInt32()),
+                     Ask.Agree=>host.ServeAgree(m.who,r.ReadInt32()),
+                     Ask.Quit=>host.ServeQuit(m.who),
+@@ -325,6 +336,7 @@
+                     _=>throw new InvalidDataException()
+                 };
+                 m.told=m.heard=m.met=0;
++                eager.Add(m);
+                 if(reply!=null) Note(m.who,reply);
+             });
+         }
+@@ -335,8 +347,12 @@
+         }
+         void Tell(Member m)
+         {
+-            if(Time.unscaledTime<m.told) return;
+-            m.told=Time.unscaledTime+.25f;
++            // A wound is told at once also in a crowd.
++            var f=m.who.Fighter;
++            int vital=(Mathf.RoundToInt(f.Health)*8+(int)f.Plight.State)*16+(int)f.faint;
++            if(Time.unscaledTime<m.told-(vital!=m.vital?.75f:0)) return;
++            m.vital=vital;
++            m.told=Time.unscaledTime+(Crowded?1:.25f);
+             var now=JsonUtility.ToJson(host.Describe(m.who));
+             if(now==m.purse) return;
+             m.purse=now;
+@@ -353,7 +369,7 @@
+         void TellKin(Member m)
+         {
+             if(Time.unscaledTime<m.heard) return;
+-            m.heard=Time.unscaledTime+.5f;
++            m.heard=Time.unscaledTime+(Crowded?1:.5f);
+             var news=host.News(m.who);
+             if(news.list.Length==0) return;
+             var now=JsonUtility.ToJson(news);
+@@ -366,7 +382,7 @@
+         void TellFolk(Member m)
+         {
+             if(Time.unscaledTime<m.met) return;
+-            m.met=Time.unscaledTime+1;
++            m.met=Time.unscaledTime+(Crowded?5:1);
+             var now=JsonUtility.ToJson(host.LetterFor(m.who));
+             if(now==m.folk) return;
+             m.folk=now;
+@@ -393,21 +409,46 @@
+         void LateUpdate()
+         {
+             if(stage!=Stage.Hosting || !host || Time.unscaledTime<nextLook) return;
+-            nextLook=Time.unscaledTime+SendEvery;
++            // A crowd is served in two halves, one after the other, so that no frame carries everything.
++            int halves=Crowded?2:1;
++            nextLook=Mathf.Max(nextLook+SendEvery/halves,Time.unscaledTime-SendEvery/2);
++            half=(half+1)%halves;
+             if(!members.Exists(m=>m.who)) { land=null; return; }
++            long since=System.Diagnostics.Stopwatch.GetTimestamp();
++            Post(halves);
++            Gauge.Net=(System.Diagnostics.Stopwatch.GetTimestamp()-since)*1000d/System.Diagnostics.Stopwatch.Frequency;
++        }
++        // Milliseconds of a tick for words [ТЕСТ].
++        const int Spare=3;
++        internal const int Few=48;
++        // In a crowd idle news go half as often. Whoever has just done something is answered at once anyway.
++        internal bool Crowded=>members.Count>Few;
++        int half;
++        int turn;
++        readonly HashSet<Member> eager=new();
++        void Words(Member m) { using(Gauge.At("n.own")) Tell(m); using(Gauge.At("n.kin")) TellKin(m); using(Gauge.At("n.board")) TellBoard(m); using(Gauge.At("n.folk")) TellFolk(m); }
++        void Post(int halves)
++        {
+             foreach(var m in members)
+             {
+-                if(!m.who) continue;
+-                Tell(m);
+-                TellKin(m);
+-                TellBoard(m);
+-                TellFolk(m);
++                if(!m.who || m.slot%halves!=half) continue;
+                 TellLine(m);
+-                Send("look",m.client,w=>
+-                {
+-                    w.Write(Time.unscaledTimeAsDouble); w.Write(host.Seconds); w.Write((byte)host.Abed); w.Write((byte)host.Playing); w.Write(host.Slumbers); w.Write(m.who.Heard); Look.Put(w,m.who.transform.position); w.Write(Picture(m.who));
+-                },NetworkDelivery.UnreliableSequenced);
++                List<byte[]> letters;
++                using(Gauge.At("n.box")) letters=Letterbox(m);
++                using(Gauge.At("n.send")) foreach(var letter in letters) Send("look",m.client,letter,NetworkDelivery.UnreliableSequenced);
+             }
++            // Words are heavier than places. Whoever has asked for something is answered at once, the rest in turn while there is time.
++            using(Gauge.At("n.eager")) foreach(var m in eager) if(m.who && members.Contains(m)) { if(Crowded) { using(Gauge.At("n.own")) Tell(m); } else Words(m); }
++            eager.Clear();
++            long began=System.Diagnostics.Stopwatch.GetTimestamp();
++            using(Gauge.At("n.words")) for(int k=0;k<members.Count;k++)
++            {
++                turn=(turn+1)%members.Count;
++                if(members[turn].who) Words(members[turn]);
++                if((System.Diagnostics.Stopwatch.GetTimestamp()-began)*1000>Spare*System.Diagnostics.Stopwatch.Frequency) break;
++            }
++            using(Gauge.At("n.names")) Names();
++            using var ground=Gauge.At("n.land");
+             // What somebody has just built is seen at once.
+             int works=host.BuildRevision+host.EstateRevision+host.KinRevision;
+             if(works!=seenWorks) { seenWorks=works; nextLand=0; }
+@@ -416,73 +457,163 @@
+             var now=JsonUtility.ToJson(host.Survey());
+             if(now==land) return;
+             land=now;
+-            SendAll("land",w=>Pack(w,now));
++            using var once=new MemoryStream(); using var pack=new BinaryWriter(once);
++            Pack(pack,now); pack.Flush();
++            var parcel=once.ToArray();
++            foreach(var m in members) if(m.who) Send("land",m.client,parcel);
+         }
+ 
+-        // Animals and people farther than this are lost in the haze, so a guest is not told about them. Keeps the letter in one packet.
++        // Animals and people farther than this are lost in the haze, so a guest is not told about them.
+         public const float Horizon=115;
+-        const int Packet=1180, Person=1+26;
+-        // What stands in the letter before the animals and after the people.
+-        const int Head=48;
+-        const byte Enough=255;
+-        readonly byte[] shown=new byte[32];
+-        internal byte[] Picture(Visitor who)
+-        {
+-            var eye=who.transform.position;
+-            using var s=new MemoryStream();
+-            using var w=new BinaryWriter(s);
+-            // The nearest animals first, as many as leave room for the players and his own family.
+-            int n=host.wild.Length, room=Packet-Head-(n+7)/8-(members.Count+1+host.family.Count(r=>r.Lot>=0 && r.Household==who.Key))*Person;
+-            around.Clear();
+-            for(int i=0;i<n;i++)
+-            {
+-                float d=(host.wild[i].transform.position-eye).sqrMagnitude;
+-                if(host.wild[i].gameObject.activeSelf && d<Horizon*Horizon) around.Add((d,i));
+-            }
+-            around.Sort();
+-            Array.Clear(shown,0,shown.Length);
+-            foreach(var (_,i) in around)
+-            {
+-                room-=Beast.Size+(host.wild[i] is Bandit?Person-1:Look.Small);
+-                if(room<0) break;
+-                shown[i>>3]|=(byte)(1<<(i&7));
+-            }
+-            w.Write((byte)n);
+-            w.Write(shown,0,(n+7)/8);
+-            for(int i=0;i<n;i++)
+-            {
+-                if((shown[i>>3]>>(i&7)&1)==0) continue;
+-                var p=host.wild[i];
+-                p.Describe().Write(w);
+-                if(p is Bandit) p.GetComponent<VillagerPose>().Seen.Write(w);
+-                else new Look{at=p.transform.position,turn=p.transform.eulerAngles.y}.WritePlace(w);
+-            }
+-            w.Write((byte)Seen);
+-            if(server==null) { w.Write((byte)0); host.player.GetComponent<VillagerPose>().Seen.Write(w); }
+-            foreach(var m in members) if(m.who) { w.Write((byte)m.slot); m.who.GetComponent<VillagerPose>().Seen.Write(w); }
+-            // His own family always, wherever it is. The neighbours from the nearest on, as long as there is room.
+-            around.Clear();
+-            for(int i=0;i<host.family.Length && i<Enough;i++)
+-            {
+-                var r=host.family[i];
+-                float d=r.Lot>=0 && r.Household==who.Key?-1:(r.transform.position-eye).sqrMagnitude;
+-                if(d<Horizon*Horizon) around.Add((d,i));
++        const int Packet=1180, Person=26;
++        // What stands in a letter besides those whom it tells about.
++        const int Head=43;
++        // A crowd does not fit into one letter. Then so many letters go at once, the near ones and the long unheard ones first [ТЕСТ].
++        const int Letters=2;
++        // Whoever was not named for so long in a crowd has gone out of sight, seconds.
++        const double Forgets=1;
++        const ushort Enough=ushort.MaxValue;
++        // Everybody is looked at once in a tick, however many are told about him.
++        sealed class Figure { public Vector3 at; public bool here; public byte[] look, beast; public Transform who; public VillagerPose pose; public float turn; public int cost; public string home; }
++        readonly List<Figure> beasts=new(), kinfolk=new(), players=new();
++        int glanced=-1;
++        // Where the player with this number stands in the list of players.
++        readonly int[] places=new int[256];
++        void Glance()
++        {
++            if(glanced==Time.frameCount) return;
++            glanced=Time.frameCount;
++            void Take(List<Figure> list,int i,Component who,bool person)
++            {
++                while(list.Count<=i) list.Add(new Figure());
++                var f=list[i];
++                f.look=f.beast=null; f.home=null; f.cost=2+Person;
++                f.here=who && who.gameObject.activeSelf;
++                if(!f.here) return;
++                if(f.who!=who.transform) { f.who=who.transform; f.pose=person?who.GetComponent<VillagerPose>():null; }
++                f.at=f.who.position;
+             }
+-            around.Sort();
+-            w.Flush();
+-            foreach(var (_,i) in around)
++            for(int i=0;i<host.wild.Length;i++)
+             {
+-                if(s.Length+Person>Packet) break;
+-                w.Write((byte)i);
+-                host.family[i].GetComponent<VillagerPose>().Seen.Write(w);
+-                w.Flush();
++                bool person=host.wild[i] is Bandit;
++                Take(beasts,i,host.wild[i],person);
++                beasts[i].cost=1+Beast.Size+(person?Person:Look.Small);
++                if(beasts[i].here && !person) beasts[i].turn=beasts[i].who.eulerAngles.y;
++            }
++            for(int i=0;i<host.family.Length;i++) { Take(kinfolk,i,host.family[i],true); if(host.family[i] is {} r && r && r.Lot>=0) kinfolk[i].home=r.Household; }
++            for(int i=0;i<members.Count;i++) { Take(players,i,members[i].who,true); places[members[i].slot]=i; }
++        }
++        readonly MemoryStream sheet=new();
++        BinaryWriter pen;
++        byte[] LookOf(Figure f)
++        {
++            if(f.look!=null) return f.look;
++            using var s=new MemoryStream(Person); using var w=new BinaryWriter(s);
++            f.pose.Seen.Write(w); w.Flush();
++            return f.look=s.ToArray();
++        }
++
++        byte[] BeastOf(int id)
++        {
++            if(beasts[id].beast!=null) return beasts[id].beast;
++            using var s=new MemoryStream(Beast.Size); using var w=new BinaryWriter(s);
++            host.wild[id].Describe().Write(w); w.Flush();
++            return beasts[id].beast=s.ToArray();
++        }
++
++        // When this player heard of everybody last. Animals first, then the families, then players by their numbers.
++        double[] Heard(Member m)
++        {
++            int n=host.wild.Length+host.family.Length+256;
++            if(m.last.Length<n) { m.last=new double[n]; Array.Fill(m.last,double.NegativeInfinity); }
++            return m.last;
++        }
++        float[] scores=new float[1024]; int[] order=new int[1024];
++        readonly List<int> chosen=new(), told=new();
++        readonly List<byte[]> post=new();
++
++        // Letters about whom this player sees. One is the rule: it names everybody, and whoever is missing in it is gone.
++        List<byte[]> Letterbox(Member m)
++        {
++            Glance();
++            post.Clear(); chosen.Clear(); told.Clear();
++            var eye=m.who.transform.position;
++            var last=Heard(m);
++            double now=Time.unscaledTimeAsDouble;
++            int wild=host.wild.Length, kin=host.family.Length, count=0, weight=Head;
++            void Offer(int id,float far,bool own,bool always)
++            {
++                if(count==order.Length) { Array.Resize(ref order,count*2); Array.Resize(ref scores,count*2); }
++                double age=Math.Min(60,now-last[id]);
++                // Players beyond the haze are only marks on the map.
++                float gain=own?6:far<12*12?8:far<30*30?4:far<60*60?2:far<Horizon*Horizon?1:.2f;
++                weight+=Cost(id);
++                // Whom he has just heard about waits, unless everybody fits.
++                if(always && far>=Horizon*Horizon && age<1 || far>=60*60 && age<.09f) { told.Add(id); return; }
++                scores[count]=-(float)age*gain;
++                order[count++]=id;
++            }
++            int Cost(int id)=>id<wild?beasts[id].cost:2+Person;
++            for(int i=0;i<wild;i++) if(beasts[i].here) { float d=(beasts[i].at-eye).sqrMagnitude; if(d<Horizon*Horizon) Offer(i,d,false,false); }
++            for(int i=0;i<kin;i++)
++            {
++                if(!kinfolk[i].here) continue;
++                bool own=kinfolk[i].home!=null && kinfolk[i].home==m.who.Key;
++                float d=(kinfolk[i].at-eye).sqrMagnitude;
++                if(own || d<Horizon*Horizon) Offer(wild+i,d,own,false);
+             }
++            if(server==null) weight+=2+Person;
++            for(int i=0;i<members.Count;i++) if(members[i].who) Offer(wild+kin+members[i].slot,(players[i].at-eye).sqrMagnitude,members[i]==m,true);
++            bool whole=weight<=Packet;
++            if(!whole) Array.Sort(scores,order,0,count);
++            else foreach(int id in told) { if(count==order.Length) { Array.Resize(ref order,count*2); Array.Resize(ref scores,count*2); } order[count++]=id; }
++            int room=Packet-Head-(server==null?2+Person:0), letters=1, left=room;
++            for(int k=0;k<count;k++)
++            {
++                int c=Cost(order[k]);
++                if(left<c) { if(++letters>Letters) break; Put(m,eye,false,wild,kin); chosen.Clear(); left=room; }
++                left-=c;
++                chosen.Add(order[k]);
++                last[order[k]]=now;
++            }
++            Put(m,eye,whole,wild,kin);
++            return post;
++        }
++        void Put(Member m,Vector3 eye,bool whole,int wild,int kin)
++        {
++            pen??=new BinaryWriter(sheet);
++            sheet.SetLength(0);
++            var w=pen;
++            w.Write(Time.unscaledTimeAsDouble); w.Write(host.Seconds); w.Write((ushort)host.Abed); w.Write((ushort)host.Playing); w.Write(host.Slumbers); w.Write(m.who.Heard); Look.Put(w,eye);
++            w.Write(whole);
++            int beastly=0, people=server==null?1:0;
++            foreach(int id in chosen) if(id<wild) beastly++; else if(id>=wild+kin) people++;
++            w.Write((byte)beastly);
++            foreach(int id in chosen)
++            {
++                if(id>=wild) continue;
++                w.Write((byte)id);
++                w.Write(BeastOf(id));
++                if(host.wild[id] is Bandit) w.Write(LookOf(beasts[id]));
++                else new Look{at=beasts[id].at-eye,turn=beasts[id].turn}.WritePlace(w);
++            }
++            w.Write((ushort)people);
++            if(server==null) { w.Write((ushort)0); host.player.GetComponent<VillagerPose>().Seen.Write(w); }
++            foreach(int id in chosen)
++            {
++                if(id<wild+kin) continue;
++                int slot=id-wild-kin;
++                w.Write((ushort)slot);
++                w.Write(LookOf(players[places[slot]]));
++            }
++            foreach(int id in chosen) if(id>=wild && id<wild+kin) { w.Write((ushort)(id-wild)); w.Write(LookOf(kinfolk[id-wild])); }
+             w.Write(Enough);
+             w.Flush();
+-            return s.ToArray();
++            post.Add(sheet.ToArray());
+         }
+-
+-        readonly List<(float far,int number)> around=new();
++        // For the tests: the first letter to somebody.
++        internal byte[] Picture(Visitor who)=>Pictures(who)[0];
++        internal List<byte[]> Pictures(Visitor who)=>Letterbox(members.Find(m=>m.who==who));
+ 
+         internal void Shot(int number,Vector3 from,Vector3 to,int prey,bool whole,float air)
+         {
+@@ -508,7 +639,7 @@
+         void Enter(ulong _,FastBufferReader data)
+         {
+             if(stage!=Stage.Joining) return;
+-            Open(data,r=>{ slot=r.ReadByte(); look=r.ReadByte(); start=Look.Point(r); world=JsonUtility.FromJson<SaveData>(Unpack(r)); });
++            Open(data,r=>{ slot=r.ReadUInt16(); look=r.ReadByte(); start=Look.Point(r); world=JsonUtility.FromJson<SaveData>(Unpack(r)); });
+             if(world==null || world.Problem()!=null) { News="Не вдалося прочитати світ господаря"; world=null; Close(); return; }
+             stage=Stage.Visiting;
+             Revision++;
+@@ -542,9 +673,9 @@
+             {
+                 server=r.ReadString();
+                 if(server!="") server=Clean(server);
+-                seats=r.ReadByte();
++                seats=r.ReadUInt16();
+                 names.Clear();
+-                for(int n=r.ReadByte();n>0;n--) { int who=r.ReadByte(); looks[who]=r.ReadByte(); names[who]=Clean(r.ReadString()); }
++                for(int n=r.ReadUInt16();n>0;n--) { int who=r.ReadUInt16(); looks[who]=r.ReadByte(); names[who]=Clean(r.ReadString()); }
+             });
+             Revision++;
+             if(host && host.Visiting) Greet();
+@@ -571,39 +702,45 @@
+                 strange=synced && Math.Abs(off-shift)>.25?strange+1:0;
+                 if(!synced || strange>10) { shift=off; strange=0; } else if(strange==0) shift+=(off-shift)*.05;
+                 host.SetClock(r.ReadDouble());
+-                host.Nightfall(r.ReadByte(),r.ReadByte(),r.ReadBoolean());
++                host.Nightfall(r.ReadUInt16(),r.ReadUInt16(),r.ReadBoolean());
+                 uint heard=r.ReadUInt32();
+                 var mine=Look.Point(r);
+-                if(r.ReadByte()!=host.wild.Length) throw new InvalidDataException();
+-                var here=r.ReadBytes((host.wild.Length+7)/8);
+-                for(int i=0;i<host.wild.Length;i++)
++                bool whole=r.ReadBoolean();
++                void See(Puppet p) => met[p]=t;
++                for(int n=r.ReadByte();n>0;n--)
+                 {
++                    int i=r.ReadByte();
++                    if(i>=host.wild.Length) throw new InvalidDataException();
+                     var p=host.wild[i];
+-                    if((here[i>>3]>>(i&7)&1)==0) { p.GetComponent<Puppet>().Push(t,default,default,true); continue; }
+                     var b=Beast.Read(r);
+-                    p.GetComponent<Puppet>().Push(t,p is Bandit?Look.Read(r):Look.ReadPlace(r),b);
++                    var l=p is Bandit?Look.Read(r):Look.ReadPlace(r);
++                    if(p is not Bandit) l.at+=mine;
++                    var puppet=p.GetComponent<Puppet>();
++                    puppet.Push(t,l,b);
++                    See(puppet);
+                 }
+-                for(int n=r.ReadByte();n>0;n--)
++                for(int n=r.ReadUInt16();n>0;n--)
+                 {
+-                    int who=r.ReadByte();
++                    int who=r.ReadUInt16();
+                     var l=Look.Read(r);
+                     if(who==slot || !names.ContainsKey(who)) continue;
+                     if(!others.TryGetValue(who,out var o)) { others[who]=o=host.Welcome(who,looks[who],l.at,false).GetComponent<Puppet>(); Greet(); }
+                     if(RestAt(l) is {} place) o.Bed=place;
+                     o.Push(t,l);
+                 }
+-                foreach(var p in host.family) unseen.Add(p);
+-                for(int n;(n=r.ReadByte())!=Enough;)
++                for(int n;(n=r.ReadUInt16())!=Enough;)
+                 {
+                     var l=Look.Read(r);
+                     // The letter about a newcomer may still be on its way.
+                     if(n>=host.family.Length || !host.family[n].TryGetComponent<Puppet>(out var puppet)) continue;
+                     if(RestAt(l) is {} place) puppet.Bed=place;
+                     puppet.Push(t,l);
+-                    unseen.Remove(host.family[n]);
++                    See(puppet);
+                 }
+-                foreach(var p in unseen) if(p.TryGetComponent<Puppet>(out var away)) away.Push(t,default,default,true);
+-                unseen.Clear();
++                // A letter that names everybody says by silence who is gone. In a crowd it takes a while.
++                void Miss(Component c) { if(c.TryGetComponent<Puppet>(out var p) && (!met.TryGetValue(p,out var at) || (whole?at<t:t-at>Forgets))) p.Push(t,default,default,true); }
++                foreach(var p in host.wild) Miss(p);
++                foreach(var p in host.family) Miss(p);
+                 Correct(heard,mine);
+                 synced=true;
+             });
+@@ -648,7 +785,7 @@
+                 if(host && host.Visiting) host.Redraw(l); else late=l;
+             });
+         }
+-        readonly HashSet<Relative> unseen=new();
++        readonly Dictionary<Puppet,double> met=new();
+         KinLetter kin;
+         void Hearken(ulong _,FastBufferReader data)
+         {
+@@ -696,7 +833,7 @@
+         void Beg(Action<BinaryWriter> what) { if(stage==Stage.Visiting) Send("ask",NetworkManager.ServerClientId,what); }
+         internal void AskUse(string place) => Beg(w=>{ w.Write((byte)Ask.Use); w.Write(place); });
+         internal void AskTrade(int index,bool buy,int quantity,int revision) => Beg(w=>{ w.Write((byte)Ask.Trade); w.Write((byte)index); w.Write(buy); w.Write(quantity); w.Write(revision); });
+-        internal void AskDeal(int slot) => Beg(w=>{ w.Write((byte)Ask.Deal); w.Write((byte)slot); });
++        internal void AskDeal(int slot) => Beg(w=>{ w.Write((byte)Ask.Deal); w.Write((ushort)slot); });
+         internal void AskOffer(Item item,int n) => Beg(w=>{ w.Write((byte)Ask.Offer); w.Write((byte)item); w.Write(n); });
+         internal void AskAgree(int revision) => Beg(w=>{ w.Write((byte)Ask.Agree); w.Write(revision); });
+         internal void AskQuit() => Beg(w=>w.Write((byte)Ask.Quit));
+@@ -768,9 +905,13 @@
+             using var w=new BinaryWriter(s);
+             fill(w);
+             w.Flush();
+-            var bytes=s.ToArray();
++            Send(what,to,s.ToArray(),how);
++        }
++        void Send(string what,ulong to,byte[] bytes,NetworkDelivery how=NetworkDelivery.ReliableFragmentedSequenced)
++        {
+             using var buffer=new FastBufferWriter(bytes.Length,Allocator.Temp,bytes.Length+16);
+             buffer.WriteBytesSafe(bytes);
++            Gauge.Sent+=bytes.Length;
+             net.CustomMessagingManager.SendNamedMessage(what,to,buffer,how);
+         }
+         // Whatever comes over the wire may be broken. A bad message is dropped as a whole.
+@@ -790,6 +931,8 @@
+             w.Write((int)s.Length);
+             w.Write(s.ToArray());
+         }
++        // What stands between the clock and the own place in the head of a letter (47U, for Throng).
++        internal static void Skip(BinaryReader r) { r.ReadUInt16(); r.ReadUInt16(); r.ReadBoolean(); r.ReadUInt32(); }
+         internal static int Weight(string text) { using var s=new MemoryStream(); using var w=new BinaryWriter(s); Pack(w,text); return (int)s.Length; }
+         internal static string Unpack(BinaryReader r)
+         {
+diff -ruN '--exclude=*.meta' conclusion/Assets/Scripts/World/Net/Throng.cs SliceCheck/Assets/Scripts/World/Net/Throng.cs
+--- conclusion/Assets/Scripts/World/Net/Throng.cs	1970-01-01 01:00:00.000000000 +0100
++++ SliceCheck/Assets/Scripts/World/Net/Throng.cs	2026-12-30 11:49:08.295833900 +0100
+@@ -0,0 +1,216 @@
++using System;
++using System.Collections.Generic;
++using System.IO;
++using System.Linq;
++using System.Text;
++using Unity.Collections;
++using Unity.Netcode;
++using Unity.Netcode.Transports.UTP;
++using UnityEngine;
++
++namespace Conclusion.World
++{
++    // CHECK COPY ONLY (47U). Many players of the real protocol in one process, without a world of their own.
++    //   Conclusion.exe -batchmode -nographics -crowd 50 [-first 0] [-play spread|market|gate] [-join 127.0.0.1] [-port 7777] [-lag 100] [-loss 0.02] [-churn 20] [-pace 0.1]
++    public sealed class Throng : MonoBehaviour
++    {
++        internal sealed class Bot
++        {
++            public int n;
++            public NetworkManager net;
++            public bool world, dead;
++            public double asked, joined, lastLook=-1, act=-1;
++            public Vector3 at, start, goal, before;
++            public uint said;
++            public float nextSay, nextGoal, nextAct;
++            public bool axe; public int acts, revision;
++            public readonly Dictionary<int,double> seen=new();
++        }
++        static HashSet<int> bandits=new();
++        static Vector3 stall;
++        int asked, traded, denied;
++
++        static string Word(string k)=>Link.Told(k);
++        static float Num(string k,float other)=>float.TryParse(Word(k),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var v)?v:other;
++
++        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Begin()
++        {
++            if(Word("-crowd")==null) return;
++            var wild=FindAnyObjectByType<HamletServer>().wild;
++            stall=FindAnyObjectByType<HamletServer>().trader.access.position;
++            for(int i=0;i<wild.Length;i++) if(wild[i] is Bandit) bandits.Add(i);
++            foreach(var g in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects()) DestroyImmediate(g);
++            Resources.UnloadUnusedAssets();
++            Application.targetFrameRate=60;
++            QualitySettings.vSyncCount=0;
++            Application.runInBackground=true;
++            Application.SetStackTraceLogType(LogType.Log,StackTraceLogType.None);
++            DontDestroyOnLoad(new GameObject("Crowd",typeof(Throng)));
++        }
++
++        readonly List<Bot> bots=new();
++        readonly List<float> gaps=new(), acks=new(), entries=new();
++        internal static readonly List<float> Ages=new();
++        readonly List<(double due,Action what)> later=new();
++        System.Random dice;
++        int count, first, lost, refused; long bytes, looks; float nextBirth, nextTold, began; string scene; bool churned;
++        float lag, loss;
++
++        void Start()
++        {
++            count=(int)Num("-crowd",8); first=(int)Num("-first",0); scene=Word("-play") ?? "spread"; lag=Num("-lag",0)/1000; loss=Num("-loss",0);
++            dice=new System.Random(47+first); began=Time.unscaledTime;
++        }
++
++        void Birth(Bot b)
++        {
++            var g=new GameObject("Bot "+b.n); g.SetActive(false); g.transform.SetParent(transform);
++            g.transform.SetParent(null); DontDestroyOnLoad(g);
++            var wire=g.AddComponent<UnityTransport>();
++            b.net=g.AddComponent<NetworkManager>();
++            var card="{\"protocol\":"+Link.Protocol+",\"id\":\"bot"+b.n+"\",\"name\":\"Гравець"+b.n+"\",\"side\":"+(b.n%4==3?1:0)+"}";
++            b.net.NetworkConfig=new NetworkConfig{NetworkTransport=wire,EnableSceneManagement=false,ForceSamePrefabs=false,ConnectionApproval=true,ConnectionData=Encoding.UTF8.GetBytes(card)};
++            wire.ConnectTimeoutMS=1000; wire.MaxConnectAttempts=10;
++            wire.SetConnectionData(true,Word("-join") ?? "127.0.0.1",(ushort)Num("-port",7777));
++            g.SetActive(true);
++            b.dead=b.world=false; b.asked=Time.realtimeSinceStartupAsDouble; b.lastLook=-1; b.act=-1; b.seen.Clear(); b.said=0;
++            var net=b.net;
++            net.OnClientDisconnectCallback+=_=>
++            {
++                if(b.dead || b.net!=net) return;
++                b.dead=true;
++                if(b.world) lost++; else refused++;
++                Debug.Log($"CROWD bot {b.n} {(b.world?"lost":"refused")}: {net.DisconnectReason}");
++            };
++            net.StartClient();
++            var post=net.CustomMessagingManager;
++            foreach(var quiet in new[]{"names","land","arrow","picked","kin","board","folk","line"}) post.RegisterNamedMessageHandler(quiet,(_,r)=>bytes+=r.Length-r.Position);
++            post.RegisterNamedMessageHandler("world",(_,r)=>
++            {
++                bytes+=r.Length-r.Position; b.world=true; b.joined=Time.realtimeSinceStartupAsDouble; entries.Add((float)(b.joined-b.asked)*1000);
++            });
++            BinaryReader All(FastBufferReader r) { var all=new byte[r.Length-r.Position]; bytes+=all.Length; r.ReadBytesSafe(ref all,all.Length); return new BinaryReader(new MemoryStream(all)); }
++            post.RegisterNamedMessageHandler("note",(_,r)=>
++            {
++                var said=All(r).ReadString();
++                if(said.Contains("монет")) traded++; else if(said.Contains("Ціна") || said.Contains("прилавк") || said.Contains("Немає") || said.Contains("Недостатньо")) denied++;
++            });
++            post.RegisterNamedMessageHandler("own",(_,r)=>
++            {
++                b.revision=JsonUtility.FromJson<Purse>(Link.Unpack(All(r))).revision;
++                if(b.act>=0) { acks.Add((float)(Time.realtimeSinceStartupAsDouble-b.act)*1000+lag*500); b.act=-1; }
++            });
++            post.RegisterNamedMessageHandler("look",(_,data)=>
++            {
++                int n=data.Length-data.Position; bytes+=n;
++                if(loss>0 && dice.NextDouble()<loss) return;
++                var part=new byte[n]; data.ReadBytesSafe(ref part,n);
++                using var r=new BinaryReader(new MemoryStream(part));
++                double t=r.ReadDouble(), now=Time.realtimeSinceStartupAsDouble;
++                r.ReadDouble();
++                Link.Skip(r);
++                b.at=Look.Point(r);
++                if(b.start==default) b.start=b.at;
++                if(b.lastLook>=0 && t>b.lastLook) gaps.Add((float)(t-b.lastLook)*1000);
++                if(t>b.lastLook) { b.lastLook=t; looks++; }
++                bool whole=r.ReadBoolean();
++                void See(int id,Vector3 at)
++                {
++                    if((at-b.at).sqrMagnitude<30*30) { if(b.seen.TryGetValue(id,out var old) && t>old && t-old<5) Ages.Add((float)(t-old)*1000); b.seen[id]=t; }
++                    else b.seen.Remove(id);
++                }
++                // Animals need the kinds of the world, so only people are followed. They stand after the animals.
++                for(int k=r.ReadByte();k>0;k--) { int id=r.ReadByte(); Beast.Read(r); if(bandits.Contains(id)) Look.Read(r); else Look.ReadPlace(r); }
++                for(int k=r.ReadUInt16();k>0;k--) { int id=r.ReadUInt16(); See(id,Look.Read(r).at); }
++                for(int k;(k=r.ReadUInt16())!=ushort.MaxValue;) See(1000+k,Look.Read(r).at);
++            });
++        }
++
++        void Tell(Bot b,string what,Action<BinaryWriter> fill,NetworkDelivery how)
++        {
++            using var s=new MemoryStream(); using var w=new BinaryWriter(s); fill(w); w.Flush();
++            var all=s.ToArray();
++            void Go()
++            {
++                if(b.dead || !b.net || !b.net.IsConnectedClient) return;
++                using var buffer=new FastBufferWriter(all.Length,Allocator.Temp,all.Length+16);
++                buffer.WriteBytesSafe(all);
++                b.net.CustomMessagingManager.SendNamedMessage(what,NetworkManager.ServerClientId,buffer,how);
++            }
++            if(lag<=0) { Go(); return; }
++            if(how==NetworkDelivery.UnreliableSequenced && dice.NextDouble()<loss) return;
++            later.Add((Time.realtimeSinceStartupAsDouble+lag,Go));
++        }
++
++        void Goal(Bot b)
++        {
++            float Any(float r)=>(float)(dice.NextDouble()*2-1)*r;
++            b.goal=scene switch
++            {
++                "market"=>stall+new Vector3(Any(14),0,Any(14)),
++                "stall"=>stall+new Vector3(Any(1),0,Any(1)),
++                "gate"=>new Vector3(Any(3),0,30+Any(3)),
++                _=>Quaternion.Euler(0,b.n*137.5f,0)*Vector3.forward*(40+b.n%50*6)+new Vector3(Any(25),0,Any(25))
++            }+(scene=="spread"?b.start:Vector3.zero);
++        }
++
++        void Update()
++        {
++            float now=Time.unscaledTime;
++            if(bots.Count<count && now>=nextBirth)
++            {
++                nextBirth=now+Num("-pace",.1f);
++                var b=new Bot{n=first+bots.Count}; bots.Add(b); Birth(b);
++            }
++            for(int i=0;i<later.Count;) if(later[i].due<=Time.realtimeSinceStartupAsDouble) { var go=later[i].what; later.RemoveAt(i); go(); } else i++;
++            int churn=(int)Num("-churn",0);
++            if(churn>0 && !churned && now-began>Num("-churnat",60))
++            {
++                churned=true;
++                foreach(var b in bots.Take(churn)) { b.dead=true; b.net.Shutdown(); Destroy(b.net.gameObject,1); }
++                StartCoroutine(Again(churn));
++            }
++            foreach(var b in bots)
++            {
++                if(b.dead || !b.world || !b.net.IsConnectedClient) continue;
++                if(now>=b.nextGoal || (b.goal-b.at).sqrMagnitude<9 && scene=="spread") { b.nextGoal=now+6+(float)dice.NextDouble()*8; Goal(b); }
++                if(now>=b.nextSay)
++                {
++                    b.nextSay=now+.033f;
++                    var way=b.goal-b.at; way.y=0; way=way.sqrMagnitude>1?way.normalized:Vector3.zero;
++                    b.said++;
++                    Tell(b,"step",w=>{ w.Write(b.said); w.Write(way.x); w.Write(way.z); w.Write(b.n%3==0); w.Write((byte)0); w.Write(false); },NetworkDelivery.UnreliableSequenced);
++                }
++                if(now>=b.nextAct)
++                {
++                    if(b.nextAct>0)
++                    {
++                        // Takes the axe in hand and puts it away: the server answers with a new purse.
++                        // Between them he strikes at the air and buys or sells one thing.
++                        int k=b.acts++%4;
++                        if(k==1) Tell(b,"ask",w=>w.Write((byte)9),NetworkDelivery.ReliableFragmentedSequenced);
++                        else if(k==3) { asked++; Tell(b,"ask",w=>{ w.Write((byte)1); w.Write((byte)(b.n%4)); w.Write(b.acts%8<4); w.Write(1); w.Write(b.revision); },NetworkDelivery.ReliableFragmentedSequenced); }
++                        else { b.axe=!b.axe; b.act=Time.realtimeSinceStartupAsDouble; Tell(b,"ask",w=>{ w.Write((byte)2); w.Write((byte)(b.axe?Item.Axe:Item.Count)); },NetworkDelivery.ReliableFragmentedSequenced); }
++                    }
++                    b.nextAct=now+4+(float)dice.NextDouble()*2;
++                }
++            }
++            if(now<nextTold) return;
++            if(nextTold>0)
++            {
++                int live=bots.Count(b=>b.world && !b.dead);
++                Debug.Log($"CROWD t {now-began:0} live {live}/{count} lost {lost} refused {refused} looks/s {looks/5f/Mathf.Max(1,live):0.0} KB/s each {bytes/5120f/Mathf.Max(1,live):0.0} gap {Most(gaps,.5f):0}/{Most(gaps,.95f):0}/{Most(gaps,.99f):0} ack {Most(acks,.5f):0}/{Most(acks,.95f):0} n {acks.Count} age {Most(Ages,.5f):0}/{Most(Ages,.95f):0}/{Most(Ages,.99f):0} entry {Most(entries,.5f):0}/{Most(entries,.95f):0} trade {traded}/{asked} no {denied} fps {1/Time.smoothDeltaTime:0} span {Span():0}");
++            }
++            nextTold=now+5; gaps.Clear(); acks.Clear(); Ages.Clear(); bytes=looks=0;
++        }
++        float Span() { var l=bots.Where(b=>b.world && !b.dead).ToArray(); return l.Length<2?0:l.Max(b=>(b.at-l[0].at).magnitude); }
++        System.Collections.IEnumerator Again(int n)
++        {
++            yield return new WaitForSecondsRealtime(3);
++            entries.Clear();
++            Debug.Log("CROWD "+n+" come back at once");
++            foreach(var b in bots.Take(n)) Birth(b);
++        }
++        internal static float Most(List<float> l,float share) { if(l.Count==0) return -1; l.Sort(); return l[Mathf.Clamp(Mathf.CeilToInt(share*l.Count)-1,0,l.Count-1)]; }
++    }
++}
+diff -ruN '--exclude=*.meta' conclusion/Assets/Scripts/World/Net/Walker.cs SliceCheck/Assets/Scripts/World/Net/Walker.cs
+--- conclusion/Assets/Scripts/World/Net/Walker.cs	2026-12-27 22:14:29.256078400 +0100
++++ SliceCheck/Assets/Scripts/World/Net/Walker.cs	2026-12-30 11:26:36.479964700 +0100
+@@ -37,7 +37,9 @@
+         // A long frame goes in short steps, otherwise a stutter in the middle of a jump throws a person onto the roof.
+         public void Move(CharacterController body,Vector3 velocity,float gravity,float dt)
+         {
+-            for(int i=0;i<16 && dt>1/30f;i++,dt-=1/30f) Step(body,velocity,gravity,1/30f);
++            // On the ground a step may be longer: a full server must not work twice as much when it is late.
++            float longest=Airborne || velocity.sqrMagnitude>49?1/30f:1/19f;
++            for(int i=0;i<16 && dt>longest;i++,dt-=longest) Step(body,velocity,gravity,longest);
+             Step(body,velocity,gravity,dt);
+         }
+         void Step(CharacterController body,Vector3 velocity,float gravity,float dt)
+diff -ruN '--exclude=*.meta' conclusion/Assets/Scripts/World/VillagerPose.cs SliceCheck/Assets/Scripts/World/VillagerPose.cs
+--- conclusion/Assets/Scripts/World/VillagerPose.cs	2026-12-28 20:37:48.762396100 +0100
++++ SliceCheck/Assets/Scripts/World/VillagerPose.cs	2026-12-30 11:23:18.510295500 +0100
+@@ -60,7 +60,8 @@
+             };
+         }
+ 
+-        void LateUpdate()
++        void LateUpdate() { using(Gauge.At("pose")) Late(); }
++        void Late()
+         {
+             if(!animator) return;
+             if(post) { Pose(); return; }
+diff -ruN '--exclude=*.meta' conclusion/Assets/Tests/PlayMode/CrowdWirePlayTests.cs SliceCheck/Assets/Tests/PlayMode/CrowdWirePlayTests.cs
+--- conclusion/Assets/Tests/PlayMode/CrowdWirePlayTests.cs	1970-01-01 01:00:00.000000000 +0100
++++ SliceCheck/Assets/Tests/PlayMode/CrowdWirePlayTests.cs	2026-12-30 11:41:54.821668200 +0100
+@@ -0,0 +1,83 @@
++using System.Collections;
++using System.Collections.Generic;
++using System.IO;
++using System.Linq;
++using Conclusion.World;
++using NUnit.Framework;
++using Unity.Netcode;
++using UnityEngine;
++using UnityEngine.TestTools;
++
++// 47U: what a player is told when more people stand around him than fit into one letter.
++public class CrowdWirePlayTests : WirePlay
++{
++    Visitor Man(string id)=>host.Company.Select(c=>c.who.GetComponent<Visitor>()).First(v=>v.Name==id);
++    static (bool whole,List<int> people) Read(byte[] letter)
++    {
++        using var r=new BinaryReader(new MemoryStream(letter));
++        r.ReadDouble(); r.ReadDouble(); r.ReadBytes(5); r.ReadUInt32(); r.ReadBytes(12);
++        bool whole=r.ReadBoolean();
++        for(int k=r.ReadByte();k>0;k--) { int i=r.ReadByte(); Beast.Read(r); if(Object.FindAnyObjectByType<HamletServer>().wild[i] is Bandit) Look.Read(r); else Look.ReadPlace(r); }
++        var people=new List<int>();
++        for(int n=r.ReadUInt16();n>0;n--) { people.Add(r.ReadUInt16()); Look.Read(r); }
++        while(r.ReadUInt16()!=ushort.MaxValue) Look.Read(r);
++        Assert.AreEqual(letter.Length,r.BaseStream.Position,"Every letter can be read without the others");
++        return (whole,people);
++    }
++
++    [UnityTest,Timeout(120000)] public IEnumerator ACrowdComesInPartsAndNobodyIsForgotten()
++    {
++        const int Many=60;
++        Link.Close();
++        yield return Until(()=>!GameObject.Find("Link"),5);
++        Assert.IsNull(Link.Serve(host,"Ярмарок","127.0.0.1",Port,Many));
++        var all=new List<NetworkManager>();
++        for(int i=0;i<Many;i++) { all.Add(Guest("c"+i)); if(i%4==3) yield return null; }
++        yield return Until(()=>host.Company.Count==Many,30);
++        Assert.AreEqual(Many,host.Company.Count);
++        for(int i=0;i<Many;i++) Put(Man("c"+i),host.trader.access.position+new Vector3(i%8-3.5f,0,i/8-3.5f)*1.5f);
++        yield return null;
++
++        var eye=Man("c0");
++        var heard=new HashSet<int>();
++        float began=Time.unscaledTime;
++        while(heard.Count<Many && Time.unscaledTime-began<2)
++        {
++            var letters=Link.Current.Pictures(eye);
++            Assert.LessOrEqual(letters.Count,2);
++            foreach(var l in letters)
++            {
++                Assert.LessOrEqual(l.Length,1180,"One packet");
++                var (whole,people)=Read(l);
++                Assert.False(whole,"A part does not say that the others are gone");
++                Assert.AreEqual(people.Count,people.Distinct().Count());
++                heard.UnionWith(people);
++            }
++            yield return null;
++        }
++        Assert.AreEqual(Many,heard.Count,"Everybody is told about, the long unheard ones first");
++        Assert.Less(Time.unscaledTime-began,1);
++
++        // One more than there are seats does not come in, and nobody falls out because of it.
++        var extra=Guest("late");
++        yield return Until(()=>!string.IsNullOrEmpty(extra.DisconnectReason),10);
++        StringAssert.Contains("немає",extra.DisconnectReason.ToLower());
++        // An older game is not let in either.
++        all[^1].Shutdown();
++        yield return Until(()=>host.Company.Count==Many-1,10);
++        var old=Guest("old",Link.Protocol-1);
++        yield return Until(()=>!string.IsNullOrEmpty(old.DisconnectReason),10);
++        Assert.IsNotEmpty(old.DisconnectReason);
++        Assert.AreEqual(Many-1,host.Company.Count);
++
++        // When the crowd is gone, one whole letter is enough again.
++        foreach(var g in all.Skip(5)) g.Shutdown();
++        yield return Until(()=>host.Company.Count==5,20);
++        Put(eye,host.land.Rest(host.trader.access.position));
++        yield return null;
++        var few=Link.Current.Pictures(eye);
++        Assert.AreEqual(1,few.Count);
++        Assert.True(Read(few[0]).whole);
++        Assert.AreEqual(5,Read(few[0]).people.Count);
++    }
++}
+diff -ruN '--exclude=*.meta' conclusion/Assets/Tests/PlayMode/KindredPlayTests.cs SliceCheck/Assets/Tests/PlayMode/KindredPlayTests.cs
+--- conclusion/Assets/Tests/PlayMode/KindredPlayTests.cs	2026-12-28 16:53:22.973864800 +0100
++++ SliceCheck/Assets/Tests/PlayMode/KindredPlayTests.cs	2026-12-30 11:41:35.894712900 +0100
+@@ -298,7 +298,7 @@
+         {
+             var letter=Link.Current.Picture(Man(n));
+             Assert.Less(letter.Length,1250,"One packet");
+-            Assert.AreEqual(255,letter[^1]);
++            Assert.AreEqual(ushort.MaxValue,letter[^1]*256+letter[^2]);
+         }
+     }
+ 
+diff -ruN '--exclude=*.meta' conclusion/Assets/Tests/PlayMode/TogetherPlayTests.cs SliceCheck/Assets/Tests/PlayMode/TogetherPlayTests.cs
+--- conclusion/Assets/Tests/PlayMode/TogetherPlayTests.cs	2026-12-28 19:58:39.345056500 +0100
++++ SliceCheck/Assets/Tests/PlayMode/TogetherPlayTests.cs	2026-12-30 11:48:31.805279900 +0100
+@@ -75,15 +75,14 @@
+             var raw=new byte[size];
+             data.ReadBytesSafe(ref raw,size);
+             using var r=new BinaryReader(new MemoryStream(raw));
+-            r.ReadDouble(); r.ReadDouble(); r.ReadBytes(3); r.ReadUInt32(); r.ReadBytes(12);
+-            all=r.ReadByte();
+-            int seen=0;
+-            var mask=r.ReadBytes((all+7)/8);
+-            for(int i=0;i<all;i++) if((mask[i>>3]>>(i&7)&1)!=0) { Beast.Read(r); if(host.wild[i] is Bandit) Look.Read(r); else Look.ReadPlace(r); seen++; }
+-            near=seen;
+-            for(int n=r.ReadByte();n>0;n--) { r.ReadByte(); Look.Read(r); }
++            r.ReadDouble(); r.ReadDouble(); r.ReadBytes(5); r.ReadUInt32(); r.ReadBytes(12);
++            Assert.True(r.ReadBoolean(),"A few people fit into one letter");
++            int seen=r.ReadByte();
++            for(int k=0;k<seen;k++) { int i=r.ReadByte(); Beast.Read(r); if(host.wild[i] is Bandit) Look.Read(r); else Look.ReadPlace(r); }
++            near=seen; all=host.wild.Length;
++            for(int n=r.ReadUInt16();n>0;n--) { r.ReadUInt16(); Look.Read(r); }
+             people=0;
+-            while(r.ReadByte()!=255) { Look.Read(r); people++; }
++            while(r.ReadUInt16()!=ushort.MaxValue) { Look.Read(r); people++; }
+         });
+         yield return Until(()=>host.Company.Count==1 && all>0,10);
+         int Near(Vector3 eye)=>host.wild.Count(p=>p.gameObject.activeSelf && Vector3.Distance(p.transform.position,eye)<Link.Horizon);
+@@ -121,7 +120,7 @@
+         string place=null, note=null; int room=0, people=0, first=-1;
+         var anna=Guest("anna");
+         BinaryReader Read(FastBufferReader r) { var b=new byte[r.Length-r.Position]; r.ReadBytesSafe(ref b,b.Length); return new BinaryReader(new MemoryStream(b)); }
+-        anna.CustomMessagingManager.RegisterNamedMessageHandler("names",(_,data)=>{ var r=Read(data); place=r.ReadString(); room=r.ReadByte(); people=r.ReadByte(); first=r.ReadByte(); });
++        anna.CustomMessagingManager.RegisterNamedMessageHandler("names",(_,data)=>{ var r=Read(data); place=r.ReadString(); room=r.ReadUInt16(); people=r.ReadUInt16(); first=r.ReadUInt16(); });
+         anna.CustomMessagingManager.RegisterNamedMessageHandler("note",(_,data)=>note=Read(data).ReadString());
+         yield return Until(()=>people==1,10);
+         host.Doze();
+@@ -141,7 +140,7 @@
+         yield return Until(()=>note!=null,3);
+         Assert.AreEqual("Це належить громаді",note);
+         note=null;
+-        Tell(anna,w=>{ w.Write((byte)3); w.Write((byte)0); },"ask");
++        Tell(anna,w=>{ w.Write((byte)3); w.Write((ushort)0); },"ask");
+         yield return Until(()=>note!=null,3);
+         Assert.AreEqual("Гравця немає поруч",note);
+ 
+@@ -473,7 +472,8 @@
+     static void Ask(NetworkManager who,byte what,params int[] more) => Tell(who,w=>
+     {
+         w.Write(what);
+-        if(what is 3 or 4) w.Write((byte)more[0]);
++        if(what==3) w.Write((ushort)more[0]);
++        if(what==4) w.Write((byte)more[0]);
+         if(what==4) w.Write(more[1]);
+         if(what==5) w.Write(more[0]);
+     },"ask");

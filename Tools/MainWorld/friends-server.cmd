@@ -4,7 +4,7 @@ rem A dedicated server from this folder. The world is kept in the folder World b
 set S=%~dp0World
 if not exist "%S%" mkdir "%S%"
 if exist "%S%\stop" del "%S%\stop"
-start "" "%~dp0Conclusion.exe" -batchmode -nographics -server -name Хутір -saves "%S%" -logFile "%S%\server.log"
+start "" "%~dp0Conclusion.exe" -batchmode -nographics -server -seats 50 -name Хутір -saves "%S%" -logFile "%S%\server.log"
 echo.
 echo Сервер «Хутір» запускається, порт 7777 (UDP). Самі заходьте в гру за адресою 127.0.0.1
 echo Щоб зберегти світ і зупинити сервер, натисніть будь-яку клавішу тут.

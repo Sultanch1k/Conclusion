@@ -37,7 +37,9 @@ namespace Conclusion.World
         Vector3 way;
         bool run;
         int jumps=-1;
-        float heard;
+        float heard, late;
+        static int came;
+        readonly int odd=came++;
         public uint Heard { get; private set; }
 
         internal void Wish(in Step s)
@@ -56,7 +58,11 @@ namespace Conclusion.World
         {
             if(Time.time-heard>.5f || Fighter.Helpless) way=Vector3.zero;
             if(Walks) Host.StandUp(Fighter);
-            Host.Lead(Fighter,Legs,way,run,Time.deltaTime);
+            // In a crowd everybody takes one longer step in two frames, others see twenty places a second anyway.
+            late+=Time.deltaTime;
+            if(Link.Current && Link.Current.Crowded && ((Time.frameCount^odd)&1)!=0 && !Legs.Airborne && !Fighter.Drawing && late<.06f) return;
+            Host.Lead(Fighter,Legs,way,run,late);
+            late=0;
         }
     }
 

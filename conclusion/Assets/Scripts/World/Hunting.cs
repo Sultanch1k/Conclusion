@@ -49,14 +49,26 @@ namespace Conclusion.World
             if(!Hosted) Report(text);
         }
         internal int Level(Fighter f,Skill s)=>farm.Level(f.Skills.xp[(int)s]);
+        // Where everybody stands is the same for all animals of one frame.
+        readonly List<(Fighter f,Vector2 place,float away)> mustered=new();
+        int musteredAt=-1;
+        void Muster()
+        {
+            if(musteredAt==Time.frameCount && mustered.Count==Fighters.Count) return;
+            musteredAt=Time.frameCount;
+            mustered.Clear();
+            foreach(var f in Fighters) { var p=f.Place; mustered.Add((f,new Vector2(p.x,p.z),f.Spared || InYard(p)?1000:0)); }
+        }
         // Whom an animal has in mind. It does not jump from one person to another at every step.
         internal Fighter Mark(Vector3 at,Fighter keep)
         {
             Fighter best=Hero;
             float near=float.PositiveInfinity;
-            foreach(var f in Fighters)
+            Muster();
+            var from=new Vector2(at.x,at.z);
+            foreach(var (f,place,away) in mustered)
             {
-                float d=Vector2.Distance(new Vector2(at.x,at.z),new Vector2(f.Place.x,f.Place.z))*(f==keep?.7f:1)+(f.Spared || InYard(f.Place)?1000:0);
+                float d=Vector2.Distance(from,place)*(f==keep?.7f:1)+away;
                 if(d>=near) continue;
                 best=f;
                 near=d;
@@ -497,7 +509,11 @@ namespace Conclusion.World
             FirmTick();
             RhythmTick();
             AngleTick(dt);
-            foreach(var r in family) r.Context.Threat=Foe(r);
+            {
+                // Many relatives look around in turn, everybody ten times a second.
+                int share=family.Length>40?4:1;
+                for(int i=Time.frameCount%share;i<family.Length;i+=share) family[i].Context.Threat=Foe(family[i]);
+            }
             foreach(var f in Fighters)
             {
                 if(Time.time>=f.strikeAt) Land(f);

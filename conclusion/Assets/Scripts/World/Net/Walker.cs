@@ -37,7 +37,9 @@ namespace Conclusion.World
         // A long frame goes in short steps, otherwise a stutter in the middle of a jump throws a person onto the roof.
         public void Move(CharacterController body,Vector3 velocity,float gravity,float dt)
         {
-            for(int i=0;i<16 && dt>1/30f;i++,dt-=1/30f) Step(body,velocity,gravity,1/30f);
+            // On the ground a step may be longer: a full server must not work twice as much when it is late.
+            float longest=Airborne || velocity.sqrMagnitude>49?1/30f:1/19f;
+            for(int i=0;i<16 && dt>longest;i++,dt-=longest) Step(body,velocity,gravity,longest);
             Step(body,velocity,gravity,dt);
         }
         void Step(CharacterController body,Vector3 velocity,float gravity,float dt)

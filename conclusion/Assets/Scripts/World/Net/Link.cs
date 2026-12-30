@@ -18,7 +18,7 @@ namespace Conclusion.World
     [DefaultExecutionOrder(100)]
     public sealed class Link : MonoBehaviour
     {
-        public const int Protocol=37, Most=8;
+        public const int Protocol=38, Most=8;
         public const ushort Port=7777;
         const int Limit=4<<20;
         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
@@ -31,7 +31,7 @@ namespace Conclusion.World
         public static int Revision { get; private set; }
 
         [Serializable] sealed class Card { public int protocol; public string id, name; public byte side; }
-        sealed class Member { public int stage=-1; public float reeled; public ulong client; public int slot; public string id, name; public Side side; public float asked, calm, told; public string purse, kin, folk; public float heard, met; public int board=-1; public Visitor who; }
+        sealed class Member { public int stage=-1; public float reeled; public ulong client; public int slot; public string id, name; public Side side; public float asked, calm, told; public string purse, kin, folk; public float heard, met; public int board=-1; public Visitor who; public double[] last={}; public int vital; }
 
         Stage stage;
         NetworkManager net;
@@ -100,6 +100,7 @@ namespace Conclusion.World
             l.seats=seats;
             l.server=name;
             l.wire.SetConnectionData(true,"127.0.0.1",port,listen);
+            if(seats>16) l.wire.MaxPacketQueueSize=2048;
             l.net.ConnectionApprovalCallback=l.Judge;
             l.net.OnClientConnectedCallback+=l.Arrive;
             l.net.OnClientDisconnectCallback+=l.Depart;
@@ -219,7 +220,7 @@ namespace Conclusion.World
             var at=m.who.transform.position;
             Send("world",client,w=>
             {
-                w.Write((byte)m.slot);
+                w.Write((ushort)m.slot);
                 w.Write((byte)m.who.Look);
                 Look.Put(w,at);
                 Pack(w,JsonUtility.ToJson(host.Postcard()));
@@ -246,13 +247,23 @@ namespace Conclusion.World
             if(!host) return;
             host.Company.Clear();
             foreach(var m in members) if(m.who) host.Company.Add((m.who.transform,m.name,m.slot));
+            unnamed=true;
+            Names();
+        }
+        // Many who come at once are told about in one list.
+        bool unnamed; float nextNames;
+        void Names()
+        {
+            if(!unnamed || Time.unscaledTime<nextNames) return;
+            unnamed=false;
+            nextNames=Time.unscaledTime+(members.Count>16?1:0);
             SendAll("names",w=>
             {
                 w.Write(server ?? "");
-                w.Write((byte)(seats+(server==null?1:0)));
-                w.Write((byte)Seen);
-                if(server==null) { w.Write((byte)0); w.Write((byte)0); w.Write(PlayerName); }
-                foreach(var m in members) if(m.who) { w.Write((byte)m.slot); w.Write((byte)m.who.Look); w.Write(m.name); }
+                w.Write((ushort)(seats+(server==null?1:0)));
+                w.Write((ushort)Seen);
+                if(server==null) { w.Write((ushort)0); w.Write((byte)0); w.Write(PlayerName); }
+                foreach(var m in members) if(m.who) { w.Write((ushort)m.slot); w.Write((byte)m.who.Look); w.Write(m.name); }
             });
         }
 
@@ -282,7 +293,7 @@ namespace Conclusion.World
                     Ask.Use=>host.Serve(m.who,r.ReadString()),
                     Ask.Trade=>host.Serve(m.who,r.ReadByte(),r.ReadBoolean(),r.ReadInt32(),r.ReadInt32()),
                     Ask.Hold=>host.Serve(m.who,(Item)r.ReadByte()),
-                    Ask.Deal=>host.ServeDeal(m.who,r.ReadByte()),
+                    Ask.Deal=>host.ServeDeal(m.who,r.ReadUInt16()),
                     Ask.Offer=>host.ServeOffer(m.who,(Item)r.ReadByte(),r.ReadInt32()),
                     Ask.Agree=>host.ServeAgree(m.who,r.ReadInt32()),
                     Ask.Quit=>host.ServeQuit(m.who),
@@ -325,6 +336,7 @@ namespace Conclusion.World
                     _=>throw new InvalidDataException()
                 };
                 m.told=m.heard=m.met=0;
+                eager.Add(m);
                 if(reply!=null) Note(m.who,reply);
             });
         }
@@ -335,8 +347,12 @@ namespace Conclusion.World
         }
         void Tell(Member m)
         {
-            if(Time.unscaledTime<m.told) return;
-            m.told=Time.unscaledTime+.25f;
+            // A wound is told at once also in a crowd.
+            var f=m.who.Fighter;
+            int vital=(Mathf.RoundToInt(f.Health)*8+(int)f.Plight.State)*16+(int)f.faint;
+            if(Time.unscaledTime<m.told-(vital!=m.vital?.75f:0)) return;
+            m.vital=vital;
+            m.told=Time.unscaledTime+(Crowded?1:.25f);
             var now=JsonUtility.ToJson(host.Describe(m.who));
             if(now==m.purse) return;
             m.purse=now;
@@ -353,7 +369,7 @@ namespace Conclusion.World
         void TellKin(Member m)
         {
             if(Time.unscaledTime<m.heard) return;
-            m.heard=Time.unscaledTime+.5f;
+            m.heard=Time.unscaledTime+(Crowded?1:.5f);
             var news=host.News(m.who);
             if(news.list.Length==0) return;
             var now=JsonUtility.ToJson(news);
@@ -366,7 +382,7 @@ namespace Conclusion.World
         void TellFolk(Member m)
         {
             if(Time.unscaledTime<m.met) return;
-            m.met=Time.unscaledTime+1;
+            m.met=Time.unscaledTime+(Crowded?5:1);
             var now=JsonUtility.ToJson(host.LetterFor(m.who));
             if(now==m.folk) return;
             m.folk=now;
@@ -393,21 +409,43 @@ namespace Conclusion.World
         void LateUpdate()
         {
             if(stage!=Stage.Hosting || !host || Time.unscaledTime<nextLook) return;
-            nextLook=Time.unscaledTime+SendEvery;
+            // A crowd is served in two halves, one after the other, so that no frame carries everything.
+            int halves=Crowded?2:1;
+            nextLook=Mathf.Max(nextLook+SendEvery/halves,Time.unscaledTime-SendEvery/2);
+            half=(half+1)%halves;
             if(!members.Exists(m=>m.who)) { land=null; return; }
+            Post(halves);
+        }
+        // Milliseconds of a tick for words [ТЕСТ].
+        const int Spare=3;
+        internal const int Few=48;
+        // In a crowd idle news go half as often. Whoever has just done something is answered at once anyway.
+        internal bool Crowded=>members.Count>Few;
+        int half;
+        int turn;
+        readonly HashSet<Member> eager=new();
+        void Words(Member m) { Tell(m); TellKin(m); TellBoard(m); TellFolk(m); }
+        void Post(int halves)
+        {
             foreach(var m in members)
             {
-                if(!m.who) continue;
-                Tell(m);
-                TellKin(m);
-                TellBoard(m);
-                TellFolk(m);
+                if(!m.who || m.slot%halves!=half) continue;
                 TellLine(m);
-                Send("look",m.client,w=>
-                {
-                    w.Write(Time.unscaledTimeAsDouble); w.Write(host.Seconds); w.Write((byte)host.Abed); w.Write((byte)host.Playing); w.Write(host.Slumbers); w.Write(m.who.Heard); Look.Put(w,m.who.transform.position); w.Write(Picture(m.who));
-                },NetworkDelivery.UnreliableSequenced);
+                List<byte[]> letters;
+                letters=Letterbox(m);
+                foreach(var letter in letters) Send("look",m.client,letter,NetworkDelivery.UnreliableSequenced);
             }
+            // Words are heavier than places. Whoever has asked for something is answered at once, the rest in turn while there is time.
+            foreach(var m in eager) if(m.who && members.Contains(m)) { if(Crowded) Tell(m); else Words(m); }
+            eager.Clear();
+            long began=System.Diagnostics.Stopwatch.GetTimestamp();
+            for(int k=0;k<members.Count;k++)
+            {
+                turn=(turn+1)%members.Count;
+                if(members[turn].who) Words(members[turn]);
+                if((System.Diagnostics.Stopwatch.GetTimestamp()-began)*1000>Spare*System.Diagnostics.Stopwatch.Frequency) break;
+            }
+            Names();
             // What somebody has just built is seen at once.
             int works=host.BuildRevision+host.EstateRevision+host.KinRevision;
             if(works!=seenWorks) { seenWorks=works; nextLand=0; }
@@ -416,73 +454,163 @@ namespace Conclusion.World
             var now=JsonUtility.ToJson(host.Survey());
             if(now==land) return;
             land=now;
-            SendAll("land",w=>Pack(w,now));
+            using var once=new MemoryStream(); using var pack=new BinaryWriter(once);
+            Pack(pack,now); pack.Flush();
+            var parcel=once.ToArray();
+            foreach(var m in members) if(m.who) Send("land",m.client,parcel);
         }
 
-        // Animals and people farther than this are lost in the haze, so a guest is not told about them. Keeps the letter in one packet.
+        // Animals and people farther than this are lost in the haze, so a guest is not told about them.
         public const float Horizon=115;
-        const int Packet=1180, Person=1+26;
-        // What stands in the letter before the animals and after the people.
-        const int Head=48;
-        const byte Enough=255;
-        readonly byte[] shown=new byte[32];
-        internal byte[] Picture(Visitor who)
+        const int Packet=1180, Person=26;
+        // What stands in a letter besides those whom it tells about.
+        const int Head=43;
+        // A crowd does not fit into one letter. Then so many letters go at once, the near ones and the long unheard ones first [ТЕСТ].
+        const int Letters=2;
+        // Whoever was not named for so long in a crowd has gone out of sight, seconds.
+        const double Forgets=1;
+        const ushort Enough=ushort.MaxValue;
+        // Everybody is looked at once in a tick, however many are told about him.
+        sealed class Figure { public Vector3 at; public bool here; public byte[] look, beast; public Transform who; public VillagerPose pose; public float turn; public int cost; public string home; }
+        readonly List<Figure> beasts=new(), kinfolk=new(), players=new();
+        int glanced=-1;
+        // Where the player with this number stands in the list of players.
+        readonly int[] places=new int[256];
+        void Glance()
         {
-            var eye=who.transform.position;
-            using var s=new MemoryStream();
-            using var w=new BinaryWriter(s);
-            // The nearest animals first, as many as leave room for the players and his own family.
-            int n=host.wild.Length, room=Packet-Head-(n+7)/8-(members.Count+1+host.family.Count(r=>r.Lot>=0 && r.Household==who.Key))*Person;
-            around.Clear();
-            for(int i=0;i<n;i++)
+            if(glanced==Time.frameCount) return;
+            glanced=Time.frameCount;
+            void Take(List<Figure> list,int i,Component who,bool person)
             {
-                float d=(host.wild[i].transform.position-eye).sqrMagnitude;
-                if(host.wild[i].gameObject.activeSelf && d<Horizon*Horizon) around.Add((d,i));
+                while(list.Count<=i) list.Add(new Figure());
+                var f=list[i];
+                f.look=f.beast=null; f.home=null; f.cost=2+Person;
+                f.here=who && who.gameObject.activeSelf;
+                if(!f.here) return;
+                if(f.who!=who.transform) { f.who=who.transform; f.pose=person?who.GetComponent<VillagerPose>():null; }
+                f.at=f.who.position;
             }
-            around.Sort();
-            Array.Clear(shown,0,shown.Length);
-            foreach(var (_,i) in around)
+            for(int i=0;i<host.wild.Length;i++)
             {
-                room-=Beast.Size+(host.wild[i] is Bandit?Person-1:Look.Small);
-                if(room<0) break;
-                shown[i>>3]|=(byte)(1<<(i&7));
+                bool person=host.wild[i] is Bandit;
+                Take(beasts,i,host.wild[i],person);
+                beasts[i].cost=1+Beast.Size+(person?Person:Look.Small);
+                if(beasts[i].here && !person) beasts[i].turn=beasts[i].who.eulerAngles.y;
             }
-            w.Write((byte)n);
-            w.Write(shown,0,(n+7)/8);
-            for(int i=0;i<n;i++)
+            for(int i=0;i<host.family.Length;i++) { Take(kinfolk,i,host.family[i],true); if(host.family[i] is {} r && r && r.Lot>=0) kinfolk[i].home=r.Household; }
+            for(int i=0;i<members.Count;i++) { Take(players,i,members[i].who,true); places[members[i].slot]=i; }
+        }
+        readonly MemoryStream sheet=new();
+        BinaryWriter pen;
+        byte[] LookOf(Figure f)
+        {
+            if(f.look!=null) return f.look;
+            using var s=new MemoryStream(Person); using var w=new BinaryWriter(s);
+            f.pose.Seen.Write(w); w.Flush();
+            return f.look=s.ToArray();
+        }
+
+        byte[] BeastOf(int id)
+        {
+            if(beasts[id].beast!=null) return beasts[id].beast;
+            using var s=new MemoryStream(Beast.Size); using var w=new BinaryWriter(s);
+            host.wild[id].Describe().Write(w); w.Flush();
+            return beasts[id].beast=s.ToArray();
+        }
+
+        // When this player heard of everybody last. Animals first, then the families, then players by their numbers.
+        double[] Heard(Member m)
+        {
+            int n=host.wild.Length+host.family.Length+256;
+            if(m.last.Length<n) { m.last=new double[n]; Array.Fill(m.last,double.NegativeInfinity); }
+            return m.last;
+        }
+        float[] scores=new float[1024]; int[] order=new int[1024];
+        readonly List<int> chosen=new(), told=new();
+        readonly List<byte[]> post=new();
+
+        // Letters about whom this player sees. One is the rule: it names everybody, and whoever is missing in it is gone.
+        List<byte[]> Letterbox(Member m)
+        {
+            Glance();
+            post.Clear(); chosen.Clear(); told.Clear();
+            var eye=m.who.transform.position;
+            var last=Heard(m);
+            double now=Time.unscaledTimeAsDouble;
+            int wild=host.wild.Length, kin=host.family.Length, count=0, weight=Head;
+            void Offer(int id,float far,bool own,bool always)
             {
-                if((shown[i>>3]>>(i&7)&1)==0) continue;
-                var p=host.wild[i];
-                p.Describe().Write(w);
-                if(p is Bandit) p.GetComponent<VillagerPose>().Seen.Write(w);
-                else new Look{at=p.transform.position,turn=p.transform.eulerAngles.y}.WritePlace(w);
+                if(count==order.Length) { Array.Resize(ref order,count*2); Array.Resize(ref scores,count*2); }
+                double age=Math.Min(60,now-last[id]);
+                // Players beyond the haze are only marks on the map.
+                float gain=own?6:far<12*12?8:far<30*30?4:far<60*60?2:far<Horizon*Horizon?1:.2f;
+                weight+=Cost(id);
+                // Whom he has just heard about waits, unless everybody fits.
+                if(always && far>=Horizon*Horizon && age<1 || far>=60*60 && age<.09f) { told.Add(id); return; }
+                scores[count]=-(float)age*gain;
+                order[count++]=id;
             }
-            w.Write((byte)Seen);
-            if(server==null) { w.Write((byte)0); host.player.GetComponent<VillagerPose>().Seen.Write(w); }
-            foreach(var m in members) if(m.who) { w.Write((byte)m.slot); m.who.GetComponent<VillagerPose>().Seen.Write(w); }
-            // His own family always, wherever it is. The neighbours from the nearest on, as long as there is room.
-            around.Clear();
-            for(int i=0;i<host.family.Length && i<Enough;i++)
+            int Cost(int id)=>id<wild?beasts[id].cost:2+Person;
+            for(int i=0;i<wild;i++) if(beasts[i].here) { float d=(beasts[i].at-eye).sqrMagnitude; if(d<Horizon*Horizon) Offer(i,d,false,false); }
+            for(int i=0;i<kin;i++)
             {
-                var r=host.family[i];
-                float d=r.Lot>=0 && r.Household==who.Key?-1:(r.transform.position-eye).sqrMagnitude;
-                if(d<Horizon*Horizon) around.Add((d,i));
+                if(!kinfolk[i].here) continue;
+                bool own=kinfolk[i].home!=null && kinfolk[i].home==m.who.Key;
+                float d=(kinfolk[i].at-eye).sqrMagnitude;
+                if(own || d<Horizon*Horizon) Offer(wild+i,d,own,false);
             }
-            around.Sort();
-            w.Flush();
-            foreach(var (_,i) in around)
+            if(server==null) weight+=2+Person;
+            for(int i=0;i<members.Count;i++) if(members[i].who) Offer(wild+kin+members[i].slot,(players[i].at-eye).sqrMagnitude,members[i]==m,true);
+            bool whole=weight<=Packet;
+            if(!whole) Array.Sort(scores,order,0,count);
+            else foreach(int id in told) { if(count==order.Length) { Array.Resize(ref order,count*2); Array.Resize(ref scores,count*2); } order[count++]=id; }
+            int room=Packet-Head-(server==null?2+Person:0), letters=1, left=room;
+            for(int k=0;k<count;k++)
             {
-                if(s.Length+Person>Packet) break;
-                w.Write((byte)i);
-                host.family[i].GetComponent<VillagerPose>().Seen.Write(w);
-                w.Flush();
+                int c=Cost(order[k]);
+                if(left<c) { if(++letters>Letters) break; Put(m,eye,false,wild,kin); chosen.Clear(); left=room; }
+                left-=c;
+                chosen.Add(order[k]);
+                last[order[k]]=now;
             }
+            Put(m,eye,whole,wild,kin);
+            return post;
+        }
+        void Put(Member m,Vector3 eye,bool whole,int wild,int kin)
+        {
+            pen??=new BinaryWriter(sheet);
+            sheet.SetLength(0);
+            var w=pen;
+            w.Write(Time.unscaledTimeAsDouble); w.Write(host.Seconds); w.Write((ushort)host.Abed); w.Write((ushort)host.Playing); w.Write(host.Slumbers); w.Write(m.who.Heard); Look.Put(w,eye);
+            w.Write(whole);
+            int beastly=0, people=server==null?1:0;
+            foreach(int id in chosen) if(id<wild) beastly++; else if(id>=wild+kin) people++;
+            w.Write((byte)beastly);
+            foreach(int id in chosen)
+            {
+                if(id>=wild) continue;
+                w.Write((byte)id);
+                w.Write(BeastOf(id));
+                if(host.wild[id] is Bandit) w.Write(LookOf(beasts[id]));
+                else new Look{at=beasts[id].at-eye,turn=beasts[id].turn}.WritePlace(w);
+            }
+            w.Write((ushort)people);
+            if(server==null) { w.Write((ushort)0); host.player.GetComponent<VillagerPose>().Seen.Write(w); }
+            foreach(int id in chosen)
+            {
+                if(id<wild+kin) continue;
+                int slot=id-wild-kin;
+                w.Write((ushort)slot);
+                w.Write(LookOf(players[places[slot]]));
+            }
+            foreach(int id in chosen) if(id>=wild && id<wild+kin) { w.Write((ushort)(id-wild)); w.Write(LookOf(kinfolk[id-wild])); }
             w.Write(Enough);
             w.Flush();
-            return s.ToArray();
+            post.Add(sheet.ToArray());
         }
-
-        readonly List<(float far,int number)> around=new();
+        // For the tests: the first letter to somebody.
+        internal byte[] Picture(Visitor who)=>Pictures(who)[0];
+        internal List<byte[]> Pictures(Visitor who)=>Letterbox(members.Find(m=>m.who==who));
 
         internal void Shot(int number,Vector3 from,Vector3 to,int prey,bool whole,float air)
         {
@@ -508,7 +636,7 @@ namespace Conclusion.World
         void Enter(ulong _,FastBufferReader data)
         {
             if(stage!=Stage.Joining) return;
-            Open(data,r=>{ slot=r.ReadByte(); look=r.ReadByte(); start=Look.Point(r); world=JsonUtility.FromJson<SaveData>(Unpack(r)); });
+            Open(data,r=>{ slot=r.ReadUInt16(); look=r.ReadByte(); start=Look.Point(r); world=JsonUtility.FromJson<SaveData>(Unpack(r)); });
             if(world==null || world.Problem()!=null) { News="Не вдалося прочитати світ господаря"; world=null; Close(); return; }
             stage=Stage.Visiting;
             Revision++;
@@ -542,9 +670,9 @@ namespace Conclusion.World
             {
                 server=r.ReadString();
                 if(server!="") server=Clean(server);
-                seats=r.ReadByte();
+                seats=r.ReadUInt16();
                 names.Clear();
-                for(int n=r.ReadByte();n>0;n--) { int who=r.ReadByte(); looks[who]=r.ReadByte(); names[who]=Clean(r.ReadString()); }
+                for(int n=r.ReadUInt16();n>0;n--) { int who=r.ReadUInt16(); looks[who]=r.ReadByte(); names[who]=Clean(r.ReadString()); }
             });
             Revision++;
             if(host && host.Visiting) Greet();
@@ -571,39 +699,45 @@ namespace Conclusion.World
                 strange=synced && Math.Abs(off-shift)>.25?strange+1:0;
                 if(!synced || strange>10) { shift=off; strange=0; } else if(strange==0) shift+=(off-shift)*.05;
                 host.SetClock(r.ReadDouble());
-                host.Nightfall(r.ReadByte(),r.ReadByte(),r.ReadBoolean());
+                host.Nightfall(r.ReadUInt16(),r.ReadUInt16(),r.ReadBoolean());
                 uint heard=r.ReadUInt32();
                 var mine=Look.Point(r);
-                if(r.ReadByte()!=host.wild.Length) throw new InvalidDataException();
-                var here=r.ReadBytes((host.wild.Length+7)/8);
-                for(int i=0;i<host.wild.Length;i++)
-                {
-                    var p=host.wild[i];
-                    if((here[i>>3]>>(i&7)&1)==0) { p.GetComponent<Puppet>().Push(t,default,default,true); continue; }
-                    var b=Beast.Read(r);
-                    p.GetComponent<Puppet>().Push(t,p is Bandit?Look.Read(r):Look.ReadPlace(r),b);
-                }
+                bool whole=r.ReadBoolean();
+                void See(Puppet p) => met[p]=t;
                 for(int n=r.ReadByte();n>0;n--)
                 {
-                    int who=r.ReadByte();
+                    int i=r.ReadByte();
+                    if(i>=host.wild.Length) throw new InvalidDataException();
+                    var p=host.wild[i];
+                    var b=Beast.Read(r);
+                    var l=p is Bandit?Look.Read(r):Look.ReadPlace(r);
+                    if(p is not Bandit) l.at+=mine;
+                    var puppet=p.GetComponent<Puppet>();
+                    puppet.Push(t,l,b);
+                    See(puppet);
+                }
+                for(int n=r.ReadUInt16();n>0;n--)
+                {
+                    int who=r.ReadUInt16();
                     var l=Look.Read(r);
                     if(who==slot || !names.ContainsKey(who)) continue;
                     if(!others.TryGetValue(who,out var o)) { others[who]=o=host.Welcome(who,looks[who],l.at,false).GetComponent<Puppet>(); Greet(); }
                     if(RestAt(l) is {} place) o.Bed=place;
                     o.Push(t,l);
                 }
-                foreach(var p in host.family) unseen.Add(p);
-                for(int n;(n=r.ReadByte())!=Enough;)
+                for(int n;(n=r.ReadUInt16())!=Enough;)
                 {
                     var l=Look.Read(r);
                     // The letter about a newcomer may still be on its way.
                     if(n>=host.family.Length || !host.family[n].TryGetComponent<Puppet>(out var puppet)) continue;
                     if(RestAt(l) is {} place) puppet.Bed=place;
                     puppet.Push(t,l);
-                    unseen.Remove(host.family[n]);
+                    See(puppet);
                 }
-                foreach(var p in unseen) if(p.TryGetComponent<Puppet>(out var away)) away.Push(t,default,default,true);
-                unseen.Clear();
+                // A letter that names everybody says by silence who is gone. In a crowd it takes a while.
+                void Miss(Component c) { if(c.TryGetComponent<Puppet>(out var p) && (!met.TryGetValue(p,out var at) || (whole?at<t:t-at>Forgets))) p.Push(t,default,default,true); }
+                foreach(var p in host.wild) Miss(p);
+                foreach(var p in host.family) Miss(p);
                 Correct(heard,mine);
                 synced=true;
             });
@@ -648,7 +782,7 @@ namespace Conclusion.World
                 if(host && host.Visiting) host.Redraw(l); else late=l;
             });
         }
-        readonly HashSet<Relative> unseen=new();
+        readonly Dictionary<Puppet,double> met=new();
         KinLetter kin;
         void Hearken(ulong _,FastBufferReader data)
         {
@@ -696,7 +830,7 @@ namespace Conclusion.World
         void Beg(Action<BinaryWriter> what) { if(stage==Stage.Visiting) Send("ask",NetworkManager.ServerClientId,what); }
         internal void AskUse(string place) => Beg(w=>{ w.Write((byte)Ask.Use); w.Write(place); });
         internal void AskTrade(int index,bool buy,int quantity,int revision) => Beg(w=>{ w.Write((byte)Ask.Trade); w.Write((byte)index); w.Write(buy); w.Write(quantity); w.Write(revision); });
-        internal void AskDeal(int slot) => Beg(w=>{ w.Write((byte)Ask.Deal); w.Write((byte)slot); });
+        internal void AskDeal(int slot) => Beg(w=>{ w.Write((byte)Ask.Deal); w.Write((ushort)slot); });
         internal void AskOffer(Item item,int n) => Beg(w=>{ w.Write((byte)Ask.Offer); w.Write((byte)item); w.Write(n); });
         internal void AskAgree(int revision) => Beg(w=>{ w.Write((byte)Ask.Agree); w.Write(revision); });
         internal void AskQuit() => Beg(w=>w.Write((byte)Ask.Quit));
@@ -768,7 +902,10 @@ namespace Conclusion.World
             using var w=new BinaryWriter(s);
             fill(w);
             w.Flush();
-            var bytes=s.ToArray();
+            Send(what,to,s.ToArray(),how);
+        }
+        void Send(string what,ulong to,byte[] bytes,NetworkDelivery how=NetworkDelivery.ReliableFragmentedSequenced)
+        {
             using var buffer=new FastBufferWriter(bytes.Length,Allocator.Temp,bytes.Length+16);
             buffer.WriteBytesSafe(bytes);
             net.CustomMessagingManager.SendNamedMessage(what,to,buffer,how);
@@ -790,6 +927,8 @@ namespace Conclusion.World
             w.Write((int)s.Length);
             w.Write(s.ToArray());
         }
+        // What stands between the clock and the own place in the head of a letter (47U, for Throng).
+        internal static void Skip(BinaryReader r) { r.ReadUInt16(); r.ReadUInt16(); r.ReadBoolean(); r.ReadUInt32(); }
         internal static int Weight(string text) { using var s=new MemoryStream(); using var w=new BinaryWriter(s); Pack(w,text); return (int)s.Length; }
         internal static string Unpack(BinaryReader r)
         {
