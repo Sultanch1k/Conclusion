@@ -1,0 +1,2047 @@
+{
+  "runs": 12,
+  "days": 120,
+  "warm": 30,
+  "summary": [
+    {
+      "scenario": "peace",
+      "design": [
+        40,
+        18,
+        8,
+        2
+      ],
+      "homes": 340,
+      "unmet": 8.56,
+      "peak": 56,
+      "byType": [
+        {
+          "requestsPerDay": 98.03,
+          "unmet": 2.29,
+          "fill": 79.68,
+          "fullDays": 17.33,
+          "closed30": 66.67,
+          "sold30": 22.44
+        },
+        {
+          "requestsPerDay": 49.65,
+          "unmet": 6.41,
+          "fill": 86.12,
+          "fullDays": 41.07,
+          "closed30": 33.39,
+          "sold30": 12.53
+        },
+        {
+          "requestsPerDay": 29.44,
+          "unmet": 24.88,
+          "fill": 91.39,
+          "fullDays": 76.24,
+          "closed30": 14.17,
+          "sold30": 7.56
+        },
+        {
+          "requestsPerDay": 7.8,
+          "unmet": 39.55,
+          "fill": 79.64,
+          "fullDays": 72.81,
+          "closed30": 3.31,
+          "sold30": 1.19
+        },
+        {
+          "requestsPerDay": 122.71,
+          "unmet": 7.38,
+          "fill": 94.42,
+          "fullDays": 52.93,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 61.39,
+          "unmet": 8.9,
+          "fill": 92.61,
+          "fullDays": 54.63,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 317.25
+        },
+        {
+          "requestsPerDay": 34.35
+        }
+      ]
+    },
+    {
+      "scenario": "peace",
+      "design": [
+        36,
+        16,
+        8,
+        2
+      ],
+      "homes": 310,
+      "unmet": 11.51,
+      "peak": 56,
+      "byType": [
+        {
+          "requestsPerDay": 98.03,
+          "unmet": 5.05,
+          "fill": 86.08,
+          "fullDays": 30.8,
+          "closed30": 65.06,
+          "sold30": 27.11
+        },
+        {
+          "requestsPerDay": 49.65,
+          "unmet": 11.92,
+          "fill": 91,
+          "fullDays": 61.31,
+          "closed30": 31.28,
+          "sold30": 16.08
+        },
+        {
+          "requestsPerDay": 29.44,
+          "unmet": 24.88,
+          "fill": 91.39,
+          "fullDays": 76.24,
+          "closed30": 14.17,
+          "sold30": 7.56
+        },
+        {
+          "requestsPerDay": 7.8,
+          "unmet": 39.55,
+          "fill": 79.64,
+          "fullDays": 72.81,
+          "closed30": 3.31,
+          "sold30": 1.19
+        },
+        {
+          "requestsPerDay": 124.23,
+          "unmet": 7.94,
+          "fill": 94.96,
+          "fullDays": 56.09,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 59.49,
+          "unmet": 7.17,
+          "fill": 91.45,
+          "fullDays": 47.13,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 322
+        },
+        {
+          "requestsPerDay": 34.79
+        }
+      ]
+    },
+    {
+      "scenario": "peace",
+      "design": [
+        32,
+        16,
+        8,
+        2
+      ],
+      "homes": 290,
+      "unmet": 14.17,
+      "peak": 57,
+      "byType": [
+        {
+          "requestsPerDay": 98.03,
+          "unmet": 10.07,
+          "fill": 91.79,
+          "fullDays": 55.52,
+          "closed30": 62.06,
+          "sold30": 34.72
+        },
+        {
+          "requestsPerDay": 49.65,
+          "unmet": 11.92,
+          "fill": 91,
+          "fullDays": 61.31,
+          "closed30": 31.28,
+          "sold30": 16.08
+        },
+        {
+          "requestsPerDay": 29.44,
+          "unmet": 24.88,
+          "fill": 91.39,
+          "fullDays": 76.24,
+          "closed30": 14.17,
+          "sold30": 7.56
+        },
+        {
+          "requestsPerDay": 7.8,
+          "unmet": 39.55,
+          "fill": 79.64,
+          "fullDays": 72.81,
+          "closed30": 3.31,
+          "sold30": 1.19
+        },
+        {
+          "requestsPerDay": 125.69,
+          "unmet": 8.53,
+          "fill": 95.39,
+          "fullDays": 59.17,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 57.75,
+          "unmet": 5.76,
+          "fill": 90.17,
+          "fullDays": 41.33,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 326.32
+        },
+        {
+          "requestsPerDay": 35.2
+        }
+      ]
+    },
+    {
+      "scenario": "peace",
+      "design": [
+        30,
+        15,
+        8,
+        2
+      ],
+      "homes": 275,
+      "unmet": 17.1,
+      "peak": 57,
+      "byType": [
+        {
+          "requestsPerDay": 98.03,
+          "unmet": 13.64,
+          "fill": 93.96,
+          "fullDays": 68.74,
+          "closed30": 59.31,
+          "sold30": 38.06
+        },
+        {
+          "requestsPerDay": 49.65,
+          "unmet": 15.78,
+          "fill": 92.93,
+          "fullDays": 71.5,
+          "closed30": 30.31,
+          "sold30": 17.56
+        },
+        {
+          "requestsPerDay": 29.44,
+          "unmet": 24.88,
+          "fill": 91.38,
+          "fullDays": 76.2,
+          "closed30": 14.17,
+          "sold30": 7.58
+        },
+        {
+          "requestsPerDay": 7.8,
+          "unmet": 39.55,
+          "fill": 79.64,
+          "fullDays": 72.81,
+          "closed30": 3.31,
+          "sold30": 1.19
+        },
+        {
+          "requestsPerDay": 127.2,
+          "unmet": 9.17,
+          "fill": 95.91,
+          "fullDays": 62.28,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 55.82,
+          "unmet": 4.2,
+          "fill": 88.61,
+          "fullDays": 35.98,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 331.16
+        },
+        {
+          "requestsPerDay": 35.66
+        }
+      ]
+    },
+    {
+      "scenario": "peace",
+      "design": [
+        28,
+        14,
+        7,
+        2
+      ],
+      "homes": 255,
+      "unmet": 21.78,
+      "peak": 57,
+      "byType": [
+        {
+          "requestsPerDay": 98.03,
+          "unmet": 18.04,
+          "fill": 95.52,
+          "fullDays": 80.83,
+          "closed30": 55.97,
+          "sold30": 41.22
+        },
+        {
+          "requestsPerDay": 49.65,
+          "unmet": 19.91,
+          "fill": 94.48,
+          "fullDays": 81.15,
+          "closed30": 28.31,
+          "sold30": 18.44
+        },
+        {
+          "requestsPerDay": 29.44,
+          "unmet": 32.66,
+          "fill": 93.63,
+          "fullDays": 84.72,
+          "closed30": 12.67,
+          "sold30": 8.14
+        },
+        {
+          "requestsPerDay": 7.8,
+          "unmet": 39.55,
+          "fill": 79.64,
+          "fullDays": 72.81,
+          "closed30": 3.31,
+          "sold30": 1.19
+        },
+        {
+          "requestsPerDay": 129.59,
+          "unmet": 10.19,
+          "fill": 96.63,
+          "fullDays": 66.59,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 52.6,
+          "unmet": 2.4,
+          "fill": 85.02,
+          "fullDays": 25.37,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 338.98
+        },
+        {
+          "requestsPerDay": 36.34
+        }
+      ]
+    },
+    {
+      "scenario": "peace",
+      "design": [
+        24,
+        12,
+        6,
+        2
+      ],
+      "homes": 220,
+      "unmet": 31.49,
+      "peak": 60,
+      "byType": [
+        {
+          "requestsPerDay": 98.03,
+          "unmet": 28.69,
+          "fill": 97,
+          "fullDays": 96.09,
+          "closed30": 48.61,
+          "sold30": 43.89
+        },
+        {
+          "requestsPerDay": 49.65,
+          "unmet": 29.89,
+          "fill": 96.37,
+          "fullDays": 92.93,
+          "closed30": 24.72,
+          "sold30": 19.67
+        },
+        {
+          "requestsPerDay": 29.44,
+          "unmet": 41.39,
+          "fill": 95.31,
+          "fullDays": 91.56,
+          "closed30": 11.33,
+          "sold30": 8.47
+        },
+        {
+          "requestsPerDay": 7.8,
+          "unmet": 39.55,
+          "fill": 79.64,
+          "fullDays": 72.81,
+          "closed30": 3.31,
+          "sold30": 1.19
+        },
+        {
+          "requestsPerDay": 134.85,
+          "unmet": 12.6,
+          "fill": 97.88,
+          "fullDays": 75.46,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 46.53,
+          "unmet": 0.67,
+          "fill": 76.48,
+          "fullDays": 9.44,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 355.46
+        },
+        {
+          "requestsPerDay": 37.72
+        }
+      ]
+    },
+    {
+      "scenario": "front",
+      "design": [
+        40,
+        18,
+        8,
+        2
+      ],
+      "homes": 340,
+      "unmet": 12.04,
+      "peak": 58,
+      "byType": [
+        {
+          "requestsPerDay": 101.07,
+          "unmet": 7.01,
+          "fill": 78.36,
+          "fullDays": 24.89,
+          "closed30": 66.14,
+          "sold30": 28.64
+        },
+        {
+          "requestsPerDay": 51.27,
+          "unmet": 13.14,
+          "fill": 82.21,
+          "fullDays": 42.87,
+          "closed30": 29.36,
+          "sold30": 12.72
+        },
+        {
+          "requestsPerDay": 26.32,
+          "unmet": 23.93,
+          "fill": 83.57,
+          "fullDays": 54.17,
+          "closed30": 14.06,
+          "sold30": 5.94
+        },
+        {
+          "requestsPerDay": 6.57,
+          "unmet": 33.22,
+          "fill": 72.49,
+          "fullDays": 61.54,
+          "closed30": 3.14,
+          "sold30": 0.94
+        },
+        {
+          "requestsPerDay": 123.35,
+          "unmet": 13.9,
+          "fill": 88.31,
+          "fullDays": 40.57,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 55.96,
+          "unmet": 7.52,
+          "fill": 86.17,
+          "fullDays": 39.2,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 330.88
+        },
+        {
+          "requestsPerDay": 35.24
+        }
+      ]
+    },
+    {
+      "scenario": "front",
+      "design": [
+        36,
+        16,
+        8,
+        2
+      ],
+      "homes": 310,
+      "unmet": 15.51,
+      "peak": 58,
+      "byType": [
+        {
+          "requestsPerDay": 101.07,
+          "unmet": 10.53,
+          "fill": 83.78,
+          "fullDays": 37.44,
+          "closed30": 63.69,
+          "sold30": 32.31
+        },
+        {
+          "requestsPerDay": 51.27,
+          "unmet": 18.75,
+          "fill": 86.68,
+          "fullDays": 56.37,
+          "closed30": 27.67,
+          "sold30": 14.36
+        },
+        {
+          "requestsPerDay": 26.32,
+          "unmet": 23.93,
+          "fill": 83.57,
+          "fullDays": 54.17,
+          "closed30": 14.06,
+          "sold30": 5.94
+        },
+        {
+          "requestsPerDay": 6.57,
+          "unmet": 33.22,
+          "fill": 72.49,
+          "fullDays": 61.54,
+          "closed30": 3.14,
+          "sold30": 0.94
+        },
+        {
+          "requestsPerDay": 125.31,
+          "unmet": 14.79,
+          "fill": 88.77,
+          "fullDays": 42.3,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 53.59,
+          "unmet": 5.54,
+          "fill": 84.32,
+          "fullDays": 32.57,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 336.72
+        },
+        {
+          "requestsPerDay": 35.8
+        }
+      ]
+    },
+    {
+      "scenario": "front",
+      "design": [
+        32,
+        16,
+        8,
+        2
+      ],
+      "homes": 290,
+      "unmet": 18.28,
+      "peak": 59,
+      "byType": [
+        {
+          "requestsPerDay": 101.07,
+          "unmet": 15.6,
+          "fill": 88.88,
+          "fullDays": 53.85,
+          "closed30": 60.28,
+          "sold30": 36.92
+        },
+        {
+          "requestsPerDay": 51.27,
+          "unmet": 18.75,
+          "fill": 86.68,
+          "fullDays": 56.37,
+          "closed30": 27.67,
+          "sold30": 14.36
+        },
+        {
+          "requestsPerDay": 26.32,
+          "unmet": 23.93,
+          "fill": 83.57,
+          "fullDays": 54.17,
+          "closed30": 14.06,
+          "sold30": 5.94
+        },
+        {
+          "requestsPerDay": 6.57,
+          "unmet": 33.22,
+          "fill": 72.49,
+          "fullDays": 61.54,
+          "closed30": 3.14,
+          "sold30": 0.94
+        },
+        {
+          "requestsPerDay": 126.82,
+          "unmet": 15.42,
+          "fill": 89.09,
+          "fullDays": 43.98,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 51.8,
+          "unmet": 4.04,
+          "fill": 82.75,
+          "fullDays": 27.19,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 341.38
+        },
+        {
+          "requestsPerDay": 36.22
+        }
+      ]
+    },
+    {
+      "scenario": "front",
+      "design": [
+        30,
+        15,
+        8,
+        2
+      ],
+      "homes": 275,
+      "unmet": 21.02,
+      "peak": 60,
+      "byType": [
+        {
+          "requestsPerDay": 101.07,
+          "unmet": 18.94,
+          "fill": 91.08,
+          "fullDays": 63.44,
+          "closed30": 58.14,
+          "sold30": 38.83
+        },
+        {
+          "requestsPerDay": 51.27,
+          "unmet": 22.06,
+          "fill": 88.72,
+          "fullDays": 62.65,
+          "closed30": 26.61,
+          "sold30": 15.28
+        },
+        {
+          "requestsPerDay": 26.32,
+          "unmet": 23.93,
+          "fill": 83.57,
+          "fullDays": 54.17,
+          "closed30": 14.06,
+          "sold30": 5.94
+        },
+        {
+          "requestsPerDay": 6.57,
+          "unmet": 33.22,
+          "fill": 72.49,
+          "fullDays": 61.54,
+          "closed30": 3.14,
+          "sold30": 0.94
+        },
+        {
+          "requestsPerDay": 128.24,
+          "unmet": 16.01,
+          "fill": 89.49,
+          "fullDays": 45.17,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 50.03,
+          "unmet": 2.95,
+          "fill": 80.84,
+          "fullDays": 22.91,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 346
+        },
+        {
+          "requestsPerDay": 36.63
+        }
+      ]
+    },
+    {
+      "scenario": "front",
+      "design": [
+        28,
+        14,
+        7,
+        2
+      ],
+      "homes": 255,
+      "unmet": 25.05,
+      "peak": 60,
+      "byType": [
+        {
+          "requestsPerDay": 101.07,
+          "unmet": 22.89,
+          "fill": 92.91,
+          "fullDays": 71.39,
+          "closed30": 55.61,
+          "sold30": 40.47
+        },
+        {
+          "requestsPerDay": 51.27,
+          "unmet": 25.7,
+          "fill": 90.62,
+          "fullDays": 69.74,
+          "closed30": 25.39,
+          "sold30": 15.78
+        },
+        {
+          "requestsPerDay": 26.32,
+          "unmet": 30.02,
+          "fill": 87.83,
+          "fullDays": 66.69,
+          "closed30": 12.94,
+          "sold30": 6.39
+        },
+        {
+          "requestsPerDay": 6.57,
+          "unmet": 33.22,
+          "fill": 72.49,
+          "fullDays": 61.54,
+          "closed30": 3.14,
+          "sold30": 0.94
+        },
+        {
+          "requestsPerDay": 130.38,
+          "unmet": 16.81,
+          "fill": 90.15,
+          "fullDays": 47.07,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 47.61,
+          "unmet": 1.66,
+          "fill": 77.93,
+          "fullDays": 16.37,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 352.71
+        },
+        {
+          "requestsPerDay": 37.2
+        }
+      ]
+    },
+    {
+      "scenario": "front",
+      "design": [
+        24,
+        12,
+        6,
+        2
+      ],
+      "homes": 220,
+      "unmet": 33.5,
+      "peak": 62,
+      "byType": [
+        {
+          "requestsPerDay": 101.07,
+          "unmet": 32.04,
+          "fill": 95.55,
+          "fullDays": 86.31,
+          "closed30": 48.81,
+          "sold30": 40.81
+        },
+        {
+          "requestsPerDay": 51.27,
+          "unmet": 34.33,
+          "fill": 93.7,
+          "fullDays": 82.76,
+          "closed30": 22.69,
+          "sold30": 16.11
+        },
+        {
+          "requestsPerDay": 26.32,
+          "unmet": 37.58,
+          "fill": 91.49,
+          "fullDays": 79.7,
+          "closed30": 11.56,
+          "sold30": 6.5
+        },
+        {
+          "requestsPerDay": 6.57,
+          "unmet": 33.22,
+          "fill": 72.49,
+          "fullDays": 61.54,
+          "closed30": 3.14,
+          "sold30": 0.94
+        },
+        {
+          "requestsPerDay": 134.93,
+          "unmet": 18.17,
+          "fill": 91.81,
+          "fullDays": 52.57,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 42.13,
+          "unmet": 0.48,
+          "fill": 70.01,
+          "fullDays": 5.44,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 366.42
+        },
+        {
+          "requestsPerDay": 38.43
+        }
+      ]
+    },
+    {
+      "scenario": "wealth",
+      "design": [
+        40,
+        18,
+        8,
+        2
+      ],
+      "homes": 340,
+      "unmet": 19.6,
+      "peak": 60,
+      "byType": [
+        {
+          "requestsPerDay": 75.16,
+          "unmet": 2.3,
+          "fill": 61.28,
+          "fullDays": 7.61,
+          "closed30": 52.03,
+          "sold30": 14.11
+        },
+        {
+          "requestsPerDay": 56.85,
+          "unmet": 16.96,
+          "fill": 87.01,
+          "fullDays": 55.11,
+          "closed30": 31.33,
+          "sold30": 17.03
+        },
+        {
+          "requestsPerDay": 40.89,
+          "unmet": 44.38,
+          "fill": 95.23,
+          "fullDays": 90.93,
+          "closed30": 15.72,
+          "sold30": 12.36
+        },
+        {
+          "requestsPerDay": 12.33,
+          "unmet": 55.1,
+          "fill": 91.5,
+          "fullDays": 90.91,
+          "closed30": 4.08,
+          "sold30": 2.39
+        },
+        {
+          "requestsPerDay": 127.16,
+          "unmet": 14.85,
+          "fill": 90.1,
+          "fullDays": 46.22,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 51.34,
+          "unmet": 4.75,
+          "fill": 81.3,
+          "fullDays": 29.15,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 342.81
+        },
+        {
+          "requestsPerDay": 36.36
+        }
+      ]
+    },
+    {
+      "scenario": "wealth",
+      "design": [
+        36,
+        16,
+        8,
+        2
+      ],
+      "homes": 310,
+      "unmet": 22.06,
+      "peak": 60,
+      "byType": [
+        {
+          "requestsPerDay": 75.16,
+          "unmet": 3.71,
+          "fill": 67.11,
+          "fullDays": 11.76,
+          "closed30": 51.03,
+          "sold30": 15.39
+        },
+        {
+          "requestsPerDay": 56.85,
+          "unmet": 23.1,
+          "fill": 90.63,
+          "fullDays": 67.31,
+          "closed30": 29.33,
+          "sold30": 18.64
+        },
+        {
+          "requestsPerDay": 40.89,
+          "unmet": 44.38,
+          "fill": 95.23,
+          "fullDays": 90.93,
+          "closed30": 15.72,
+          "sold30": 12.36
+        },
+        {
+          "requestsPerDay": 12.33,
+          "unmet": 55.1,
+          "fill": 91.5,
+          "fullDays": 90.91,
+          "closed30": 4.08,
+          "sold30": 2.39
+        },
+        {
+          "requestsPerDay": 128.44,
+          "unmet": 15.42,
+          "fill": 90.4,
+          "fullDays": 47.26,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 49.7,
+          "unmet": 3.66,
+          "fill": 79.75,
+          "fullDays": 24.7,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 347
+        },
+        {
+          "requestsPerDay": 36.69
+        }
+      ]
+    },
+    {
+      "scenario": "wealth",
+      "design": [
+        32,
+        16,
+        8,
+        2
+      ],
+      "homes": 290,
+      "unmet": 23.01,
+      "peak": 60,
+      "byType": [
+        {
+          "requestsPerDay": 75.16,
+          "unmet": 6.06,
+          "fill": 73.69,
+          "fullDays": 19.76,
+          "closed30": 50.03,
+          "sold30": 17.94
+        },
+        {
+          "requestsPerDay": 56.85,
+          "unmet": 23.1,
+          "fill": 90.63,
+          "fullDays": 67.31,
+          "closed30": 29.33,
+          "sold30": 18.64
+        },
+        {
+          "requestsPerDay": 40.89,
+          "unmet": 44.38,
+          "fill": 95.23,
+          "fullDays": 90.93,
+          "closed30": 15.72,
+          "sold30": 12.36
+        },
+        {
+          "requestsPerDay": 12.33,
+          "unmet": 55.1,
+          "fill": 91.5,
+          "fullDays": 90.91,
+          "closed30": 4.08,
+          "sold30": 2.39
+        },
+        {
+          "requestsPerDay": 129.03,
+          "unmet": 15.76,
+          "fill": 90.44,
+          "fullDays": 47.35,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 49.01,
+          "unmet": 3.18,
+          "fill": 79.05,
+          "fullDays": 22.72,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 348.71
+        },
+        {
+          "requestsPerDay": 36.85
+        }
+      ]
+    },
+    {
+      "scenario": "wealth",
+      "design": [
+        30,
+        15,
+        8,
+        2
+      ],
+      "homes": 275,
+      "unmet": 24.81,
+      "peak": 60,
+      "byType": [
+        {
+          "requestsPerDay": 75.16,
+          "unmet": 7.75,
+          "fill": 77.18,
+          "fullDays": 24.93,
+          "closed30": 49.25,
+          "sold30": 19.47
+        },
+        {
+          "requestsPerDay": 56.85,
+          "unmet": 26.74,
+          "fill": 92.21,
+          "fullDays": 74.43,
+          "closed30": 28.08,
+          "sold30": 19.06
+        },
+        {
+          "requestsPerDay": 40.89,
+          "unmet": 44.38,
+          "fill": 95.23,
+          "fullDays": 90.93,
+          "closed30": 15.72,
+          "sold30": 12.36
+        },
+        {
+          "requestsPerDay": 12.33,
+          "unmet": 55.1,
+          "fill": 91.5,
+          "fullDays": 90.91,
+          "closed30": 4.08,
+          "sold30": 2.39
+        },
+        {
+          "requestsPerDay": 129.91,
+          "unmet": 16.08,
+          "fill": 90.67,
+          "fullDays": 48.46,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 47.82,
+          "unmet": 2.33,
+          "fill": 77.89,
+          "fullDays": 20.7,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 351.71
+        },
+        {
+          "requestsPerDay": 37.12
+        }
+      ]
+    },
+    {
+      "scenario": "wealth",
+      "design": [
+        28,
+        14,
+        7,
+        2
+      ],
+      "homes": 255,
+      "unmet": 28.36,
+      "peak": 61,
+      "byType": [
+        {
+          "requestsPerDay": 75.16,
+          "unmet": 9.88,
+          "fill": 80.78,
+          "fullDays": 31.52,
+          "closed30": 47.94,
+          "sold30": 20.58
+        },
+        {
+          "requestsPerDay": 56.85,
+          "unmet": 30.71,
+          "fill": 93.46,
+          "fullDays": 80.65,
+          "closed30": 26.67,
+          "sold30": 19.22
+        },
+        {
+          "requestsPerDay": 40.89,
+          "unmet": 51,
+          "fill": 96.08,
+          "fullDays": 94.41,
+          "closed30": 14,
+          "sold30": 11.5
+        },
+        {
+          "requestsPerDay": 12.33,
+          "unmet": 55.1,
+          "fill": 91.5,
+          "fullDays": 90.91,
+          "closed30": 4.08,
+          "sold30": 2.39
+        },
+        {
+          "requestsPerDay": 131.57,
+          "unmet": 16.65,
+          "fill": 91.18,
+          "fullDays": 50.28,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 45.46,
+          "unmet": 1.46,
+          "fill": 74.64,
+          "fullDays": 13.94,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 357.64
+        },
+        {
+          "requestsPerDay": 37.61
+        }
+      ]
+    },
+    {
+      "scenario": "wealth",
+      "design": [
+        24,
+        12,
+        6,
+        2
+      ],
+      "homes": 220,
+      "unmet": 35.02,
+      "peak": 63,
+      "byType": [
+        {
+          "requestsPerDay": 75.16,
+          "unmet": 16.11,
+          "fill": 87.8,
+          "fullDays": 51.15,
+          "closed30": 45.14,
+          "sold30": 24.72
+        },
+        {
+          "requestsPerDay": 56.85,
+          "unmet": 39.26,
+          "fill": 95.43,
+          "fullDays": 90.09,
+          "closed30": 23.19,
+          "sold30": 19.28
+        },
+        {
+          "requestsPerDay": 40.89,
+          "unmet": 57.85,
+          "fill": 96.68,
+          "fullDays": 97.85,
+          "closed30": 12.22,
+          "sold30": 10.67
+        },
+        {
+          "requestsPerDay": 12.33,
+          "unmet": 55.1,
+          "fill": 91.5,
+          "fullDays": 90.91,
+          "closed30": 4.08,
+          "sold30": 2.39
+        },
+        {
+          "requestsPerDay": 135.34,
+          "unmet": 18.11,
+          "fill": 92.2,
+          "fullDays": 53.96,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 41.1,
+          "unmet": 0.32,
+          "fill": 68.2,
+          "fullDays": 4.7,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 368.81
+        },
+        {
+          "requestsPerDay": 38.57
+        }
+      ]
+    },
+    {
+      "scenario": "low",
+      "design": [
+        40,
+        18,
+        8,
+        2
+      ],
+      "homes": 340,
+      "unmet": 5.66,
+      "peak": 61,
+      "byType": [
+        {
+          "requestsPerDay": 74.72,
+          "unmet": 2.08,
+          "fill": 61.02,
+          "fullDays": 6.46,
+          "closed30": 52.56,
+          "sold30": 14.25
+        },
+        {
+          "requestsPerDay": 38.89,
+          "unmet": 6.33,
+          "fill": 67.23,
+          "fullDays": 18.22,
+          "closed30": 23.69,
+          "sold30": 6.42
+        },
+        {
+          "requestsPerDay": 19.61,
+          "unmet": 13.42,
+          "fill": 71.15,
+          "fullDays": 32.48,
+          "closed30": 11.97,
+          "sold30": 3.86
+        },
+        {
+          "requestsPerDay": 4.94,
+          "unmet": 23.91,
+          "fill": 62.22,
+          "fullDays": 48.04,
+          "closed30": 2.89,
+          "sold30": 0.67
+        },
+        {
+          "requestsPerDay": 132.12,
+          "unmet": 15.79,
+          "fill": 92.29,
+          "fullDays": 53.54,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 45.59,
+          "unmet": 3.31,
+          "fill": 73.58,
+          "fullDays": 20.46,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 358.42
+        },
+        {
+          "requestsPerDay": 37.8
+        }
+      ]
+    },
+    {
+      "scenario": "low",
+      "design": [
+        36,
+        16,
+        8,
+        2
+      ],
+      "homes": 310,
+      "unmet": 7.25,
+      "peak": 61,
+      "byType": [
+        {
+          "requestsPerDay": 74.72,
+          "unmet": 3.32,
+          "fill": 66.9,
+          "fullDays": 10.39,
+          "closed30": 51.78,
+          "sold30": 15.61
+        },
+        {
+          "requestsPerDay": 38.89,
+          "unmet": 9.56,
+          "fill": 73.05,
+          "fullDays": 28.63,
+          "closed30": 22.86,
+          "sold30": 7.5
+        },
+        {
+          "requestsPerDay": 19.61,
+          "unmet": 13.42,
+          "fill": 71.15,
+          "fullDays": 32.48,
+          "closed30": 11.97,
+          "sold30": 3.86
+        },
+        {
+          "requestsPerDay": 4.94,
+          "unmet": 23.91,
+          "fill": 62.22,
+          "fullDays": 48.04,
+          "closed30": 2.89,
+          "sold30": 0.67
+        },
+        {
+          "requestsPerDay": 132.64,
+          "unmet": 16.05,
+          "fill": 92.34,
+          "fullDays": 53.69,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 44.87,
+          "unmet": 2.59,
+          "fill": 72.91,
+          "fullDays": 17.76,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 360.5
+        },
+        {
+          "requestsPerDay": 37.98
+        }
+      ]
+    },
+    {
+      "scenario": "low",
+      "design": [
+        32,
+        16,
+        8,
+        2
+      ],
+      "homes": 290,
+      "unmet": 8.37,
+      "peak": 61,
+      "byType": [
+        {
+          "requestsPerDay": 74.72,
+          "unmet": 5.41,
+          "fill": 73.67,
+          "fullDays": 19.57,
+          "closed30": 50.47,
+          "sold30": 17.67
+        },
+        {
+          "requestsPerDay": 38.89,
+          "unmet": 9.56,
+          "fill": 73.05,
+          "fullDays": 28.63,
+          "closed30": 22.86,
+          "sold30": 7.5
+        },
+        {
+          "requestsPerDay": 19.61,
+          "unmet": 13.42,
+          "fill": 71.15,
+          "fullDays": 32.48,
+          "closed30": 11.97,
+          "sold30": 3.86
+        },
+        {
+          "requestsPerDay": 4.94,
+          "unmet": 23.91,
+          "fill": 62.22,
+          "fullDays": 48.04,
+          "closed30": 2.89,
+          "sold30": 0.67
+        },
+        {
+          "requestsPerDay": 133.07,
+          "unmet": 16.34,
+          "fill": 92.35,
+          "fullDays": 53.8,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 44.24,
+          "unmet": 1.86,
+          "fill": 72.41,
+          "fullDays": 15.41,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 362.08
+        },
+        {
+          "requestsPerDay": 38.11
+        }
+      ]
+    },
+    {
+      "scenario": "low",
+      "design": [
+        30,
+        15,
+        8,
+        2
+      ],
+      "homes": 275,
+      "unmet": 9.96,
+      "peak": 61,
+      "byType": [
+        {
+          "requestsPerDay": 74.72,
+          "unmet": 7.17,
+          "fill": 77.12,
+          "fullDays": 26.06,
+          "closed30": 49.64,
+          "sold30": 19.67
+        },
+        {
+          "requestsPerDay": 38.89,
+          "unmet": 11.79,
+          "fill": 76.01,
+          "fullDays": 33.35,
+          "closed30": 22.19,
+          "sold30": 8.17
+        },
+        {
+          "requestsPerDay": 19.61,
+          "unmet": 13.42,
+          "fill": 71.15,
+          "fullDays": 32.48,
+          "closed30": 11.97,
+          "sold30": 3.86
+        },
+        {
+          "requestsPerDay": 4.94,
+          "unmet": 23.91,
+          "fill": 62.22,
+          "fullDays": 48.04,
+          "closed30": 2.89,
+          "sold30": 0.67
+        },
+        {
+          "requestsPerDay": 133.65,
+          "unmet": 16.67,
+          "fill": 92.43,
+          "fullDays": 54.17,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 43.54,
+          "unmet": 1.39,
+          "fill": 71.64,
+          "fullDays": 14.11,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 364.22
+        },
+        {
+          "requestsPerDay": 38.3
+        }
+      ]
+    },
+    {
+      "scenario": "low",
+      "design": [
+        28,
+        14,
+        7,
+        2
+      ],
+      "homes": 255,
+      "unmet": 12.63,
+      "peak": 62,
+      "byType": [
+        {
+          "requestsPerDay": 74.72,
+          "unmet": 9.47,
+          "fill": 80.62,
+          "fullDays": 33.48,
+          "closed30": 48.58,
+          "sold30": 21.58
+        },
+        {
+          "requestsPerDay": 38.89,
+          "unmet": 14.4,
+          "fill": 79.05,
+          "fullDays": 38.83,
+          "closed30": 21.58,
+          "sold30": 8.64
+        },
+        {
+          "requestsPerDay": 19.61,
+          "unmet": 18.34,
+          "fill": 76.63,
+          "fullDays": 44.04,
+          "closed30": 11.14,
+          "sold30": 3.92
+        },
+        {
+          "requestsPerDay": 4.94,
+          "unmet": 23.91,
+          "fill": 62.22,
+          "fullDays": 48.04,
+          "closed30": 2.89,
+          "sold30": 0.67
+        },
+        {
+          "requestsPerDay": 134.83,
+          "unmet": 17.28,
+          "fill": 92.58,
+          "fullDays": 54.78,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 41.99,
+          "unmet": 0.66,
+          "fill": 69.56,
+          "fullDays": 8.87,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 367.77
+        },
+        {
+          "requestsPerDay": 38.6
+        }
+      ]
+    },
+    {
+      "scenario": "low",
+      "design": [
+        24,
+        12,
+        6,
+        2
+      ],
+      "homes": 220,
+      "unmet": 19.03,
+      "peak": 63,
+      "byType": [
+        {
+          "requestsPerDay": 74.72,
+          "unmet": 16.01,
+          "fill": 87.25,
+          "fullDays": 52.52,
+          "closed30": 45.31,
+          "sold30": 25.83
+        },
+        {
+          "requestsPerDay": 38.89,
+          "unmet": 21.15,
+          "fill": 85.03,
+          "fullDays": 56.2,
+          "closed30": 19.97,
+          "sold30": 10.17
+        },
+        {
+          "requestsPerDay": 19.61,
+          "unmet": 25.13,
+          "fill": 82.07,
+          "fullDays": 58.41,
+          "closed30": 10.28,
+          "sold30": 4.19
+        },
+        {
+          "requestsPerDay": 4.94,
+          "unmet": 23.91,
+          "fill": 62.22,
+          "fullDays": 48.04,
+          "closed30": 2.89,
+          "sold30": 0.67
+        },
+        {
+          "requestsPerDay": 137.37,
+          "unmet": 18.37,
+          "fill": 93.13,
+          "fullDays": 57.19,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 38.85,
+          "unmet": 0.16,
+          "fill": 64.68,
+          "fullDays": 2.69,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 376
+        },
+        {
+          "requestsPerDay": 39.3
+        }
+      ]
+    },
+    {
+      "scenario": "high",
+      "design": [
+        40,
+        18,
+        8,
+        2
+      ],
+      "homes": 340,
+      "unmet": 20.85,
+      "peak": 57,
+      "byType": [
+        {
+          "requestsPerDay": 125.97,
+          "unmet": 14.85,
+          "fill": 89.26,
+          "fullDays": 53,
+          "closed30": 74.86,
+          "sold30": 47.58
+        },
+        {
+          "requestsPerDay": 63.81,
+          "unmet": 22.79,
+          "fill": 91.05,
+          "fullDays": 66.7,
+          "closed30": 33.14,
+          "sold30": 20.61
+        },
+        {
+          "requestsPerDay": 33.63,
+          "unmet": 34.28,
+          "fill": 92.27,
+          "fullDays": 79.19,
+          "closed30": 15.19,
+          "sold30": 9.31
+        },
+        {
+          "requestsPerDay": 8.38,
+          "unmet": 42.42,
+          "fill": 80.54,
+          "fullDays": 74.19,
+          "closed30": 3.75,
+          "sold30": 1.67
+        },
+        {
+          "requestsPerDay": 117.58,
+          "unmet": 13.49,
+          "fill": 84.64,
+          "fullDays": 32.72,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 64.09,
+          "unmet": 11.73,
+          "fill": 94.11,
+          "fullDays": 62.43,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 314.81
+        },
+        {
+          "requestsPerDay": 33.53
+        }
+      ]
+    },
+    {
+      "scenario": "high",
+      "design": [
+        36,
+        16,
+        8,
+        2
+      ],
+      "homes": 310,
+      "unmet": 25.64,
+      "peak": 58,
+      "byType": [
+        {
+          "requestsPerDay": 125.97,
+          "unmet": 20.41,
+          "fill": 92.7,
+          "fullDays": 67.59,
+          "closed30": 70.06,
+          "sold30": 50.53
+        },
+        {
+          "requestsPerDay": 63.81,
+          "unmet": 29.2,
+          "fill": 93.78,
+          "fullDays": 79.07,
+          "closed30": 30.14,
+          "sold30": 21.33
+        },
+        {
+          "requestsPerDay": 33.63,
+          "unmet": 34.28,
+          "fill": 92.27,
+          "fullDays": 79.19,
+          "closed30": 15.19,
+          "sold30": 9.31
+        },
+        {
+          "requestsPerDay": 8.38,
+          "unmet": 42.42,
+          "fill": 80.54,
+          "fullDays": 74.19,
+          "closed30": 3.75,
+          "sold30": 1.67
+        },
+        {
+          "requestsPerDay": 120.63,
+          "unmet": 14.3,
+          "fill": 85.97,
+          "fullDays": 36.94,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 60,
+          "unmet": 7.89,
+          "fill": 91.78,
+          "fullDays": 50.54,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 324.25
+        },
+        {
+          "requestsPerDay": 34.46
+        }
+      ]
+    },
+    {
+      "scenario": "high",
+      "design": [
+        32,
+        16,
+        8,
+        2
+      ],
+      "homes": 290,
+      "unmet": 29.41,
+      "peak": 59,
+      "byType": [
+        {
+          "requestsPerDay": 125.97,
+          "unmet": 27.35,
+          "fill": 95.28,
+          "fullDays": 81.78,
+          "closed30": 64.56,
+          "sold30": 52.22
+        },
+        {
+          "requestsPerDay": 63.81,
+          "unmet": 29.2,
+          "fill": 93.78,
+          "fullDays": 79.07,
+          "closed30": 30.14,
+          "sold30": 21.33
+        },
+        {
+          "requestsPerDay": 33.63,
+          "unmet": 34.28,
+          "fill": 92.27,
+          "fullDays": 79.19,
+          "closed30": 15.19,
+          "sold30": 9.31
+        },
+        {
+          "requestsPerDay": 8.38,
+          "unmet": 42.42,
+          "fill": 80.54,
+          "fullDays": 74.19,
+          "closed30": 3.75,
+          "sold30": 1.67
+        },
+        {
+          "requestsPerDay": 123.05,
+          "unmet": 14.98,
+          "fill": 86.96,
+          "fullDays": 39.02,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 56.86,
+          "unmet": 5.6,
+          "fill": 89.31,
+          "fullDays": 41.33,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 331.76
+        },
+        {
+          "requestsPerDay": 35.11
+        }
+      ]
+    },
+    {
+      "scenario": "high",
+      "design": [
+        30,
+        15,
+        8,
+        2
+      ],
+      "homes": 275,
+      "unmet": 32.56,
+      "peak": 59,
+      "byType": [
+        {
+          "requestsPerDay": 125.97,
+          "unmet": 31.3,
+          "fill": 96.15,
+          "fullDays": 88.83,
+          "closed30": 60.97,
+          "sold30": 52.17
+        },
+        {
+          "requestsPerDay": 63.81,
+          "unmet": 32.84,
+          "fill": 94.85,
+          "fullDays": 84.22,
+          "closed30": 28.44,
+          "sold30": 21.5
+        },
+        {
+          "requestsPerDay": 33.63,
+          "unmet": 34.28,
+          "fill": 92.27,
+          "fullDays": 79.19,
+          "closed30": 15.19,
+          "sold30": 9.31
+        },
+        {
+          "requestsPerDay": 8.38,
+          "unmet": 42.42,
+          "fill": 80.54,
+          "fullDays": 74.19,
+          "closed30": 3.75,
+          "sold30": 1.67
+        },
+        {
+          "requestsPerDay": 125.29,
+          "unmet": 15.51,
+          "fill": 88.03,
+          "fullDays": 41.54,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 54.38,
+          "unmet": 4.09,
+          "fill": 86.78,
+          "fullDays": 33.74,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 337.82
+        },
+        {
+          "requestsPerDay": 35.71
+        }
+      ]
+    },
+    {
+      "scenario": "high",
+      "design": [
+        28,
+        14,
+        7,
+        2
+      ],
+      "homes": 255,
+      "unmet": 36.96,
+      "peak": 60,
+      "byType": [
+        {
+          "requestsPerDay": 125.97,
+          "unmet": 35.51,
+          "fill": 96.71,
+          "fullDays": 94.07,
+          "closed30": 57.03,
+          "sold30": 51.47
+        },
+        {
+          "requestsPerDay": 63.81,
+          "unmet": 36.81,
+          "fill": 95.68,
+          "fullDays": 89.52,
+          "closed30": 26.92,
+          "sold30": 21.42
+        },
+        {
+          "requestsPerDay": 33.63,
+          "unmet": 41.32,
+          "fill": 94.28,
+          "fullDays": 87.65,
+          "closed30": 13.78,
+          "sold30": 9.36
+        },
+        {
+          "requestsPerDay": 8.38,
+          "unmet": 42.42,
+          "fill": 80.54,
+          "fullDays": 74.19,
+          "closed30": 3.75,
+          "sold30": 1.67
+        },
+        {
+          "requestsPerDay": 128.71,
+          "unmet": 16.51,
+          "fill": 89.35,
+          "fullDays": 45.59,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 50.81,
+          "unmet": 2.27,
+          "fill": 82.75,
+          "fullDays": 22.09,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 346.42
+        },
+        {
+          "requestsPerDay": 36.51
+        }
+      ]
+    },
+    {
+      "scenario": "high",
+      "design": [
+        24,
+        12,
+        6,
+        2
+      ],
+      "homes": 220,
+      "unmet": 45.29,
+      "peak": 62,
+      "byType": [
+        {
+          "requestsPerDay": 125.97,
+          "unmet": 44.45,
+          "fill": 97.19,
+          "fullDays": 98.63,
+          "closed30": 48.67,
+          "sold30": 46.94
+        },
+        {
+          "requestsPerDay": 63.81,
+          "unmet": 45.31,
+          "fill": 96.71,
+          "fullDays": 95.44,
+          "closed30": 23.17,
+          "sold30": 20.44
+        },
+        {
+          "requestsPerDay": 33.63,
+          "unmet": 49.15,
+          "fill": 95.61,
+          "fullDays": 93.31,
+          "closed30": 12.22,
+          "sold30": 9.33
+        },
+        {
+          "requestsPerDay": 8.38,
+          "unmet": 42.42,
+          "fill": 80.54,
+          "fullDays": 74.19,
+          "closed30": 3.75,
+          "sold30": 1.67
+        },
+        {
+          "requestsPerDay": 134.64,
+          "unmet": 18.13,
+          "fill": 91.65,
+          "fullDays": 53.61,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 44.5,
+          "unmet": 0.82,
+          "fill": 73.66,
+          "fullDays": 7.48,
+          "closed30": 0,
+          "sold30": 0
+        },
+        {
+          "requestsPerDay": 362.96
+        },
+        {
+          "requestsPerDay": 38.05
+        }
+      ]
+    }
+  ]
+}

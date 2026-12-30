@@ -1,0 +1,752 @@
+{
+  "rates": [
+    0.09,
+    0.06,
+    0.045,
+    0.02,
+    0.025,
+    0.02,
+    0.02,
+    0.015,
+    0.035,
+    0.025,
+    0.04
+  ],
+  "shifts": [
+    0.9,
+    0.8,
+    0.9,
+    0.75,
+    0.7,
+    1.3,
+    0.7,
+    0.8,
+    1.5,
+    1.4,
+    1.1
+  ],
+  "firms": {
+    "Banya": {
+      "price": 2800,
+      "fee": 24,
+      "guests": 16,
+      "cost": 10,
+      "repair": 40
+    },
+    "YamTsar": {
+      "price": 2200,
+      "fee": 20,
+      "guests": 12,
+      "cost": 12,
+      "repair": 52
+    },
+    "Kavyarnia": {
+      "price": 3000,
+      "fee": 26,
+      "guests": 16,
+      "cost": 12,
+      "repair": 34
+    },
+    "Archery": {
+      "price": 2400,
+      "fee": 28,
+      "guests": 11,
+      "cost": 12,
+      "repair": 54
+    },
+    "YamKhan": {
+      "price": 2600,
+      "fee": 20,
+      "guests": 14,
+      "cost": 12,
+      "repair": 78
+    },
+    "Fence": {
+      "price": 3200,
+      "fee": 32,
+      "guests": 12,
+      "cost": 14,
+      "repair": 66
+    },
+    "Barber": {
+      "price": 2000,
+      "fee": 22,
+      "guests": 12,
+      "cost": 12,
+      "repair": 44
+    },
+    "YamCrown": {
+      "price": 2200,
+      "fee": 20,
+      "guests": 12,
+      "cost": 12,
+      "repair": 88
+    },
+    "Shynok": {
+      "price": 2800,
+      "fee": 22,
+      "guests": 18,
+      "cost": 12,
+      "repair": 58
+    },
+    "Smoke": {
+      "price": 1800,
+      "fee": 10,
+      "guests": 20,
+      "cost": 8,
+      "repair": 28
+    },
+    "YamSich": {
+      "price": 2200,
+      "fee": 20,
+      "guests": 12,
+      "cost": 12,
+      "repair": 74
+    },
+    "Bakery": {
+      "price": 2200,
+      "fee": 14,
+      "guests": 18,
+      "cost": 16,
+      "repair": 36
+    },
+    "Hunters": {
+      "price": 2400,
+      "fee": 20,
+      "guests": 11,
+      "cost": 20,
+      "repair": 70
+    },
+    "YamHost": {
+      "price": 2400,
+      "fee": 20,
+      "guests": 14,
+      "cost": 12,
+      "repair": 52
+    }
+  },
+  "rows": [
+    {
+      "mode": "peace",
+      "type": "Shop",
+      "visits": 3.6,
+      "served": 3.41,
+      "gross": 217.98,
+      "net": 54.5,
+      "negativePct": 0,
+      "payback": null
+    },
+    {
+      "mode": "peace",
+      "type": "Shynok",
+      "visits": 2.4,
+      "served": 2.36,
+      "gross": 428.87,
+      "net": 368.28,
+      "negativePct": 0,
+      "payback": 7.6
+    },
+    {
+      "mode": "peace",
+      "type": "Bakery",
+      "visits": 1.81,
+      "served": 1.78,
+      "gross": 263.32,
+      "net": 218.64,
+      "negativePct": 0,
+      "payback": 10.06
+    },
+    {
+      "mode": "peace",
+      "type": "Smoke",
+      "visits": 0.8,
+      "served": 0.78,
+      "gross": 197.61,
+      "net": 167.01,
+      "negativePct": 0,
+      "payback": 10.78
+    },
+    {
+      "mode": "peace",
+      "type": "Banya",
+      "visits": 1,
+      "served": 0.98,
+      "gross": 387.62,
+      "net": 335.19,
+      "negativePct": 0,
+      "payback": 8.35
+    },
+    {
+      "mode": "peace",
+      "type": "Barber",
+      "visits": 0.79,
+      "served": 0.78,
+      "gross": 266.87,
+      "net": 224.04,
+      "negativePct": 0,
+      "payback": 8.93
+    },
+    {
+      "mode": "peace",
+      "type": "Kavyarnia",
+      "visits": 0.8,
+      "served": 0.78,
+      "gross": 416.4,
+      "net": 359.13,
+      "negativePct": 0,
+      "payback": 8.35
+    },
+    {
+      "mode": "peace",
+      "type": "Hunters",
+      "visits": 0.59,
+      "served": 0.58,
+      "gross": 220.7,
+      "net": 171.83,
+      "negativePct": 0.21,
+      "payback": 13.97
+    },
+    {
+      "mode": "peace",
+      "type": "Archery",
+      "visits": 1.4,
+      "served": 1.37,
+      "gross": 330.23,
+      "net": 279.34,
+      "negativePct": 0,
+      "payback": 8.59
+    },
+    {
+      "mode": "peace",
+      "type": "Fence",
+      "visits": 1.01,
+      "served": 0.99,
+      "gross": 395.2,
+      "net": 334.81,
+      "negativePct": 0,
+      "payback": 9.56
+    },
+    {
+      "mode": "peace",
+      "type": "Yam",
+      "visits": 1.61,
+      "served": 1.57,
+      "gross": 273.65,
+      "net": 227.14,
+      "negativePct": 0.03,
+      "payback": 10.21
+    },
+    {
+      "mode": "front",
+      "type": "Shop",
+      "visits": 3.24,
+      "served": 2.98,
+      "gross": 201.95,
+      "net": 41.37,
+      "negativePct": 14.92,
+      "payback": null
+    },
+    {
+      "mode": "front",
+      "type": "Shynok",
+      "visits": 1.9,
+      "served": 1.87,
+      "gross": 407.46,
+      "net": 341.01,
+      "negativePct": 0,
+      "payback": 8.21
+    },
+    {
+      "mode": "front",
+      "type": "Bakery",
+      "visits": 1.61,
+      "served": 1.58,
+      "gross": 255.3,
+      "net": 205.94,
+      "negativePct": 0,
+      "payback": 10.68
+    },
+    {
+      "mode": "front",
+      "type": "Smoke",
+      "visits": 0.59,
+      "served": 0.58,
+      "gross": 189.65,
+      "net": 156.19,
+      "negativePct": 0,
+      "payback": 11.52
+    },
+    {
+      "mode": "front",
+      "type": "Banya",
+      "visits": 0.71,
+      "served": 0.7,
+      "gross": 370.51,
+      "net": 312.59,
+      "negativePct": 0,
+      "payback": 8.96
+    },
+    {
+      "mode": "front",
+      "type": "Barber",
+      "visits": 1.03,
+      "served": 1.01,
+      "gross": 265.49,
+      "net": 217.1,
+      "negativePct": 0,
+      "payback": 9.21
+    },
+    {
+      "mode": "front",
+      "type": "Kavyarnia",
+      "visits": 0.56,
+      "served": 0.55,
+      "gross": 398.36,
+      "net": 335.78,
+      "negativePct": 0,
+      "payback": 8.93
+    },
+    {
+      "mode": "front",
+      "type": "Hunters",
+      "visits": 0.47,
+      "served": 0.46,
+      "gross": 212.15,
+      "net": 159.69,
+      "negativePct": 0.61,
+      "payback": 15.03
+    },
+    {
+      "mode": "front",
+      "type": "Archery",
+      "visits": 2.08,
+      "served": 2.04,
+      "gross": 342.25,
+      "net": 283.75,
+      "negativePct": 0,
+      "payback": 8.46
+    },
+    {
+      "mode": "front",
+      "type": "Fence",
+      "visits": 1.41,
+      "served": 1.38,
+      "gross": 398.81,
+      "net": 330.65,
+      "negativePct": 0,
+      "payback": 9.68
+    },
+    {
+      "mode": "front",
+      "type": "Yam",
+      "visits": 1.76,
+      "served": 1.72,
+      "gross": 270.98,
+      "net": 219.2,
+      "negativePct": 0.39,
+      "payback": 10.58
+    },
+    {
+      "mode": "disruption",
+      "type": "Shop",
+      "visits": 3.22,
+      "served": 1.8,
+      "gross": 123.07,
+      "net": -43.08,
+      "negativePct": 55.4,
+      "payback": null
+    },
+    {
+      "mode": "disruption",
+      "type": "Shynok",
+      "visits": 1.89,
+      "served": 1.55,
+      "gross": 262.82,
+      "net": 163.74,
+      "negativePct": 0.93,
+      "payback": 17.1
+    },
+    {
+      "mode": "disruption",
+      "type": "Bakery",
+      "visits": 1.64,
+      "served": 1.34,
+      "gross": 164.27,
+      "net": 95.69,
+      "negativePct": 0.83,
+      "payback": 22.99
+    },
+    {
+      "mode": "disruption",
+      "type": "Smoke",
+      "visits": 0.59,
+      "served": 0.5,
+      "gross": 125.14,
+      "net": 76.23,
+      "negativePct": 1.51,
+      "payback": 23.61
+    },
+    {
+      "mode": "disruption",
+      "type": "Banya",
+      "visits": 0.72,
+      "served": 0.59,
+      "gross": 240.02,
+      "net": 152.87,
+      "negativePct": 0,
+      "payback": 18.32
+    },
+    {
+      "mode": "disruption",
+      "type": "Barber",
+      "visits": 1.03,
+      "served": 0.83,
+      "gross": 171.66,
+      "net": 102.63,
+      "negativePct": 2.43,
+      "payback": 19.49
+    },
+    {
+      "mode": "disruption",
+      "type": "Kavyarnia",
+      "visits": 0.57,
+      "served": 0.48,
+      "gross": 254.75,
+      "net": 162.72,
+      "negativePct": 0,
+      "payback": 18.44
+    },
+    {
+      "mode": "disruption",
+      "type": "Hunters",
+      "visits": 0.48,
+      "served": 0.39,
+      "gross": 135.91,
+      "net": 66.89,
+      "negativePct": 7.15,
+      "payback": 35.88
+    },
+    {
+      "mode": "disruption",
+      "type": "Archery",
+      "visits": 2.11,
+      "served": 1.75,
+      "gross": 230.59,
+      "net": 142.47,
+      "negativePct": 1.51,
+      "payback": 16.85
+    },
+    {
+      "mode": "disruption",
+      "type": "Fence",
+      "visits": 1.42,
+      "served": 1.18,
+      "gross": 263.84,
+      "net": 160.85,
+      "negativePct": 1.92,
+      "payback": 19.89
+    },
+    {
+      "mode": "disruption",
+      "type": "Yam",
+      "visits": 1.74,
+      "served": 1.43,
+      "gross": 176.34,
+      "net": 102.12,
+      "negativePct": 4.06,
+      "payback": 22.72
+    },
+    {
+      "mode": "noPlayers",
+      "type": "Shop",
+      "visits": 0,
+      "served": 0,
+      "gross": 136.16,
+      "net": 34.04,
+      "negativePct": 0,
+      "payback": null
+    },
+    {
+      "mode": "noPlayers",
+      "type": "Shynok",
+      "visits": 0,
+      "served": 0,
+      "gross": 377.03,
+      "net": 321.16,
+      "negativePct": 0,
+      "payback": 8.72
+    },
+    {
+      "mode": "noPlayers",
+      "type": "Bakery",
+      "visits": 0,
+      "served": 0,
+      "gross": 238.44,
+      "net": 195.53,
+      "negativePct": 0,
+      "payback": 11.25
+    },
+    {
+      "mode": "noPlayers",
+      "type": "Smoke",
+      "visits": 0,
+      "served": 0,
+      "gross": 189.77,
+      "net": 159.95,
+      "negativePct": 0,
+      "payback": 11.25
+    },
+    {
+      "mode": "noPlayers",
+      "type": "Banya",
+      "visits": 0,
+      "served": 0,
+      "gross": 364.09,
+      "net": 313.61,
+      "negativePct": 0,
+      "payback": 8.93
+    },
+    {
+      "mode": "noPlayers",
+      "type": "Barber",
+      "visits": 0,
+      "served": 0,
+      "gross": 249.74,
+      "net": 208.47,
+      "negativePct": 0,
+      "payback": 9.59
+    },
+    {
+      "mode": "noPlayers",
+      "type": "Kavyarnia",
+      "visits": 0,
+      "served": 0,
+      "gross": 396.04,
+      "net": 341.12,
+      "negativePct": 0,
+      "payback": 8.79
+    },
+    {
+      "mode": "noPlayers",
+      "type": "Hunters",
+      "visits": 0,
+      "served": 0,
+      "gross": 209.14,
+      "net": 161.43,
+      "negativePct": 0.28,
+      "payback": 14.87
+    },
+    {
+      "mode": "noPlayers",
+      "type": "Archery",
+      "visits": 0,
+      "served": 0,
+      "gross": 291.93,
+      "net": 245.15,
+      "negativePct": 0,
+      "payback": 9.79
+    },
+    {
+      "mode": "noPlayers",
+      "type": "Fence",
+      "visits": 0,
+      "served": 0,
+      "gross": 363.64,
+      "net": 306.21,
+      "negativePct": 0,
+      "payback": 10.45
+    },
+    {
+      "mode": "noPlayers",
+      "type": "Yam",
+      "visits": 0,
+      "served": 0,
+      "gross": 242.19,
+      "net": 198.82,
+      "negativePct": 0.15,
+      "payback": 11.67
+    }
+  ],
+  "investors": [
+    {
+      "applicants": 45,
+      "types": [
+        {
+          "type": "Shop",
+          "requests": 3.92,
+          "waiting": 1.34
+        },
+        {
+          "type": "Shynok",
+          "requests": 5.07,
+          "waiting": 2.08
+        },
+        {
+          "type": "Bakery",
+          "requests": 4.05,
+          "waiting": 1.45
+        },
+        {
+          "type": "Smoke",
+          "requests": 2.95,
+          "waiting": 0.8
+        },
+        {
+          "type": "Banya",
+          "requests": 4.14,
+          "waiting": 1.46
+        },
+        {
+          "type": "Barber",
+          "requests": 3.81,
+          "waiting": 1.25
+        },
+        {
+          "type": "Kavyarnia",
+          "requests": 4.21,
+          "waiting": 1.5
+        },
+        {
+          "type": "Hunters",
+          "requests": 2.94,
+          "waiting": 0.8
+        },
+        {
+          "type": "Archery",
+          "requests": 4.94,
+          "waiting": 1.93
+        },
+        {
+          "type": "Fence",
+          "requests": 4.85,
+          "waiting": 1.92
+        },
+        {
+          "type": "Yam",
+          "requests": 4.12,
+          "waiting": 1.43
+        }
+      ]
+    },
+    {
+      "applicants": 90,
+      "types": [
+        {
+          "type": "Shop",
+          "requests": 7.87,
+          "waiting": 4.14
+        },
+        {
+          "type": "Shynok",
+          "requests": 10.21,
+          "waiting": 6.09
+        },
+        {
+          "type": "Bakery",
+          "requests": 8.1,
+          "waiting": 4.33
+        },
+        {
+          "type": "Smoke",
+          "requests": 5.94,
+          "waiting": 2.69
+        },
+        {
+          "type": "Banya",
+          "requests": 8.32,
+          "waiting": 4.52
+        },
+        {
+          "type": "Barber",
+          "requests": 7.53,
+          "waiting": 3.84
+        },
+        {
+          "type": "Kavyarnia",
+          "requests": 8.36,
+          "waiting": 4.52
+        },
+        {
+          "type": "Hunters",
+          "requests": 5.86,
+          "waiting": 2.58
+        },
+        {
+          "type": "Archery",
+          "requests": 9.82,
+          "waiting": 5.72
+        },
+        {
+          "type": "Fence",
+          "requests": 9.65,
+          "waiting": 5.66
+        },
+        {
+          "type": "Yam",
+          "requests": 8.34,
+          "waiting": 4.5
+        }
+      ]
+    },
+    {
+      "applicants": 135,
+      "types": [
+        {
+          "type": "Shop",
+          "requests": 11.8,
+          "waiting": 7.47
+        },
+        {
+          "type": "Shynok",
+          "requests": 15.51,
+          "waiting": 10.9
+        },
+        {
+          "type": "Bakery",
+          "requests": 12.09,
+          "waiting": 7.78
+        },
+        {
+          "type": "Smoke",
+          "requests": 8.83,
+          "waiting": 4.93
+        },
+        {
+          "type": "Banya",
+          "requests": 12.43,
+          "waiting": 8.04
+        },
+        {
+          "type": "Barber",
+          "requests": 11.11,
+          "waiting": 6.88
+        },
+        {
+          "type": "Kavyarnia",
+          "requests": 12.68,
+          "waiting": 8.29
+        },
+        {
+          "type": "Hunters",
+          "requests": 8.78,
+          "waiting": 4.89
+        },
+        {
+          "type": "Archery",
+          "requests": 14.65,
+          "waiting": 10.09
+        },
+        {
+          "type": "Fence",
+          "requests": 14.52,
+          "waiting": 10
+        },
+        {
+          "type": "Yam",
+          "requests": 12.6,
+          "waiting": 8.2
+        }
+      ]
+    }
+  ]
+}

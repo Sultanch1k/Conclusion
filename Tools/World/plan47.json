@@ -1,0 +1,46 @@
+{
+  "target": 200,
+  "trial": {
+    "regions": 5,
+    "sideMeters": 3000,
+    "cellsPerSide": 8,
+    "anchors": 25,
+    "primaryPerRegion": 58,
+    "baselinePerRegion": 80,
+    "housing": {"normal":290,"idleDays":10,"auctionDays":2},
+    "property": {
+      "yardTypes": ["cottage","farmstead","townhouse","manor"],
+      "normal": [32,16,8,2],
+      "apartmentsPerRegion": 5,
+      "unitsPerBuilding": 8,
+      "innsPerRegion": 2,
+      "concurrentStarterRooms": 200,
+      "commonFieldsPerRegion": 2,
+      "businessesPerRegion": ["shop","tavern","bakery","smokehouse","bathhouse","barber","coffeehouse","huntingLodge","archeryRange","fencingHall"]
+    },
+    "extraPerRegion": 20,
+    "kinPerPlayer": 2,
+    "onlineShare": [
+      1,
+      0.5,
+      0.25
+    ],
+    "stages": [
+      8,
+      16,
+      32,
+      64,
+      100,
+      150,
+      200
+    ]
+  },
+  "openHandsUSD": {
+    "A": 8,
+    "B": 12,
+    "C": 16,
+    "D": 18,
+    "E": 6,
+    "reserve": 20
+  }
+}
