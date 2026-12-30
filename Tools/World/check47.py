@@ -46,6 +46,7 @@ def check(out):
                 actual[kind] += 1
     require(actual == expected, "inventory")
     wood = (out / "woods.bytes").read_bytes()
+    require(len(wood) >= 16, "truncated WOOD header")
     require(
         struct.unpack_from("<4sIIf", wood) == (b"WOOD", 77000, 2000, 2000.0)
         and len(wood) == 16 + 21 * 77000 + 4000000,
