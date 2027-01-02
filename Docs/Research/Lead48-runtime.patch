@@ -1,0 +1,191 @@
+diff --git a/conclusion/Assets/Scripts/World/House.cs b/conclusion/Assets/Scripts/World/House.cs
+index 9b53ebf..ae19eac 100644
+--- a/conclusion/Assets/Scripts/World/House.cs
++++ b/conclusion/Assets/Scripts/World/House.cs
+@@ -164,6 +164,8 @@ namespace Conclusion.World
+         // Doors are only for the eyes, so every computer moves them itself.
+         void LateUpdate()
+         {
++            // No local camera or door animation on a headless server.
++            if(Blind) return;
+             SeeStorey();
+             foreach(var h in House.All)
+             {
+diff --git a/conclusion/Assets/Scripts/World/HamletServer.cs b/conclusion/Assets/Scripts/World/HamletServer.cs
+index 59f665b..2c186ca 100644
+--- a/conclusion/Assets/Scripts/World/HamletServer.cs
++++ b/conclusion/Assets/Scripts/World/HamletServer.cs
+@@ -116,19 +116,22 @@ namespace Conclusion.World
+             while(nextTick<=end)
+             {
+                 Seconds=nextTick;
+-                foreach(var r in family)
++                // Capture old activities by reference. No per-tick string hashing.
++                var cohort=family;
++                if(schedulerStep.Length<cohort.Length)
++                    System.Array.Resize(ref schedulerStep,cohort.Length);
++                for(int i=0;i<cohort.Length;i++)
+                 {
+-                    var previous=r.State.ActivityMode;
+-                    var before=r.State.LastUpdateTime;
+-                    schedulerStep[r.id]=(before,previous);
++                    var state=cohort[i].State;
++                    schedulerStep[i]=(state.LastUpdateTime,state.ActivityMode);
+                 }
+                 FarmTick(Seconds-lastDecision);
+                 lastDecision=Seconds;
+                 scheduler.Pump(Seconds);
+-                foreach(var r in family)
++                for(int i=0;i<cohort.Length;i++)
+                 {
+-                    if(!schedulerStep.TryGetValue(r.id,out var was)) continue;
+-                    var (before,old)=was;
++                    var r=cohort[i];
++                    var (before,old)=schedulerStep[i];
+                     var mode=r.State.ActivityMode;
+                     if(old==mode && Seconds-before*3600 < 60) continue;
+                     Needs.SetActivity(r.State,old);
+@@ -139,7 +142,7 @@ namespace Conclusion.World
+             }
+             Seconds=end;
+         }
+-        readonly System.Collections.Generic.Dictionary<string,(double,NPCActivityMode)> schedulerStep=new();
++        (double,NPCActivityMode)[] schedulerStep=System.Array.Empty<(double,NPCActivityMode)>();
+ 
+         readonly System.Collections.Generic.List<(float far,WorldSite site,int wild)> nearby=new();
+         readonly System.Collections.Generic.List<int> grown=new();
+diff --git a/conclusion/Assets/Scripts/World/Net/Link.cs b/conclusion/Assets/Scripts/World/Net/Link.cs
+index 0775d7c..6bccb34 100644
+--- a/conclusion/Assets/Scripts/World/Net/Link.cs
++++ b/conclusion/Assets/Scripts/World/Net/Link.cs
+@@ -474,7 +474,7 @@ namespace Conclusion.World
+         const double Forgets=1;
+         const ushort Enough=ushort.MaxValue;
+         // Everybody is looked at once in a tick, however many are told about him.
+-        sealed class Figure { public Vector3 at; public bool here; public byte[] look, beast; public Transform who; public VillagerPose pose; public float turn; public int cost; public string home; }
++        sealed class Figure { public Vector3 at; public bool here; public byte[] look, beast; public bool encoded, present; public int beastFrame=-1; public Transform who; public VillagerPose pose; public float turn; public int cost; public string home; }
+         readonly List<Figure> beasts=new(), kinfolk=new(), players=new();
+         int glanced=-1;
+         // Where the player with this number stands in the list of players.
+@@ -487,8 +487,8 @@ namespace Conclusion.World
+             {
+                 while(list.Count<=i) list.Add(new Figure());
+                 var f=list[i];
+-                f.look=f.beast=null; f.home=null; f.cost=2+Person;
+-                f.here=who && who.gameObject.activeSelf;
++                f.encoded=false; f.present=who; f.home=null; f.cost=2+Person;
++                f.here=f.present && who.gameObject.activeSelf;
+                 if(!f.here) return;
+                 if(f.who!=who.transform) { f.who=who.transform; f.pose=person?who.GetComponent<VillagerPose>():null; }
+                 f.at=f.who.position;
+@@ -507,18 +507,43 @@ namespace Conclusion.World
+         BinaryWriter pen;
+         byte[] LookOf(Figure f)
+         {
+-            if(f.look!=null) return f.look;
+-            using var s=new MemoryStream(Person); using var w=new BinaryWriter(s);
+-            f.pose.Seen.Write(w); w.Flush();
+-            return f.look=s.ToArray();
++            if(f.encoded) return f.look;
++            f.look??=new byte[Person];
++            EncodeInto(f.look,f.pose.Seen);
++            f.encoded=true;
++            return f.look;
+         }
+ 
++        // Shared scratch buffer is separate from the outgoing packet. Only complete
++        // packet copies go to the transport. Cached figure bytes stay on the server.
++        readonly MemoryStream scratch=new(Person);
++        BinaryWriter scratchWriter;
++        BinaryWriter BeginFigure()
++        {
++            scratch.SetLength(0);
++            return scratchWriter??=new BinaryWriter(scratch);
++        }
++        void FinishFigure(byte[] destination)
++        {
++            scratchWriter.Flush();
++            if(scratch.Length!=destination.Length) throw new InvalidDataException("Unexpected network figure size");
++            Buffer.BlockCopy(scratch.GetBuffer(),0,destination,0,destination.Length);
++        }
++        void EncodeInto(byte[] destination,Look look)
++        {
++            look.Write(BeginFigure());
++            FinishFigure(destination);
++        }
+         byte[] BeastOf(int id)
+         {
+-            if(beasts[id].beast!=null) return beasts[id].beast;
+-            using var s=new MemoryStream(Beast.Size); using var w=new BinaryWriter(s);
+-            host.wild[id].Describe().Write(w); w.Flush();
+-            return beasts[id].beast=s.ToArray();
++            var f=beasts[id];
++            if(f.beastFrame==Time.frameCount && f.beast!=null) return f.beast;
++            f.beast??=new byte[Beast.Size];
++            var w=BeginFigure();
++            host.wild[id].Describe().Write(w);
++            FinishFigure(f.beast);
++            f.beastFrame=Time.frameCount;
++            return f.beast;
+         }
+ 
+         // When this player heard of everybody last. Animals first, then the families, then players by their numbers.
+@@ -558,12 +583,12 @@ namespace Conclusion.World
+             for(int i=0;i<kin;i++)
+             {
+                 if(!kinfolk[i].here) continue;
+-                bool own=kinfolk[i].home!=null && kinfolk[i].home==m.who.Key;
+                 float d=(kinfolk[i].at-eye).sqrMagnitude;
++                bool own=kinfolk[i].home!=null && kinfolk[i].home==m.who.Key;
+                 if(own || d<Horizon*Horizon) Offer(wild+i,d,own,false);
+             }
+             if(server==null) weight+=2+Person;
+-            for(int i=0;i<members.Count;i++) if(members[i].who) Offer(wild+kin+members[i].slot,(players[i].at-eye).sqrMagnitude,members[i]==m,true);
++            for(int i=0;i<members.Count;i++) if(players[i].present) Offer(wild+kin+members[i].slot,(players[i].at-eye).sqrMagnitude,members[i]==m,true);
+             bool whole=weight<=Packet;
+             if(!whole) Array.Sort(scores,order,0,count);
+             else foreach(int id in told) { if(count==order.Length) { Array.Resize(ref order,count*2); Array.Resize(ref scores,count*2); } order[count++]=id; }
+diff --git a/conclusion/Assets/Tests/PlayMode/CrowdWirePlayTests.cs b/conclusion/Assets/Tests/PlayMode/CrowdWirePlayTests.cs
+index 5d71e99..3ac91ac 100644
+--- a/conclusion/Assets/Tests/PlayMode/CrowdWirePlayTests.cs
++++ b/conclusion/Assets/Tests/PlayMode/CrowdWirePlayTests.cs
+@@ -80,4 +80,39 @@ public class CrowdWirePlayTests : WirePlay
+         Assert.True(Read(few[0]).whole);
+         Assert.AreEqual(5,Read(few[0]).people.Count);
+     }
++    [UnityTest,Timeout(90000)] public IEnumerator PreviousPacketSurvivesFreshPoseAndReuse()
++    {
++        Link.Close();
++        yield return Until(()=>!GameObject.Find("Link"),5);
++        Assert.IsNull(Link.Serve(host,"Buffer","127.0.0.1",Port,4));
++        var one=Guest("first");
++        var two=Guest("second");
++        yield return Until(()=>host.Company.Count==2,20);
++        Assert.AreEqual(2,host.Company.Count);
++        var a=Man("first");
++        var b=Man("second");
++        var here=host.land.Rest(host.trader.access.position);
++        Put(a,here);
++        Put(b,here+Vector3.right);
++        yield return null;
++        var old=Link.Current.Picture(a);
++        var saved=(byte[])old.Clone();
++        var original=Read(old);
++        Assert.True(original.whole);
++        Assert.AreEqual(2,original.people.Count);
++        for(int i=0;i<6;i++)
++        {
++            Put(b,here+Vector3.right*(2+i));
++            yield return null;
++            foreach(var who in new[]{b,a}){
++                byte[] fresh=Link.Current.Picture(who);
++                Assert.AreNotSame(old,fresh);
++                Assert.LessOrEqual(fresh.Length,1180);
++                CollectionAssert.AreEquivalent(original.people,Read(fresh).people);
++            }
++            CollectionAssert.AreEqual(saved,old);
++        }
++        Assert.True(one.IsConnectedClient && two.IsConnectedClient);
++    }
++
+ }

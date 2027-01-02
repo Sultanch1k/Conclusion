@@ -1,0 +1,28 @@
+{
+ "colors": {
+  "Camel": "BE9460",
+  "CamelDark": "8A6238",
+  "RugRed": "8E2230",
+  "RugGold": "CF9F3C",
+  "Sack": "C8AC7C",
+  "Dark": "241A14",
+  "FurBrown": "6E4A30",
+  "FurGrey": "958F86",
+  "FurPale": "DCD3C2",
+  "FurFox": "B5622A",
+  "FurDark": "38291F",
+  "WoodDark": "5A3D28",
+  "Linen": "EFE7D6",
+  "Wood": "8A5F3A",
+  "Reed": "BFA65E",
+  "WoodLight": "A57B4C",
+  "Sail": "E2D6BA",
+  "Iron": "4A4E55",
+  "Cloth": "8E2230",
+  "Gold": "D2A03A",
+  "Paper": "EFE4C8",
+  "Shingle": "7C6A55",
+  "Water": "6C97A3",
+  "Steel": "8A9096"
+ }
+}

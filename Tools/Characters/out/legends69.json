@@ -1,0 +1,22 @@
+{
+ "colors": {
+  "MaceIron": "3A3F48",
+  "MaceEdge": "5C6470",
+  "Copper": "B5652F",
+  "WoodDark": "5A3D28",
+  "Wood": "8A5F3A",
+  "WoodLight": "B98A58",
+  "Leather": "6B3A22",
+  "Stone": "8E8A82",
+  "StoneDark": "6F6B64",
+  "AnvilIron": "4A4E56",
+  "AnvilTop": "8C929B",
+  "Bronze": "A67C3A",
+  "SunGold": "DDAA44",
+  "SunRed": "7A1830",
+  "Rope": "C8AC7C",
+  "StoneRed": "C4122E",
+  "Glass": "9FC2B8",
+  "Velvet": "4A1F3A"
+ }
+}

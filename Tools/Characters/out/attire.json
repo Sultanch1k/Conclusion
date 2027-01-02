@@ -1,0 +1,38 @@
+{
+ "slots": {
+  "Coat_Kuntush": "Coat",
+  "Kuntush_Sleeves": "Strap",
+  "Coat_Feryaz": "Coat",
+  "Coat_Khalat": "Coat",
+  "Mantle": "Bag",
+  "Hat_Shlyk": "Hat",
+  "Hat_Kolpak": "Hat",
+  "Hat_Boyar": "Hat",
+  "Hat_Turban": "Hat",
+  "Belt_Gold": "Belt",
+  "Boots_Fine": "Feet",
+  "Chain_Gold": "Neck",
+  "Brooch_Diamond": "Neck",
+  "Earring_Ruby": "Ears",
+  "Ring_Ruby": "Wrists",
+  "Ring_Diamond": "Wrists",
+  "Sabre_Gold": "Strap",
+  "Belt_Strong": "Belt",
+  "Bracers_Copper": "Wrists"
+ },
+ "tones": {
+  "Rich": "8E1B2E",
+  "RichTwo": "1F4A78",
+  "Gold63": "E2AC3F",
+  "Silver63": "D3D8E0",
+  "Ruby63": "C2183A",
+  "Diamond63": "E4F6FF",
+  "Emerald63": "1F9E62",
+  "Pearl63": "F3EBDD",
+  "Sable": "4A3226",
+  "Plume": "F4F1E8",
+  "Black63": "1E1B22",
+  "Copper69": "C0713A",
+  "Hide69": "4E2F1E"
+ }
+}

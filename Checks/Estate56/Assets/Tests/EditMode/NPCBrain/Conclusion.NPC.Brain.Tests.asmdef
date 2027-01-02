@@ -1,0 +1,1 @@
+{"name":"Conclusion.NPC.Brain.Tests","references":["Conclusion.NPC.Brain","Conclusion.NPC.Needs"],"includePlatforms":["Editor"],"optionalUnityReferences":["TestAssemblies"]}

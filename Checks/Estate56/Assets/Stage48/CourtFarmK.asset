@@ -1,0 +1,5581 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa73f48cc80ef8741b25f83b8eefe5eb, type: 3}
+  m_Name: CourtFarmK
+  m_EditorClassIdentifier: Conclusion.World::Conclusion.World.FarmConfig
+  warehouse: 200
+  bag: 20
+  stack: 20
+  wood: 30
+  seeds: 10
+  arrows: 20
+  coins: 50
+  seedCost: 5
+  returnMin: 5
+  returnMax: 10
+  yieldPerPlot: 30
+  plenty: 120
+  ride: 1.8
+  sowHours: 1
+  growHours: 3.6
+  harvestHours: 1
+  oreRate: 1
+  mineralRate: 1
+  snareRate: 1
+  clayRate: 3
+  veinShare: 2.5
+  oakShare: 0.5
+  veinRest: 4
+  skillBonus: 0.08
+  noTool: 0.5
+  basic: 0.8
+  quality: 1
+  improved: 1.2
+  child: 0.5
+  teen: 0.8
+  low: 0.7
+  critical: 0.3
+  lowAt: 30
+  criticalAt: 10
+  xpPerHour: 1
+  levels: 140000003c000000960000002c01000058020000i
+  workPace: 10
+  helperPace: 0.2
+  handPace: 0.4
+  helpersAdapt: 1
+  strollRadius: 10
+  normal: 1
+  fast: 2
+  faster: 4
+  wait: 8
+  overload: 0.7
+  followGap: 2
+  patrolRadius: 3
+  commandRange: 80
+  quests:
+    everyHours: 6
+    firstHour: 1
+    offerHours: 24
+    repeatHours: 24
+    open: 2
+    minDays: 3
+    maxDays: 6
+    rewardPerTier: 100
+    emptyHours: 0.5
+    board: 6
+    hold: 2
+    far: 1
+    farPay: 60
+    spoil: 110
+    shortage: 0.65
+    tiers: 2d0000006e000000dc000000i
+    reputation: 20
+    gain: 3
+    gainPerTier: 2
+    loss: 5
+    trustStep: 20
+    goods: 00000000010000000200000003000000070000000c0000000b00000018000000170000001a000000i
+  kin:
+    smart: 1.2
+    childLearns: 0.5
+    teenLearns: 1.2
+    weakBelow: 40
+    strongAbove: 60
+    combatDaily: 60
+    strong: 1.1
+    frail: 0.9
+    sociable: 1.2
+    solitary: 0.8
+    brave: 1.3
+    timid: 0.65
+    talk: 1
+    praise: 2
+    victory: 10
+    wakeUp: 5
+    giftShare: 0.1
+    giftInNeed: 2
+    fadePerMonth: 1
+    deepFade: 0.25
+    talksPerDay: 3
+    coinGift: 10
+    memories: 5
+    slowBelow: 20
+    stopBelow: 10
+    slow: 0.5
+    moodPerHour: 8
+    food: 0.25
+    rest: 0.25
+    body: 0.15
+    company: 0.3
+    opinion: 0.15
+  build:
+    reach: 7
+    refund: 0.5
+    snap: 0.7
+    clearance: 0.55
+    land:
+      serializedVersion: 2
+      x: -24.5
+      y: -25
+      width: 49
+      height: 49
+    list:
+    - id: House
+      icon: b_House
+      name: "\u0425\u0430\u0442\u0430"
+      note: "\u0421\u0432\u043E\u0457 \u0441\u0442\u0456\u043D\u0438 \u0439 \u0434\u0432\u0435\u0440\u0456. \u0423\u0441\u0435\u0440\u0435\u0434\u0438\u043D\u0456 \u043C\u043E\u0436\u043D\u0430 \u0441\u043F\u0430\u0442\u0438, \u043E\u0431\u0456\u0434\u0430\u0442\u0438 \u0439 \u0441\u0442\u0430\u0432\u0438\u0442\u0438 \u043C\u0435\u0431\u043B\u0456"
+      first: 1
+      second: 2
+      a: 80
+      b: 30
+      hours: 10
+      look: {fileID: 3147365756266147903, guid: 0f0349f171b0bf647b0bd468c2bf6c8e, type: 3}
+      across: {fileID: 4999418881646450236, guid: a8d562b5eeefbac479bef1e5c67c4c18, type: 3}
+      scale: 1
+      turn: 0
+      shift: {x: 0, y: 0, z: 0.68}
+      size: {x: 8.6, y: 4.4, z: 7.3}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 1
+      lotOnly: 1
+      gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps:
+      - name: "\u0414\u043E\u0431\u0440\u0430 \u0445\u0430\u0442\u0430"
+        note: "\u0411\u0456\u043B\u0435\u043D\u0456 \u0441\u0442\u0456\u043D\u0438, \u0491\u043E\u043D\u0442\u043E\u0432\u0438\u0439 \u0434\u0430\u0445 \u0456 \u0440\u0456\u0437\u044C\u0431\u043B\u0435\u043D\u0438\u0439 \u0491\u0430\u043D\u043E\u043A. \u041C\u0435\u0431\u043B\u0456 \u043B\u0438\u0448\u0430\u044E\u0442\u044C\u0441\u044F \u043D\u0430 \u043C\u0456\u0441\u0446\u044F\u0445"
+        icon: b_House2
+        cost:
+        - item: 7
+          n: 40
+        - item: 22
+          n: 30
+        - item: 23
+          n: 12
+        - item: 26
+          n: 40
+        - item: 2
+          n: 20
+        hours: 24
+        look: {fileID: 1208319628437311845, guid: 168c85a0f4ce66c459f90b401dca94fd, type: 3}
+        across: {fileID: 0}
+        scale: 1
+        turn: 0
+        shift: {x: 0, y: 0, z: 0.68}
+        slots: 0
+        comfort: 15
+        takes:
+        - Bench
+        - Oven
+        house: 0
+      - name: "\u041A\u0430\u043C\u2019\u044F\u043D\u0438\u0446\u044F"
+        note: "\u0426\u0435\u0433\u043B\u044F\u043D\u0456 \u0441\u0442\u0456\u043D\u0438 \u043F\u0456\u0434 \u0447\u0435\u0440\u0435\u043F\u0438\u0446\u0435\u044E, \u0491\u0430\u043D\u043E\u043A \u043D\u0430 \u0441\u0442\u043E\u0432\u043F\u0430\u0445 \u0456 \u0441\u043A\u043B\u044F\u043D\u0456 \u0432\u0456\u043A\u043D\u0430"
+        icon: b_House3
+        cost:
+        - item: 24
+          n: 120
+        - item: 23
+          n: 40
+        - item: 27
+          n: 20
+        - item: 26
+          n: 40
+        - item: 28
+          n: 6
+        hours: 48
+        look: {fileID: 1704224870538717222, guid: 96a2095566125314f9d8ab62e10d6320, type: 3}
+        across: {fileID: 0}
+        scale: 1
+        turn: 0
+        shift: {x: 0, y: 0, z: 0.68}
+        slots: 0
+        comfort: 20
+        takes:
+        - Trestle
+        - Forge
+        - Kiln
+        house: 0
+      - name: "\u041F\u0430\u043B\u0430\u0446"
+        note: "\u0414\u0440\u0443\u0433\u0438\u0439 \u043F\u043E\u0432\u0435\u0440\u0445, \u0431\u0430\u043B\u043A\u043E\u043D \u0456 \u0432\u0435\u0436\u043A\u0430. \u041E\u0441\u0435\u043B\u044F \u043D\u0430 \u0432\u0435\u0441\u044C \u0440\u0456\u0434, \u0443\u0432\u0435\u0441\u044C \u0434\u0432\u0456\u0440 \u043F\u0456\u0434 \u043E\u0434\u043D\u0438\u043C \u0434\u0430\u0445\u043E\u043C"
+        icon: b_House4
+        cost:
+        - item: 24
+          n: 200
+        - item: 23
+          n: 80
+        - item: 27
+          n: 40
+        - item: 26
+          n: 100
+        - item: 28
+          n: 16
+        - item: 25
+          n: 8
+        hours: 72
+        look: {fileID: 7046680555117776289, guid: 705d864801a45ca4a9a25e4505ea40af, type: 3}
+        across: {fileID: 0}
+        scale: 1
+        turn: 0
+        shift: {x: 0, y: 0, z: 0.68}
+        slots: 600
+        comfort: 25
+        takes:
+        - Storage
+        - Brew
+        house: 0
+      house: 0
+    - id: Storage
+      icon: b_Storage
+      name: "\u0421\u043A\u043B\u0430\u0434"
+      note: "\u0429\u0435 200 \u043C\u0456\u0441\u0446\u044C. \u0407\u0436\u0443 \u0439 \u0440\u0435\u0447\u0456 \u043C\u043E\u0436\u043D\u0430 \u0431\u0440\u0430\u0442\u0438 \u0439 \u0442\u0443\u0442"
+      first: 1
+      second: 53
+      a: 30
+      b: 0
+      hours: 3
+      look: {fileID: 8728019871489697526, guid: a6cf278755463de47bd774037542e13f, type: 3}
+      across: {fileID: 0}
+      scale: 0.62
+      turn: 180
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 5, y: 2.9, z: 3.7}
+      access: 2.9
+      station: 1
+      kind: 0
+      slots: 200
+      strength: 0
+      most: 4
+      lotOnly: 0
+      gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps:
+      - name: "\u041C\u0443\u0440\u043E\u0432\u0430\u043D\u0430 \u043A\u043E\u043C\u043E\u0440\u0430"
+        note: "\u0422\u043E\u0432\u0441\u0442\u0456 \u0441\u0442\u0456\u043D\u0438, \u043A\u043E\u0432\u0430\u043D\u0456 \u0434\u0432\u0435\u0440\u0456 \u0442\u0430 \u0449\u0435 200 \u043C\u0456\u0441\u0446\u044C"
+        icon: b_Storage2
+        cost:
+        - item: 24
+          n: 60
+        - item: 23
+          n: 20
+        - item: 27
+          n: 12
+        hours: 30
+        look: {fileID: 1695376962479884976, guid: c40040e24a6d3ba40ab1f5ebe2feb56a, type: 3}
+        across: {fileID: 0}
+        scale: 1
+        turn: 0
+        shift: {x: 0, y: 0, z: 0}
+        slots: 200
+        comfort: 0
+        takes: []
+        house: 2
+      house: 0
+    - id: Oven
+      icon: b_Oven
+      name: "\u041F\u0456\u0447"
+      note: "\u041F\u0435\u0447\u0435 \u0445\u043B\u0456\u0431. \u041A\u043E\u0436\u043D\u0430 \u043F\u0456\u0447 \u043F\u0440\u0430\u0446\u044E\u0454 \u043E\u043A\u0440\u0435\u043C\u043E"
+      first: 2
+      second: 53
+      a: 20
+      b: 0
+      hours: 1.5
+      look: {fileID: 1508562170379238838, guid: c8caa7f1e2d69b4409f1fa9e3831bcc0, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 180
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 1.9, y: 2, z: 1.7}
+      access: 1.7
+      station: 1
+      kind: 10
+      slots: 0
+      strength: 0
+      most: 4
+      lotOnly: 0
+      gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Bench
+      icon: b_Bench
+      name: "\u041C\u0430\u0439\u0441\u0442\u0435\u0440\u043D\u044F"
+      note: "\u0429\u0435 \u043E\u0434\u0438\u043D \u0432\u0435\u0440\u0441\u0442\u0430\u0442 \u0456\u0437 \u0432\u043B\u0430\u0441\u043D\u043E\u044E \u0447\u0435\u0440\u0433\u043E\u044E"
+      first: 7
+      second: 1
+      a: 8
+      b: 6
+      hours: 2
+      look: {fileID: 891208152028170700, guid: 87de91a202943924180717b4634bbc43, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 180
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 2.3, y: 1.1, z: 1.15}
+      access: 1.5
+      station: 1
+      kind: 5
+      slots: 0
+      strength: 0
+      most: 4
+      lotOnly: 0
+      gift: 0
+      spot: 2
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Forge
+      icon: b_Forge
+      name: "\u041A\u0443\u0437\u043D\u044F"
+      note: "\u0417\u0430\u043B\u0456\u0437\u043E \u0437 \u0440\u0443\u0434\u0438, \u0430 \u0437 \u043D\u044C\u043E\u0433\u043E \u0456\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442\u0438, \u0446\u0432\u044F\u0445\u0438 \u0439 \u0441\u0442\u0430\u043B\u044C"
+      first: 2
+      second: 7
+      a: 40
+      b: 12
+      hours: 4
+      look: {fileID: 5095235843116220016, guid: 8c5cacb3f62569248a522fb242c1f9d5, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 0, y: 0, z: -0.275}
+      size: {x: 3.5, y: 2.6, z: 2.05}
+      access: 1.25
+      station: 1
+      kind: 18
+      slots: 0
+      strength: 0
+      most: 4
+      lotOnly: 0
+      gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Kiln
+      icon: b_Kiln
+      name: "\u0412\u0438\u043F\u0430\u043B\u044C\u043D\u0430 \u043F\u0456\u0447"
+      note: "\u0426\u0435\u0433\u043B\u0430 \u0437 \u0433\u043B\u0438\u043D\u0438, \u0432\u0430\u043F\u043D\u043E \u0437 \u043A\u0430\u043C\u0435\u043D\u044E, \u0432\u0443\u0433\u0456\u043B\u043B\u044F \u0437 \u0434\u0435\u0440\u0435\u0432\u0430"
+      first: 2
+      second: 22
+      a: 30
+      b: 20
+      hours: 3
+      look: {fileID: 1394930063652150457, guid: b28729e7e3105da428dd0722e67afbf5, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 3.2, y: 2.3, z: 2.2}
+      access: 1.55
+      station: 1
+      kind: 19
+      slots: 0
+      strength: 0
+      most: 4
+      lotOnly: 0
+      gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Trestle
+      icon: b_Trestle
+      name: "\u041A\u043E\u0437\u043B\u0438 \u0437 \u043F\u0438\u043B\u043A\u043E\u044E"
+      note: "\u0422\u0440\u0438 \u0434\u043E\u0448\u043A\u0438 \u0437 \u0447\u043E\u0442\u0438\u0440\u044C\u043E\u0445 \u043A\u043E\u043B\u043E\u0434 \u0437\u0430\u043C\u0456\u0441\u0442\u044C \u0434\u0432\u043E\u0445. \u0421\u043F\u0435\u0440\u0448\u0443 \u0432\u0438\u043A\u0443\u0439\u0442\u0435 \u043F\u0438\u043B\u043A\u0443"
+      first: 1
+      second: 30
+      a: 8
+      b: 1
+      hours: 1
+      look: {fileID: 4688438306518497831, guid: e685e7e4ccccb8445b2cb8df4ebf709e, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 0, y: 0, z: -0.27}
+      size: {x: 3, y: 2, z: 1.7}
+      access: 1.15
+      station: 1
+      kind: 20
+      slots: 0
+      strength: 0
+      most: 4
+      lotOnly: 0
+      gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Bed
+      icon: b_Bed
+      name: "\u041B\u0456\u0436\u043A\u043E"
+      note: "\u041B\u044F\u0433\u0430\u0439\u0442\u0435 \u0432\u0456\u0434\u043F\u043E\u0447\u0438\u0442\u0438 \u0430\u0431\u043E \u0441\u043F\u0430\u0442\u0438 \u0434\u043E \u0440\u0430\u043D\u043A\u0443. \u0420\u043E\u0434\u0438\u043D\u0456 \u0442\u0435\u0436 \u043F\u043E\u0442\u0440\u0456\u0431\u043D\u0456 \u043B\u0456\u0436\u043A\u0430"
+      first: 7
+      second: 53
+      a: 4
+      b: 0
+      hours: 0.5
+      look: {fileID: 249371246088255012, guid: 9176a8711fb1c2240889913e1f2208fb, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 180
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 2.34, y: 0.6, z: 1.17}
+      access: 1.55
+      station: 1
+      kind: 1
+      slots: 0
+      strength: 0
+      most: 6
+      lotOnly: 0
+      gift: 0
+      spot: 2
+      flat: 0
+      comfort: 8
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Fence
+      icon: b_Fence
+      name: "\u041F\u0430\u0440\u043A\u0430\u043D"
+      note: "\u0421\u0442\u0440\u0438\u043C\u0443\u0454 \u0437\u0432\u0456\u0440\u0430. \u041B\u044E\u0434\u0438 \u043F\u0435\u0440\u0435\u0441\u0442\u0443\u043F\u0430\u044E\u0442\u044C"
+      first: 1
+      second: 53
+      a: 3
+      b: 0
+      hours: 0.25
+      look: {fileID: 4657430935326820328, guid: 18b98e849c1328f488510e270cbc1f88, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 0.85, y: 0, z: 0}
+      size: {x: 1.7, y: 0.95, z: 0.2}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 60
+      most: 80
+      lotOnly: 0
+      gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Wall
+      icon: b_Wall
+      name: "\u041C\u0443\u0440"
+      note: "\u041A\u0430\u043C\u0456\u043D\u044C \u043D\u0430 \u0432\u0430\u043F\u043D\u0456. \u0423\u0442\u0440\u0438\u0447\u0456 \u043C\u0456\u0446\u043D\u0456\u0448\u0438\u0439 \u0437\u0430 \u043F\u0430\u0440\u043A\u0430\u043D"
+      first: 2
+      second: 23
+      a: 6
+      b: 1
+      hours: 0.5
+      look: {fileID: 4974667295202788536, guid: b9f16a585f2045a4c8690cc4ddc70711, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 1.7, y: 1.05, z: 0.5}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 200
+      most: 80
+      lotOnly: 0
+      gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Field
+      icon: a_Field
+      name: "\u041F\u043E\u043B\u0435"
+      note: "\u0421\u0432\u043E\u044F \u043F\u0448\u0435\u043D\u0438\u0446\u044F. \u0417\u0430\u0441\u0456\u0432\u0430\u0439\u0442\u0435 \u0439 \u0436\u043D\u0456\u0442\u044C \u0441\u0430\u043C\u0456, \u0437\u0435\u0440\u043D\u043E \u043B\u044F\u0433\u0430\u0454 \u0443 \u0441\u043A\u0440\u0438\u043D\u044E"
+      first: 1
+      second: 53
+      a: 6
+      b: 0
+      hours: 1
+      look: {fileID: 3897365014418156324, guid: e32bd4953e5f34b4b88b30860f3fca1b, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 5.8, y: 0.3, z: 8}
+      access: 4.7
+      station: 1
+      kind: 4
+      slots: 0
+      strength: 0
+      most: 3
+      lotOnly: 1
+      gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Chest
+      icon: b_Storage
+      name: "\u0421\u043A\u0440\u0438\u043D\u044F"
+      note: "\u0421\u0442\u043E\u0457\u0442\u044C \u043D\u0430 \u0432\u0430\u0448\u0456\u0439 \u0437\u0435\u043C\u043B\u0456 \u0432\u0456\u0434 \u043F\u0435\u0440\u0448\u043E\u0433\u043E \u0434\u043D\u044F"
+      first: 0
+      second: 53
+      a: 0
+      b: 0
+      hours: 0
+      look: {fileID: 3259995133826095856, guid: 686da8d43945f8043912c2ea4d862153, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 180
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 1.7, y: 1.1, z: 1}
+      access: 1.4
+      station: 1
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 1
+      lotOnly: 1
+      gift: 1
+      spot: 2
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Hearth
+      icon: b_Hearth
+      name: "\u0414\u043E\u043C\u0430\u0448\u043D\u044F \u043F\u0456\u0447"
+      note: "\u041F\u0435\u0447\u0435 \u0445\u043B\u0456\u0431 \u0443\u0434\u043E\u043C\u0430, \u0433\u0440\u0456\u0454 \u0439 \u0441\u0432\u0456\u0442\u0438\u0442\u044C"
+      first: 2
+      second: 1
+      a: 25
+      b: 5
+      hours: 2
+      look: {fileID: 8647218757053350167, guid: 68c10e05b73ef5e43917b63367b3ddaa, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 0.005692061, y: 0.032, z: -0.04084447}
+      size: {x: 1.88, y: 2.75, z: 1.52}
+      access: 1.35
+      station: 1
+      kind: 10
+      slots: 0
+      strength: 0
+      most: 1
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 22
+      glow: 6.5
+      more: []
+      steps: []
+      house: 0
+    - id: Table
+      icon: b_Table
+      name: "\u0421\u0442\u0456\u043B"
+      note: "\u041F\u043E\u0441\u0442\u0430\u0432\u0442\u0435 \u043F\u043E\u0440\u0443\u0447 \u043B\u0430\u0432\u0443 \u0439 \u043E\u0431\u0456\u0434\u0430\u0439\u0442\u0435: \u0441\u0438\u0442\u0456 \u043F\u0440\u0430\u0446\u044E\u044E\u0442\u044C \u0448\u0432\u0438\u0434\u0448\u0435"
+      first: 7
+      second: 53
+      a: 5
+      b: 0
+      hours: 0.6
+      look: {fileID: 783240130757686754, guid: 2900e21c5b42b904ba76606572321e35, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 0.0006824732, y: 0.032, z: 0.00015193218}
+      size: {x: 1.6, y: 1.02, z: 0.85}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 2
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 12
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Seat
+      icon: b_Seat
+      name: "\u041B\u0430\u0432\u0430"
+      note: "\u0422\u0443\u0442 \u043C\u043E\u0436\u043D\u0430 \u0441\u0456\u0441\u0442\u0438. \u0412\u0456\u0434\u043F\u043E\u0447\u0438\u043D\u043E\u043A \u0443\u0434\u043E\u043C\u0430 \u0434\u043E\u0434\u0430\u0454 \u0441\u0438\u043B"
+      first: 7
+      second: 53
+      a: 3
+      b: 0
+      hours: 0.4
+      look: {fileID: 4782747752069654179, guid: 6133be6075dc3b64e8fa69b90e8cf21a, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 0.000036478043, y: 0.032, z: 0.000000081953196}
+      size: {x: 1.5, y: 0.5, z: 0.34}
+      access: 0.62
+      station: 1
+      kind: 16
+      slots: 0
+      strength: 0
+      most: 6
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 8
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Cupboard
+      icon: b_Cupboard
+      name: "\u041C\u0438\u0441\u043D\u0438\u043A"
+      note: "\u041F\u043E\u0441\u0443\u0434 \u043D\u0430 \u0432\u0438\u0434\u043D\u043E\u0442\u0456. \u0429\u0435 15 \u043C\u0456\u0441\u0446\u044C \u0434\u043B\u044F \u0440\u0435\u0447\u0435\u0439"
+      first: 7
+      second: 53
+      a: 8
+      b: 0
+      hours: 0.8
+      look: {fileID: 1695861418526910740, guid: 6197f268646c05546bc1bcefa816920b, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 9.32175e-10, y: 0.032, z: 0.010662839}
+      size: {x: 1.28, y: 1.9, z: 0.46}
+      access: 0.95
+      station: 1
+      kind: 0
+      slots: 15
+      strength: 0
+      most: 2
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 10
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Trunk
+      icon: b_Trunk
+      name: "\u041C\u0430\u043B\u044C\u043E\u0432\u0430\u043D\u0430 \u0441\u043A\u0440\u0438\u043D\u044F"
+      note: "\u0429\u0435 25 \u043C\u0456\u0441\u0446\u044C \u0434\u043B\u044F \u0440\u0435\u0447\u0435\u0439"
+      first: 7
+      second: 8
+      a: 6
+      b: 1
+      hours: 0.8
+      look: {fileID: 9148906638868759076, guid: d3bdd8ec48d68a349aed98a57bdef6a7, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 6.2607805e-12, y: 0.032, z: 0.00007161498}
+      size: {x: 1.2, y: 0.68, z: 0.68}
+      access: 1
+      station: 1
+      kind: 0
+      slots: 25
+      strength: 0
+      most: 3
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 8
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Rug
+      icon: b_Rug
+      name: "\u041A\u0438\u043B\u0438\u043C"
+      note: "\u041B\u044F\u0433\u0430\u0454 \u043D\u0430 \u043F\u0456\u0434\u043B\u043E\u0433\u0443, \u043D\u0430 \u043D\u044C\u043E\u0433\u043E \u043C\u043E\u0436\u043D\u0430 \u0441\u0442\u0430\u0432\u0438\u0442\u0438 \u043C\u0435\u0431\u043B\u0456"
+      first: 13
+      second: 53
+      a: 2
+      b: 0
+      hours: 0.5
+      look: {fileID: 1250714465941668442, guid: 223e22331f2ad8d45959562d3e9a2dae, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: -1.9785422e-11, y: 0.032, z: -0.00022631884}
+      size: {x: 2.39, y: 0.03, z: 1.4}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 3
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 1
+      comfort: 12
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Pelt
+      icon: b_Pelt
+      name: "\u0428\u043A\u0443\u0440\u0430 \u043D\u0430 \u043F\u0456\u0434\u043B\u043E\u0433\u0443"
+      note: "\u041C\u2019\u044F\u043A\u043E \u043F\u0456\u0434 \u043D\u043E\u0433\u0430\u043C\u0438"
+      first: 12
+      second: 53
+      a: 3
+      b: 0
+      hours: 0.3
+      look: {fileID: 6712289185052836817, guid: b1c91162abc162d4bb40ba8c02a5cce1, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: -0.0013591789, y: 0.032, z: 0.17822745}
+      size: {x: 1.84, y: 0.23, z: 2.03}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 3
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 1
+      comfort: 8
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Candle
+      icon: b_Candle
+      name: "\u0421\u0432\u0456\u0447\u043D\u0438\u043A"
+      note: "\u0421\u0432\u0456\u0442\u0438\u0442\u044C \u0442\u0435\u043C\u043D\u043E\u0433\u043E \u0432\u0435\u0447\u043E\u0440\u0430"
+      first: 8
+      second: 12
+      a: 1
+      b: 1
+      hours: 0.3
+      look: {fileID: 6286575483860367285, guid: 852c90b5b1ac0064ebf1f4329ac7562f, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: -0.0015937196, y: 0.032, z: 0.0494235}
+      size: {x: 0.45, y: 1.48, z: 0.34}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 4
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 8
+      glow: 5.5
+      more: []
+      steps: []
+      house: 0
+    - id: Vase
+      icon: b_Vase
+      name: "\u041A\u0432\u0456\u0442\u0438 \u0432 \u0433\u043B\u0435\u043A\u0443"
+      note: "\u041F\u0440\u043E\u0441\u0442\u043E \u0433\u0430\u0440\u043D\u043E"
+      first: 2
+      second: 53
+      a: 3
+      b: 0
+      hours: 0.2
+      look: {fileID: 8191162305304562531, guid: effe1b51c7c04b0478cae2d006ed93b0, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: -0.009385563, y: 0.032, z: 0.00008887135}
+      size: {x: 0.4, y: 0.95, z: 0.33}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 4
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 5
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Rack
+      icon: b_Rack
+      name: "\u0421\u0442\u0456\u0439\u043A\u0430 \u0434\u043B\u044F \u0437\u0431\u0440\u043E\u0457"
+      note: "\u0428\u0430\u0431\u043B\u0456 \u0439 \u043B\u0443\u043A \u043D\u0430 \u0441\u0432\u043E\u0454\u043C\u0443 \u043C\u0456\u0441\u0446\u0456"
+      first: 7
+      second: 8
+      a: 3
+      b: 1
+      hours: 0.4
+      look: {fileID: 8649226946878518689, guid: fead542efadc29c40a311f568faa777e, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 0.00007331545, y: 0.032, z: 0.019850507}
+      size: {x: 1.12, y: 1.48, z: 0.4}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 2
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 6
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Corner
+      icon: b_Corner
+      name: "\u041F\u043E\u043A\u0443\u0442\u044C"
+      note: "\u0406\u043A\u043E\u043D\u0430, \u0440\u0443\u0448\u043D\u0438\u043A \u0456 \u0441\u0432\u0456\u0436\u0438\u0439 \u0445\u043B\u0456\u0431"
+      first: 7
+      second: 13
+      a: 4
+      b: 1
+      hours: 0.5
+      look: {fileID: 9127547472604343830, guid: ef36e871e0aa0b944b6b5d7b0d311fff, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: -0.000084504485, y: 0.032, z: 0.00000005216145}
+      size: {x: 0.86, y: 1.85, z: 0.42}
+      access: 0
+      station: 0
+      kind: 0
+      slots: 0
+      strength: 0
+      most: 1
+      lotOnly: 0
+      gift: 0
+      spot: 1
+      flat: 0
+      comfort: 10
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Shop
+      icon: b_Shop
+      name: "\u042F\u0442\u043A\u0430"
+      note: "\u0412\u0438\u043A\u043B\u0430\u0434\u0456\u0442\u044C \u0442\u043E\u0432\u0430\u0440 \u0437\u0456 \u0441\u043A\u0440\u0438\u043D\u0456 \u0439 \u043F\u043E\u0441\u0442\u0430\u0432\u0442\u0435 \u0441\u0432\u043E\u044E \u0446\u0456\u043D\u0443. \u041B\u044E\u0434\u0438 \u043F\u0440\u0438\u0445\u043E\u0434\u044F\u0442\u044C \u0441\u0430\u043C\u0456 \u0437 8 \u0434\u043E 18. \u041C\u0456\u0441\u0446\u0435 \u043E\u0434\u0440\u0430\u0437\u0443 \u043D\u0430 \u0432\u0435\u043B\u0438\u043A\u0438\u0439 \u0434\u0456\u043C"
+      first: 7
+      second: 26
+      a: 14
+      b: 20
+      hours: 6
+      look: {fileID: 4310616215276224661, guid: 61dab23e3aaf892438559c9e42b57736, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 6.9, y: 3, z: 5.5}
+      access: 3.55
+      station: 1
+      kind: 24
+      slots: 0
+      strength: 0
+      most: 1
+      lotOnly: 0
+      gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps:
+      - name: "\u041A\u0440\u0430\u043C\u043D\u0438\u0446\u044F"
+        note: "\u0412\u0456\u0441\u0456\u043C \u043F\u043E\u043B\u0438\u0446\u044C, \u0440\u0443\u0431\u043B\u0435\u043D\u0456 \u0441\u0442\u0456\u043D\u0438. \u0417\u2019\u044F\u0432\u043B\u044F\u044E\u0442\u044C\u0441\u044F \u0432\u0435\u043B\u0438\u043A\u0456 \u0437\u0430\u043C\u043E\u0432\u043B\u0435\u043D\u043D\u044F"
+        icon: b_Shop2
+        cost:
+        - item: 7
+          n: 20
+        - item: 24
+          n: 20
+        - item: 26
+          n: 30
+        hours: 16
+        look: {fileID: 8224789712640579505, guid: 5d412fef23a36bc4cabcf874bd35fff2, type: 3}
+        across: {fileID: 0}
+        scale: 1
+        turn: 0
+        shift: {x: 0, y: 0, z: 0}
+        slots: 0
+        comfort: 0
+        takes: []
+        house: 3
+      - name: "\u0422\u043E\u0440\u0433\u043E\u0432\u0438\u0439 \u0434\u0456\u043C"
+        note: "\u0414\u0432\u0430\u043D\u0430\u0434\u0446\u044F\u0442\u044C \u043F\u043E\u043B\u0438\u0446\u044C, \u043C\u0443\u0440\u043E\u0432\u0430\u043D\u0430 \u0433\u0430\u043B\u0435\u0440\u0435\u044F, \u0437\u0430\u043C\u043E\u0436\u043D\u0456\u0448\u0456 \u043F\u043E\u043A\u0443\u043F\u0446\u0456"
+        icon: b_Shop3
+        cost:
+        - item: 24
+          n: 60
+        - item: 23
+          n: 20
+        - item: 28
+          n: 4
+        - item: 26
+          n: 40
+        hours: 36
+        look: {fileID: 2667587041230710756, guid: 9e583d356bbbeab44be1a7ff1cf49940, type: 3}
+        across: {fileID: 0}
+        scale: 1
+        turn: 0
+        shift: {x: 0, y: 0, z: 0}
+        slots: 0
+        comfort: 0
+        takes: []
+        house: 4
+      house: 2
+    - id: Tavern
+      icon: b_Tavern
+      name: "\u0428\u0438\u043D\u043E\u043A"
+      note: "\u041F\u0438\u0432\u043E, \u043C\u0435\u0434 \u0456 \u0432\u0435\u0447\u0435\u0440\u044F \u0434\u043B\u044F \u043B\u044E\u0434\u0435\u0439 \u0456\u0437 \u0448\u043B\u044F\u0445\u0443 \u0437 16 \u0434\u043E 23. \u0417\u0430 \u0441\u0442\u043E\u043B\u043E\u043C \u043F\u043B\u0430\u0442\u044F\u0442\u044C \u0431\u0456\u043B\u044C\u0448\u0435, \u043D\u0456\u0436 \u043D\u0430 \u0440\u0438\u043D\u043A\u0443"
+      first: 7
+      second: 26
+      a: 24
+      b: 30
+      hours: 8
+      look: {fileID: 4903641697039242142, guid: e2a288a007b4eba4d9fb5e13bc845022, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 9.7, y: 3, z: 7.1}
+      access: 4.35
+      station: 1
+      kind: 25
+      slots: 0
+      strength: 0
+      most: 1
+      lotOnly: 0
+      gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps:
+      - name: "\u041A\u043E\u0440\u0447\u043C\u0430"
+        note: "\u0412\u0456\u0441\u0456\u043C \u043C\u0456\u0441\u0446\u044C, \u043F\u0456\u0447 \u0456 \u0434\u0430\u0445 \u043D\u0430 \u0441\u0442\u043E\u0432\u043F\u0430\u0445"
+        icon: b_Tavern2
+        cost:
+        - item: 7
+          n: 30
+        - item: 27
+          n: 8
+        - item: 24
+          n: 30
+        - item: 23
+          n: 10
+        hours: 20
+        look: {fileID: 1765533928996616097, guid: 2378dff453c982d46ac7dda0d444e098, type: 3}
+        across: {fileID: 0}
+        scale: 1
+        turn: 0
+        shift: {x: 0, y: 0, z: 0}
+        slots: 0
+        comfort: 0
+        takes: []
+        house: 3
+      - name: "\u0417\u0430\u0457\u0437\u0434"
+        note: "\u0414\u0432\u0430\u043D\u0430\u0434\u0446\u044F\u0442\u044C \u043C\u0456\u0441\u0446\u044C \u0456 \u043A\u0456\u043C\u043D\u0430\u0442\u0438 \u043D\u0430\u0433\u043E\u0440\u0456"
+        icon: b_Tavern3
+        cost:
+        - item: 24
+          n: 80
+        - item: 23
+          n: 30
+        - item: 28
+          n: 6
+        - item: 27
+          n: 10
+        hours: 40
+        look: {fileID: 8378775250130401810, guid: 985e43a5c9db62141a75ec6a68e05d76, type: 3}
+        across: {fileID: 0}
+        scale: 1
+        turn: 0
+        shift: {x: 0, y: 0, z: 0}
+        slots: 0
+        comfort: 0
+        takes: []
+        house: 4
+      house: 3
+    - id: School
+      icon: b_School
+      name: "\u0414\u044F\u043A\u0456\u0432\u0441\u044C\u043A\u0430 \u0448\u043A\u043E\u043B\u0430"
+      note: "\u041F\u2019\u044F\u0442\u044C \u0443\u0447\u043D\u0456\u0432 \u0437 8 \u0434\u043E 13. \u041F\u043B\u0430\u0442\u0430 \u043D\u0435\u0432\u0435\u043B\u0438\u043A\u0430, \u0437\u0430\u0442\u0435 \u0440\u043E\u0441\u0442\u0435 \u0441\u043B\u0430\u0432\u0430, \u0430 \u0432\u0430\u0448\u0456 \u0440\u0456\u0434\u043D\u0456 \u0432\u0447\u0430\u0442\u044C\u0441\u044F \u0448\u0432\u0438\u0434\u0448\u0435"
+      first: 7
+      second: 26
+      a: 24
+      b: 30
+      hours: 8
+      look: {fileID: 2180301984051644815, guid: b980c2e1a066b9a459f7324ab3dfbc28, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 9.7, y: 3, z: 8.6}
+      access: 5.1
+      station: 1
+      kind: 26
+      slots: 0
+      strength: 0
+      most: 1
+      lotOnly: 0
+      gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps:
+      - name: "\u0411\u0440\u0430\u0442\u0441\u044C\u043A\u0430 \u0448\u043A\u043E\u043B\u0430"
+        note: "\u0414\u0435\u0441\u044F\u0442\u044C \u0443\u0447\u043D\u0456\u0432, \u0441\u0442\u043E\u043B\u0438, \u043A\u043D\u0438\u0436\u043A\u0438 \u0442\u0430 \u0434\u0437\u0432\u0456\u043D"
+        icon: b_School2
+        cost:
+        - item: 24
+          n: 40
+        - item: 23
+          n: 15
+        - item: 7
+          n: 20
+        - item: 28
+          n: 4
+        hours: 24
+        look: {fileID: 7187626109681652290, guid: fef9675789da5824391dba38c7b340b2, type: 3}
+        across: {fileID: 0}
+        scale: 1
+        turn: 0
+        shift: {x: 0, y: 0, z: 0}
+        slots: 0
+        comfort: 0
+        takes: []
+        house: 3
+      - name: "\u041A\u043E\u043B\u0435\u0433\u0456\u0443\u043C"
+        note: "\u0428\u0456\u0441\u0442\u043D\u0430\u0434\u0446\u044F\u0442\u044C \u0443\u0447\u043D\u0456\u0432. \u0422\u0430\u043A\u043E\u0457 \u0448\u043A\u043E\u043B\u0438 \u043D\u0435\u043C\u0430\u0454 \u0432 \u0443\u0441\u0456\u0439 \u043E\u043A\u0440\u0443\u0437\u0456"
+        icon: b_School3
+        cost:
+        - item: 24
+          n: 100
+        - item: 23
+          n: 40
+        - item: 28
+          n: 10
+        - item: 27
+          n: 12
+        hours: 48
+        look: {fileID: 4272503081619247584, guid: 306761c92be69eb42bdf908a75d1c737, type: 3}
+        across: {fileID: 0}
+        scale: 1
+        turn: 0
+        shift: {x: 0, y: 0, z: 0}
+        slots: 0
+        comfort: 0
+        takes: []
+        house: 4
+      house: 3
+    - id: Hive
+      icon: b_Hive
+      name: "\u041F\u0430\u0441\u0456\u043A\u0430"
+      note: "\u0422\u0440\u0438 \u0432\u0443\u043B\u0438\u043A\u0438. \u0421\u0442\u0456\u043B\u044C\u043D\u0438\u043A\u0438 \u043D\u0430 \u043C\u0435\u0434 \u0456 \u0441\u0432\u0456\u0447\u043A\u0438"
+      first: 7
+      second: 1
+      a: 6
+      b: 4
+      hours: 2
+      look: {fileID: 7075388169292688653, guid: b792eae869333034f8dcf70200fc7ba1, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 2.9, y: 1.7, z: 1.2}
+      access: 1.35
+      station: 1
+      kind: 27
+      slots: 0
+      strength: 0
+      most: 3
+      lotOnly: 0
+      gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: Brew
+      icon: b_Brew
+      name: "\u0411\u0440\u043E\u0432\u0430\u0440\u043D\u044F"
+      note: "\u041F\u0438\u0432\u043E \u0456\u0437 \u0437\u0435\u0440\u043D\u0430, \u043C\u0435\u0434 \u0456 \u0441\u0432\u0456\u0447\u043A\u0438 \u0437\u0456 \u0441\u0442\u0456\u043B\u044C\u043D\u0438\u043A\u0456\u0432"
+      first: 24
+      second: 7
+      a: 12
+      b: 10
+      hours: 4
+      look: {fileID: 2054605485089480819, guid: f55adfd06358cb549b4ff8bceae6fb7f, type: 3}
+      across: {fileID: 0}
+      scale: 1
+      turn: 0
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 3.7, y: 1.8, z: 2.2}
+      access: 1.75
+      station: 1
+      kind: 28
+      slots: 0
+      strength: 0
+      most: 2
+      lotOnly: 0
+      gift: 0
+      spot: 0
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: RoomBench
+      icon: b_Bench
+      name: "\u0412\u0435\u0440\u0441\u0442\u0430\u043A"
+      note: "\u0421\u0442\u043E\u0457\u0442\u044C \u0443 \u0445\u0430\u0442\u0456. \u041F\u0456\u0434\u0456\u0439\u0434\u0456\u0442\u044C, \u0449\u043E\u0431 \u043F\u0440\u0430\u0446\u044E\u0432\u0430\u0442\u0438"
+      first: 7
+      second: 53
+      a: 0
+      b: 0
+      hours: 0
+      look: {fileID: 891208152028170700, guid: 87de91a202943924180717b4634bbc43, type: 3}
+      across: {fileID: 0}
+      scale: 0.8
+      turn: 180
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 1.84, y: 0.88, z: 0.92}
+      access: 0.96
+      station: 1
+      kind: 5
+      slots: 0
+      strength: 0
+      most: 9
+      lotOnly: 0
+      gift: 1
+      spot: 1
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: RoomOven
+      icon: b_Oven
+      name: "\u041A\u0443\u0445\u043E\u043D\u043D\u0430 \u043F\u0456\u0447"
+      note: "\u0421\u0442\u043E\u0457\u0442\u044C \u0443 \u0445\u0430\u0442\u0456. \u041F\u0456\u0434\u0456\u0439\u0434\u0456\u0442\u044C, \u0449\u043E\u0431 \u043F\u0440\u0430\u0446\u044E\u0432\u0430\u0442\u0438"
+      first: 2
+      second: 53
+      a: 0
+      b: 0
+      hours: 0
+      look: {fileID: 1508562170379238838, guid: c8caa7f1e2d69b4409f1fa9e3831bcc0, type: 3}
+      across: {fileID: 0}
+      scale: 0.86
+      turn: 180
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 1.634, y: 1.72, z: 1.462}
+      access: 1.23
+      station: 1
+      kind: 10
+      slots: 0
+      strength: 0
+      most: 9
+      lotOnly: 0
+      gift: 1
+      spot: 1
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: RoomTrestle
+      icon: b_Trestle
+      name: "\u041A\u043E\u0437\u043B\u0438 \u0437 \u043F\u0438\u043B\u043A\u043E\u044E"
+      note: "\u0421\u0442\u043E\u0457\u0442\u044C \u0443 \u0445\u0430\u0442\u0456. \u041F\u0456\u0434\u0456\u0439\u0434\u0456\u0442\u044C, \u0449\u043E\u0431 \u043F\u0440\u0430\u0446\u044E\u0432\u0430\u0442\u0438"
+      first: 1
+      second: 53
+      a: 0
+      b: 0
+      hours: 0
+      look: {fileID: 4688438306518497831, guid: e685e7e4ccccb8445b2cb8df4ebf709e, type: 3}
+      across: {fileID: 0}
+      scale: 0.62
+      turn: 0
+      shift: {x: 0, y: 0, z: -0.167}
+      size: {x: 1.86, y: 1.24, z: 1.054}
+      access: 1.03
+      station: 1
+      kind: 20
+      slots: 0
+      strength: 0
+      most: 9
+      lotOnly: 0
+      gift: 1
+      spot: 1
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: RoomForge
+      icon: b_Forge
+      name: "\u0425\u0430\u0442\u043D\u0454 \u0433\u043E\u0440\u043D\u043E"
+      note: "\u0421\u0442\u043E\u0457\u0442\u044C \u0443 \u0445\u0430\u0442\u0456. \u041F\u0456\u0434\u0456\u0439\u0434\u0456\u0442\u044C, \u0449\u043E\u0431 \u043F\u0440\u0430\u0446\u044E\u0432\u0430\u0442\u0438"
+      first: 2
+      second: 53
+      a: 0
+      b: 0
+      hours: 0
+      look: {fileID: 5095235843116220016, guid: 8c5cacb3f62569248a522fb242c1f9d5, type: 3}
+      across: {fileID: 0}
+      scale: 0.62
+      turn: 0
+      shift: {x: 0, y: 0, z: -0.171}
+      size: {x: 2.17, y: 1.612, z: 1.271}
+      access: 1.14
+      station: 1
+      kind: 18
+      slots: 0
+      strength: 0
+      most: 9
+      lotOnly: 0
+      gift: 1
+      spot: 1
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: RoomKiln
+      icon: b_Kiln
+      name: "\u0413\u043E\u043D\u0447\u0430\u0440\u043D\u0430 \u043F\u0456\u0447"
+      note: "\u0421\u0442\u043E\u0457\u0442\u044C \u0443 \u0445\u0430\u0442\u0456. \u041F\u0456\u0434\u0456\u0439\u0434\u0456\u0442\u044C, \u0449\u043E\u0431 \u043F\u0440\u0430\u0446\u044E\u0432\u0430\u0442\u0438"
+      first: 2
+      second: 53
+      a: 0
+      b: 0
+      hours: 0
+      look: {fileID: 1394930063652150457, guid: b28729e7e3105da428dd0722e67afbf5, type: 3}
+      across: {fileID: 0}
+      scale: 0.62
+      turn: 0
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 1.984, y: 1.426, z: 1.364}
+      access: 1.18
+      station: 1
+      kind: 19
+      slots: 0
+      strength: 0
+      most: 9
+      lotOnly: 0
+      gift: 1
+      spot: 1
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    - id: RoomBrew
+      icon: b_Brew
+      name: "\u0411\u0440\u043E\u0432\u0430\u0440\u043D\u0438\u0439 \u043A\u0443\u0442\u043E\u043A"
+      note: "\u0421\u0442\u043E\u0457\u0442\u044C \u0443 \u0445\u0430\u0442\u0456. \u041F\u0456\u0434\u0456\u0439\u0434\u0456\u0442\u044C, \u0449\u043E\u0431 \u043F\u0440\u0430\u0446\u044E\u0432\u0430\u0442\u0438"
+      first: 24
+      second: 53
+      a: 0
+      b: 0
+      hours: 0
+      look: {fileID: 2054605485089480819, guid: f55adfd06358cb549b4ff8bceae6fb7f, type: 3}
+      across: {fileID: 0}
+      scale: 0.62
+      turn: 0
+      shift: {x: 0, y: 0, z: 0}
+      size: {x: 2.294, y: 1.116, z: 1.364}
+      access: 1.18
+      station: 1
+      kind: 28
+      slots: 0
+      strength: 0
+      most: 9
+      lotOnly: 0
+      gift: 1
+      spot: 1
+      flat: 0
+      comfort: 0
+      glow: 0
+      more: []
+      steps: []
+      house: 0
+    estate:
+      chest: 40
+      gifts:
+      - item: 7
+        n: 30
+      - item: 2
+        n: 10
+      - item: 1
+        n: 12
+      - item: 0
+        n: 8
+      - item: 5
+        n: 10
+  courses:
+    price: 100
+    hours: 8
+    lesson: 0.1
+    room: 5
+    trust: 2
+    damage: 0.1
+    slots: 4
+    kin: 0.1
+    warmth: 0.5
+    bargain: 2
+    rewards: 0.15
+    book: 40
+    reading: 8
+    most: 3
+    known: 15
+  home:
+    workRange: 130
+    neighbours: 60
+    food: 75
+    rest: 85
+    women:
+    - "\u041C\u0430\u0440\u0442\u0430"
+    - "\u0413\u0430\u043D\u043D\u0430"
+    - "\u0423\u043B\u044F\u043D\u0430"
+    - "\u041A\u0430\u0442\u0435\u0440\u0438\u043D\u0430"
+    - "\u041C\u043E\u0442\u0440\u044F"
+    - "\u041E\u0434\u0430\u0440\u043A\u0430"
+    - "\u0425\u0440\u0438\u0441\u0442\u0438\u043D\u0430"
+    - "\u041F\u0430\u0440\u0430\u0441\u043A\u0430"
+    - "\u041E\u043B\u0435\u043D\u0430"
+    - "\u041C\u0435\u043B\u0430\u043D\u043A\u0430"
+    - "\u041D\u0430\u0441\u0442\u044F"
+    - "\u042F\u0432\u0434\u043E\u0445\u0430"
+    - "\u0413\u043E\u0440\u043F\u0438\u043D\u0430"
+    - "\u041A\u0438\u043B\u0438\u043D\u0430"
+    - "\u0421\u043E\u0444\u0456\u044F"
+    - "\u0422\u0435\u0442\u044F\u043D\u0430"
+    men:
+    - "\u0414\u0430\u043D\u0438\u043B\u043E"
+    - "\u0421\u0442\u0435\u043F\u0430\u043D"
+    - "\u0413\u043D\u0430\u0442"
+    - "\u0422\u0438\u043C\u0456\u0448"
+    - "\u0406\u0432\u0430\u043D"
+    - "\u041C\u0430\u043A\u0441\u0438\u043C"
+    - "\u041F\u0430\u043D\u0430\u0441"
+    - "\u0424\u0435\u0434\u0456\u0440"
+    - "\u041E\u043C\u0435\u043B\u044C\u043A\u043E"
+    - "\u041F\u0435\u0442\u0440\u043E"
+    - "\u0421\u0435\u043C\u0435\u043D"
+    - "\u042E\u0445\u0438\u043C"
+    - "\u0420\u043E\u043C\u0430\u043D"
+    - "\u041A\u0456\u043D\u0434\u0440\u0430\u0442"
+    - "\u042F\u043A\u0456\u0432"
+    - "\u0422\u0430\u0440\u0430\u0441"
+  comfort:
+    rest: 6
+    fresh: 300
+    freshMore: 600
+    gain: 0.1
+    gainMore: 0.2
+    bed: 1.5
+    meal: 2
+    eating: 7
+    full: 600
+    fullGain: 0.15
+    sitHeal: 1
+    bedHeal: 5
+    mood: 15
+    night: 24
+    dusk: 20
+    dawn: 6
+    hunger:
+      minutes: 25
+      toil: 1.4
+      bread: 25
+      dinner: 60
+      start: 80
+      rescued: 40
+      hungry: 30
+      slow: 0.8
+      faint: 0.55
+      sated: 70
+      mend: 1.6
+      drain: 0.35
+      floor: 25
+  folk:
+    start: 20
+    talk: 3
+    deal: 1
+    perCoin: 0.2
+    dealMost: 4
+    goodsMost: 12
+    cheapFrom: 50
+    cheapMost: 0.25
+    edge: 1200
+    edgeGain: 0.25
+    supper: 900
+    supperHealth: 40
+    brew: 600
+    brewGain: 0.2
+    teaches: 4
+    curePerCoin: 10
+    dawn: 6
+    supply: 0.5
+    owls: 0.5
+    late: 3
+    dice: 2
+    diceFrom: 18
+    seen: 110
+    walk: 1.7
+    reach: 3.4
+    slack: 12
+    homes:
+    - id: Smith
+      name: "\u041A\u043E\u0432\u0430\u043B\u0456"
+      place: "\u041A\u0443\u0437\u043D\u044F"
+      opens: 7
+      closes: 18
+      news: 0
+      army: 0
+      side: 0
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Edge
+        name: "\u041D\u0430\u0433\u043E\u0441\u0442\u0440\u0438\u0442\u0438 \u0441\u043E\u043A\u0438\u0440\u0443"
+        note: "\u0420\u0443\u0431\u0430\u0442\u0438 \u0439 \u0434\u043E\u0431\u0443\u0432\u0430\u0442\u0438 \u043D\u0430 \u0447\u0432\u0435\u0440\u0442\u044C \u0448\u0432\u0438\u0434\u0448\u0435, \u0446\u044C\u043E\u0433\u043E \u0432\u0438\u0441\u0442\u0430\u0447\u0430\u0454 \u043D\u0430 20 \u0445\u0432\u0438\u043B\u0438\u043D"
+        icon: Axe
+        kind: 1
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 8
+        daily: 0
+        trust: 0
+        uses: 53
+      - id: Mend
+        name: "\u041F\u043E\u043B\u0430\u0433\u043E\u0434\u0438\u0442\u0438 \u0431\u0440\u043E\u043D\u044E"
+        note: "\u0417\u043D\u043E\u0432\u0443 \u0446\u0456\u043B\u0430, \u044F\u043A \u043D\u043E\u0432\u0430"
+        icon: Armour
+        kind: 2
+        gives: 53
+        n: 1
+        first: 13
+        a: 1
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 12
+        daily: 0
+        trust: 0
+        uses: 53
+      - id: Fix
+        name: "\u041F\u043E\u043B\u0430\u0433\u043E\u0434\u0438\u0442\u0438 \u0456\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442"
+        note: "\u0411\u0435\u0440\u0435\u0442\u044C\u0441\u044F \u0437\u0430 \u0442\u0435, \u0449\u043E \u043E\u0441\u044C-\u043E\u0441\u044C \u0437\u043B\u0430\u043C\u0430\u0454\u0442\u044C\u0441\u044F"
+        icon: Pick
+        kind: 10
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 9
+        daily: 0
+        trust: 0
+        uses: 53
+      - id: Smelt
+        name: "\u0412\u0438\u043F\u043B\u0430\u0432\u0438\u0442\u0438 \u0437\u0430\u043B\u0456\u0437\u043E"
+        note: "\u0423\u0434\u0432\u0456\u0447\u0456 \u043C\u0435\u043D\u0448\u0435 \u0432\u0443\u0433\u0456\u043B\u043B\u044F, \u043D\u0456\u0436 \u0443\u0434\u043E\u043C\u0430"
+        icon: 
+        kind: 0
+        gives: 8
+        n: 2
+        first: 3
+        a: 2
+        second: 4
+        b: 1
+        skill: 0
+        xp: 0
+        coins: 3
+        daily: 6
+        trust: 0
+        uses: 4
+      - id: Arrows
+        name: "\u0421\u0442\u0440\u0456\u043B\u0438 \u0437 \u043A\u043E\u0432\u0430\u043D\u0438\u043C \u0432\u0456\u0441\u0442\u0440\u044F\u043C"
+        note: "\u0412\u0430\u0448\u0430 \u0434\u0435\u0440\u0435\u0432\u0438\u043D\u0430, \u0439\u043E\u0433\u043E \u0437\u0430\u043B\u0456\u0437\u043E"
+        icon: 
+        kind: 0
+        gives: 11
+        n: 10
+        first: 1
+        a: 2
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 22
+        daily: 4
+        trust: 0
+        uses: 3
+      - id: Axe
+        name: "\u0421\u043E\u043A\u0438\u0440\u0430"
+        note: "\u0412\u0438\u043A\u0443\u0432\u0430\u043D\u0430 \u043D\u0430 \u0437\u0430\u043C\u043E\u0432\u043B\u0435\u043D\u043D\u044F"
+        icon: 
+        kind: 0
+        gives: 9
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 38
+        daily: 2
+        trust: 0
+        uses: 4
+      - id: Pick
+        name: "\u041A\u0430\u0439\u043B\u043E"
+        note: "\u0414\u043B\u044F \u043A\u0430\u043C\u0435\u043D\u044E, \u0433\u043B\u0438\u043D\u0438 \u0439 \u0440\u0443\u0434\u0438. \u0417 \u043D\u0438\u043C \u0443\u0434\u0432\u0456\u0447\u0456 \u043B\u0435\u0433\u0448\u0435"
+        icon: 
+        kind: 0
+        gives: 29
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 44
+        daily: 2
+        trust: 0
+        uses: 4
+      - id: Nails
+        name: "\u0426\u0432\u044F\u0445\u0438"
+        note: "\u0416\u043C\u0435\u043D\u044F \u0434\u043E\u0431\u0440\u0438\u0445 \u043A\u043E\u0432\u0430\u043D\u0438\u0445 \u0446\u0432\u044F\u0445\u0456\u0432"
+        icon: 
+        kind: 0
+        gives: 26
+        n: 10
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 24
+        daily: 3
+        trust: 0
+        uses: 3
+      - id: Sabre
+        name: "\u0428\u0430\u0431\u043B\u044F"
+        note: "\u0422\u0430\u043A\u0443 \u043A\u0443\u0454 \u043B\u0438\u0448\u0435 \u0434\u043B\u044F \u0441\u0432\u043E\u0457\u0445"
+        icon: 
+        kind: 0
+        gives: 20
+        n: 1
+        first: 8
+        a: 2
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 60
+        daily: 1
+        trust: 55
+        uses: 4
+      - id: Craft
+        name: "\u0423\u0440\u043E\u043A \u0431\u0456\u043B\u044F \u0433\u043E\u0440\u043D\u0430"
+        note: "\u041F\u043E\u043A\u0430\u0436\u0435, \u044F\u043A \u0442\u0440\u0438\u043C\u0430\u0442\u0438 \u043C\u0435\u0442\u0430\u043B. \u0414\u043E\u0441\u0432\u0456\u0434 \u0443 \u0440\u0435\u043C\u0435\u0441\u043B\u0456"
+        icon: a_Work
+        kind: 6
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 3
+        xp: 15
+        coins: 20
+        daily: 1
+        trust: 30
+        uses: 53
+      wants:
+      - item: 4
+        full: 12
+        use: 4
+        pay: 6
+      - item: 3
+        full: 8
+        use: 3
+        pay: 12
+      - item: 24
+        full: 24
+        use: 4
+        pay: 6
+      talk:
+      - "\u0417\u0430\u043B\u0456\u0437\u043E \u043D\u0435 \u043B\u044E\u0431\u0438\u0442\u044C \u043B\u0456\u043D\u0438\u0432\u0438\u0445. \u041F\u043E\u043A\u0438 \u0433\u0430\u0440\u044F\u0447\u0435, \u0442\u0440\u0435\u0431\u0430 \u0431\u0438\u0442\u0438."
+      - "\u0414\u043E\u0431\u0440\u0430 \u0441\u043E\u043A\u0438\u0440\u0430 \u0433\u043E\u0434\u0443\u0454 \u0446\u0456\u043B\u0443 \u0440\u043E\u0434\u0438\u043D\u0443."
+      - "\u0414\u0438\u043C \u0432\u0456\u0434 \u0433\u043E\u0440\u043D\u0430 \u0432\u0438\u0434\u043D\u043E \u0430\u0436 \u043D\u0430 \u0445\u0443\u0442\u043E\u0440\u0456."
+      - "\u041A\u043E\u043B\u0438\u0441\u044C \u043A\u0443\u0432\u0430\u0432 \u0456 \u043F\u0430\u043D\u0430\u043C. \u0422\u0435\u043F\u0435\u0440 \u0431\u0456\u043B\u044C\u0448\u0435 \u0441\u043E\u043A\u0438\u0440\u0438 \u0442\u0430 \u043B\u0435\u043C\u0435\u0448\u0456."
+    - id: Keeper
+      name: "\u0428\u0438\u043D\u043A\u0430\u0440\u0456"
+      place: "\u0428\u0438\u043D\u043E\u043A"
+      opens: 10
+      closes: 25
+      news: 1
+      army: 0
+      side: 0
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Supper
+        name: "\u0413\u0430\u0440\u044F\u0447\u0430 \u0432\u0435\u0447\u0435\u0440\u044F"
+        note: "\u0421\u0438\u0442\u0456 \u043F\u0440\u0430\u0446\u044E\u044E\u0442\u044C \u0448\u0432\u0438\u0434\u0448\u0435 \u0449\u0435 \u0447\u0432\u0435\u0440\u0442\u044C \u0433\u043E\u0434\u0438\u043D\u0438, \u0456 \u0440\u0430\u043D\u0438 \u0433\u043E\u044F\u0442\u044C\u0441\u044F"
+        icon: Food
+        kind: 3
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 6
+        daily: 0
+        trust: 0
+        uses: 0
+      - id: Road
+        name: "\u0425\u0430\u0440\u0447\u0456 \u0432 \u0434\u043E\u0440\u043E\u0433\u0443"
+        note: "\u0425\u043B\u0456\u0431, \u0441\u0430\u043B\u043E \u0439 \u0441\u0438\u0440 \u043D\u0430 \u043A\u0456\u043B\u044C\u043A\u0430 \u0434\u043D\u0456\u0432"
+        icon: 
+        kind: 0
+        gives: 0
+        n: 5
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 20
+        daily: 4
+        trust: 0
+        uses: 0
+      - id: Dice
+        name: "\u0417\u0456\u0433\u0440\u0430\u0442\u0438 \u0432 \u043A\u043E\u0441\u0442\u0456"
+        note: "\u0414\u0432\u043E\u043C\u0430 \u043A\u0443\u0431\u0438\u043A\u0430\u043C\u0438, \u0437 18:00 \u0434\u043E \u043F\u0435\u0440\u0448\u043E\u0457 \u043D\u043E\u0447\u0456. \u0411\u0456\u043B\u044C\u0448\u0435 \u043E\u0447\u043E\u043A, \u043D\u0456\u0436 \u0443 \u0448\u0438\u043D\u043A\u0430\u0440\u044F, \u0456 \u0437\u0430\u0431\u0438\u0440\u0430\u0454\u0442\u0435 20 \u043C\u043E\u043D\u0435\u0442"
+        icon: Coin
+        kind: 11
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 10
+        daily: 30
+        trust: 0
+        uses: 53
+      - id: Hops
+        name: "\u0425\u043C\u0456\u043B\u044C \u043D\u0430 \u043F\u043E\u0441\u0430\u0434\u043A\u0443"
+        note: "\u0414\u0432\u0430 \u043A\u043E\u0440\u0435\u043D\u0435\u0432\u0438\u0449\u0430 \u0437 \u0432\u043B\u0430\u0441\u043D\u043E\u0433\u043E \u0442\u0438\u043D\u0443. \u041D\u0435 \u043A\u043E\u0436\u043D\u043E\u043C\u0443 \u0434\u0430\u0454"
+        icon: 
+        kind: 0
+        gives: 49
+        n: 2
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 30
+        daily: 1
+        trust: 25
+        uses: 53
+      wants:
+      - item: 0
+        full: 24
+        use: 8
+        pay: 3
+      - item: 1
+        full: 16
+        use: 5
+        pay: 3
+      - item: 23
+        full: 10
+        use: 2
+        pay: 9
+      - item: 49
+        full: 16
+        use: 4
+        pay: 9
+      - item: 46
+        full: 16
+        use: 5
+        pay: 5
+      - item: 40
+        full: 16
+        use: 5
+        pay: 6
+      talk:
+      - "\u0425\u0442\u043E \u0433\u043E\u043B\u043E\u0434\u043D\u0438\u0439, \u0442\u043E\u0439 \u0456 \u0441\u0435\u0440\u0434\u0438\u0442\u0438\u0439. \u0421\u0456\u0434\u0430\u0439\u0442\u0435 \u0434\u043E \u0441\u0442\u043E\u043B\u0443."
+      - "\u0417\u0430 \u0446\u0438\u043C \u0441\u0442\u043E\u043B\u043E\u043C \u043C\u0438\u0440\u0438\u043B\u0438\u0441\u044F \u0439 \u0441\u0442\u0430\u0440\u0448\u0438\u043D\u0430, \u0456 \u0447\u0443\u043C\u0430\u043A\u0438."
+      - "\u0423\u0432\u0435\u0447\u0435\u0440\u0456 \u0442\u0443\u0442 \u0437\u0431\u0438\u0440\u0430\u0454\u0442\u044C\u0441\u044F \u0432\u0441\u044F \u0441\u043B\u043E\u0431\u043E\u0434\u0430."
+      - "\u0414\u0440\u043E\u0432 \u043D\u0430 \u043F\u0456\u0447 \u0456\u0434\u0435 \u0431\u0456\u043B\u044C\u0448\u0435, \u043D\u0456\u0436 \u0431\u043E\u0440\u043E\u0448\u043D\u0430 \u043D\u0430 \u0445\u043B\u0456\u0431."
+    - id: Tanner
+      name: "\u041A\u0443\u0448\u043D\u0456\u0440\u0438"
+      place: "\u0414\u0432\u0456\u0440 \u043A\u0443\u0448\u043D\u0456\u0440\u0430"
+      opens: 7
+      closes: 18
+      news: 0
+      army: 0
+      side: 0
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Tan
+        name: "\u0412\u0438\u0447\u0438\u043D\u0438\u0442\u0438 \u0448\u043A\u0443\u0440\u0443"
+        note: "\u0411\u0435\u0437 \u0434\u0440\u043E\u0432 \u0456 \u0431\u0435\u0437 \u0432\u0430\u0448\u043E\u0457 \u043F\u0440\u0430\u0446\u0456"
+        icon: 
+        kind: 0
+        gives: 13
+        n: 1
+        first: 12
+        a: 1
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 2
+        daily: 8
+        trust: 0
+        uses: 53
+      - id: Coat
+        name: "\u0428\u043A\u0456\u0440\u044F\u043D\u0430 \u0431\u0440\u043E\u043D\u044F"
+        note: "\u041F\u043E\u0448\u0438\u0454 \u043D\u0430 \u0432\u0430\u0441, \u0431\u0435\u0440\u0435\u0436\u0435 \u043F\u043E\u043B\u043E\u0432\u0438\u043D\u0443 \u0437\u0434\u043E\u0440\u043E\u0432\u2019\u044F \u0432 \u0431\u043E\u044E"
+        icon: 
+        kind: 0
+        gives: 14
+        n: 1
+        first: 13
+        a: 4
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 15
+        daily: 1
+        trust: 40
+        uses: 53
+      - id: String
+        name: "\u041B\u0443\u043A \u0456\u0437 \u043C\u0456\u0446\u043D\u043E\u044E \u0442\u044F\u0442\u0438\u0432\u043E\u044E"
+        note: "\u0422\u044F\u0442\u0438\u0432\u0430 \u0437 \u0436\u0438\u043B\u0438, \u043F\u043B\u0435\u0447\u0456 \u0437 \u044F\u0441\u0435\u043D\u0430"
+        icon: 
+        kind: 0
+        gives: 10
+        n: 1
+        first: 12
+        a: 1
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 22
+        daily: 1
+        trust: 0
+        uses: 12
+      - id: Shoot
+        name: "\u0423\u0440\u043E\u043A \u0441\u0442\u0440\u0456\u043B\u044C\u0446\u044F"
+        note: "\u041D\u0430\u0432\u0447\u0438\u0442\u044C \u0432\u043B\u0443\u0447\u0430\u0442\u0438, \u043D\u0435 \u043F\u0441\u0443\u044E\u0447\u0438 \u0448\u043A\u0443\u0440\u0438. \u0414\u043E\u0441\u0432\u0456\u0434 \u0443 \u0441\u0442\u0440\u0456\u043B\u044C\u0431\u0456"
+        icon: Bow
+        kind: 6
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 5
+        xp: 15
+        coins: 20
+        daily: 1
+        trust: 30
+        uses: 53
+      wants:
+      - item: 12
+        full: 6
+        use: 2
+        pay: 26
+      - item: 1
+        full: 12
+        use: 3
+        pay: 3
+      - item: 23
+        full: 12
+        use: 3
+        pay: 9
+      talk:
+      - "\u0414\u043E \u0437\u0430\u043F\u0430\u0445\u0443 \u0437\u0432\u0438\u043A\u0430\u0454\u0448 \u0437\u0430 \u0440\u0456\u043A. \u0413\u043E\u0441\u0442\u0456 \u0437\u0432\u0438\u043A\u0430\u044E\u0442\u044C \u0434\u043E\u0432\u0448\u0435."
+      - "\u0428\u043A\u0443\u0440\u0430 \u043A\u043E\u0437\u0443\u043B\u0456 \u043C\u2019\u044F\u043A\u0430, \u043A\u0430\u0431\u0430\u043D\u044F\u0447\u0430 \u0442\u0440\u0438\u043C\u0430\u0454 \u0443\u0434\u0430\u0440."
+      - "\u041A\u043E\u0440\u0430 \u0434\u0443\u0431\u0430, \u0432\u043E\u0434\u0430 \u0439 \u0442\u0435\u0440\u043F\u0456\u043D\u043D\u044F. \u041E\u0442\u043E \u0439 \u0443\u0441\u044F \u043D\u0430\u0443\u043A\u0430."
+      - "\u0417\u0438\u043C\u043E\u044E \u043A\u043E\u0436\u0443\u0445 \u0434\u043E\u0440\u043E\u0436\u0447\u0438\u0439 \u0437\u0430 \u043A\u043E\u043D\u044F."
+    - id: Miller
+      name: "\u041C\u0456\u0440\u043E\u0448\u043D\u0438\u043A\u0438"
+      place: "\u0414\u0432\u0456\u0440 \u043C\u0456\u0440\u043E\u0448\u043D\u0438\u043A\u0430"
+      opens: 7
+      closes: 18
+      news: 0
+      army: 0
+      side: 0
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Bread
+        name: "\u0417\u043C\u043E\u043B\u043E\u0442\u0438 \u0439 \u0441\u043F\u0435\u043A\u0442\u0438"
+        note: "\u0417 \u0432\u0430\u0448\u043E\u0433\u043E \u0437\u0435\u0440\u043D\u0430, \u0445\u043B\u0456\u0431\u0430 \u0432\u0438\u0445\u043E\u0434\u0438\u0442\u044C \u0431\u0456\u043B\u044C\u0448\u0435, \u043D\u0456\u0436 \u0443\u0434\u043E\u043C\u0430"
+        icon: 
+        kind: 0
+        gives: 0
+        n: 6
+        first: 6
+        a: 10
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 2
+        daily: 8
+        trust: 0
+        uses: 53
+      - id: Seed
+        name: "\u0414\u043E\u0431\u0456\u0440\u043D\u0435 \u043D\u0430\u0441\u0456\u043D\u043D\u044F"
+        note: "\u041F\u0435\u0440\u0435\u0431\u0438\u0440\u0430\u0454 \u0437\u0435\u0440\u043D\u043E \u043F\u043E \u043E\u0434\u043D\u043E\u043C\u0443"
+        icon: 
+        kind: 0
+        gives: 5
+        n: 5
+        first: 6
+        a: 6
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 0
+        daily: 6
+        trust: 0
+        uses: 53
+      - id: Grain
+        name: "\u041C\u0456\u0448\u043E\u043A \u0437\u0435\u0440\u043D\u0430"
+        note: "\u0417 \u0439\u043E\u0433\u043E \u043A\u043E\u043C\u043E\u0440\u0438"
+        icon: 
+        kind: 0
+        gives: 6
+        n: 10
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 27
+        daily: 3
+        trust: 0
+        uses: 6
+      - id: Sow
+        name: "\u0423\u0440\u043E\u043A \u0441\u0456\u0432\u0430\u0447\u0430"
+        note: "\u0420\u043E\u0437\u043A\u0430\u0436\u0435, \u043A\u043E\u043B\u0438 \u0441\u0456\u044F\u0442\u0438 \u0439 \u043A\u043E\u043B\u0438 \u0447\u0435\u043A\u0430\u0442\u0438. \u0414\u043E\u0441\u0432\u0456\u0434 \u0443 \u0437\u0435\u043C\u043B\u0435\u0440\u043E\u0431\u0441\u0442\u0432\u0456"
+        icon: Grain
+        kind: 6
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 15
+        coins: 20
+        daily: 1
+        trust: 30
+        uses: 53
+      - id: Onion
+        name: "\u0426\u0438\u0431\u0443\u043B\u044F \u043D\u0430 \u043F\u043E\u0441\u0430\u0434\u043A\u0443"
+        note: "\u0413\u043E\u0441\u0442\u0440\u0430, \u043B\u0435\u0436\u0438\u0442\u044C \u0434\u043E \u0432\u0435\u0441\u043D\u0438. \u0421\u0430\u0434\u044F\u0442\u044C \u043F\u043E \u0442\u0440\u0438"
+        icon: 
+        kind: 0
+        gives: 46
+        n: 3
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 24
+        daily: 3
+        trust: 0
+        uses: 53
+      wants:
+      - item: 6
+        full: 40
+        use: 12
+        pay: 2
+      - item: 7
+        full: 8
+        use: 2
+        pay: 8
+      - item: 27
+        full: 6
+        use: 1
+        pay: 14
+      - item: 52
+        full: 12
+        use: 4
+        pay: 5
+      talk:
+      - "\u041F\u043E\u043A\u0438 \u0432\u0456\u0442\u0435\u0440 \u0434\u043C\u0435, \u0436\u043E\u0440\u043D\u0430 \u043D\u0435 \u0441\u0442\u043E\u044F\u0442\u044C."
+      - "\u041C\u0456\u0440\u043E\u0448\u043D\u0438\u043A \u0431\u0430\u0447\u0438\u0442\u044C, \u0445\u0442\u043E \u044F\u043A \u0441\u0456\u044F\u0432."
+      - "\u041A\u0440\u0438\u043B\u0430 \u0441\u043A\u0440\u0438\u043F\u043B\u044F\u0442\u044C \u043D\u0430 \u0434\u043E\u0449. \u041F\u0440\u0438\u0441\u043B\u0443\u0445\u0430\u0439\u0442\u0435\u0441\u044F."
+      - "\u0417\u0435\u0440\u043D\u043E \u043B\u044E\u0431\u0438\u0442\u044C \u0441\u0443\u0445\u0435 \u043C\u0456\u0441\u0446\u0435 \u0439 \u0447\u0435\u0441\u043D\u0443 \u043C\u0456\u0440\u0443."
+    - id: Healer
+      name: "\u0417\u043D\u0430\u0445\u0430\u0440\u043A\u0438"
+      place: "\u0425\u0430\u0442\u0430 \u0437\u043D\u0430\u0445\u0430\u0440\u043A\u0438"
+      opens: 6
+      closes: 20
+      news: 0
+      army: 0
+      side: 0
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Cure
+        name: "\u0417\u0430\u0433\u043E\u0457\u0442\u0438 \u0440\u0430\u043D\u0438"
+        note: "\u041C\u043E\u043D\u0435\u0442\u0430 \u0437\u0430 \u043A\u043E\u0436\u043D\u0456 \u0434\u0435\u0441\u044F\u0442\u044C \u0437\u0434\u043E\u0440\u043E\u0432\u2019\u044F"
+        icon: a_Heart
+        kind: 4
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 0
+        daily: 0
+        trust: 0
+        uses: 18
+      - id: Brew
+        name: "\u0412\u0456\u0434\u0432\u0430\u0440 \u0432\u0456\u0434 \u0443\u0442\u043E\u043C\u0438"
+        note: "\u0411\u0430\u0434\u044C\u043E\u0440\u0438\u0442\u044C, \u043D\u0430\u0447\u0435 \u0434\u043E\u0431\u0440\u0438\u0439 \u0441\u043E\u043D \u0443\u0434\u043E\u043C\u0430"
+        icon: a_Berries
+        kind: 5
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 7
+        daily: 6
+        trust: 0
+        uses: 53
+      - id: Herbs
+        name: "\u0423\u0440\u043E\u043A \u0442\u0440\u0430\u0432"
+        note: "\u041F\u043E\u043A\u0430\u0436\u0435, \u0449\u043E \u0437\u0431\u0438\u0440\u0430\u0442\u0438 \u0439 \u043A\u043E\u043B\u0438. \u0414\u043E\u0441\u0432\u0456\u0434 \u0443 \u0432\u0438\u0436\u0438\u0432\u0430\u043D\u043D\u0456"
+        icon: a_Berries
+        kind: 6
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 2
+        xp: 15
+        coins: 20
+        daily: 1
+        trust: 30
+        uses: 53
+      wants:
+      - item: 18
+        full: 4
+        use: 1
+        pay: 10
+      - item: 0
+        full: 8
+        use: 3
+        pay: 4
+      - item: 51
+        full: 12
+        use: 3
+        pay: 12
+      - item: 50
+        full: 10
+        use: 3
+        pay: 8
+      talk:
+      - "\u0417\u0432\u0456\u0440\u043E\u0431\u0456\u0439 \u0432\u0456\u0434 \u0441\u043C\u0443\u0442\u043A\u0443, \u0434\u0435\u0440\u0435\u0432\u0456\u0439 \u0432\u0456\u0434 \u043A\u0440\u043E\u0432\u0456."
+      - "\u0420\u0430\u043D\u0443 \u0442\u0440\u0435\u0431\u0430 \u0441\u043F\u0435\u0440\u0448\u0443 \u043F\u0440\u043E\u043C\u0438\u0442\u0438, \u0430 \u0442\u043E\u0434\u0456 \u0432\u0436\u0435 \u0448\u0435\u043F\u043E\u0442\u0456\u0442\u0438."
+      - "\u041E\u043D\u0443\u043A\u0430 \u0432\u0436\u0435 \u0437\u043D\u0430\u0454 \u0441\u043E\u0440\u043E\u043A \u0442\u0440\u0430\u0432. \u042F \u0432 \u0457\u0457 \u0440\u043E\u043A\u0438 \u0437\u043D\u0430\u043B\u0430 \u0434\u0435\u0441\u044F\u0442\u044C."
+      - "\u041D\u0435 \u0445\u043E\u0434\u0456\u0442\u044C \u0434\u043E \u043B\u0456\u0441\u0443 \u0433\u043E\u043B\u043E\u0434\u043D\u0456. \u041B\u0456\u0441 \u0442\u0430\u043A\u0435 \u0447\u0443\u0454."
+  camp:
+    daily: 3
+    offerHours: 12
+    days: 2
+    gain: 5
+    gainPerTier: 2.5
+    loss: 4
+    goods: 1.25
+    perTier: 30
+    letter: 25
+    perMetre: 0.25
+    beast: 80
+    band: 110
+    hideouts:
+    - {x: -132, y: -30}
+    - {x: 60, y: -124}
+    - {x: -112, y: -88}
+    - {x: 26, y: -186}
+    - {x: -60, y: 158}
+    - {x: 196, y: 96}
+    wake: 80
+    sleep: 130
+    notice: 14
+    writ: 0.5
+    homes:
+    - id: Hetman
+      name: "\u0423 \u0433\u0435\u0442\u044C\u043C\u0430\u043D\u0430"
+      place: "\u0421\u0456\u0447, \u0434\u0432\u0456\u0440 \u0433\u0435\u0442\u044C\u043C\u0430\u043D\u0430"
+      opens: 7
+      closes: 21
+      news: 0
+      army: 1
+      side: 0
+      office:
+        to: "\u0433\u0435\u0442\u044C\u043C\u0430\u043D\u0430"
+        trust: 35
+        goods: 0000000010000000i
+        letters: 0
+        beasts: 1
+        bands: 1
+      services:
+      - id: Writ
+        name: "\u041E\u0445\u043E\u0440\u043E\u043D\u043D\u0438\u0439 \u0443\u043D\u0456\u0432\u0435\u0440\u0441\u0430\u043B"
+        note: "\u041B\u0438\u0441\u0442 \u0456\u0437 \u043F\u0435\u0447\u0430\u0442\u043A\u043E\u044E. \u0420\u043E\u0437\u0431\u0456\u0439\u043D\u0438\u043A\u0438 \u0432\u0434\u0432\u0456\u0447\u0456 \u0440\u0456\u0434\u0448\u0435 \u0439\u0434\u0443\u0442\u044C \u0434\u043E \u0432\u0430\u0448\u043E\u0433\u043E \u0434\u0432\u043E\u0440\u0443"
+        icon: a_Orders
+        kind: 7
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 0
+        daily: 0
+        trust: 60
+        uses: 53
+      - id: Oath
+        name: "\u041F\u0440\u0438\u0441\u044F\u0433\u043D\u0443\u0442\u0438 \u0412\u0456\u0439\u0441\u044C\u043A\u0443 \u0417\u0430\u043F\u043E\u0440\u043E\u0437\u044C\u043A\u043E\u043C\u0443"
+        note: "\u0412\u0438 \u0441\u0442\u0430\u043D\u0435\u0442\u0435 \u043F\u0456\u0434\u0434\u0430\u043D\u0438\u043C \u0433\u0435\u0442\u044C\u043C\u0430\u043D\u0430. \u041F\u043E\u0441\u0430\u0434\u0438 \u0432 \u041C\u043E\u0441\u0442\u0438\u0449\u0456 \u0437\u0430\u043A\u0440\u0438\u044E\u0442\u044C\u0441\u044F, \u0430 \u0442\u0430\u043C \u0446\u0435 \u0437\u0430\u043F\u0430\u043C\u2019\u044F\u0442\u0430\u044E\u0442\u044C \u043D\u0430\u0434\u043E\u0432\u0433\u043E"
+        icon: a_Guard
+        kind: 9
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 0
+        daily: 0
+        trust: 50
+        uses: 53
+      - id: Move
+        name: "\u041F\u0435\u0440\u0435\u0457\u0445\u0430\u0442\u0438 \u043D\u0430 \u0446\u044E \u0437\u0435\u043C\u043B\u044E"
+        note: "\u0414\u0456\u043C, \u043B\u044E\u0434\u0438 \u0439 \u0440\u0435\u0447\u0456 \u0457\u0434\u0443\u0442\u044C \u0456\u0437 \u0432\u0430\u043C\u0438 \u043D\u0430 \u0432\u0456\u043B\u044C\u043D\u0443 \u0434\u0456\u043B\u044F\u043D\u043A\u0443 \u0412\u0456\u0439\u0441\u044C\u043A\u0430 \u0417\u0430\u043F\u043E\u0440\u043E\u0437\u044C\u043A\u043E\u0433\u043E. \u0412\u0438 \u0441\u0442\u0430\u043D\u0435\u0442\u0435 \u043F\u0456\u0434\u0434\u0430\u043D\u0438\u043C \u0433\u0435\u0442\u044C\u043C\u0430\u043D\u0430"
+        icon: a_Build
+        kind: 12
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 2500
+        daily: 0
+        trust: 55
+        uses: 53
+      wants:
+      - item: 42
+        full: 2
+        use: 1
+        pay: 75
+      - item: 45
+        full: 30
+        use: 8
+        pay: 11
+      - item: 51
+        full: 20
+        use: 5
+        pay: 13
+      talk:
+      - "\u0412\u0456\u0439\u0441\u044C\u043A\u043E \u0442\u0440\u0438\u043C\u0430\u0454\u0442\u044C\u0441\u044F \u043D\u0430 \u0445\u043B\u0456\u0431\u0456, \u043F\u043E\u0440\u043E\u0441\u0456 \u0439 \u0441\u043B\u043E\u0432\u0456. \u0421\u043B\u043E\u0432\u043E \u043D\u0430\u0439\u0434\u043E\u0440\u043E\u0436\u0447\u0435."
+      - "\u0425\u0442\u043E \u0434\u043E\u043F\u043E\u043C\u0456\u0433 \u043C\u043E\u0457\u043C \u043B\u044E\u0434\u044F\u043C, \u0442\u043E\u0433\u043E \u044F \u043F\u0430\u043C\u2019\u044F\u0442\u0430\u044E."
+      - "\u0421\u044C\u043E\u0433\u043E\u0434\u043D\u0456 \u0441\u0442\u043E\u0457\u043C\u043E \u0442\u0443\u0442, \u0430 \u0437\u0430\u0432\u0442\u0440\u0430 \u044F\u043A \u0411\u043E\u0433 \u0434\u0430\u0441\u0442\u044C."
+      - "\u0413\u043E\u0432\u043E\u0440\u0456\u0442\u044C \u043A\u043E\u0440\u043E\u0442\u043A\u043E, \u0433\u0456\u043D\u0446\u0456 \u0447\u0435\u043A\u0430\u044E\u0442\u044C."
+    - id: Scribe
+      name: "\u0423 \u043F\u0438\u0441\u0430\u0440\u044F"
+      place: "\u041D\u0430\u043C\u0435\u0442 \u043F\u0438\u0441\u0430\u0440\u044F"
+      opens: 7
+      closes: 21
+      news: 1
+      army: 1
+      side: 0
+      office:
+        to: "\u043F\u0438\u0441\u0430\u0440\u044F"
+        trust: 0
+        goods: 
+        letters: 1
+        beasts: 0
+        bands: 0
+      services: []
+      wants: []
+      talk:
+      - "\u041A\u043E\u0436\u0435\u043D \u043B\u0438\u0441\u0442 \u043C\u0430\u0454 \u0434\u0456\u0439\u0442\u0438. \u0406\u043D\u0430\u043A\u0448\u0435 \u043D\u0430\u0432\u0456\u0449\u043E \u0431\u0443\u043B\u043E \u043F\u0438\u0441\u0430\u0442\u0438?"
+      - "\u0427\u043E\u0440\u043D\u0438\u043B\u043E \u0441\u043E\u0445\u043D\u0435 \u0448\u0432\u0438\u0434\u0448\u0435, \u043D\u0456\u0436 \u0433\u0435\u0442\u044C\u043C\u0430\u043D \u0434\u0438\u043A\u0442\u0443\u0454."
+      - "\u0421\u043B\u043E\u0432\u043E \u043D\u0430 \u043F\u0430\u043F\u0435\u0440\u0456 \u0436\u0438\u0432\u0435 \u0434\u043E\u0432\u0448\u0435 \u0437\u0430 \u0442\u043E\u0433\u043E, \u0445\u0442\u043E \u0439\u043E\u0433\u043E \u0441\u043A\u0430\u0437\u0430\u0432."
+      - "\u0423 \u043A\u0430\u043D\u0446\u0435\u043B\u044F\u0440\u0456\u0457 \u0442\u0438\u0448\u0430. \u0423 \u0442\u0430\u0431\u043E\u0440\u0456 \u0457\u0457 \u043D\u0456\u043A\u043E\u043B\u0438 \u043D\u0435\u043C\u0430\u0454."
+    - id: Quarter
+      name: "\u0412 \u043E\u0431\u043E\u0437\u0456"
+      place: "\u041E\u0431\u043E\u0437"
+      opens: 6
+      closes: 20
+      news: 0
+      army: 1
+      side: 0
+      office:
+        to: "\u043E\u0431\u043E\u0437\u043D\u043E\u0433\u043E"
+        trust: 0
+        goods: 000000000b000000070000000d00000011000000120000000f000000i
+        letters: 0
+        beasts: 1
+        bands: 0
+      services:
+      - id: Powder
+        name: "\u041F\u043E\u0440\u043E\u0445 \u0456\u0437 \u0434\u0456\u0436\u043A\u0438"
+        note: "\u0421\u0443\u0445\u0438\u0439, \u0437-\u043F\u0456\u0434 \u0437\u0430\u043C\u043A\u0430"
+        icon: 
+        kind: 0
+        gives: 16
+        n: 5
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 40
+        daily: 3
+        trust: 30
+        uses: 16
+      - id: Bullets
+        name: "\u041A\u0443\u043B\u0456"
+        note: "\u0412\u0456\u0434\u043B\u0438\u0442\u0456 \u0442\u0443\u0442, \u0443 \u0442\u0430\u0431\u043E\u0440\u0456"
+        icon: 
+        kind: 0
+        gives: 15
+        n: 10
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 24
+        daily: 4
+        trust: 30
+        uses: 53
+      - id: Musket
+        name: "\u041C\u0443\u0448\u043A\u0435\u0442 \u0437 \u043E\u0431\u043E\u0437\u0443"
+        note: "\u041B\u0438\u0448\u0435 \u0434\u043B\u044F \u0442\u0438\u0445, \u043A\u043E\u043C\u0443 \u0432\u0456\u0439\u0441\u044C\u043A\u043E \u0432\u0456\u0440\u0438\u0442\u044C"
+        icon: 
+        kind: 0
+        gives: 21
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 200
+        daily: 1
+        trust: 65
+        uses: 53
+      wants:
+      - item: 0
+        full: 60
+        use: 15
+        pay: 4
+      - item: 17
+        full: 12
+        use: 3
+        pay: 9
+      - item: 18
+        full: 12
+        use: 3
+        pay: 8
+      - item: 7
+        full: 20
+        use: 5
+        pay: 7
+      - item: 16
+        full: 20
+        use: 4
+        pay: 6
+      talk:
+      - "\u0413\u0430\u0440\u043C\u0430\u0442\u0430 \u0457\u0441\u0442\u044C \u0431\u0456\u043B\u044C\u0448\u0435, \u043D\u0456\u0436 \u0441\u043E\u0442\u043D\u044F \u043A\u043E\u0437\u0430\u043A\u0456\u0432."
+      - "\u0412\u0456\u0437 \u0431\u0435\u0437 \u043A\u043E\u043D\u044F, \u0442\u043E \u043F\u0430\u0440\u043A\u0430\u043D. \u041A\u0456\u043D\u044C \u0431\u0435\u0437 \u0432\u0456\u0432\u0441\u0430, \u0442\u043E \u0433\u043E\u0440\u0435."
+      - "\u041F\u043E\u0440\u043E\u0445 \u043B\u044E\u0431\u0438\u0442\u044C \u0441\u0443\u0445\u0435 \u043C\u0456\u0441\u0446\u0435. \u041D\u0435 \u043F\u0430\u043B\u0456\u0442\u044C \u043A\u043E\u043B\u043E \u0434\u0456\u0436\u043E\u043A!"
+      - "\u0420\u0430\u0445\u0443\u044E \u0432\u0441\u0435 \u0434\u0432\u0456\u0447\u0456. \u0423\u043D\u043E\u0447\u0456 \u0449\u0435 \u0440\u0430\u0437."
+    - id: Guard
+      name: "\u0412\u0430\u0440\u0442\u043E\u0432\u0456"
+      place: "\u0412\u0430\u0440\u0442\u0430 \u0442\u0430\u0431\u043E\u0440\u0443"
+      opens: 0
+      closes: 24
+      news: 0
+      army: 1
+      side: 0
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services: []
+      wants: []
+      talk:
+      - "\u041F\u0440\u043E\u0445\u043E\u0434\u044C\u0442\u0435. \u041B\u0438\u0448\u0435 \u043D\u0435 \u0447\u0456\u043F\u0430\u0439\u0442\u0435 \u0433\u0430\u0440\u043C\u0430\u0442."
+      - "\u0414\u043E \u0433\u0435\u0442\u044C\u043C\u0430\u043D\u0430? \u0421\u043F\u0435\u0440\u0448\u0443 \u043F\u043E\u0433\u043E\u0432\u043E\u0440\u0456\u0442\u044C \u0456\u0437 \u043F\u0438\u0441\u0430\u0440\u0435\u043C \u0456 \u043E\u0431\u043E\u0437\u043D\u0438\u043C."
+      - "\u0423\u043D\u043E\u0447\u0456 \u0432\u043E\u0433\u043E\u043D\u044C \u0432\u0438\u0434\u043D\u043E \u0430\u0436 \u0456\u0437 \u0445\u0443\u0442\u043E\u0440\u0430."
+      - "\u0425\u0442\u043E \u0439\u0434\u0435? \u0410, \u0446\u0435 \u0432\u0438. \u041F\u0440\u043E\u0445\u043E\u0434\u044C\u0442\u0435."
+  ranks:
+    skill: 10
+    trust: 0.3
+    regard: 0.2
+    term: 5
+    ally: 10
+    scandal: 20
+    renown: 0.1
+    renownMost: 12
+    errands: 2
+    skillMost: 5
+    allied: 60
+    asks: 40
+    thinks: 1
+    days: 3
+    bonus: 60
+    hours: 8
+    warnings: 3
+    low: 25
+    away: 216
+    waits: 72
+    dear: 1.5
+    more: 2
+    passed: 1.25
+    credit: 2
+    road: 0.6
+    list:
+    - id: Otaman
+      name: "\u041D\u0430\u043A\u0430\u0437\u043D\u0438\u0439 \u043E\u0442\u0430\u043C\u0430\u043D"
+      address: "\u043F\u0430\u043D\u0435 \u043E\u0442\u0430\u043C\u0430\u043D\u0435"
+      home: Hetman
+      man: "\u0414\u0430\u043D\u0438\u043B\u043E"
+      courses: 00000000i
+      decree: 0
+      pay: 60
+    - id: Penman
+      name: "\u041F\u043E\u043C\u0456\u0447\u043D\u0438\u043A \u043F\u0438\u0441\u0430\u0440\u044F"
+      address: "\u043F\u0430\u043D\u0435 \u043F\u043E\u043C\u0456\u0447\u043D\u0438\u043A\u0443"
+      home: Scribe
+      man: "\u0421\u0435\u043C\u0435\u043D"
+      courses: 0300000002000000i
+      decree: 2
+      pay: 45
+    - id: Steward
+      name: "\u041F\u043E\u043C\u0456\u0447\u043D\u0438\u043A \u043E\u0431\u043E\u0437\u043D\u043E\u0433\u043E"
+      address: "\u043F\u0430\u043D\u0435 \u043F\u043E\u043C\u0456\u0447\u043D\u0438\u043A\u0443"
+      home: Quarter
+      man: "\u042F\u043A\u0456\u0432"
+      courses: 0100000005000000i
+      decree: 1
+      pay: 45
+    - id: Sergeant
+      name: "\u0414\u0435\u0441\u044F\u0442\u043D\u0438\u043A \u0433\u0430\u0439\u0434\u0443\u043A\u0456\u0432"
+      address: "\u043F\u0430\u043D\u0435 \u0434\u0435\u0441\u044F\u0442\u043D\u0438\u043A\u0443"
+      home: Castle
+      man: "\u0421\u0442\u0435\u0444\u0430\u043D"
+      courses: 00000000i
+      decree: 0
+      pay: 60
+    - id: Councillor
+      name: "\u0420\u0430\u0439\u0446\u044F"
+      address: "\u043F\u0430\u043D\u0435 \u0440\u0430\u0439\u0446\u0435"
+      home: Reeve
+      man: "\u0422\u043E\u043C\u0430\u0448"
+      courses: 0400000002000000i
+      decree: 3
+      pay: 40
+    - id: Aide
+      name: "\u041F\u043E\u043C\u0456\u0447\u043D\u0438\u043A \u0448\u0430\u0444\u0430\u0440\u0430"
+      address: "\u043F\u0430\u043D\u0435 \u043F\u043E\u043C\u0456\u0447\u043D\u0438\u043A\u0443"
+      home: Stores
+      man: "\u041B\u0435\u0441\u044C\u043A\u043E"
+      courses: 0100000005000000i
+      decree: 1
+      pay: 45
+  sides:
+    toll: 0.15
+    heavy: 2
+    share: 0.2
+    fairs: 0100000005000000i
+    dear: 1.2
+    more: 1.5
+    supply: 0.35
+    breach: 30
+    gifts:
+    - item: 0
+      n: 14
+    - item: 1
+      n: 16
+    - item: 5
+      n: 10
+    - item: 7
+      n: 6
+    - item: 10
+      n: 1
+    - item: 11
+      n: 20
+    homes:
+    - id: Castle
+      name: "\u0412 \u0443\u0440\u044F\u0434\u043D\u0438\u043A\u0430"
+      place: "\u0417\u0430\u043C\u043E\u043A"
+      opens: 8
+      closes: 21
+      news: 0
+      army: 0
+      side: 1
+      office:
+        to: "\u0443\u0440\u044F\u0434\u043D\u0438\u043A\u0430"
+        trust: 35
+        goods: 0000000010000000i
+        letters: 0
+        beasts: 1
+        bands: 1
+      services:
+      - id: Letter
+        name: "\u0417\u0430\u0445\u0438\u0441\u043D\u0438\u0439 \u043B\u0438\u0441\u0442"
+        note: "\u041B\u0438\u0441\u0442 \u0456\u0437 \u043F\u0435\u0447\u0430\u0442\u043A\u043E\u044E \u043F\u0430\u043D\u0430. \u0420\u043E\u0437\u0431\u0456\u0439\u043D\u0438\u043A\u0438 \u0432\u0434\u0432\u0456\u0447\u0456 \u0440\u0456\u0434\u0448\u0435 \u0439\u0434\u0443\u0442\u044C \u0434\u043E \u0432\u0430\u0448\u043E\u0433\u043E \u0434\u0432\u043E\u0440\u0443"
+        icon: a_Orders
+        kind: 7
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 0
+        daily: 0
+        trust: 60
+        uses: 53
+      - id: Oath
+        name: "\u041F\u0440\u0438\u0441\u044F\u0433\u043D\u0443\u0442\u0438 \u0420\u0435\u0447\u0456 \u041F\u043E\u0441\u043F\u043E\u043B\u0438\u0442\u0456\u0439"
+        note: "\u0412\u0438 \u0441\u0442\u0430\u043D\u0435\u0442\u0435 \u043F\u0456\u0434\u0434\u0430\u043D\u0438\u043C \u0446\u0456\u0454\u0457 \u0434\u0435\u0440\u0436\u0430\u0432\u0438. \u041F\u043E\u0441\u0430\u0434\u0438 \u0432 \u0442\u0430\u0431\u043E\u0440\u0456 \u0437\u0430\u043A\u0440\u0438\u044E\u0442\u044C\u0441\u044F, \u0430 \u0442\u0430\u043C \u0446\u0435 \u0437\u0430\u043F\u0430\u043C\u2019\u044F\u0442\u0430\u044E\u0442\u044C \u043D\u0430\u0434\u043E\u0432\u0433\u043E"
+        icon: a_Guard
+        kind: 9
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 0
+        daily: 0
+        trust: 50
+        uses: 53
+      - id: Move
+        name: "\u041F\u0435\u0440\u0435\u0457\u0445\u0430\u0442\u0438 \u043D\u0430 \u0446\u044E \u0437\u0435\u043C\u043B\u044E"
+        note: "\u0414\u0456\u043C, \u043B\u044E\u0434\u0438 \u0439 \u0440\u0435\u0447\u0456 \u0457\u0434\u0443\u0442\u044C \u0456\u0437 \u0432\u0430\u043C\u0438 \u043D\u0430 \u0432\u0456\u043B\u044C\u043D\u0443 \u0434\u0456\u043B\u044F\u043D\u043A\u0443 \u0432 \u0420\u0435\u0447\u0456 \u041F\u043E\u0441\u043F\u043E\u043B\u0438\u0442\u0456\u0439. \u0412\u0438 \u0441\u0442\u0430\u043D\u0435\u0442\u0435 \u0457\u0457 \u043F\u0456\u0434\u0434\u0430\u043D\u0438\u043C"
+        icon: a_Build
+        kind: 12
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 2500
+        daily: 0
+        trust: 55
+        uses: 53
+      wants:
+      - item: 42
+        full: 3
+        use: 1
+        pay: 80
+      - item: 45
+        full: 16
+        use: 4
+        pay: 12
+      talk:
+      - "\u0412\u0456\u0439\u043D\u0430 \u0432\u0456\u0439\u043D\u043E\u044E, \u0430 \u043B\u044E\u0434\u0438 \u0442\u043E\u0440\u0433\u0443\u044E\u0442\u044C. \u0414\u0430\u0439 \u0411\u043E\u0436\u0435, \u0449\u043E\u0431 \u0448\u0432\u0438\u0434\u0448\u0435 \u043C\u0438\u0440."
+      - "\u041F\u0430\u043D \u0434\u0430\u043B\u0435\u043A\u043E, \u0430 \u0432\u0456\u0434\u043F\u043E\u0432\u0456\u0434\u0430\u0442\u0438 \u0437\u0430 \u0432\u0441\u0435 \u043C\u0435\u043D\u0456."
+      - "\u0417\u0430\u043C\u043E\u043A \u043C\u0430\u043B\u0438\u0439, \u0430\u043B\u0435 \u0431\u0440\u0430\u043C\u0430 \u043C\u0456\u0446\u043D\u0430."
+      - "\u0425\u0442\u043E \u043F\u043B\u0430\u0442\u0438\u0442\u044C \u043C\u0438\u0442\u043E \u0439 \u043D\u0435 \u0448\u0443\u043C\u0438\u0442\u044C, \u0442\u043E\u0439 \u043D\u0430\u043C \u0434\u043E\u0431\u0440\u0438\u0439 \u0433\u0456\u0441\u0442\u044C."
+    - id: Reeve
+      name: "\u0423 \u0432\u0456\u0439\u0442\u0430"
+      place: "\u0420\u0430\u0442\u0443\u0448\u0430"
+      opens: 8
+      closes: 19
+      news: 1
+      army: 0
+      side: 1
+      office:
+        to: "\u0432\u0456\u0439\u0442\u0430"
+        trust: 0
+        goods: 
+        letters: 1
+        beasts: 0
+        bands: 0
+      services:
+      - id: Citizen
+        name: "\u041C\u0456\u0441\u044C\u043A\u0435 \u043F\u0440\u0430\u0432\u043E"
+        note: "\u0412\u0430\u0441 \u0432\u043F\u0438\u0448\u0443\u0442\u044C \u0434\u043E \u043C\u0456\u0441\u044C\u043A\u043E\u0457 \u043A\u043D\u0438\u0433\u0438. \u041C\u0438\u0442\u0430 \u0432 \u043C\u0456\u0441\u0442\u0435\u0447\u043A\u0443 \u0431\u0456\u043B\u044C\u0448\u0435 \u043D\u0435 \u043F\u043B\u0430\u0442\u0438\u0442\u0438\u043C\u0435\u0442\u0435"
+        icon: a_Orders
+        kind: 8
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 90
+        daily: 0
+        trust: 45
+        uses: 53
+      wants:
+      - item: 1
+        full: 60
+        use: 16
+        pay: 3
+      - item: 7
+        full: 24
+        use: 6
+        pay: 6
+      - item: 24
+        full: 80
+        use: 20
+        pay: 6
+      - item: 23
+        full: 30
+        use: 8
+        pay: 9
+      talk:
+      - "\u0423 \u0432\u0456\u0432\u0442\u043E\u0440\u043E\u043A \u0456 \u0441\u0443\u0431\u043E\u0442\u0443 \u0442\u043E\u0440\u0433. \u0422\u043E\u0434\u0456 \u043C\u0456\u0441\u0442\u0435\u0447\u043A\u043E \u043D\u0435 \u0432\u043F\u0456\u0437\u043D\u0430\u0442\u0438."
+      - "\u041A\u043E\u0436\u043D\u043E\u043C\u0443 \u0441\u0432\u043E\u0454 \u043F\u0440\u0430\u0432\u043E, \u0456 \u043A\u043E\u0436\u043D\u0435 \u0437\u0430\u043F\u0438\u0441\u0430\u043D\u0435 \u0432 \u043A\u043D\u0438\u0433\u0443."
+      - "\u041C\u0438\u0442\u043E \u0439\u0434\u0435 \u043D\u0430 \u043C\u0456\u0441\u0442, \u043D\u0430 \u0432\u0430\u043B \u0456 \u043D\u0430 \u0441\u0442\u043E\u0440\u043E\u0436\u0443."
+      - "\u0412\u043E\u0434\u0443 \u0439 \u0434\u0440\u0430\u0431\u0438\u043D\u0438 \u0442\u0440\u0438\u043C\u0430\u0454\u043C\u043E \u043D\u0430\u043F\u043E\u0433\u043E\u0442\u043E\u0432\u0456. \u0414\u0435\u0440\u0435\u0432\u043E \u0433\u043E\u0440\u0438\u0442\u044C \u0448\u0432\u0438\u0434\u043A\u043E."
+    - id: Stores
+      name: "\u0423 \u0448\u0430\u0444\u0430\u0440\u044F"
+      place: "\u0417\u0430\u043C\u043A\u043E\u0432\u0430 \u043A\u043E\u043C\u043E\u0440\u0430"
+      opens: 7
+      closes: 20
+      news: 0
+      army: 0
+      side: 1
+      office:
+        to: "\u0448\u0430\u0444\u0430\u0440\u044F"
+        trust: 0
+        goods: 0000000006000000070000000d00000002000000080000000b000000i
+        letters: 0
+        beasts: 1
+        bands: 0
+      services:
+      - id: Planks
+        name: "\u0420\u043E\u0437\u043F\u0438\u043B\u044F\u0442\u0438 \u0434\u0435\u0440\u0435\u0432\u043E"
+        note: "\u041F\u0430\u043D\u0441\u044C\u043A\u0438\u0439 \u0442\u0430\u0440\u0442\u0430\u043A \u0440\u043E\u0431\u0438\u0442\u044C \u0446\u0435 \u0440\u0456\u0432\u043D\u0456\u0448\u0435 \u0439 \u0448\u0432\u0438\u0434\u0448\u0435, \u043D\u0456\u0436 \u043F\u0438\u043B\u043A\u0430 \u0432\u0434\u043E\u043C\u0430"
+        icon: 
+        kind: 0
+        gives: 7
+        n: 6
+        first: 1
+        a: 8
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 10
+        daily: 3
+        trust: 0
+        uses: 53
+      - id: Powder
+        name: "\u041F\u043E\u0440\u043E\u0445 \u0456\u0437 \u0437\u0430\u043C\u043A\u0443"
+        note: "\u0412\u0456\u0434\u043C\u0456\u0440\u044F\u0454 \u0441\u0430\u043C \u0456 \u0437\u0430\u043F\u0438\u0441\u0443\u0454 \u043A\u043E\u0436\u043D\u0443 \u043C\u0456\u0440\u043A\u0443"
+        icon: 
+        kind: 0
+        gives: 16
+        n: 5
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 36
+        daily: 3
+        trust: 30
+        uses: 53
+      - id: Arrows
+        name: "\u0412\u2019\u044F\u0437\u043A\u0430 \u0441\u0442\u0440\u0456\u043B"
+        note: "\u0417\u0456 \u0441\u0442\u0430\u0440\u0438\u0445 \u0437\u0430\u043C\u043A\u043E\u0432\u0438\u0445 \u0437\u0430\u043F\u0430\u0441\u0456\u0432"
+        icon: 
+        kind: 0
+        gives: 11
+        n: 15
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 48
+        daily: 2
+        trust: 30
+        uses: 53
+      wants:
+      - item: 6
+        full: 60
+        use: 16
+        pay: 3
+      - item: 12
+        full: 10
+        use: 3
+        pay: 24
+      - item: 2
+        full: 40
+        use: 10
+        pay: 5
+      - item: 27
+        full: 20
+        use: 5
+        pay: 13
+      - item: 26
+        full: 60
+        use: 12
+        pay: 2
+      talk:
+      - "\u0429\u043E \u0437\u0430\u043F\u0438\u0441\u0430\u043D\u043E, \u0442\u0435 \u0454. \u0427\u043E\u0433\u043E \u043D\u0435 \u0437\u0430\u043F\u0438\u0441\u0430\u043D\u043E, \u0442\u043E\u0433\u043E \u0439 \u043D\u0435 \u0431\u0443\u043B\u043E."
+      - "\u0412\u0430\u043B \u043E\u0441\u0438\u043F\u0430\u0454\u0442\u044C\u0441\u044F \u0449\u043E\u0440\u043E\u043A\u0443. \u041A\u0430\u043C\u0435\u043D\u044E \u043D\u0456\u043A\u043E\u043B\u0438 \u043D\u0435 \u0434\u043E\u0441\u0438\u0442\u044C."
+      - "\u0413\u0430\u0439\u0434\u0443\u043A\u0438 \u0457\u0434\u044F\u0442\u044C \u0437\u0430 \u0434\u0432\u043E\u0445, \u0430 \u043F\u0440\u043E\u0441\u044F\u0442\u044C \u0437\u0430 \u0442\u0440\u044C\u043E\u0445."
+      - "\u041A\u043B\u044E\u0447 \u0432\u0456\u0434 \u043A\u043E\u043C\u043E\u0440\u0438 \u0441\u043F\u043B\u044E \u0437 \u043D\u0438\u043C \u043F\u0456\u0434 \u043F\u043E\u0434\u0443\u0448\u043A\u043E\u044E."
+    - id: Stall
+      name: "\u041A\u0440\u0430\u043C\u0430\u0440\u0456"
+      place: "\u041A\u0440\u0430\u043C\u043D\u0430 \u043A\u043E\u043C\u043E\u0440\u0430"
+      opens: 7
+      closes: 19
+      news: 0
+      army: 0
+      side: 1
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Basket
+        name: "\u041A\u043E\u0448\u0438\u043A \u0445\u0430\u0440\u0447\u0456\u0432"
+        note: "\u0425\u043B\u0456\u0431, \u0441\u0438\u0440 \u0456 \u0432\u2019\u044F\u043B\u0435\u043D\u0430 \u0440\u0438\u0431\u0430"
+        icon: 
+        kind: 0
+        gives: 0
+        n: 8
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 28
+        daily: 4
+        trust: 0
+        uses: 53
+      - id: Seed
+        name: "\u041D\u0430\u0441\u0456\u043D\u043D\u044F \u0437 \u044F\u0440\u043C\u0430\u0440\u043A\u0443"
+        note: "\u041F\u0440\u0438\u0432\u0435\u0437\u0435\u043D\u0435 \u0437\u0434\u0430\u043B\u0435\u043A\u0443, \u0447\u0438\u0441\u0442\u0435"
+        icon: 
+        kind: 0
+        gives: 5
+        n: 10
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 19
+        daily: 3
+        trust: 0
+        uses: 53
+      - id: Bow
+        name: "\u041B\u0443\u043A"
+        note: "\u041F\u0440\u0438\u0439\u0448\u043E\u0432 \u0456\u0437 \u0442\u043E\u0432\u0430\u0440\u043E\u043C \u0437 \u041F\u043E\u0434\u0456\u043B\u043B\u044F"
+        icon: 
+        kind: 0
+        gives: 10
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 36
+        daily: 1
+        trust: 0
+        uses: 53
+      - id: Glass
+        name: "\u0412\u0456\u043A\u043E\u043D\u043D\u0435 \u0441\u043A\u043B\u043E"
+        note: "\u0417 \u0433\u0443\u0442\u0438, \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434\u0435\u043D\u0435 \u0441\u043E\u043B\u043E\u043C\u043E\u044E. \u0411\u0435\u0437 \u043D\u044C\u043E\u0433\u043E \u043A\u0430\u043C\u2019\u044F\u043D\u0438\u0446\u0456 \u043D\u0435 \u0431\u0443\u0434\u0435"
+        icon: 
+        kind: 0
+        gives: 28
+        n: 2
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 34
+        daily: 3
+        trust: 0
+        uses: 53
+      - id: Trade
+        name: "\u0423\u0440\u043E\u043A \u0432\u0438\u0436\u0438\u0432\u0430\u043D\u043D\u044F \u0432 \u0434\u043E\u0440\u043E\u0437\u0456"
+        note: "\u0420\u043E\u0437\u043A\u0430\u0436\u0435, \u044F\u043A \u043D\u043E\u0447\u0443\u0432\u0430\u0442\u0438 \u0432 \u043F\u043E\u043B\u0456 \u0439 \u043D\u0435 \u043B\u0438\u0448\u0438\u0442\u0438\u0441\u044F \u0431\u0435\u0437 \u0432\u043E\u0437\u0430. \u0414\u043E\u0441\u0432\u0456\u0434 \u0443 \u0432\u0438\u0436\u0438\u0432\u0430\u043D\u043D\u0456"
+        icon: a_Berries
+        kind: 6
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 2
+        xp: 15
+        coins: 20
+        daily: 1
+        trust: 30
+        uses: 53
+      - id: Beet
+        name: "\u0411\u0443\u0440\u044F\u043A \u043D\u0430 \u043F\u043E\u0441\u0430\u0434\u043A\u0443"
+        note: "\u0421\u043E\u043B\u043E\u0434\u043A\u0438\u0439, \u0442\u0435\u043C\u043D\u0438\u0439. \u0421\u0430\u0434\u044F\u0442\u044C \u043F\u043E \u0442\u0440\u0438"
+        icon: 
+        kind: 0
+        gives: 48
+        n: 3
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 36
+        daily: 3
+        trust: 0
+        uses: 53
+      wants:
+      - item: 13
+        full: 12
+        use: 3
+        pay: 29
+      - item: 17
+        full: 12
+        use: 3
+        pay: 9
+      - item: 47
+        full: 30
+        use: 8
+        pay: 6
+      - item: 48
+        full: 30
+        use: 8
+        pay: 5
+      - item: 43
+        full: 16
+        use: 5
+        pay: 8
+      talk:
+      - "\u0414\u043E\u0431\u0440\u0438\u0439 \u0442\u043E\u0432\u0430\u0440 \u0441\u0430\u043C \u0441\u0435\u0431\u0435 \u0445\u0432\u0430\u043B\u0438\u0442\u044C, \u0430\u043B\u0435 \u044F \u0434\u043E\u043F\u043E\u043C\u043E\u0436\u0443."
+      - "\u041D\u0430 \u0442\u043E\u0440\u0433 \u0457\u0434\u0443\u0442\u044C \u0430\u0436 \u0456\u0437-\u0437\u0430 \u0442\u0440\u044C\u043E\u0445 \u0440\u0456\u0447\u043E\u043A."
+      - "\u041C\u0438\u0442\u043E \u043F\u043B\u0430\u0442\u044F\u0442\u044C \u0443\u0441\u0456 \u0447\u0443\u0436\u0456. \u042F \u0442\u0435\u0436 \u043A\u043E\u043B\u0438\u0441\u044C \u043F\u043B\u0430\u0442\u0438\u0432."
+      - "\u0428\u043A\u0456\u0440\u0443 \u0431\u0435\u0440\u0435\u043C\u043E \u0437\u0430\u0432\u0436\u0434\u0438. \u0427\u043E\u0431\u043E\u0442\u0438 \u0437\u043D\u043E\u0448\u0443\u044E\u0442\u044C\u0441\u044F \u0439 \u0443 \u043C\u0438\u0440\u043D\u0438\u0439 \u0447\u0430\u0441."
+    - id: Gunsmith
+      name: "\u0417\u0431\u0440\u043E\u044F\u0440\u0456"
+      place: "\u0417\u0431\u0440\u043E\u044F\u0440\u043D\u044F"
+      opens: 7
+      closes: 18
+      news: 0
+      army: 0
+      side: 1
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Shot
+        name: "\u0412\u0456\u0434\u043B\u0438\u0442\u0438 \u043A\u0443\u043B\u0456"
+        note: "\u0423\u0434\u0432\u0456\u0447\u0456 \u0431\u0456\u043B\u044C\u0448\u0435, \u043D\u0456\u0436 \u0443\u0434\u043E\u043C\u0430 \u0437 \u0442\u043E\u0433\u043E \u0441\u0430\u043C\u043E\u0433\u043E \u0437\u0430\u043B\u0456\u0437\u0430"
+        icon: 
+        kind: 0
+        gives: 15
+        n: 20
+        first: 8
+        a: 1
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 6
+        daily: 4
+        trust: 0
+        uses: 53
+      - id: Mend
+        name: "\u041F\u043E\u043B\u0430\u0433\u043E\u0434\u0438\u0442\u0438 \u0431\u0440\u043E\u043D\u044E"
+        note: "\u0417\u043D\u043E\u0432\u0443 \u0446\u0456\u043B\u0430, \u044F\u043A \u043D\u043E\u0432\u0430"
+        icon: Armour
+        kind: 2
+        gives: 53
+        n: 1
+        first: 13
+        a: 1
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 10
+        daily: 0
+        trust: 0
+        uses: 53
+      - id: Edge
+        name: "\u041D\u0430\u0433\u043E\u0441\u0442\u0440\u0438\u0442\u0438 \u0441\u043E\u043A\u0438\u0440\u0443"
+        note: "\u0420\u0443\u0431\u0430\u0442\u0438 \u0439 \u0434\u043E\u0431\u0443\u0432\u0430\u0442\u0438 \u043D\u0430 \u0447\u0432\u0435\u0440\u0442\u044C \u0448\u0432\u0438\u0434\u0448\u0435, \u0446\u044C\u043E\u0433\u043E \u0432\u0438\u0441\u0442\u0430\u0447\u0430\u0454 \u043D\u0430 20 \u0445\u0432\u0438\u043B\u0438\u043D"
+        icon: Axe
+        kind: 1
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 8
+        daily: 0
+        trust: 0
+        uses: 53
+      - id: Fix
+        name: "\u041F\u043E\u043B\u0430\u0433\u043E\u0434\u0438\u0442\u0438 \u0456\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442"
+        note: "\u0411\u0435\u0440\u0435\u0442\u044C\u0441\u044F \u0437\u0430 \u0442\u0435, \u0449\u043E \u043E\u0441\u044C-\u043E\u0441\u044C \u0437\u043B\u0430\u043C\u0430\u0454\u0442\u044C\u0441\u044F"
+        icon: Pick
+        kind: 10
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 10
+        daily: 0
+        trust: 0
+        uses: 53
+      - id: Sabre
+        name: "\u0428\u0430\u0431\u043B\u044F"
+        note: "\u0417 \u0432\u0430\u0448\u043E\u0433\u043E \u0437\u0430\u043B\u0456\u0437\u0430, \u0439\u043E\u0433\u043E \u0440\u043E\u0431\u043E\u0442\u0430"
+        icon: 
+        kind: 0
+        gives: 20
+        n: 1
+        first: 8
+        a: 2
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 50
+        daily: 1
+        trust: 45
+        uses: 4
+      - id: Musket
+        name: "\u041C\u0443\u0448\u043A\u0435\u0442"
+        note: "\u0406\u0437 \u043F\u0435\u0447\u0430\u0442\u043A\u043E\u044E \u043C\u0430\u0439\u0441\u0442\u0440\u0430 \u043D\u0430 \u0441\u0442\u0432\u043E\u043B\u0456"
+        icon: 
+        kind: 0
+        gives: 21
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 165
+        daily: 1
+        trust: 40
+        uses: 8
+      wants:
+      - item: 8
+        full: 12
+        use: 3
+        pay: 18
+      - item: 4
+        full: 16
+        use: 5
+        pay: 6
+      - item: 3
+        full: 10
+        use: 3
+        pay: 11
+      - item: 25
+        full: 8
+        use: 2
+        pay: 52
+      talk:
+      - "\u0421\u0442\u0432\u043E\u043B \u043C\u0430\u0454 \u0431\u0443\u0442\u0438 \u0440\u0456\u0432\u043D\u0438\u0439, \u044F\u043A \u0441\u043B\u043E\u0432\u043E \u0447\u0435\u0441\u0442\u0456."
+      - "\u0417\u0430\u043C\u043E\u043A \u0443 \u043C\u0443\u0448\u043A\u0435\u0442\u0456 \u043F\u0440\u0438\u043C\u0445\u043B\u0438\u0432\u0456\u0448\u0438\u0439 \u0437\u0430 \u043A\u043E\u043D\u044F."
+      - "\u0423\u0447\u0435\u043D\u044C \u0443\u0436\u0435 \u0441\u0430\u043C \u0433\u0430\u0440\u0442\u0443\u0454. \u042F \u043B\u0438\u0448\u0435 \u0431\u0443\u0440\u0447\u0443 \u043F\u043E\u0440\u0443\u0447."
+      - "\u041A\u0443\u043B\u0456 \u043B\u043B\u044E \u0449\u043E\u0434\u043D\u044F, \u0430 \u0441\u043F\u043B\u044E \u0441\u043F\u043E\u043A\u0456\u0439\u043D\u043E, \u043A\u043E\u043B\u0438 \u0457\u0445 \u043D\u0435 \u043A\u0443\u043F\u0443\u044E\u0442\u044C."
+    - id: Potter
+      name: "\u0413\u043E\u043D\u0447\u0430\u0440\u0456"
+      place: "\u042F\u0442\u043A\u0430 \u0433\u043E\u043D\u0447\u0430\u0440\u044F"
+      opens: 5
+      closes: 20
+      news: 0
+      army: 0
+      side: 1
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Bricks
+        name: "\u041E\u0431\u043C\u0456\u043D\u044F\u0442\u0438 \u0433\u043B\u0438\u043D\u0443 \u043D\u0430 \u0446\u0435\u0433\u043B\u0443"
+        note: "\u0419\u043E\u0433\u043E \u0446\u0435\u0433\u043B\u0430 \u0432\u0436\u0435 \u0432\u0438\u043F\u0430\u043B\u0435\u043D\u0430, \u043B\u0438\u0448\u0430\u0454\u0442\u044C\u0441\u044F \u0434\u043E\u0432\u0435\u0437\u0442\u0438 \u0434\u043E\u0434\u043E\u043C\u0443"
+        icon: 
+        kind: 0
+        gives: 24
+        n: 8
+        first: 22
+        a: 8
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 16
+        daily: 4
+        trust: 0
+        uses: 53
+      - id: Lime
+        name: "\u041E\u0431\u043C\u0456\u043D\u044F\u0442\u0438 \u043A\u0430\u043C\u0456\u043D\u044C \u043D\u0430 \u0432\u0430\u043F\u043D\u043E"
+        note: "\u0412\u0438\u043F\u0430\u043B\u044E\u0454 \u0432 \u0442\u0456\u0439 \u0441\u0430\u043C\u0456\u0439 \u043F\u0435\u0447\u0456, \u0449\u043E \u0439 \u0433\u043E\u0440\u0449\u0438\u043A\u0438"
+        icon: 
+        kind: 0
+        gives: 23
+        n: 5
+        first: 2
+        a: 6
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 14
+        daily: 3
+        trust: 0
+        uses: 53
+      - id: Clay
+        name: "\u041A\u0456\u0448 \u0433\u043B\u0438\u043D\u0438"
+        note: "\u0416\u0438\u0440\u043D\u0430, \u0431\u0435\u0437 \u043A\u0430\u043C\u0456\u043D\u0446\u0456\u0432, \u043F\u0440\u043E\u0441\u0442\u043E \u0437 \u043A\u0440\u0443\u0447\u0456"
+        icon: 
+        kind: 0
+        gives: 22
+        n: 12
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 34
+        daily: 3
+        trust: 0
+        uses: 53
+      - id: Hands
+        name: "\u0423\u0440\u043E\u043A \u0433\u043E\u043D\u0447\u0430\u0440\u044F"
+        note: "\u041F\u043E\u043A\u0430\u0436\u0435, \u044F\u043A \u0440\u0443\u043A\u0430\u043C\u0438 \u0432\u0456\u0434\u0447\u0443\u0432\u0430\u0442\u0438 \u0433\u043B\u0438\u043D\u0443. \u0414\u043E\u0441\u0432\u0456\u0434 \u0443 \u0440\u0435\u043C\u0435\u0441\u043B\u0456"
+        icon: a_Work
+        kind: 6
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 3
+        xp: 15
+        coins: 20
+        daily: 1
+        trust: 30
+        uses: 53
+      wants:
+      - item: 1
+        full: 30
+        use: 8
+        pay: 3
+      - item: 4
+        full: 16
+        use: 5
+        pay: 6
+      talk:
+      - "\u0413\u043E\u0440\u0449\u0438\u043A \u043C\u043E\u0432\u0447\u0438\u0442\u044C, \u043F\u043E\u043A\u0438 \u0446\u0456\u043B\u0438\u0439."
+      - "\u0413\u043B\u0438\u043D\u0443 \u0442\u0440\u0435\u0431\u0430 \u0441\u043B\u0443\u0445\u0430\u0442\u0438, \u0430 \u043D\u0435 \u0431\u0438\u0442\u0438."
+      - "\u0414\u043E \u041C\u043E\u0441\u0442\u0438\u0449\u0430 \u0432\u0435\u0437\u0443 \u0441\u043E\u0440\u043E\u043A, \u0430 \u0434\u043E\u0432\u043E\u0436\u0443 \u0442\u0440\u0438\u0434\u0446\u044F\u0442\u044C \u0432\u0456\u0441\u0456\u043C."
+      - "\u0414\u043E\u0431\u0440\u0430 \u0446\u0435\u0433\u043B\u0430 \u0434\u0437\u0432\u0435\u043D\u0438\u0442\u044C, \u044F\u043A \u0434\u0437\u0432\u0456\u043D."
+    - id: Beekeeper
+      name: "\u041F\u0430\u0441\u0456\u0447\u043D\u0438\u043A\u0438"
+      place: "\u042F\u0442\u043A\u0430 \u043F\u0430\u0441\u0456\u0447\u043D\u0438\u043A\u0430"
+      opens: 5
+      closes: 20
+      news: 0
+      army: 0
+      side: 1
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Mead
+        name: "\u0413\u043B\u0435\u0447\u0438\u043A \u043F\u0438\u0442\u043D\u043E\u0433\u043E \u043C\u0435\u0434\u0443"
+        note: "\u0422\u043E\u0440\u0456\u0448\u043D\u0456\u0439, \u0437 \u043B\u0438\u043F\u043E\u0432\u043E\u0433\u043E \u043C\u0435\u0434\u0443"
+        icon: 
+        kind: 0
+        gives: 35
+        n: 2
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 24
+        daily: 4
+        trust: 0
+        uses: 53
+      - id: Comb
+        name: "\u0421\u0442\u0456\u043B\u044C\u043D\u0438\u043A\u0438"
+        note: "\u0417\u0430\u043F\u0435\u0447\u0430\u0442\u0430\u043D\u0456, \u043F\u0440\u043E\u0441\u0442\u043E \u0437 \u0432\u0443\u043B\u0438\u043A\u0430"
+        icon: 
+        kind: 0
+        gives: 34
+        n: 4
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 32
+        daily: 4
+        trust: 0
+        uses: 53
+      - id: Candles
+        name: "\u0412\u043E\u0441\u043A\u043E\u0432\u0456 \u0441\u0432\u0456\u0447\u043A\u0438"
+        note: "\u0413\u043E\u0440\u044F\u0442\u044C \u0440\u0456\u0432\u043D\u043E \u0439 \u043D\u0435 \u043A\u043E\u043F\u0442\u044F\u0442\u044C. \u0428\u043A\u043E\u043B\u0456 \u0431\u0435\u0437 \u043D\u0438\u0445 \u0443\u0437\u0438\u043C\u043A\u0443 \u043D\u0456\u044F\u043A"
+        icon: 
+        kind: 0
+        gives: 37
+        n: 8
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 42
+        daily: 3
+        trust: 0
+        uses: 53
+      - id: Tea
+        name: "\u041C\u0435\u0434\u043E\u0432\u0430 \u043D\u0430\u0441\u0442\u043E\u044F\u043D\u043A\u0430"
+        note: "\u0417\u043D\u0456\u043C\u0430\u0454 \u0432\u0442\u043E\u043C\u0443 \u043A\u0440\u0430\u0449\u0435 \u0437\u0430 \u0433\u043E\u0434\u0438\u043D\u0443 \u0441\u043D\u0443"
+        icon: a_Berries
+        kind: 5
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 8
+        daily: 5
+        trust: 0
+        uses: 53
+      wants:
+      - item: 7
+        full: 12
+        use: 3
+        pay: 6
+      - item: 27
+        full: 10
+        use: 3
+        pay: 12
+      talk:
+      - "\u0411\u0434\u0436\u043E\u043B\u0430 \u043D\u0435 \u043F\u0438\u0442\u0430\u0454, \u0447\u0438\u044F \u043A\u0432\u0456\u0442\u043A\u0430. \u0410 \u043C\u0435\u0434 \u043F\u0438\u0442\u0430\u044E\u0442\u044C, \u0447\u0438\u0439."
+      - "\u0411\u0434\u0436\u043E\u043B\u0438 \u043B\u044E\u0431\u043B\u044F\u0442\u044C \u0442\u0438\u0445\u0438\u0445 \u043B\u044E\u0434\u0435\u0439."
+      - "\u041B\u0438\u043F\u0430 \u0446\u0432\u0456\u043B\u0430 \u043F\u0456\u0437\u043D\u043E, \u0437\u0430\u0442\u0435 \u0449\u0435\u0434\u0440\u043E."
+      - "\u0412\u0456\u0441\u043A \u0431\u0435\u0440\u0443\u0442\u044C \u043D\u0430 \u0446\u0435\u0440\u043A\u0432\u0443, \u043C\u0435\u0434 \u043D\u0430 \u0432\u0435\u0441\u0456\u043B\u043B\u044F."
+    - id: Weaver
+      name: "\u0422\u043A\u0430\u043B\u0456"
+      place: "\u042F\u0442\u043A\u0430 \u0442\u043A\u0430\u043B\u0456"
+      opens: 5
+      closes: 20
+      news: 0
+      army: 0
+      side: 1
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Quilt
+        name: "\u0421\u0442\u044C\u043E\u0431\u0430\u043D\u0438\u0439 \u043A\u0430\u043F\u0442\u0430\u043D \u0437\u0456 \u0448\u043A\u0456\u0440\u043E\u044E"
+        note: "\u041A\u0456\u043B\u044C\u043A\u0430 \u0448\u0430\u0440\u0456\u0432 \u043F\u043E\u043B\u043E\u0442\u043D\u0430, \u0437\u0432\u0435\u0440\u0445\u0443 \u043E\u0431\u0448\u0438\u0442\u0456 \u0432\u0430\u0448\u043E\u044E \u0448\u043A\u0456\u0440\u043E\u044E. \u0411\u0435\u0440\u0435\u0436\u0435 \u0432 \u0431\u043E\u044E"
+        icon: 
+        kind: 0
+        gives: 14
+        n: 1
+        first: 13
+        a: 3
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 44
+        daily: 1
+        trust: 0
+        uses: 53
+      - id: Darn
+        name: "\u0417\u0430\u043B\u0430\u0442\u0430\u0442\u0438 \u0431\u0440\u043E\u043D\u044E"
+        note: "\u041C\u0456\u0446\u043D\u0430 \u043D\u0438\u0442\u043A\u0430 \u0442\u0440\u0438\u043C\u0430\u0454 \u043A\u0440\u0430\u0449\u0435 \u0437\u0430 \u0440\u0435\u043C\u0456\u043D\u044C"
+        icon: Armour
+        kind: 2
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 20
+        daily: 3
+        trust: 0
+        uses: 53
+      - id: Tan
+        name: "\u041E\u0431\u043C\u0456\u043D\u044F\u0442\u0438 \u0448\u043A\u0443\u0440\u0443 \u043D\u0430 \u0432\u0438\u0447\u0438\u043D\u0435\u043D\u0443"
+        note: "\u0412\u0438\u0447\u0438\u043D\u0435\u043D\u0430 \u0448\u043A\u0443\u0440\u0430 \u0432\u0436\u0435 \u0433\u043E\u0442\u043E\u0432\u0430, \u0432\u0430\u0448\u0443 \u0442\u043A\u0430\u043B\u044F \u0437\u0430\u0431\u0435\u0440\u0435 \u0434\u043E\u0434\u043E\u043C\u0443"
+        icon: 
+        kind: 0
+        gives: 13
+        n: 1
+        first: 12
+        a: 1
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 3
+        daily: 6
+        trust: 0
+        uses: 53
+      - id: Flax
+        name: "\u041D\u0430\u0441\u0456\u043D\u043D\u044F \u0437 \u0434\u043E\u043C\u0456\u0448\u043A\u043E\u044E \u043B\u044C\u043E\u043D\u0443"
+        note: "\u0414\u0435\u0448\u0435\u0432\u0448\u0435, \u043D\u0456\u0436 \u0443 \u043A\u0440\u0430\u043C\u0430\u0440\u0456\u0432, \u0437\u0430\u0442\u0435 \u043F\u0435\u0440\u0435\u0431\u0438\u0440\u0430\u0442\u0438 \u0441\u0430\u043C\u0438\u043C"
+        icon: 
+        kind: 0
+        gives: 5
+        n: 14
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 24
+        daily: 2
+        trust: 0
+        uses: 53
+      wants:
+      - item: 12
+        full: 8
+        use: 2
+        pay: 24
+      talk:
+      - "\u041F\u043E\u043B\u043E\u0442\u043D\u043E \u0431\u0456\u043B\u044F\u0442\u044C \u0440\u043E\u0441\u0430 \u0439 \u0441\u043E\u043D\u0446\u0435, \u0430 \u043D\u0435 \u0432\u043E\u0434\u0430."
+      - "\u041A\u043E\u0436\u0435\u043D \u0443\u0437\u043E\u0440 \u0449\u043E\u0441\u044C \u043A\u0430\u0436\u0435, \u0442\u0456\u043B\u044C\u043A\u0438 \u043F\u0438\u0442\u0430\u044E\u0442\u044C \u0440\u0456\u0434\u043A\u043E."
+      - "\u0417\u0430 \u0437\u0438\u043C\u0443 \u043D\u0430\u0442\u043A\u0430\u043B\u0430 \u0441\u043E\u0440\u043E\u043A \u043B\u0456\u043A\u0442\u0456\u0432. \u0417\u0430 \u0434\u0435\u043D\u044C \u043F\u0440\u043E\u0434\u0430\u043C."
+      - "\u041D\u0438\u0442\u043A\u0430 \u0440\u0432\u0435\u0442\u044C\u0441\u044F \u0442\u0430\u043C, \u0434\u0435 \u043F\u043E\u0441\u043F\u0456\u0448\u0430\u044E\u0442\u044C."
+    - id: Carter
+      name: "\u0427\u0443\u043C\u0430\u043A\u0438"
+      place: "\u0427\u0443\u043C\u0430\u0446\u044C\u043A\u0438\u0439 \u0432\u0456\u0437"
+      opens: 5
+      closes: 20
+      news: 1
+      army: 0
+      side: 1
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Fish
+        name: "\u0412\u2019\u044F\u043B\u0435\u043D\u0430 \u0440\u0438\u0431\u0430 \u0437 \u043B\u0438\u043C\u0430\u043D\u0443"
+        note: "\u0421\u043E\u043B\u043E\u043D\u0430, \u0443 \u0434\u043E\u0440\u043E\u0437\u0456 \u043D\u0435 \u043F\u0441\u0443\u0454\u0442\u044C\u0441\u044F"
+        icon: 
+        kind: 0
+        gives: 0
+        n: 12
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 38
+        daily: 4
+        trust: 0
+        uses: 53
+      - id: Sulfur
+        name: "\u0421\u0456\u0440\u043A\u0430 \u0437 \u043F\u0456\u0432\u0434\u043D\u044F"
+        note: "\u0414\u043B\u044F \u043F\u043E\u0440\u043E\u0445\u0443. \u0412\u0434\u043E\u043C\u0430 \u0457\u0457 \u0434\u043E\u0432\u0433\u043E \u0448\u0443\u043A\u0430\u0442\u0438"
+        icon: 
+        kind: 0
+        gives: 18
+        n: 5
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 38
+        daily: 3
+        trust: 0
+        uses: 53
+      - id: Saw
+        name: "\u041F\u0438\u043B\u043A\u0430"
+        note: "\u041F\u0440\u0438\u0432\u0435\u0437\u0435\u043D\u0430 \u0437\u0434\u0430\u043B\u0435\u043A\u0443, \u0437\u0443\u0431 \u0434\u043E \u0437\u0443\u0431\u0430"
+        icon: 
+        kind: 0
+        gives: 30
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 52
+        daily: 1
+        trust: 0
+        uses: 53
+      - id: Sickle
+        name: "\u0421\u0435\u0440\u043F"
+        note: "\u041B\u0435\u0433\u043A\u0438\u0439, \u0436\u043D\u0438\u0432\u0430 \u0439\u0434\u0443\u0442\u044C \u0448\u0432\u0438\u0434\u0448\u0435"
+        icon: 
+        kind: 0
+        gives: 31
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 30
+        daily: 2
+        trust: 0
+        uses: 53
+      - id: SteelAxe
+        name: "\u0421\u0442\u0430\u043B\u0435\u0432\u0430 \u0441\u043E\u043A\u0438\u0440\u0430"
+        note: "\u0411\u0435\u0440\u0435 \u043D\u0430\u0432\u0456\u0442\u044C \u0441\u0442\u0430\u0440\u0438\u0439 \u0434\u0443\u0431"
+        icon: 
+        kind: 0
+        gives: 32
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 150
+        daily: 1
+        trust: 35
+        uses: 53
+      wants:
+      - item: 6
+        full: 40
+        use: 10
+        pay: 3
+      - item: 36
+        full: 12
+        use: 4
+        pay: 5
+      - item: 26
+        full: 30
+        use: 8
+        pay: 2
+      talk:
+      - "\u0412\u043E\u043B\u0438 \u0437\u043D\u0430\u044E\u0442\u044C \u0434\u043E\u0440\u043E\u0433\u0443 \u043A\u0440\u0430\u0449\u0435 \u0437\u0430 \u043C\u0435\u043D\u0435."
+      - "\u0414\u043E \u043B\u0438\u043C\u0430\u043D\u0443 \u0442\u0440\u0438 \u0442\u0438\u0436\u043D\u0456, \u044F\u043A\u0449\u043E \u0434\u043E\u0449 \u043D\u0435 \u0437\u0430\u0441\u0442\u0430\u043D\u0435."
+      - "\u0423 \u0441\u0442\u0435\u043F\u0443 \u0437\u043E\u0440\u0456 \u0442\u0430\u043A\u0456, \u0449\u043E \u0445\u043E\u0447 \u0440\u0430\u0445\u0443\u0439."
+      - "\u0425\u0442\u043E \u0457\u0434\u0435 \u0433\u0443\u0440\u0442\u043E\u043C, \u0442\u043E\u0439 \u0434\u043E\u0432\u043E\u0437\u0438\u0442\u044C \u0441\u0456\u043B\u044C."
+    - id: Haiduks
+      name: "\u0413\u0430\u0439\u0434\u0443\u043A\u0438"
+      place: "\u0417\u0430\u043C\u043A\u043E\u0432\u0430 \u0441\u0442\u043E\u0440\u043E\u0436\u0430"
+      opens: 0
+      closes: 24
+      news: 0
+      army: 0
+      side: 1
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Blade
+        name: "\u0423\u0440\u043E\u043A \u0448\u0430\u0431\u043B\u0456"
+        note: "\u041F\u043E\u043A\u0430\u0436\u0443\u0442\u044C, \u044F\u043A \u0442\u0440\u0438\u043C\u0430\u0442\u0438 \u0443\u0434\u0430\u0440 \u0456 \u043A\u0443\u0434\u0438 \u0441\u0442\u0443\u043F\u0430\u0442\u0438. \u0414\u043E\u0441\u0432\u0456\u0434 \u0443 \u0431\u043B\u0438\u0436\u043D\u044C\u043E\u043C\u0443 \u0431\u043E\u044E"
+        icon: Sabre
+        kind: 6
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 4
+        xp: 15
+        coins: 20
+        daily: 1
+        trust: 30
+        uses: 53
+      wants: []
+      talk:
+      - "\u041F\u0440\u043E\u0445\u043E\u0434\u044C\u0442\u0435. \u0423 \u043C\u0456\u0441\u0442\u0456 \u0448\u0430\u0431\u043B\u0456 \u043D\u0435 \u0432\u0438\u0439\u043C\u0430\u0442\u0438."
+      - "\u0423\u043D\u043E\u0447\u0456 \u0431\u0440\u0430\u043C\u0438 \u0437\u0430\u0447\u0438\u043D\u0435\u043D\u0456, \u0430\u043B\u0435 \u0441\u0432\u043E\u0457\u0445 \u043F\u0443\u0441\u043A\u0430\u0454\u043C\u043E."
+      - "\u041D\u0430 \u0432\u0430\u043B\u0443 \u0432\u0456\u0442\u0435\u0440. \u041A\u0440\u0430\u0449\u0435 \u0432\u0436\u0435 \u043D\u0430 \u0442\u043E\u0440\u0437\u0456 \u0441\u0442\u043E\u044F\u0442\u0438."
+      - "\u0421\u043B\u0443\u0436\u0431\u0430 \u044F\u043A \u0441\u043B\u0443\u0436\u0431\u0430. \u041F\u043B\u0430\u0442\u0438\u043B\u0438 \u0431 \u0432\u0447\u0430\u0441\u043D\u043E."
+    - id: Voivode
+      name: "\u0426\u0430\u0440\u0441\u044C\u043A\u0438\u0439 \u0434\u0432\u0456\u0440"
+      place: "\u0426\u0430\u0440\u0441\u044C\u043A\u0438\u0439 \u0434\u0432\u0456\u0440"
+      opens: 8
+      closes: 20
+      news: 0
+      army: 0
+      side: 3
+      office:
+        to: "\u0446\u0430\u0440\u044F"
+        trust: 30
+        goods: 0600000000000000i
+        letters: 0
+        beasts: 1
+        bands: 1
+      services:
+      - id: Pishchal
+        name: "\u041F\u0438\u0449\u0430\u043B\u044C"
+        note: "\u0412\u0430\u0436\u0447\u0430 \u0437\u0430 \u043C\u0443\u0448\u043A\u0435\u0442, \u0437\u0430\u0442\u0435 \u0441\u0442\u0432\u043E\u043B\u0438 \u0442\u0443\u0442 \u0440\u0456\u0432\u043D\u0456. \u0417 \u0446\u0430\u0440\u0441\u044C\u043A\u043E\u0433\u043E \u0434\u043E\u0437\u0432\u043E\u043B\u0443"
+        icon: 
+        kind: 0
+        gives: 21
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 150
+        daily: 1
+        trust: 45
+        uses: 53
+      - id: Zelie
+        name: "\u041F\u043E\u0440\u043E\u0445 \u0456\u0437 \u043B\u044C\u043E\u0445\u0443"
+        note: "\u041F\u0456\u0434 \u0440\u043E\u0437\u043F\u0438\u0441\u043A\u0443 \u0432 \u043A\u043D\u0438\u0437\u0456"
+        icon: 
+        kind: 0
+        gives: 16
+        n: 6
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 40
+        daily: 3
+        trust: 25
+        uses: 53
+      - id: Move
+        name: "\u041F\u0435\u0440\u0435\u0457\u0445\u0430\u0442\u0438 \u043D\u0430 \u0446\u044E \u0437\u0435\u043C\u043B\u044E"
+        note: "\u0414\u0456\u043C, \u043B\u044E\u0434\u0438 \u0439 \u0440\u0435\u0447\u0456 \u0457\u0434\u0443\u0442\u044C \u0456\u0437 \u0432\u0430\u043C\u0438 \u043D\u0430 \u0432\u0456\u043B\u044C\u043D\u0443 \u0434\u0456\u043B\u044F\u043D\u043A\u0443 \u043F\u0456\u0434 \u041F\u0443\u0442\u0438\u0432\u043B\u0435\u043C. \u0412\u0438 \u0441\u0442\u0430\u043D\u0435\u0442\u0435 \u043F\u0456\u0434\u0434\u0430\u043D\u0438\u043C \u0446\u0430\u0440\u044F"
+        icon: a_Build
+        kind: 12
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 2500
+        daily: 0
+        trust: 55
+        uses: 53
+      wants:
+      - item: 14
+        full: 3
+        use: 1
+        pay: 70
+      - item: 42
+        full: 3
+        use: 1
+        pay: 85
+      - item: 45
+        full: 16
+        use: 4
+        pay: 13
+      talk:
+      - "\u0425\u0442\u043E \u0439\u0434\u0435 \u0447\u0435\u0440\u0435\u0437 \u043A\u043E\u0440\u0434\u043E\u043D \u0456\u0437 \u0442\u043E\u0432\u0430\u0440\u043E\u043C, \u0442\u043E\u0439 \u043D\u0430\u043C \u0433\u0456\u0441\u0442\u044C. \u0425\u0442\u043E \u0437 \u0432\u043E\u0433\u043D\u0435\u043C, \u0442\u043E\u0439 \u043D\u0456."
+      - "\u0414\u0432\u0456\u0440 \u043C\u0456\u0439 \u043D\u0438\u043D\u0456 \u0442\u0443\u0442, \u043D\u0430 \u043C\u0435\u0436\u0456. \u0417\u0432\u0456\u0434\u0441\u0438 \u0432\u0438\u0434\u043D\u043E \u0456 \u0441\u0442\u0435\u043F, \u0456 \u0414\u043D\u0456\u043F\u0440\u043E."
+      - "\u0421\u043B\u043E\u0432\u043E, \u0434\u0430\u043D\u0435 \u0446\u0430\u0440\u0435\u0432\u0456, \u0432\u0430\u0436\u0438\u0442\u044C \u0431\u0456\u043B\u044C\u0448\u0435 \u0437\u0430 \u0437\u043E\u043B\u043E\u0442\u043E. \u0417\u043E\u043B\u043E\u0442\u043E \u0442\u0435\u0436 \u0431\u0435\u0440\u0435\u043C\u043E."
+    - id: Prikaz
+      name: "\u041F\u0440\u0438\u043A\u0430\u0437\u043D\u0430 \u0456\u0437\u0431\u0430"
+      place: "\u041F\u0440\u0438\u043A\u0430\u0437\u043D\u0430 \u0456\u0437\u0431\u0430"
+      opens: 8
+      closes: 19
+      news: 1
+      army: 0
+      side: 3
+      office:
+        to: "\u043F\u0456\u0434\u0434\u044F\u0447\u043E\u0433\u043E"
+        trust: 0
+        goods: 
+        letters: 1
+        beasts: 0
+        bands: 0
+      services:
+      - id: Pass
+        name: "\u041F\u0440\u043E\u0457\u0437\u043D\u0430 \u0433\u0440\u0430\u043C\u043E\u0442\u0430"
+        note: "\u0406\u0437 \u043F\u0435\u0447\u0430\u0442\u043A\u043E\u044E. \u041C\u0438\u0442\u0430 \u0432 \u043E\u0441\u0442\u0440\u043E\u0437\u0456 \u0431\u0456\u043B\u044C\u0448\u0435 \u043D\u0435 \u043F\u043B\u0430\u0442\u0438\u0442\u0438\u043C\u0435\u0442\u0435"
+        icon: a_Orders
+        kind: 8
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 110
+        daily: 0
+        trust: 30
+        uses: 53
+      - id: Count
+        name: "\u0423\u0440\u043E\u043A \u043B\u0456\u0447\u0431\u0438"
+        note: "\u041F\u0456\u0434\u0434\u044F\u0447\u0438\u0439 \u043D\u0430\u0432\u0447\u0438\u0442\u044C \u0440\u0430\u0445\u0443\u0432\u0430\u0442\u0438 \u0442\u043E\u0432\u0430\u0440 \u0456 \u0433\u0440\u043E\u0448\u0456. \u0414\u043E\u0441\u0432\u0456\u0434 \u0443 \u0442\u043E\u0440\u0433\u0456\u0432\u043B\u0456"
+        icon: a_Market
+        kind: 6
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 6
+        xp: 9
+        coins: 24
+        daily: 2
+        trust: 0
+        uses: 53
+      wants:
+      - item: 28
+        full: 8
+        use: 2
+        pay: 15
+      - item: 13
+        full: 10
+        use: 2
+        pay: 30
+      talk:
+      - "\u0411\u0435\u0437 \u043F\u0430\u043F\u0435\u0440\u0443 \u043D\u0456\u0445\u0442\u043E \u043D\u0435 \u043F\u0440\u043E\u0457\u0434\u0435. \u0417 \u043F\u0430\u043F\u0435\u0440\u043E\u043C \u043F\u0440\u043E\u0457\u0434\u0435 \u043A\u043E\u0436\u0435\u043D."
+      - "\u041F\u0438\u0448\u0435\u043C\u043E \u0434\u043E \u043D\u043E\u0447\u0456. \u0421\u0432\u0456\u0447\u043E\u043A \u0437\u0430\u0432\u0436\u0434\u0438 \u0431\u0440\u0430\u043A\u0443\u0454."
+      - "\u0406\u043C\u2019\u044F? \u0417\u0432\u0456\u0434\u043A\u0438? \u0417 \u0447\u0438\u043C? \u0422\u0430\u043A \u0456 \u0437\u0430\u043F\u0438\u0448\u0435\u043C\u043E."
+    - id: Streltsy
+      name: "\u0421\u0442\u0440\u0456\u043B\u044C\u0446\u0456"
+      place: "\u0421\u0442\u0440\u0456\u043B\u0435\u0446\u044C\u043A\u0430 \u0441\u0442\u043E\u0440\u043E\u0436\u0430"
+      opens: 0
+      closes: 24
+      news: 0
+      army: 0
+      side: 3
+      office:
+        to: "\u0441\u0442\u0440\u0456\u043B\u0435\u0446\u044C\u043A\u043E\u0433\u043E \u0441\u043E\u0442\u043D\u0438\u043A\u0430"
+        trust: 0
+        goods: 000000000f0000000d000000i
+        letters: 0
+        beasts: 0
+        bands: 1
+      services:
+      - id: Aim
+        name: "\u0423\u0440\u043E\u043A \u0441\u0442\u0440\u0456\u043B\u044C\u0431\u0438"
+        note: "\u0423\u043F\u0440\u0438\u0442\u0443\u043B \u043D\u0435 \u0431\u0456\u0439\u0441\u044F, \u0437\u0434\u0430\u043B\u0435\u043A\u0443 \u043D\u0435 \u043F\u043E\u0441\u043F\u0456\u0448\u0430\u0439. \u0414\u043E\u0441\u0432\u0456\u0434 \u0443 \u0441\u0442\u0440\u0456\u043B\u044C\u0431\u0456"
+        icon: a_Guard
+        kind: 6
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 5
+        xp: 9
+        coins: 26
+        daily: 2
+        trust: 0
+        uses: 53
+      - id: Lead
+        name: "\u041A\u0443\u043B\u0456"
+        note: "\u0412\u0456\u0434\u043B\u0438\u0442\u0456 \u0432\u0437\u0438\u043C\u043A\u0443, \u043A\u043E\u043B\u0438 \u043D\u0435 \u0431\u0443\u043B\u043E \u0447\u043E\u0433\u043E \u0440\u043E\u0431\u0438\u0442\u0438"
+        icon: 
+        kind: 0
+        gives: 15
+        n: 15
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 26
+        daily: 3
+        trust: 0
+        uses: 53
+      wants: []
+      talk:
+      - "\u0423\u0434\u0435\u043D\u044C \u043D\u0430 \u0441\u0442\u0456\u043D\u0456 \u0441\u043F\u0435\u043A\u0430, \u0443\u043D\u043E\u0447\u0456 \u0445\u043E\u043B\u043E\u0434. \u0421\u043B\u0443\u0436\u0431\u0430."
+      - "\u0411\u0435\u0440\u0434\u0438\u0448 \u0456 \u0440\u0430\u0442\u0438\u0449\u0435, \u0456 \u043E\u043F\u043E\u0440\u0430 \u0434\u043B\u044F \u043F\u0438\u0449\u0430\u043B\u0456. \u0417\u0440\u0443\u0447\u043D\u0430 \u0440\u0456\u0447."
+      - "\u041A\u043E\u0437\u0430\u043A\u0438 \u043B\u044E\u0434\u0438 \u0433\u0430\u0440\u044F\u0447\u0456, \u0430\u043B\u0435 \u0441\u043B\u043E\u0432\u043E \u0442\u0440\u0438\u043C\u0430\u044E\u0442\u044C."
+    - id: Merchant
+      name: "\u0422\u043E\u0440\u0433\u043E\u0432\u0438\u0439 \u0433\u0456\u0441\u0442\u044C"
+      place: "\u0422\u043E\u0440\u0433\u043E\u0432\u0430 \u043A\u043E\u043C\u043E\u0440\u0430"
+      opens: 7
+      closes: 19
+      news: 0
+      army: 0
+      side: 3
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Furs
+        name: "\u0412\u2019\u044F\u0437\u043A\u0430 \u0445\u0443\u0442\u0440\u0430"
+        note: "\u041B\u0438\u0441\u0438\u0446\u044F \u0439 \u0431\u043E\u0431\u0435\u0440 \u0456\u0437 \u043F\u0456\u0432\u043D\u0456\u0447\u043D\u0438\u0445 \u043B\u0456\u0441\u0456\u0432"
+        icon: 
+        kind: 0
+        gives: 12
+        n: 6
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 96
+        daily: 2
+        trust: 0
+        uses: 53
+      - id: Bar
+        name: "\u0421\u0442\u0430\u043B\u0435\u0432\u0438\u0439 \u0431\u0440\u0443\u0441\u043E\u043A"
+        note: "\u0417 \u0442\u0443\u043B\u044C\u0441\u044C\u043A\u0438\u0445 \u043F\u0435\u0447\u0435\u0439"
+        icon: 
+        kind: 0
+        gives: 25
+        n: 2
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 92
+        daily: 3
+        trust: 0
+        uses: 53
+      - id: Tacks
+        name: "\u041C\u0456\u0448\u0435\u0447\u043E\u043A \u0446\u0432\u044F\u0445\u0456\u0432"
+        note: "\u041A\u0443\u0432\u0430\u043B\u0430 \u0432\u0441\u044F \u0441\u043B\u043E\u0431\u043E\u0434\u0430"
+        icon: 
+        kind: 0
+        gives: 26
+        n: 20
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 34
+        daily: 3
+        trust: 0
+        uses: 53
+      - id: Wax
+        name: "\u0412\u0456\u0441\u043A \u0456 \u0441\u0432\u0456\u0447\u043A\u0438"
+        note: "\u0420\u0456\u0432\u043D\u0456, \u0437 \u0434\u043E\u0431\u0440\u043E\u0433\u043E \u0432\u043E\u0441\u043A\u0443"
+        icon: 
+        kind: 0
+        gives: 37
+        n: 8
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 40
+        daily: 3
+        trust: 0
+        uses: 53
+      wants:
+      - item: 6
+        full: 120
+        use: 30
+        pay: 4
+      - item: 35
+        full: 16
+        use: 4
+        pay: 14
+      - item: 36
+        full: 16
+        use: 5
+        pay: 6
+      - item: 40
+        full: 20
+        use: 5
+        pay: 5
+      talk:
+      - "\u0425\u043B\u0456\u0431 \u0456\u0437 \u0432\u0430\u0448\u043E\u0433\u043E \u043A\u0440\u0430\u044E \u0432 \u043D\u0430\u0441 \u0431\u0435\u0440\u0443\u0442\u044C, \u043D\u0435 \u0442\u043E\u0440\u0433\u0443\u044E\u0447\u0438\u0441\u044C."
+      - "\u0414\u043E\u0440\u043E\u0433\u0430 \u0434\u043E\u0432\u0433\u0430, \u0442\u043E\u0432\u0430\u0440 \u043B\u0435\u0433\u043A\u0438\u0439, \u0430 \u0446\u0456\u043D\u0430 \u0432\u0430\u0436\u043A\u0430."
+      - "\u041F\u0440\u0438\u0445\u043E\u0434\u044C\u0442\u0435 \u0437 \u043C\u0435\u0434\u043E\u043C, \u043F\u0456\u0434\u0435\u0442\u0435 \u0437 \u0445\u0443\u0442\u0440\u043E\u043C."
+    - id: Armourer
+      name: "\u0417\u0431\u0440\u043E\u044F\u0440\u0456 \u043E\u0441\u0442\u0440\u043E\u0433\u0443"
+      place: "\u041E\u0441\u0442\u0440\u043E\u0436\u043D\u0430 \u043A\u0443\u0437\u043D\u044F"
+      opens: 7
+      closes: 18
+      news: 0
+      army: 0
+      side: 3
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Hew
+        name: "\u0421\u0442\u0430\u043B\u0435\u0432\u0435 \u043A\u0430\u0439\u043B\u043E"
+        note: "\u041F\u0456\u0434 \u0440\u0443\u0434\u043D\u044E \u0437\u0430 \u043B\u0456\u0441\u043E\u043C \u0442\u0456\u043B\u044C\u043A\u0438 \u0442\u0430\u043A\u0435 \u0439 \u0431\u0435\u0440\u0435"
+        icon: 
+        kind: 0
+        gives: 33
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 145
+        daily: 1
+        trust: 25
+        uses: 53
+      - id: Rivet
+        name: "\u041F\u0456\u0434\u043A\u0443\u0432\u0430\u0442\u0438 \u0431\u0440\u043E\u043D\u044E"
+        note: "\u041D\u043E\u0432\u0456 \u0437\u0430\u043A\u043B\u0435\u043F\u043A\u0438, \u0441\u0442\u0430\u0440\u0456 \u0440\u0435\u043C\u0435\u043D\u0456"
+        icon: Armour
+        kind: 2
+        gives: 53
+        n: 1
+        first: 8
+        a: 1
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 8
+        daily: 0
+        trust: 0
+        uses: 53
+      - id: Mend
+        name: "\u041F\u043E\u043B\u0430\u0433\u043E\u0434\u0438\u0442\u0438 \u0456\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442"
+        note: "\u041F\u043E\u043A\u0438 \u0432\u0438 \u0433\u0440\u0456\u0454\u0442\u0435\u0441\u044F, \u0432\u0456\u043D \u0443\u0436\u0435 \u0433\u043E\u0442\u043E\u0432\u0438\u0439"
+        icon: Pick
+        kind: 10
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 9
+        daily: 0
+        trust: 0
+        uses: 53
+      wants:
+      - item: 3
+        full: 24
+        use: 6
+        pay: 12
+      - item: 4
+        full: 24
+        use: 6
+        pay: 7
+      talk:
+      - "\u0420\u0443\u0434\u0430 \u0437\u0430 \u043B\u0456\u0441\u043E\u043C \u0434\u043E\u0431\u0440\u0430, \u0442\u0430 \u0432\u0435\u0437\u0442\u0438 \u0434\u0430\u043B\u0435\u043A\u043E."
+      - "\u0411\u0435\u0440\u0434\u0438\u0448 \u043A\u0443\u0432\u0430\u0442\u0438 \u043D\u0435 \u0442\u0435 \u0441\u0430\u043C\u0435, \u0449\u043E \u0441\u043E\u043A\u0438\u0440\u0443."
+      - "\u0413\u043E\u0440\u0438, \u0432\u043E\u0433\u043D\u0438\u043A\u0443, \u043D\u0435 \u0433\u0430\u0441\u043D\u0438."
+    - id: OrBey
+      name: "\u0425\u0430\u043D\u0441\u044C\u043A\u0438\u0439 \u0434\u0432\u0456\u0440"
+      place: "\u0425\u0430\u043D\u0441\u044C\u043A\u0438\u0439 \u0434\u0432\u0456\u0440"
+      opens: 8
+      closes: 21
+      news: 0
+      army: 0
+      side: 4
+      office:
+        to: "\u0445\u0430\u043D\u0430"
+        trust: 30
+        goods: 000000000e000000i
+        letters: 0
+        beasts: 0
+        bands: 1
+      services:
+      - id: Kilij
+        name: "\u041A\u0440\u0438\u0432\u0430 \u0448\u0430\u0431\u043B\u044F"
+        note: "\u041B\u0435\u0433\u043A\u0430, \u0437 \u0434\u043E\u0431\u0440\u043E\u0457 \u0441\u0442\u0430\u043B\u0456. \u0417 \u0445\u0430\u043D\u0441\u044C\u043A\u0438\u0445 \u0440\u0443\u043A \u0457\u0457 \u0431\u0435\u0440\u0443\u0442\u044C \u0456\u0437 \u043F\u043E\u0448\u0430\u043D\u043E\u044E"
+        icon: 
+        kind: 0
+        gives: 20
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 88
+        daily: 1
+        trust: 45
+        uses: 53
+      - id: Mount
+        name: "\u041A\u0456\u043D\u044C \u0456\u0437 \u0445\u0430\u043D\u0441\u044C\u043A\u043E\u0457 \u0441\u0442\u0430\u0439\u043D\u0456"
+        note: "\u0421\u0442\u0435\u043F\u043E\u0432\u0438\u0439, \u0432\u0438\u0442\u0440\u0438\u0432\u0430\u043B\u0438\u0439. \u0406\u0434\u0435 \u0437\u0430 \u0433\u043E\u043B\u043E\u0441\u043E\u043C"
+        icon: 
+        kind: 0
+        gives: 38
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 4200
+        daily: 1
+        trust: 35
+        uses: 53
+      - id: Move
+        name: "\u041F\u0435\u0440\u0435\u0457\u0445\u0430\u0442\u0438 \u043D\u0430 \u0446\u044E \u0437\u0435\u043C\u043B\u044E"
+        note: "\u0414\u0456\u043C, \u043B\u044E\u0434\u0438 \u0439 \u0440\u0435\u0447\u0456 \u0457\u0434\u0443\u0442\u044C \u0456\u0437 \u0432\u0430\u043C\u0438 \u043D\u0430 \u0432\u0456\u043B\u044C\u043D\u0443 \u0434\u0456\u043B\u044F\u043D\u043A\u0443 \u0431\u0456\u043B\u044F \u041E\u0440-\u041A\u0430\u043F\u0438. \u0412\u0438 \u0441\u0442\u0430\u043D\u0435\u0442\u0435 \u043F\u0456\u0434\u0434\u0430\u043D\u0438\u043C \u0445\u0430\u043D\u0430"
+        icon: a_Build
+        kind: 12
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 2500
+        daily: 0
+        trust: 55
+        uses: 53
+      wants:
+      - item: 20
+        full: 4
+        use: 1
+        pay: 34
+      - item: 42
+        full: 3
+        use: 1
+        pay: 85
+      - item: 43
+        full: 20
+        use: 5
+        pay: 9
+      talk:
+      - "\u0411\u0440\u0430\u043C\u0430 \u0446\u044F \u0441\u0442\u043E\u0457\u0442\u044C, \u0449\u043E\u0431 \u0457\u0457 \u043C\u0438\u043D\u0430\u043B\u0438 \u0437 \u043C\u0438\u0440\u043E\u043C."
+      - "\u0421\u0442\u0435\u043F \u0431\u0430\u0447\u0438\u0442\u044C \u0443\u0441\u0456\u0445. \u0406 \u0442\u0438\u0445, \u0445\u0442\u043E \u0445\u043E\u0432\u0430\u0454\u0442\u044C\u0441\u044F, \u0442\u0435\u0436."
+      - "\u0413\u0456\u0441\u0442\u044C \u043F\u043E\u0441\u043B\u0430\u043D\u0438\u0439 \u0411\u043E\u0433\u043E\u043C. \u0410 \u0442\u043E\u0440\u0433 \u043F\u043E\u0441\u0438\u043B\u0430\u0454 \u043C\u0438\u0442\u043D\u0438\u043A."
+    - id: Customs
+      name: "\u041C\u0438\u0442\u043D\u0438\u0446\u044F"
+      place: "\u041C\u0438\u0442\u043D\u0438\u0446\u044F"
+      opens: 7
+      closes: 19
+      news: 1
+      army: 0
+      side: 4
+      office:
+        to: "\u043C\u0438\u0442\u043D\u0438\u043A\u0430"
+        trust: 0
+        goods: 07000000060000000c000000i
+        letters: 1
+        beasts: 0
+        bands: 0
+      services:
+      - id: Yarlyk
+        name: "\u042F\u0440\u043B\u0438\u043A \u043D\u0430 \u0442\u043E\u0440\u0433"
+        note: "\u0406\u0437 \u043D\u0438\u043C \u043C\u0438\u0442\u0430 \u0437\u0430 \u0431\u0440\u0430\u043C\u043E\u044E \u0431\u0456\u043B\u044C\u0448\u0435 \u043D\u0435 \u0431\u0435\u0440\u0443\u0442\u044C"
+        icon: a_Orders
+        kind: 8
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 110
+        daily: 0
+        trust: 30
+        uses: 53
+      wants:
+      - item: 1
+        full: 80
+        use: 20
+        pay: 4
+      - item: 7
+        full: 40
+        use: 10
+        pay: 7
+      - item: 37
+        full: 16
+        use: 4
+        pay: 6
+      talk:
+      - "\u0412\u0456\u0437 \u0441\u043E\u043B\u0456, \u0432\u0456\u0437 \u0440\u0438\u0431\u0438, \u0432\u0456\u0437 \u0441\u043A\u0430\u0440\u0433. \u0422\u0430\u043A \u043C\u0438\u043D\u0430\u0454 \u0434\u0435\u043D\u044C."
+      - "\u0423 \u0441\u0442\u0435\u043F\u0443 \u0434\u0435\u0440\u0435\u0432\u043E \u0434\u043E\u0440\u043E\u0436\u0447\u0435 \u0437\u0430 \u0448\u043A\u0456\u0440\u0443."
+      - "\u0420\u0430\u0445\u0443\u044E \u0448\u0432\u0438\u0434\u043A\u043E, \u0430\u043B\u0435 \u0434\u0432\u0456\u0447\u0456."
+    - id: Garrison
+      name: "\u0412\u0430\u0440\u0442\u0430 \u0431\u0440\u0430\u043C\u0438"
+      place: "\u0412\u0430\u0440\u0442\u043E\u0432\u0438\u0439 \u0434\u0456\u043C"
+      opens: 0
+      closes: 24
+      news: 0
+      army: 0
+      side: 4
+      office:
+        to: "\u0441\u0442\u0430\u0440\u0448\u0438\u043D\u0438 \u0432\u0430\u0440\u0442\u0438"
+        trust: 0
+        goods: 0b00000000000000i
+        letters: 0
+        beasts: 0
+        bands: 1
+      services:
+      - id: Bowman
+        name: "\u0423\u0440\u043E\u043A \u0441\u0442\u0440\u0456\u043B\u044C\u0431\u0438 \u0437 \u043B\u0443\u043A\u0430"
+        note: "\u0412\u0434\u0438\u0445, \u0442\u044F\u0442\u0438\u0432\u0430, \u0432\u0456\u0442\u0435\u0440. \u0414\u043E\u0441\u0432\u0456\u0434 \u0443 \u0441\u0442\u0440\u0456\u043B\u044C\u0431\u0456"
+        icon: a_Guard
+        kind: 6
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 5
+        xp: 9
+        coins: 24
+        daily: 2
+        trust: 0
+        uses: 53
+      - id: Quiver
+        name: "\u0421\u0430\u0433\u0430\u0439\u0434\u0430\u043A \u0441\u0442\u0440\u0456\u043B"
+        note: "\u041E\u0447\u0435\u0440\u0435\u0442 \u0456\u0437 \u043B\u0438\u043C\u0430\u043D\u0443, \u043B\u0435\u0433\u043A\u0438\u0439 \u0456 \u0440\u0456\u0432\u043D\u0438\u0439"
+        icon: 
+        kind: 0
+        gives: 11
+        n: 20
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 50
+        daily: 3
+        trust: 0
+        uses: 53
+      - id: Reflex
+        name: "\u0421\u0442\u0435\u043F\u043E\u0432\u0438\u0439 \u043B\u0443\u043A"
+        note: "\u041A\u043E\u0440\u043E\u0442\u043A\u0438\u0439, \u0441\u043A\u043B\u0435\u0454\u043D\u0438\u0439 \u0456\u0437 \u0440\u043E\u0433\u0443 \u0439 \u0434\u0435\u0440\u0435\u0432\u0430"
+        icon: 
+        kind: 0
+        gives: 10
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 40
+        daily: 1
+        trust: 0
+        uses: 53
+      wants: []
+      talk:
+      - "\u0411\u0440\u0430\u043C\u0430 \u0437\u0430\u0447\u0438\u043D\u044F\u0454\u0442\u044C\u0441\u044F \u0437 \u043E\u0441\u0442\u0430\u043D\u043D\u044C\u043E\u044E \u043C\u043E\u043B\u0438\u0442\u0432\u043E\u044E. \u041F\u043E\u0434\u043E\u0440\u043E\u0436\u043D\u0456\u0445 \u043F\u0443\u0441\u043A\u0430\u0454\u043C\u043E \u0439 \u0442\u043E\u0434\u0456."
+      - "\u0417 \u0432\u0435\u0436\u0456 \u0432\u0438\u0434\u043D\u043E \u043F\u0438\u043B \u0437\u0430 \u043F\u0456\u0432 \u0434\u043D\u044F \u0457\u0437\u0434\u0438."
+      - "\u0422\u0438\u0445\u0438\u0439 \u0434\u0435\u043D\u044C, \u0434\u043E\u0431\u0440\u0438\u0439 \u0434\u0435\u043D\u044C."
+    - id: Herdsman
+      name: "\u0422\u0430\u0431\u0443\u043D\u043D\u0438\u043A\u0438"
+      place: "\u041A\u043E\u043D\u044E\u0448\u043D\u0456"
+      opens: 6
+      closes: 19
+      news: 0
+      army: 0
+      side: 4
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Steed
+        name: "\u0421\u0442\u0435\u043F\u043E\u0432\u0438\u0439 \u043A\u0456\u043D\u044C"
+        note: "\u0417 \u0442\u0430\u0431\u0443\u043D\u0430, \u0443\u0436\u0435 \u043E\u0431\u02BC\u0457\u0436\u0434\u0436\u0435\u043D\u0438\u0439"
+        icon: 
+        kind: 0
+        gives: 38
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 4000
+        daily: 2
+        trust: 0
+        uses: 53
+      - id: Rawhide
+        name: "\u0421\u0438\u0440\u0456 \u0448\u043A\u0443\u0440\u0438"
+        note: "\u041F\u0440\u043E\u0441\u0442\u043E \u0437 \u0442\u0430\u0431\u043E\u0440\u0443, \u0431\u0435\u0437 \u0442\u043E\u0440\u0433\u0443"
+        icon: 
+        kind: 0
+        gives: 12
+        n: 4
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 54
+        daily: 3
+        trust: 0
+        uses: 53
+      wants:
+      - item: 6
+        full: 80
+        use: 20
+        pay: 4
+      - item: 5
+        full: 40
+        use: 8
+        pay: 2
+      talk:
+      - "\u041A\u0456\u043D\u044C \u043F\u0430\u043C\u2019\u044F\u0442\u0430\u0454 \u0434\u043E\u0431\u0440\u0435 \u0441\u043B\u043E\u0432\u043E \u0434\u043E\u0432\u0448\u0435 \u0437\u0430 \u043B\u044E\u0434\u0438\u043D\u0443."
+      - "\u0422\u0440\u0430\u0432\u0430 \u0432\u0438\u0449\u0430 \u0437\u0430 \u043A\u043E\u043B\u0456\u043D\u043E, \u0440\u0456\u043A \u0431\u0443\u0434\u0435 \u0441\u0438\u0442\u0438\u0439."
+      - "\u041D\u0435 \u043F\u0456\u0434\u0445\u043E\u0434\u044C \u0437\u0437\u0430\u0434\u0443. \u041D\u0456 \u0434\u043E \u043A\u043E\u043D\u044F, \u043D\u0456 \u0434\u043E \u0432\u043E\u0432\u043A\u0430."
+    - id: Bazaar
+      name: "\u0411\u0430\u0437\u0430\u0440"
+      place: "\u0411\u0430\u0437\u0430\u0440 \u041E\u0440-\u041A\u0430\u043F\u0438"
+      opens: 7
+      closes: 20
+      news: 0
+      army: 0
+      side: 4
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Brimstone
+        name: "\u0421\u0456\u0440\u043A\u0430"
+        note: "\u0416\u043E\u0432\u0442\u0430, \u0447\u0438\u0441\u0442\u0430, \u0437-\u0437\u0430 \u043C\u043E\u0440\u044F"
+        icon: 
+        kind: 0
+        gives: 18
+        n: 6
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 42
+        daily: 3
+        trust: 0
+        uses: 53
+      - id: Nitre
+        name: "\u0421\u0435\u043B\u0456\u0442\u0440\u0430"
+        note: "\u0417\u0456 \u0441\u0442\u0430\u0440\u0438\u0445 \u043C\u043E\u0433\u0438\u043B \u0443 \u0441\u0442\u0435\u043F\u0443"
+        icon: 
+        kind: 0
+        gives: 17
+        n: 6
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 48
+        daily: 3
+        trust: 0
+        uses: 53
+      - id: Mutton
+        name: "\u0421\u043E\u043B\u043E\u043D\u0430 \u0431\u0430\u0440\u0430\u043D\u0438\u043D\u0430"
+        note: "\u0421\u0456\u043B\u044C \u0442\u0443\u0442 \u0441\u0432\u043E\u044F, \u043F\u0440\u043E\u0441\u0442\u043E \u0437 \u043E\u0437\u0435\u0440"
+        icon: 
+        kind: 0
+        gives: 0
+        n: 14
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 42
+        daily: 4
+        trust: 0
+        uses: 53
+      - id: Coffee
+        name: "\u0427\u0430\u0448\u043A\u0430 \u043A\u0430\u0432\u0438"
+        note: "\u0413\u0456\u0440\u043A\u0430, \u044F\u043A \u043F\u0440\u0430\u0432\u0434\u0430, \u0456 \u0442\u0430\u043A \u0441\u0430\u043C\u043E \u0431\u0430\u0434\u044C\u043E\u0440\u0438\u0442\u044C"
+        icon: a_Berries
+        kind: 5
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 9
+        daily: 6
+        trust: 0
+        uses: 53
+      - id: Morocco
+        name: "\u0421\u0430\u043F\u2019\u044F\u043D"
+        note: "\u0422\u043E\u043D\u043A\u0430 \u0432\u0438\u0447\u0438\u043D\u0435\u043D\u0430 \u0448\u043A\u0456\u0440\u0430, \u043C\u2019\u044F\u043A\u0430 \u0439 \u043C\u0456\u0446\u043D\u0430"
+        icon: 
+        kind: 0
+        gives: 13
+        n: 3
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 78
+        daily: 2
+        trust: 0
+        uses: 53
+      wants:
+      - item: 27
+        full: 20
+        use: 5
+        pay: 14
+      - item: 28
+        full: 10
+        use: 2
+        pay: 15
+      - item: 34
+        full: 16
+        use: 4
+        pay: 8
+      - item: 26
+        full: 40
+        use: 10
+        pay: 2
+      talk:
+      - "\u0414\u0438\u0432\u0438\u0441\u044F, \u0442\u043E\u0440\u043A\u0430\u0439, \u043F\u0438\u0442\u0430\u0439. \u0414\u0438\u0432\u0438\u0442\u0438\u0441\u044F \u043D\u0456\u0447\u043E\u0433\u043E \u043D\u0435 \u043A\u043E\u0448\u0442\u0443\u0454."
+      - "\u0421\u0456\u043B\u044C \u0431\u0456\u043B\u0430, \u0430 \u0433\u0440\u043E\u0448\u0456 \u0437\u0430 \u043D\u0435\u0457 \u0441\u0440\u0456\u0431\u043D\u0456."
+      - "\u0423\u0441\u0456 \u0434\u043E\u0440\u043E\u0433\u0438 \u0437 \u043F\u0456\u0432\u0434\u043D\u044F \u0439\u0434\u0443\u0442\u044C \u043F\u043E\u0432\u0437 \u043C\u043E\u044E \u044F\u0442\u043A\u0443."
+    - id: Kosh
+      name: "\u0414\u0432\u0456\u0440 \u043A\u043E\u0448\u043E\u0432\u043E\u0433\u043E"
+      place: "\u0414\u0432\u0456\u0440 \u043A\u043E\u0448\u043E\u0432\u043E\u0433\u043E \u043E\u0442\u0430\u043C\u0430\u043D\u0430"
+      opens: 7
+      closes: 21
+      news: 1
+      army: 1
+      side: 2
+      office:
+        to: "\u043A\u043E\u0448\u043E\u0432\u043E\u0433\u043E"
+        trust: 0
+        goods: 00000000100000000b000000i
+        letters: 0
+        beasts: 1
+        bands: 1
+      services:
+      - id: Hop
+        name: "\u0423\u0440\u043E\u043A \u0448\u0430\u0431\u043B\u0456"
+        note: "\u041A\u043E\u0437\u0430\u0446\u044C\u043A\u0438\u0439 \u0431\u0456\u0439: \u043A\u0440\u043E\u043A \u0443\u0431\u0456\u043A \u0456 \u0432\u043D\u0438\u0437. \u0414\u043E\u0441\u0432\u0456\u0434 \u0443 \u0431\u043B\u0438\u0436\u043D\u044C\u043E\u043C\u0443 \u0431\u043E\u044E"
+        icon: a_Guard
+        kind: 6
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 4
+        xp: 9
+        coins: 22
+        daily: 2
+        trust: 0
+        uses: 53
+      - id: Move
+        name: "\u041F\u0435\u0440\u0435\u0457\u0445\u0430\u0442\u0438 \u043D\u0430 \u0446\u044E \u0437\u0435\u043C\u043B\u044E"
+        note: "\u0414\u0456\u043C, \u043B\u044E\u0434\u0438 \u0439 \u0440\u0435\u0447\u0456 \u0457\u0434\u0443\u0442\u044C \u0456\u0437 \u0432\u0430\u043C\u0438 \u043D\u0430 \u0432\u0456\u043B\u044C\u043D\u0443 \u0434\u0456\u043B\u044F\u043D\u043A\u0443 \u0431\u0456\u043B\u044F \u0421\u0456\u0447\u0456. \u0422\u0443\u0442 \u043D\u0435 \u043F\u043B\u0430\u0442\u044F\u0442\u044C \u043F\u043E\u0434\u0430\u0442\u043A\u0443"
+        icon: a_Build
+        kind: 12
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 2500
+        daily: 0
+        trust: 55
+        uses: 53
+      - id: Hemp
+        name: "\u041A\u043E\u043D\u043E\u043F\u043B\u044F\u043D\u0435 \u043D\u0430\u0441\u0456\u043D\u043D\u044F"
+        note: "\u0406\u0437 \u043D\u044C\u043E\u0433\u043E \u043D\u0430 \u0421\u0456\u0447\u0456 \u0432\u2019\u044E\u0442\u044C \u043B\u0438\u043D\u0432\u0438. \u0414\u0430\u044E\u0442\u044C \u0441\u0432\u043E\u0457\u043C"
+        icon: 
+        kind: 0
+        gives: 50
+        n: 3
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 44
+        daily: 1
+        trust: 20
+        uses: 53
+      wants:
+      - item: 0
+        full: 40
+        use: 10
+        pay: 3
+      - item: 36
+        full: 20
+        use: 6
+        pay: 6
+      - item: 42
+        full: 3
+        use: 1
+        pay: 70
+      - item: 44
+        full: 24
+        use: 6
+        pay: 12
+      - item: 50
+        full: 24
+        use: 6
+        pay: 5
+      talk:
+      - "\u0422\u0443\u0442 \u043D\u0456 \u043F\u0430\u043D\u0430, \u043D\u0456 \u0445\u043B\u043E\u043F\u0430. \u0404 \u0442\u043E\u0432\u0430\u0440\u0438\u0441\u0442\u0432\u043E."
+      - "\u0425\u0442\u043E \u043F\u0440\u0438\u0439\u0448\u043E\u0432 \u0456\u0437 \u043C\u0438\u0440\u043E\u043C, \u0442\u043E\u043C\u0443 \u043C\u0456\u0441\u0446\u0435 \u0431\u0456\u043B\u044F \u043A\u0430\u0437\u0430\u043D\u0430 \u0454."
+      - "\u041A\u043E\u0448\u043E\u0432\u043E\u0433\u043E \u043E\u0431\u0438\u0440\u0430\u044E\u0442\u044C, \u043A\u043E\u0448\u043E\u0432\u043E\u0433\u043E \u0439 \u0437\u043D\u0456\u043C\u0430\u044E\u0442\u044C. \u0422\u0430\u043A \u0456 \u0436\u0438\u0432\u0435\u043C\u043E."
+    - id: Kurin
+      name: "\u0422\u043E\u0432\u0430\u0440\u0438\u0441\u0442\u0432\u043E \u043A\u0443\u0440\u0435\u043D\u044F"
+      place: "\u041A\u0443\u0440\u0456\u043D\u044C"
+      opens: 6
+      closes: 22
+      news: 0
+      army: 1
+      side: 2
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Catch
+        name: "\u0423\u043B\u043E\u0432 \u0456\u0437 \u043F\u043B\u0430\u0432\u043D\u0456\u0432"
+        note: "\u0429\u0435 \u0432\u0440\u0430\u043D\u0446\u0456 \u043F\u043B\u0430\u0432\u0430\u043B\u043E"
+        icon: 
+        kind: 0
+        gives: 40
+        n: 5
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 26
+        daily: 4
+        trust: 0
+        uses: 53
+      - id: Rods
+        name: "\u0412\u0443\u0434\u043A\u0430"
+        note: "\u041B\u0456\u0449\u0438\u043D\u0430, \u0432\u043E\u043B\u043E\u0441\u0456\u043D\u044C \u0456\u0437 \u043A\u0456\u043D\u0441\u044C\u043A\u043E\u0433\u043E \u0445\u0432\u043E\u0441\u0442\u0430"
+        icon: 
+        kind: 0
+        gives: 39
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 16
+        daily: 2
+        trust: 0
+        uses: 53
+      - id: Bones
+        name: "\u0417\u0456\u0433\u0440\u0430\u0442\u0438 \u0432 \u043A\u043E\u0441\u0442\u0456"
+        note: "\u0421\u0442\u0430\u0432\u043A\u0430 20 \u043C\u043E\u043D\u0435\u0442. \u041A\u043E\u043C\u0443 \u0432\u0438\u043F\u0430\u0434\u0435 \u0431\u0456\u043B\u044C\u0448\u0435, \u0442\u043E\u0439 \u0456 \u0437\u0430\u0431\u0438\u0440\u0430\u0454"
+        icon: a_Market
+        kind: 11
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 20
+        daily: 6
+        trust: 0
+        uses: 53
+      wants: []
+      talk:
+      - "\u041A\u0430\u0448\u0430 \u0454, \u0440\u0438\u0431\u0430 \u0454, \u0442\u043E \u0439 \u0433\u043E\u0440\u044F \u043D\u0435\u043C\u0430\u0454."
+      - "\u0427\u0430\u0439\u043A\u0438 \u0441\u043C\u043E\u043B\u0438\u043C\u043E \u0434\u043E \u0432\u0435\u0441\u043D\u0438."
+      - "\u0420\u043E\u0437\u043A\u0430\u0436\u0438, \u0449\u043E \u0432 \u0441\u0432\u0456\u0442\u0456. \u0410 \u043C\u0438 \u0442\u043E\u0431\u0456, \u0449\u043E \u0432 \u043F\u043B\u0430\u0432\u043D\u044F\u0445."
+    - id: Forge
+      name: "\u0421\u0456\u0447\u043E\u0432\u0438\u0439 \u043A\u043E\u0432\u0430\u043B\u044C"
+      place: "\u0421\u0456\u0447\u043E\u0432\u0430 \u043A\u0443\u0437\u043D\u044F"
+      opens: 7
+      closes: 18
+      news: 0
+      army: 1
+      side: 2
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Whet
+        name: "\u041D\u0430\u0433\u043E\u0441\u0442\u0440\u0438\u0442\u0438 \u0456\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442"
+        note: "\u0420\u0443\u0431\u0430\u0442\u0438 \u0439 \u0434\u043E\u0431\u0443\u0432\u0430\u0442\u0438 \u043D\u0430 \u0447\u0432\u0435\u0440\u0442\u044C \u0448\u0432\u0438\u0434\u0448\u0435, \u0446\u044C\u043E\u0433\u043E \u0432\u0438\u0441\u0442\u0430\u0447\u0430\u0454 \u043D\u0430 20 \u0445\u0432\u0438\u043B\u0438\u043D"
+        icon: Axe
+        kind: 1
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 8
+        daily: 0
+        trust: 0
+        uses: 53
+      - id: Repair
+        name: "\u041F\u043E\u043B\u0430\u0433\u043E\u0434\u0438\u0442\u0438 \u0456\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442"
+        note: "\u0422\u0440\u0438\u043C\u0430\u0439 \u043C\u0456\u0446\u043D\u043E, \u0434\u0430\u043B\u0456 \u044F \u0441\u0430\u043C"
+        icon: Pick
+        kind: 10
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 8
+        daily: 0
+        trust: 0
+        uses: 53
+      - id: Patch
+        name: "\u041F\u043E\u043B\u0430\u0433\u043E\u0434\u0438\u0442\u0438 \u0431\u0440\u043E\u043D\u044E"
+        note: "\u041D\u0435 \u043D\u043E\u0432\u0430, \u0437\u0430\u0442\u0435 \u0446\u0456\u043B\u0430"
+        icon: Armour
+        kind: 2
+        gives: 53
+        n: 1
+        first: 13
+        a: 1
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 8
+        daily: 0
+        trust: 0
+        uses: 53
+      wants:
+      - item: 4
+        full: 20
+        use: 5
+        pay: 7
+      - item: 8
+        full: 14
+        use: 3
+        pay: 19
+      talk:
+      - "\u0428\u0430\u0431\u043B\u044F \u043B\u044E\u0431\u0438\u0442\u044C \u0432\u043E\u0434\u0443 \u0439 \u0432\u043E\u0433\u043E\u043D\u044C, \u0430 \u043A\u043E\u0437\u0430\u043A \u0442\u0456\u043B\u044C\u043A\u0438 \u0432\u043E\u0433\u043E\u043D\u044C."
+      - "\u0413\u0430\u0440\u043C\u0430\u0442\u0443 \u043F\u0435\u0440\u0435\u043B\u0438\u0442\u0438? \u041C\u043E\u0436\u043D\u0430. \u0411\u0443\u043B\u043E \u0431 \u0456\u0437 \u0447\u043E\u0433\u043E."
+      - "\u041F\u0456\u0434\u043A\u043E\u0432\u0438 \u043A\u0456\u043D\u0447\u0430\u044E\u0442\u044C\u0441\u044F \u043F\u0435\u0440\u0448\u0438\u043C\u0438."
+    - id: Abbot
+      name: "\u0412 \u0456\u0433\u0443\u043C\u0435\u043D\u0430"
+      place: "\u041A\u0435\u043B\u0456\u044F \u0456\u0433\u0443\u043C\u0435\u043D\u0430"
+      opens: 7
+      closes: 20
+      news: 1
+      army: 0
+      side: 2
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Honey
+        name: "\u041C\u043E\u043D\u0430\u0441\u0442\u0438\u0440\u0441\u044C\u043A\u0438\u0439 \u043C\u0435\u0434"
+        note: "\u0417 \u043F\u0430\u0441\u0456\u043A\u0438 \u043F\u0456\u0434 \u0441\u043A\u0435\u043B\u0435\u044E"
+        icon: 
+        kind: 0
+        gives: 35
+        n: 2
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 22
+        daily: 3
+        trust: 0
+        uses: 53
+      - id: Lore
+        name: "\u0423\u0440\u043E\u043A \u0442\u0440\u0430\u0432\u043D\u0438\u043A\u0430"
+        note: "\u042F\u043A\u0430 \u0442\u0440\u0430\u0432\u0430 \u0434\u043E \u0440\u0430\u043D\u0438, \u044F\u043A\u0430 \u0434\u043E \u0441\u043D\u0443. \u0414\u043E\u0441\u0432\u0456\u0434 \u0443 \u0432\u0438\u0436\u0438\u0432\u0430\u043D\u043D\u0456"
+        icon: a_Berries
+        kind: 6
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 2
+        xp: 9
+        coins: 18
+        daily: 2
+        trust: 0
+        uses: 53
+      - id: Cabbage
+        name: "\u041A\u0430\u043F\u0443\u0441\u0442\u044F\u043D\u0430 \u0440\u043E\u0437\u0441\u0430\u0434\u0430"
+        note: "\u0417 \u043C\u043E\u043D\u0430\u0441\u0442\u0438\u0440\u0441\u044C\u043A\u043E\u0433\u043E \u0433\u043E\u0440\u043E\u0434\u0443. \u0421\u0430\u0434\u044F\u0442\u044C \u043F\u043E \u0442\u0440\u0438"
+        icon: 
+        kind: 0
+        gives: 47
+        n: 3
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 44
+        daily: 3
+        trust: 0
+        uses: 53
+      wants:
+      - item: 37
+        full: 40
+        use: 10
+        pay: 7
+      - item: 6
+        full: 50
+        use: 12
+        pay: 4
+      - item: 23
+        full: 30
+        use: 6
+        pay: 10
+      - item: 43
+        full: 30
+        use: 8
+        pay: 8
+      - item: 47
+        full: 24
+        use: 6
+        pay: 6
+      - item: 46
+        full: 24
+        use: 6
+        pay: 5
+      talk:
+      - "\u041F\u0456\u0434 \u0433\u043E\u0440\u043E\u044E \u043F\u0435\u0447\u0435\u0440\u0438 \u0441\u0442\u0430\u0440\u0448\u0456 \u0437\u0430 \u0441\u0430\u043C\u0443 \u043E\u0431\u0438\u0442\u0435\u043B\u044C."
+      - "\u0414\u0437\u0432\u0456\u043D \u0447\u0443\u0442\u0438 \u0430\u0436 \u0437\u0430 \u0440\u0456\u0447\u043A\u043E\u044E, \u043A\u043E\u043B\u0438 \u0432\u0456\u0442\u0435\u0440 \u0437\u0456 \u0441\u0445\u043E\u0434\u0443."
+      - "\u041C\u0438\u0440 \u0442\u043E\u0431\u0456, \u043F\u043E\u0434\u043E\u0440\u043E\u0436\u043D\u0456\u0439. \u0421\u0456\u0434\u0430\u0439, \u0432\u0456\u0434\u043F\u043E\u0447\u0438\u043D\u044C."
+    - id: Hospice
+      name: "\u0428\u043F\u0438\u0442\u0430\u043B\u044C"
+      place: "\u041C\u043E\u043D\u0430\u0441\u0442\u0438\u0440\u0441\u044C\u043A\u0438\u0439 \u0448\u043F\u0438\u0442\u0430\u043B\u044C"
+      opens: 0
+      closes: 24
+      news: 0
+      army: 0
+      side: 2
+      office:
+        to: 
+        trust: 0
+        goods: 
+        letters: 0
+        beasts: 0
+        bands: 0
+      services:
+      - id: Heal
+        name: "\u041F\u0435\u0440\u0435\u0432\u2019\u044F\u0437\u0430\u0442\u0438 \u0440\u0430\u043D\u0438"
+        note: "\u041B\u0456\u043A\u0443\u044E\u0442\u044C \u0443\u0441\u0456\u0445, \u043D\u0435 \u043F\u0438\u0442\u0430\u044E\u0447\u0438, \u0447\u0438\u0439 \u0432\u0438"
+        icon: a_Berries
+        kind: 4
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 0
+        daily: 0
+        trust: 0
+        uses: 53
+      - id: Broth
+        name: "\u0413\u0430\u0440\u044F\u0447\u0430 \u044E\u0448\u043A\u0430"
+        note: "\u041F\u0440\u043E\u0441\u0442\u0430 \u0457\u0436\u0430 \u043F\u0456\u0441\u043B\u044F \u0434\u043E\u0440\u043E\u0433\u0438"
+        icon: Food
+        kind: 3
+        gives: 53
+        n: 1
+        first: 53
+        a: 0
+        second: 53
+        b: 0
+        skill: 0
+        xp: 0
+        coins: 6
+        daily: 8
+        trust: 0
+        uses: 53
+      wants:
+      - item: 51
+        full: 20
+        use: 5
+        pay: 14
+      - item: 44
+        full: 16
+        use: 5
+        pay: 11
+      talk:
+      - "\u0422\u0438\u0445\u0448\u0435, \u0442\u0430\u043C \u0441\u043F\u043B\u044F\u0442\u044C."
+      - "\u0420\u0430\u043D\u0430 \u043B\u044E\u0431\u0438\u0442\u044C \u0447\u0438\u0441\u0442\u0435 \u043F\u043E\u043B\u043E\u0442\u043D\u043E \u0439 \u0442\u0435\u0440\u043F\u0456\u043D\u043D\u044F."
+      - "\u0425\u0442\u043E \u0431 \u0442\u0438 \u043D\u0435 \u0431\u0443\u0432, \u043B\u044F\u0433\u0430\u0439 \u0456 \u043C\u043E\u0432\u0447\u0438."
+  tools:
+    iron: 90
+    steel: 320
+    sickle: 1.5
+    metal: 1
+    warn: 0.15
+    blow: 1.25
+  ladder:
+    stages:
+    - name: "\u041F\u0440\u043E\u0441\u0442\u0438\u0439 \u0434\u0432\u0456\u0440"
+      gain: "\u0421\u043A\u0440\u0438\u043D\u044F \u0431\u0456\u043B\u044C\u0448\u0430 \u043D\u0430 60 \u043C\u0456\u0441\u0446\u044C"
+      rungs:
+      - key: Field
+        name: "\u0421\u0432\u043E\u0454 \u043F\u043E\u043B\u0435"
+        why: "\u0417\u0435\u0440\u043D\u043E \u043D\u0430 \u0445\u043B\u0456\u0431 \u0456 \u043D\u0430\u0441\u0456\u043D\u043D\u044F \u043D\u0430 \u043D\u043E\u0432\u0438\u0439 \u043F\u043E\u0441\u0456\u0432"
+        icon: a_Field
+        site: 4
+        building: 
+        level: 0
+        item: 53
+      - key: House
+        name: "\u0425\u0430\u0442\u0430"
+        why: "\u0414\u0435 \u0441\u043F\u0430\u0442\u0438, \u043E\u0431\u0456\u0434\u0430\u0442\u0438 \u0439 \u0441\u0442\u0430\u0432\u0438\u0442\u0438 \u043C\u0435\u0431\u043B\u0456"
+        icon: b_House
+        site: 0
+        building: House
+        level: 0
+        item: 53
+      - key: Bench
+        name: "\u0412\u0435\u0440\u0441\u0442\u0430\u0442"
+        why: "\u0414\u043E\u0448\u043A\u0438, \u043B\u0443\u043A, \u0441\u0442\u0440\u0456\u043B\u0438 \u0442\u0430 \u0448\u043A\u0456\u0440\u0430"
+        icon: b_Bench
+        site: 5
+        building: 
+        level: 0
+        item: 53
+      - key: Oven
+        name: "\u041F\u0456\u0447"
+        why: "\u0425\u043B\u0456\u0431 \u0456\u0437 \u0432\u043B\u0430\u0441\u043D\u043E\u0433\u043E \u0437\u0435\u0440\u043D\u0430"
+        icon: b_Oven
+        site: 10
+        building: 
+        level: 0
+        item: 53
+      slots: 60
+      craft: 0
+      kin: 0
+    - name: "\u0414\u043E\u0431\u0440\u0435 \u0433\u043E\u0441\u043F\u043E\u0434\u0430\u0440\u0441\u0442\u0432\u043E"
+      gain: "\u0421\u043A\u0440\u0438\u043D\u044F \u0449\u0435 \u0431\u0456\u043B\u044C\u0448\u0430 \u043D\u0430 100 \u043C\u0456\u0441\u0446\u044C, \u0440\u0435\u043C\u0435\u0441\u043B\u043E \u0439 \u0431\u0443\u0434\u0456\u0432\u043D\u0438\u0446\u0442\u0432\u043E \u0448\u0432\u0438\u0434\u0448\u0456 \u043D\u0430 15%"
+      rungs:
+      - key: Forge
+        name: "\u041A\u0443\u0437\u043D\u044F"
+        why: "\u0417\u0430\u043B\u0456\u0437\u043E, \u0446\u0432\u044F\u0445\u0438, \u0456\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442\u0438 \u0439 \u0441\u0442\u0430\u043B\u044C"
+        icon: b_Forge
+        site: 18
+        building: 
+        level: 0
+        item: 53
+      - key: Pick
+        name: "\u041A\u0430\u0439\u043B\u043E"
+        why: "\u0428\u0432\u0438\u0434\u0448\u0438\u0439 \u043A\u0430\u043C\u0456\u043D\u044C \u0456 \u0433\u043B\u0438\u0431\u043E\u043A\u0456 \u0436\u0438\u043B\u0438 \u0443 \u0448\u0442\u043E\u043B\u044C\u043D\u0456"
+        icon: Pick
+        site: 0
+        building: 
+        level: 0
+        item: 29
+      - key: Trestle
+        name: "\u041A\u043E\u0437\u043B\u0438 \u0437 \u043F\u0438\u043B\u043A\u043E\u044E"
+        why: "\u0411\u0456\u043B\u044C\u0448\u0435 \u0434\u043E\u0449\u043E\u043A \u0456\u0437 \u0442\u0456\u0454\u0457 \u0441\u0430\u043C\u043E\u0457 \u043A\u043E\u043B\u043E\u0434\u0438"
+        icon: b_Trestle
+        site: 20
+        building: 
+        level: 0
+        item: 53
+      - key: Kiln
+        name: "\u0412\u0438\u043F\u0430\u043B\u044C\u043D\u0430 \u043F\u0456\u0447"
+        why: "\u0426\u0435\u0433\u043B\u0430, \u0432\u0430\u043F\u043D\u043E \u0439 \u0434\u0435\u0440\u0435\u0432\u043D\u0435 \u0432\u0443\u0433\u0456\u043B\u043B\u044F"
+        icon: b_Kiln
+        site: 19
+        building: 
+        level: 0
+        item: 53
+      - key: House2
+        name: "\u0414\u043E\u0431\u0440\u0430 \u0445\u0430\u0442\u0430"
+        why: "\u0490\u043E\u043D\u0442\u043E\u0432\u0438\u0439 \u0434\u0430\u0445 \u0456 \u0431\u0456\u043B\u044C\u0448\u0435 \u0437\u0430\u0442\u0438\u0448\u043A\u0443"
+        icon: b_House2
+        site: 0
+        building: House
+        level: 1
+        item: 53
+      slots: 100
+      craft: 0.15
+      kin: 0
+    - name: "\u041C\u0430\u0439\u0441\u0442\u0435\u0440\u043D\u0438\u0439 \u0434\u0432\u0456\u0440"
+      gain: "\u0421\u043A\u0440\u0438\u043D\u044F \u0449\u0435 \u0431\u0456\u043B\u044C\u0448\u0430 \u043D\u0430 160 \u043C\u0456\u0441\u0446\u044C, \u0440\u0456\u0434\u043D\u0456 \u043F\u0440\u0430\u0446\u044E\u044E\u0442\u044C \u0448\u0432\u0438\u0434\u0448\u0435 \u043D\u0430 20%"
+      rungs:
+      - key: SteelAxe
+        name: "\u0421\u0442\u0430\u043B\u0435\u0432\u0430 \u0441\u043E\u043A\u0438\u0440\u0430"
+        why: "\u0422\u0456\u043B\u044C\u043A\u0438 \u0432\u043E\u043D\u0430 \u0431\u0435\u0440\u0435 \u0441\u0442\u0430\u0440\u0456 \u0434\u0443\u0431\u0438"
+        icon: SteelAxe
+        site: 0
+        building: 
+        level: 0
+        item: 32
+      - key: SteelPick
+        name: "\u0421\u0442\u0430\u043B\u0435\u0432\u0435 \u043A\u0430\u0439\u043B\u043E"
+        why: "\u041D\u0430\u0439\u0448\u0432\u0438\u0434\u0448\u0435 \u0439\u0434\u0435 \u043A\u0440\u0456\u0437\u044C \u043A\u0430\u043C\u0456\u043D\u044C \u0456 \u0440\u0443\u0434\u0443"
+        icon: SteelPick
+        site: 0
+        building: 
+        level: 0
+        item: 33
+      - key: Storage2
+        name: "\u041C\u0443\u0440\u043E\u0432\u0430\u043D\u0430 \u043A\u043E\u043C\u043E\u0440\u0430"
+        why: "\u0423\u0434\u0432\u0456\u0447\u0456 \u0431\u0456\u043B\u044C\u0448\u0435 \u043C\u0456\u0441\u0446\u044F \u0437\u0430 \u0442\u043E\u0432\u0441\u0442\u0438\u043C\u0438 \u0441\u0442\u0456\u043D\u0430\u043C\u0438"
+        icon: b_Storage2
+        site: 0
+        building: Storage
+        level: 1
+        item: 53
+      - key: House3
+        name: "\u041A\u0430\u043C\u2019\u044F\u043D\u0438\u0446\u044F"
+        why: "\u0426\u0435\u0433\u043B\u0430, \u0434\u0443\u0431 \u0456 \u0441\u043A\u043B\u043E, \u043D\u0430\u0439\u043A\u0440\u0430\u0449\u0430 \u0445\u0430\u0442\u0430 \u043E\u043A\u043E\u043B\u0438\u0446\u0456"
+        icon: b_House3
+        site: 0
+        building: House
+        level: 2
+        item: 53
+      slots: 160
+      craft: 0
+      kin: 0.2
+  venues:
+    opens:
+    - 8
+    - 16
+    - 8
+    closes:
+    - 18
+    - 23
+    - 13
+    shelves: 04000000080000000c000000i
+    seats: 04000000080000000c000000i
+    pupils: 050000000a00000010000000i
+    shoppers:
+    - 1.2
+    - 1.7
+    - 2.2
+    drinkers:
+    - 2
+    - 3
+    - 4
+    holiday: 1.5
+    rival: 0.3
+    rivalNear: 130
+    reach: 165
+    start: 10
+    served: 0.6
+    cheap: 0.4
+    empty: -0.25
+    locked: -0.35
+    forgotten: -1.5
+    pull: 1
+    taste: 0.15
+    praise: 0.15
+    need: 0.25
+    skill: 0.02
+    merchant: 1.08
+    table: 1.6
+    purse: 45
+    richer: 60
+    spread: 40
+    weary: 80
+    practice: 1.5
+    regard: 0.3
+    keep: 0
+    orderChance: 0.5
+    orderPay: 1.35
+    orderFame: 4
+    orderDays: 2
+    orders:
+    - item: 7
+      n: 20
+    - item: 24
+      n: 24
+    - item: 26
+      n: 60
+    - item: 0
+      n: 20
+    - item: 37
+      n: 12
+    - item: 13
+      n: 6
+    - item: 23
+      n: 12
+    - item: 2
+      n: 30
+    - item: 1
+      n: 40
+    feasts:
+    - item: 36
+      n: 16
+    - item: 35
+      n: 8
+    - item: 0
+      n: 20
+    fee: 3
+    feeStep: 2
+    feeMost: 12
+    willing: 0.5
+    lesson: 0.05
+    mercy: 0.09
+    light: 0.8
+    course: 6
+    graduate: 1.5
+    ownKin: 0.2
+    everyday:
+    - item: 0
+      n: 10
+    - item: 37
+      n: 7
+    - item: 26
+      n: 5
+    - item: 1
+      n: 5
+    - item: 7
+      n: 4
+    - item: 13
+      n: 3
+    - item: 5
+      n: 3
+    - item: 4
+      n: 3
+    - item: 35
+      n: 3
+    - item: 36
+      n: 4
+    - item: 34
+      n: 3
+    - item: 24
+      n: 2
+    - item: 23
+      n: 2
+    - item: 9
+      n: 1
+    - item: 31
+      n: 1
+    - item: 29
+      n: 1
+    - item: 30
+      n: 1
+    - item: 11
+      n: 2
+    - item: 10
+      n: 1
+    - item: 12
+      n: 1
+    fare:
+    - item: 0
+      n: 4
+    - item: 36
+      n: 6
+    - item: 35
+      n: 3
+  war:
+    posts:
+    - id: Ford
+      name: "\u041B\u043E\u0437\u043E\u0432\u0438\u0439 \u0411\u0440\u0456\u0434"
+      at: {x: 76, y: -88}
+      turn: 270
+      side: 1
+    - id: Hill
+      name: "\u041B\u0438\u0441\u0430 \u0413\u0456\u0440\u043A\u0430"
+      at: {x: 82, y: 99}
+      turn: 180
+      side: 0
+    - id: Fork
+      name: "\u0412\u0456\u043B\u044C\u0445\u043E\u0432\u0438\u0439 \u0413\u043E\u0440\u0431"
+      at: {x: 134, y: -129}
+      turn: 0
+      side: 1
+    - id: Court
+      name: "\u041A\u043E\u0440\u043E\u043B\u0456\u0432\u0441\u044C\u043A\u0438\u0439 \u0434\u0432\u0456\u0440"
+      at: {x: -692.3775, y: 114.08165}
+      turn: 236.30994
+      side: 1
+    muster:
+    - {x: 17, y: -73}
+    - {x: 146, y: 15}
+    royal: {x: -751, y: 75}
+    every: 1.5
+    firstDay: 1
+    notice: 3
+    hourFrom: 8
+    hourTo: 16
+    near: 26
+    squad: 5
+    guard: 5
+    perPlayer: 1
+    stout: 0.15
+    blow: 0.1
+    stoutest: 1.7
+    hardest: 1.5
+    elder: 1.6
+    elderFell: 22
+    second: 2
+    relief: 12
+    reliefFrom: 45
+    reliefRuns: 20
+    health: 70
+    walk: 3.1
+    run: 4.7
+    skill: 1
+    gap: 20
+    patience: 40
+    edge: 28
+    ponder: 25
+    longest: 420
+    take: 20
+    flag: 6
+    notices: 24
+    leash: 30
+    breaks: 0.2
+    lifted: 0.5
+    odds: 0.5
+    balance: 0.12
+    pay: 100
+    perDeed: 8
+    mostDeeds: 10
+    consolation: 20
+    loot: 6
+    gateBehind: 11
+    courtSquad: 9
+    courtGuard: 7
+    kingHealth: 420
+    kingPer: 0.35
+    kingBlow: 1.25
+    royalStout: 1.5
+    duelBlow: 0.3
+    kingGrade: 3
+    rally: 3
+    courtWait: 45
+    duelLongest: 150
+    duelRing: 9
+    sweepEvery: 8
+    sweepWarn: 1.25
+    sweepReach: 3.6
+    sweepHit: 30
+    courtPay: 500
+    kingBack: 4
+    regard: 6
+    regardLost: 2
+    xp: 6
+    leads: 60
+    calm: 0.12
+    errands: 0.07
+    wake: 95
+    sleep: 125
+  realm:
+    price: 1500
+    house: 3
+    members: 8
+    name: 24
+    most: 4
+    colors:
+    - {r: 0.16, g: 0.36, b: 0.55, a: 1}
+    - {r: 0.66, g: 0.17, b: 0.15, a: 1}
+    - {r: 0.2, g: 0.42, b: 0.22, a: 1}
+    - {r: 0.8, g: 0.58, b: 0.16, a: 1}
+    - {r: 0.4, g: 0.2, b: 0.42, a: 1}
+    - {r: 0.13, g: 0.45, b: 0.47, a: 1}
+    - {r: 0.76, g: 0.36, b: 0.14, a: 1}
+    - {r: 0.24, g: 0.24, b: 0.3, a: 1}
+    yard: {x: -13, y: -13}
+    regard: 0.5
+    plea: 25
+    fame: 0.1
+    fameMost: 10
+    mood:
+    - 6
+    - 0
+    - -8
+    - -18
+    perPost: 3
+    perGuard: 1.5
+    safeMost: 9
+    feast: 8
+    joins: 55
+    leaves: 40
+    families:
+    - home: Smith
+      wants: 0
+      words: "\u0413\u043E\u0440\u043D\u043E \u043C\u0430\u0454 \u0433\u043E\u0440\u0456\u0442\u0438. \u0425\u0430\u0439 \u0443 \u043A\u0443\u0437\u043D\u0456 \u0431\u0443\u0434\u0435 6 \u0432\u0443\u0433\u0456\u043B\u043B\u044F \u0439 4 \u0440\u0443\u0434\u0438"
+    - home: Keeper
+      wants: 1
+      words: "\u041B\u044E\u0434\u0438 \u0457\u0437\u0434\u044F\u0442\u044C, \u043A\u043E\u043B\u0438 \u0434\u043E\u0440\u043E\u0433\u0430 \u0441\u043F\u043E\u043A\u0456\u0439\u043D\u0430. \u0422\u0440\u0438\u043C\u0430\u0439\u0442\u0435 \u0445\u043E\u0447 \u0434\u0432\u043E\u0445 \u0432\u0430\u0440\u0442\u043E\u0432\u0438\u0445"
+    - home: Tanner
+      wants: 2
+      words: "\u041D\u0430\u043C \u0442\u0440\u0435\u0431\u0430, \u0434\u0435 \u043F\u0440\u043E\u0434\u0430\u0432\u0430\u0442\u0438. \u0412\u0456\u0434\u043A\u0440\u0438\u0439\u0442\u0435 \u0441\u0432\u043E\u044E \u043A\u0440\u0430\u043C\u043D\u0438\u0446\u044E"
+    - home: Miller
+      wants: 3
+      words: "\u0412\u0435\u043B\u0438\u043A\u0438\u0445 \u0432\u043D\u0435\u0441\u043A\u0456\u0432 \u043D\u0435 \u043F\u043E\u0442\u044F\u0433\u043D\u0435\u043C\u043E. \u0411\u0435\u0440\u0456\u0442\u044C \u043D\u0435\u0431\u0430\u0433\u0430\u0442\u043E"
+    - home: Healer
+      wants: 4
+      words: "\u0414\u0456\u0442\u0435\u0439 \u0442\u0440\u0435\u0431\u0430 \u0432\u0447\u0438\u0442\u0438. \u041F\u043E\u0441\u0442\u0430\u0432\u0442\u0435 \u0448\u043A\u043E\u043B\u0443"
+    - home: Stall
+      wants: 5
+      words: "\u0417 \u043A\u0438\u043C \u0442\u043E\u0440\u0433\u0443\u0432\u0430\u0442\u0438, \u044F\u043A \u043A\u0430\u0441\u0430 \u043F\u043E\u0440\u043E\u0436\u043D\u044F? \u0425\u0430\u0439 \u0431\u0443\u0434\u0435 250 \u043C\u043E\u043D\u0435\u0442"
+    - home: Gunsmith
+      wants: 6
+      words: "\u041A\u043E\u043C\u0443 \u043A\u0443\u0432\u0430\u0442\u0438, \u044F\u043A \u0432\u0430\u0440\u0442\u0438 \u043D\u0435\u043C\u0430? \u0412\u0456\u0437\u044C\u043C\u0456\u0442\u044C \u0447\u043E\u0442\u0438\u0440\u044C\u043E\u0445"
+    coal: 6
+    ore: 4
+    watch: 2
+    strong: 4
+    rich: 250
+    tax: 0000000004000000080000000e000000i
+    hire: 25
+    wage: 6
+    takeMost: 100
+    book: 14
+    guards: 020000000400000006000000i
+    party: 70
+    partyRest: 3
+    partyLasts: 2
+    income: 0.15
+    thrift: 0.15
+    word: 3
+    village: 20
+    majority: 4
+    discount: 0.1
+    perFamily: 5
+    perPlayer: 3
+    playersMost: 9
+    perLot: 2
+    lotsMost: 6
+    perFort: 5
+    fortsMost: 15
+    perVenue: 2
+    venueFame: 0.03
+    tradeMost: 12
+    coinsPerPoint: 50
+    coinsMost: 12
+    perMan: 2.5
+    leaders: 0.2
+    orderFrom: 40
+    order: 0.25
+    orderMost: 10
+    ally: 10
+    allyFrom: 60
+    needLiberty: 36
+    needFree: 68
+    ample: 12
+    close: 12
+    chance: 3
+    tribute: 14
+    tributeLow: 7
+    ransom: 1200
+    ransomLow: 600
+    offence: 3
+    patience: 2
+    tempers:
+    - name: "\u043E\u0431\u0430\u0447\u043D\u0438\u0439"
+      note: "\u0437\u0432\u0430\u0436\u0443\u0454 \u043A\u043E\u0436\u043D\u0435 \u0441\u043B\u043E\u0432\u043E \u0439 \u043D\u0435 \u043F\u043E\u0441\u043F\u0456\u0448\u0430\u0454"
+      liberty: -2
+      free: -5
+    - name: "\u0433\u043E\u0440\u0434\u0438\u0439"
+      note: "\u043D\u0435 \u043B\u044E\u0431\u0438\u0442\u044C, \u043A\u043E\u043B\u0438 \u0432\u0456\u0434 \u043D\u044C\u043E\u0433\u043E \u0432\u0456\u0434\u0445\u043E\u0434\u044F\u0442\u044C"
+      liberty: 0
+      free: -7
+    - name: "\u0440\u043E\u0437\u0432\u0430\u0436\u043B\u0438\u0432\u0438\u0439"
+      note: "\u0440\u0430\u0434\u0448\u0435 \u043C\u0430\u0442\u0438\u043C\u0435 \u0434\u043E\u0431\u0440\u043E\u0433\u043E \u0441\u0443\u0441\u0456\u0434\u0430, \u043D\u0456\u0436 \u0432\u043E\u0440\u043E\u0433\u0430"
+      liberty: 4
+      free: 3
+    - name: "\u0449\u0435\u0434\u0440\u0438\u0439"
+      note: "\u043F\u0430\u043C\u2019\u044F\u0442\u0430\u0454 \u0434\u043E\u0431\u0440\u0435 \u0439 \u0434\u0430\u0454 \u0432\u0456\u043B\u044C\u043D\u043E \u0434\u0438\u0445\u0430\u0442\u0438"
+      liberty: 6
+      free: 0
+    bold: 3
+    boldGuards: 3
+    breach: 25
+    stands: 2
+    loss: 0.5
+    volunteers: 2
+    marchFrom: 3
+  nights:
+    from: 21
+    till: 5
+    hoards: 3
+    company: 2
+    dig: 9
+    steel: 1.6
+    yard: 26
+    apart: 70
+    away: 45
+    coins: 40
+    coinsMore: 70
+    rivals: 0.6
+    band: 2
+    doze: 0.45
+  taxes:
+    start: 5
+    step: 5
+    most: 100
+    wear: 0.4
+    share: 0.05
+    calm: 300
+    melt: 0.1
+    days: 3
+    list:
+    - what: 0
+      name: "\u041F\u043E\u0441\u0438\u043B\u0435\u043D\u0430 \u0432\u0430\u0440\u0442\u0430"
+      note: "\u0440\u043E\u0437\u0431\u0456\u0439\u043D\u0438\u043A\u0438 \u043D\u0430 \u0446\u0456\u0439 \u0437\u0435\u043C\u043B\u0456 \u043F\u0440\u0438\u0445\u043E\u0434\u044F\u0442\u044C \u0441\u043B\u0430\u0431\u0448\u0438\u043C\u0438 \u0432\u0430\u0442\u0430\u0433\u0430\u043C\u0438"
+      word: "\u043F\u043B\u0430\u0442\u0438\u0442\u044C \u0437\u0430 \u043F\u043E\u0441\u0438\u043B\u0435\u043D\u0443 \u0432\u0430\u0440\u0442\u0443 \u043D\u0430 \u0448\u043B\u044F\u0445\u0430\u0445"
+      cost: 150
+    - what: 1
+      name: "\u0425\u043B\u0456\u0431 \u0456\u0437 \u0433\u0440\u043E\u043C\u0430\u0434\u0441\u044C\u043A\u043E\u0457 \u043A\u043E\u043C\u043E\u0440\u0438"
+      note: "\u0443\u0441\u0456 \u043F\u0456\u0434\u0434\u0430\u043D\u0456 \u0433\u043E\u043B\u043E\u0434\u043D\u0456\u044E\u0442\u044C \u0443\u0434\u0432\u0456\u0447\u0456 \u043F\u043E\u0432\u0456\u043B\u044C\u043D\u0456\u0448\u0435"
+      word: "\u0432\u0456\u0434\u0447\u0438\u043D\u044F\u0454 \u0433\u0440\u043E\u043C\u0430\u0434\u0441\u044C\u043A\u0443 \u043A\u043E\u043C\u043E\u0440\u0443"
+      cost: 180
+    - what: 2
+      name: "\u0417\u043D\u0430\u0440\u044F\u0434\u0434\u044F \u0434\u043B\u044F \u043C\u0430\u0439\u0441\u0442\u0440\u0456\u0432"
+      note: "\u0431\u0443\u0434\u044C-\u044F\u043A\u0430 \u043F\u0440\u0430\u0446\u044F \u043F\u0456\u0434\u0434\u0430\u043D\u0438\u0445 \u0456\u0434\u0435 \u043D\u0430 10% \u0448\u0432\u0438\u0434\u0448\u0435"
+      word: "\u043A\u0443\u043F\u0443\u0454 \u0437\u043D\u0430\u0440\u044F\u0434\u0434\u044F \u0434\u043B\u044F \u043C\u0430\u0439\u0441\u0442\u0440\u0456\u0432"
+      cost: 220
+    - what: 3
+      name: "\u041F\u0440\u0438\u043F\u0430\u0441 \u0434\u043B\u044F \u0432\u0456\u0439\u0441\u044C\u043A\u0430"
+      note: "\u0432\u043E\u044F\u043A\u0438 \u0446\u0456\u0454\u0457 \u0441\u0442\u043E\u0440\u043E\u043D\u0438 \u0432\u0438\u0442\u0440\u0438\u0432\u0430\u043B\u0456\u0448\u0456 \u043D\u0430 \u043F\u2019\u044F\u0442\u0443 \u0447\u0430\u0441\u0442\u0438\u043D\u0443"
+      word: "\u043A\u0443\u043F\u0443\u0454 \u043F\u0440\u0438\u043F\u0430\u0441 \u0434\u043B\u044F \u0432\u0456\u0439\u0441\u044C\u043A\u0430"
+      cost: 260
+    easier: 2
+    bread: 0.5
+    crafts: 0.1
+    arms: 1.2
+    rich: 90010000e8030000c4090000i
+    reserve: 1.4
+  angling:
+    near: 2.6
+    far: 9
+    level: -0.28
+    depth: 0.25
+    fly: 0.75
+    soonest: 4
+    latest: 12
+    dusk: 0.65
+    bite: 1.2
+    haul: 0.4
+    give: 0.62
+    low: 0.34
+    high: 0.8
+    snap: 0.5
+    slip: 1.8
+    quick: 5
+    slow: 14
+    shy: 0.22
+    bare: 2
+    fooled: 1
+    chum: 5
+    holds: 240
+    lure: 0.75
+    big: 5
+    bigger: 2.5
+    lesson: 0.35
+    kinds:
+    - id: Roach
+      name: "\u041F\u043B\u0456\u0442\u043A\u0430"
+      least: 0.1
+      most: 0.5
+      chance: 30
+      still: 0
+      night: 0
+      fight: 1
+    - id: Crucian
+      name: "\u041A\u0430\u0440\u0430\u0441\u044C"
+      least: 0.2
+      most: 1.4
+      chance: 22
+      still: 1
+      night: 0
+      fight: 1
+    - id: Perch
+      name: "\u041E\u043A\u0443\u043D\u044C"
+      least: 0.2
+      most: 1.3
+      chance: 20
+      still: 0
+      night: 0
+      fight: 1.15
+    - id: Bream
+      name: "\u041B\u044F\u0449"
+      least: 0.6
+      most: 4
+      chance: 14
+      still: 0
+      night: 0
+      fight: 1
+    - id: Pike
+      name: "\u0429\u0443\u043A\u0430"
+      least: 1
+      most: 9
+      chance: 8
+      still: 0
+      night: 0
+      fight: 1.2
+    - id: Carp
+      name: "\u041A\u043E\u0440\u043E\u043F"
+      least: 1.5
+      most: 12
+      chance: 7
+      still: 1
+      night: 0
+      fight: 1.1
+    - id: Catfish
+      name: "\u0421\u043E\u043C"
+      least: 5
+      most: 38
+      chance: 2
+      still: 0
+      night: 1
+      fight: 1
+  recipes:
+  - product: 0
+    first: 6
+    second: 53
+    count: 1
+    a: 2
+    b: 0
+    hours: 0.25
+    station: 10
+    level: 0
+  - product: 7
+    first: 1
+    second: 53
+    count: 1
+    a: 2
+    b: 0
+    hours: 0.5
+    station: 5
+    level: 0
+  - product: 8
+    first: 3
+    second: 4
+    count: 1
+    a: 1
+    b: 1
+    hours: 1
+    station: 18
+    level: 0
+  - product: 9
+    first: 8
+    second: 7
+    count: 1
+    a: 2
+    b: 1
+    hours: 3
+    station: 18
+    level: 0
+  - product: 10
+    first: 7
+    second: 12
+    count: 1
+    a: 3
+    b: 1
+    hours: 3
+    station: 5
+    level: 0
+  - product: 11
+    first: 1
+    second: 8
+    count: 5
+    a: 1
+    b: 1
+    hours: 0.25
+    station: 5
+    level: 0
+  - product: 15
+    first: 8
+    second: 53
+    count: 10
+    a: 1
+    b: 0
+    hours: 0.5
+    station: 18
+    level: 0
+  - product: 16
+    first: 4
+    second: 17
+    count: 5
+    a: 2
+    b: 1
+    hours: 1
+    station: 5
+    level: 0
+  - product: 13
+    first: 12
+    second: 1
+    count: 1
+    a: 1
+    b: 1
+    hours: 0.5
+    station: 5
+    level: 0
+  - product: 14
+    first: 13
+    second: 53
+    count: 1
+    a: 4
+    b: 0
+    hours: 6
+    station: 5
+    level: 0
+  - product: 20
+    first: 8
+    second: 13
+    count: 1
+    a: 3
+    b: 1
+    hours: 4
+    station: 18
+    level: 0
+  - product: 7
+    first: 1
+    second: 53
+    count: 3
+    a: 4
+    b: 0
+    hours: 0.5
+    station: 20
+    level: 0
+  - product: 26
+    first: 8
+    second: 53
+    count: 10
+    a: 1
+    b: 0
+    hours: 0.5
+    station: 18
+    level: 0
+  - product: 29
+    first: 8
+    second: 7
+    count: 1
+    a: 2
+    b: 1
+    hours: 3
+    station: 18
+    level: 0
+  - product: 30
+    first: 8
+    second: 7
+    count: 1
+    a: 2
+    b: 1
+    hours: 3
+    station: 18
+    level: 0
+  - product: 31
+    first: 8
+    second: 7
+    count: 1
+    a: 1
+    b: 1
+    hours: 2
+    station: 18
+    level: 0
+  - product: 25
+    first: 8
+    second: 4
+    count: 1
+    a: 2
+    b: 2
+    hours: 2
+    station: 18
+    level: 1
+  - product: 32
+    first: 25
+    second: 7
+    count: 1
+    a: 2
+    b: 1
+    hours: 5
+    station: 18
+    level: 2
+  - product: 33
+    first: 25
+    second: 7
+    count: 1
+    a: 2
+    b: 1
+    hours: 5
+    station: 18
+    level: 2
+  - product: 24
+    first: 22
+    second: 1
+    count: 4
+    a: 4
+    b: 1
+    hours: 1
+    station: 19
+    level: 0
+  - product: 23
+    first: 2
+    second: 1
+    count: 2
+    a: 3
+    b: 1
+    hours: 1
+    station: 19
+    level: 0
+  - product: 4
+    first: 1
+    second: 53
+    count: 3
+    a: 4
+    b: 0
+    hours: 1.5
+    station: 19
+    level: 0
+  - product: 36
+    first: 6
+    second: 1
+    count: 4
+    a: 4
+    b: 1
+    hours: 1
+    station: 28
+    level: 0
+  - product: 35
+    first: 34
+    second: 1
+    count: 3
+    a: 2
+    b: 1
+    hours: 1.5
+    station: 28
+    level: 0
+  - product: 37
+    first: 34
+    second: 53
+    count: 4
+    a: 1
+    b: 0
+    hours: 0.5
+    station: 5
+    level: 0
+  - product: 7
+    first: 1
+    second: 53
+    count: 1
+    a: 3
+    b: 0
+    hours: 2
+    station: 29
+    level: 0
+  - product: 11
+    first: 1
+    second: 2
+    count: 3
+    a: 1
+    b: 1
+    hours: 2
+    station: 29
+    level: 0
+  - product: 10
+    first: 1
+    second: 12
+    count: 1
+    a: 8
+    b: 2
+    hours: 6
+    station: 29
+    level: 0
+  - product: 39
+    first: 1
+    second: 53
+    count: 1
+    a: 3
+    b: 0
+    hours: 1.5
+    station: 29
+    level: 0
+  - product: 43
+    first: 40
+    second: 1
+    count: 2
+    a: 2
+    b: 1
+    hours: 0.5
+    station: 10
+    level: 0
+  - product: 44
+    first: 40
+    second: 46
+    count: 2
+    a: 3
+    b: 1
+    hours: 1
+    station: 10
+    level: 0
+  - product: 45
+    first: 48
+    second: 47
+    count: 2
+    a: 2
+    b: 1
+    hours: 1
+    station: 10
+    level: 0
+  - product: 43
+    first: 42
+    second: 1
+    count: 8
+    a: 1
+    b: 1
+    hours: 1
+    station: 10
+    level: 0
+  - product: 41
+    first: 0
+    second: 53
+    count: 6
+    a: 1
+    b: 0
+    hours: 0.15
+    station: 29
+    level: 0
+  - product: 52
+    first: 6
+    second: 53
+    count: 2
+    a: 6
+    b: 0
+    hours: 1
+    station: 29
+    level: 0
+  - product: 51
+    first: 50
+    second: 53
+    count: 2
+    a: 2
+    b: 0
+    hours: 0.5
+    station: 29
+    level: 0
+  - product: 36
+    first: 6
+    second: 49
+    count: 8
+    a: 4
+    b: 2
+    hours: 1
+    station: 28
+    level: 0

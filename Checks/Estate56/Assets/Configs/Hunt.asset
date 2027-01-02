@@ -1,0 +1,252 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af8601aa7c3988e458986f8cc9ff6cbb, type: 3}
+  m_Name: Hunt
+  m_EditorClassIdentifier: Conclusion.World::Conclusion.World.HuntConfig
+  trail:
+  - {x: 21, y: 19}
+  - {x: 22.5, y: 8}
+  - {x: 22.5, y: -3}
+  - {x: 21, y: -13}
+  - {x: 12, y: -20.5}
+  - {x: 2, y: -20.5}
+  - {x: -9, y: -20.5}
+  - {x: -19, y: -17}
+  - {x: -22.5, y: -8}
+  - {x: -22.5, y: 3}
+  - {x: -21, y: 13}
+  - {x: -12, y: 19}
+  - {x: 0, y: 19}
+  - {x: 11, y: 19}
+  packPause: 13
+  packRest: 150
+  packWalk: 2.8
+  helpRange: 20
+  helpLeash: 16
+  helpRun: 6.2
+  helpMemory: 6
+  helpHunt: 14
+  boar:
+    name: "\u041A\u0430\u0431\u0430\u043D"
+    health: 100
+    damage: 18
+    interval: 2
+    reach: 1.9
+    walk: 1.1
+    run: 5.4
+    notice: 8
+    leash: 20
+    predator: 0
+    shy: 0
+    loot: 0
+    amount: 8
+    second: 0
+    more: 0
+  wolf:
+    name: "\u0412\u043E\u0432\u043A"
+    health: 60
+    damage: 10
+    interval: 1.5
+    reach: 1.8
+    walk: 1.4
+    run: 5.9
+    notice: 9
+    leash: 17
+    predator: 1
+    shy: 0
+    loot: 12
+    amount: 1
+    second: 0
+    more: 0
+  bear:
+    name: "\u0412\u0435\u0434\u043C\u0456\u0434\u044C"
+    health: 200
+    damage: 25
+    interval: 2
+    reach: 2.3
+    walk: 1
+    run: 5.2
+    notice: 7
+    leash: 15
+    predator: 1
+    shy: 0
+    loot: 12
+    amount: 3
+    second: 0
+    more: 12
+  deer:
+    name: "\u041A\u043E\u0437\u0443\u043B\u044F"
+    health: 30
+    damage: 0
+    interval: 2
+    reach: 1.5
+    walk: 1.2
+    run: 7.6
+    notice: 17
+    leash: 30
+    predator: 0
+    shy: 1
+    loot: 0
+    amount: 5
+    second: 12
+    more: 1
+  bandit:
+    name: "\u0420\u043E\u0437\u0431\u0456\u0439\u043D\u0438\u043A"
+    health: 95
+    damage: 18
+    interval: 1.2
+    reach: 2
+    walk: 2.4
+    run: 4.9
+    notice: 9
+    leash: 60
+    predator: 1
+    shy: 0
+    loot: 19
+    amount: 10
+    second: 0
+    more: 0
+  morale:
+    back: 12
+    wound: 7
+    friendFell: 18
+    victory: 7
+    perMinute: 5
+    routSeconds: 10
+    start: 70
+    brave: 15
+    timid: 15
+    shot: 10
+    outnumbered: 10
+    calmAfter: 6
+    weakHealth: 25
+  raid:
+    firstDay: 3
+    chance: 0.1
+    growth: 0.1
+    rest: 3
+    hourFrom: 9
+    hourTo: 18
+    size: 2
+    growsAfter: 1
+    roads:
+    - {x: -52, y: -1}
+    - {x: 50, y: 8.5}
+    - {x: -13, y: 46}
+    - {x: 20, y: -44}
+    warning: 1
+    notice: 9
+    bowRange: 15
+    pace: 2
+    stealSeconds: 1.6
+    staySeconds: 16
+    leaveSeconds: 40
+    bodyHours: 1.5
+    afar: 45
+    meet: 17
+    unseen: 28
+    alarm: 1.8
+    sack: 12
+    grab: 2
+    skill: 1
+    grades: 4
+    tougher: 0.2
+    heart: 6
+    quicker: 0.2
+    richer: 6
+    greed: 5
+    chiefFrom: 2
+    chiefSkill: 2
+    chiefHealth: 1.7
+    chiefBlow: 1.25
+    wanted: 000000000c0000000d0000000800000006000000070000000b00000001000000190000001a0000001d000000i
+    meleeBase: 70
+    meleeSkill: 6
+  defeat:
+    hopeless: 4
+    kinWaits: 60
+    fade: 1.1
+    pass: 1.8
+    wake: 2.4
+    bedHealth: 40
+    peril: 7
+    wakeRange: 12
+    finish: 2.2
+    gratitude: 8
+  sabreDamage: 16
+  sabreInterval: 0.8
+  fistDamage: 3
+  fistInterval: 0.6
+  musketDamage: 45
+  musketLoad: 12
+  bowDamage: 16
+  bowInterval: 2
+  axeDamage: 13.5
+  axeInterval: 0.9
+  strikeLand: 0.24
+  strikeTime: 0.52
+  skillDamage: 0.05
+  skillAim: 5
+  head: 1.5
+  limb: 0.7
+  headChance: 0.15
+  limbChance: 0.25
+  aimBase: 82
+  closeRange: 8
+  perMetre: 1.6
+  movePenalty: 18
+  chanceMin: 10
+  chanceMax: 95
+  draw: 0.55
+  range: 45
+  arrowSpeed: 42
+  assist: 0.35
+  arrowSurvives: 0.7
+  hitXp: 4
+  lightCover: 20
+  heavyCover: 40
+  flankCrit: 1.5
+  leatherArmour: 0.2
+  armourStrength: 40
+  musketDraw: 0.9
+  musketRange: 60
+  musketPerMetre: 0.9
+  noise: 35
+  scare: 0.5
+  health: 100
+  reviveHealth: 20
+  reviveSeconds: 5
+  reviveRange: 2.6
+  aloneSeconds: 60
+  graceSeconds: 12
+  mendDelay: 10
+  mendPerSecond: 0.6
+  mealHealth: 20
+  returnHours: 6
+  carcassHours: 6
+  land:
+    serializedVersion: 2
+    x: -396
+    y: -396
+    width: 792
+    height: 792
+  herds:
+    stayFrom: 2
+    stayTo: 5
+    shunHours: 4
+    returnHours: 24
+    unseen: 60
+    alarm: 28
+    reach: 110
+  relativeRange: 11
+  pantryBows: 1
+  pantryArrows: 10

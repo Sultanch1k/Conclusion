@@ -1,0 +1,290 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6c798dad4235f14b92f0536acc6300c, type: 3}
+  m_Name: Market
+  m_EditorClassIdentifier: Conclusion.World::Conclusion.World.MarketConfig
+  cash: 1000
+  slots: 200
+  maxBatch: 50
+  renewalHours: 4
+  purchaseXp: 1
+  trade:
+    analysisHours: 6
+    daysAhead: 2
+    least: 0.7
+    most: 1.8
+    rise: 0.15
+    fall: 0.05
+    planHour: 5
+    townBuy: 1
+    townSell: 0.8
+    restock: 0.6
+    keep: 0.8
+    cart: 60
+    roadHours: 10
+    travelCost: 12
+    risk: 0.06
+    minProfit: 8
+    reserve: 250
+    livelihood: 6
+    homeShare: 0.5
+  goods:
+  - item: 0
+    price: 3
+    target: 14
+    initial: 10
+    daily: 20
+  - item: 1
+    price: 2
+    target: 20
+    initial: 12
+    daily: 30
+  - item: 2
+    price: 3
+    target: 10
+    initial: 5
+    daily: 20
+  - item: 3
+    price: 8
+    target: 7
+    initial: 5
+    daily: 12
+  - item: 4
+    price: 4
+    target: 8
+    initial: 8
+    daily: 16
+  - item: 5
+    price: 2
+    target: 10
+    initial: 9
+    daily: 20
+  - item: 6
+    price: 2
+    target: 60
+    initial: 20
+    daily: 150
+  - item: 7
+    price: 5
+    target: 24
+    initial: 20
+    daily: 20
+  - item: 8
+    price: 14
+    target: 5
+    initial: 3
+    daily: 8
+  - item: 9
+    price: 35
+    target: 3
+    initial: 2
+    daily: 3
+  - item: 10
+    price: 39
+    target: 3
+    initial: 1
+    daily: 3
+  - item: 11
+    price: 4
+    target: 20
+    initial: 20
+    daily: 35
+  - item: 12
+    price: 20
+    target: 4
+    initial: 2
+    daily: 8
+  - item: 13
+    price: 24
+    target: 4
+    initial: 4
+    daily: 8
+  - item: 14
+    price: 108
+    target: 2
+    initial: 1
+    daily: 2
+  - item: 15
+    price: 2
+    target: 15
+    initial: 12
+    daily: 30
+  - item: 16
+    price: 6
+    target: 5
+    initial: 5
+    daily: 10
+  - item: 17
+    price: 7
+    target: 6
+    initial: 4
+    daily: 8
+  - item: 18
+    price: 6
+    target: 6
+    initial: 4
+    daily: 8
+  - item: 20
+    price: 72
+    target: 2
+    initial: 1
+    daily: 2
+  - item: 21
+    price: 180
+    target: 1
+    initial: 1
+    daily: 1
+  - item: 22
+    price: 2
+    target: 16
+    initial: 10
+    daily: 24
+  - item: 23
+    price: 6
+    target: 8
+    initial: 4
+    daily: 12
+  - item: 24
+    price: 4
+    target: 16
+    initial: 6
+    daily: 24
+  - item: 25
+    price: 42
+    target: 2
+    initial: 1
+    daily: 2
+  - item: 26
+    price: 2
+    target: 20
+    initial: 12
+    daily: 40
+  - item: 27
+    price: 11
+    target: 4
+    initial: 1
+    daily: 4
+  - item: 29
+    price: 40
+    target: 2
+    initial: 1
+    daily: 2
+  - item: 30
+    price: 40
+    target: 1
+    initial: 1
+    daily: 1
+  - item: 31
+    price: 22
+    target: 2
+    initial: 1
+    daily: 2
+  - item: 32
+    price: 110
+    target: 1
+    initial: 0
+    daily: 1
+  - item: 33
+    price: 110
+    target: 1
+    initial: 0
+    daily: 1
+  - item: 34
+    price: 6
+    target: 8
+    initial: 3
+    daily: 8
+  - item: 35
+    price: 9
+    target: 8
+    initial: 3
+    daily: 8
+  - item: 36
+    price: 4
+    target: 12
+    initial: 6
+    daily: 14
+  - item: 37
+    price: 4
+    target: 12
+    initial: 6
+    daily: 14
+  - item: 38
+    price: 3200
+    target: 2
+    initial: 3
+    daily: 3
+  - item: 39
+    price: 12
+    target: 3
+    initial: 2
+    daily: 4
+  - item: 40
+    price: 4
+    target: 12
+    initial: 6
+    daily: 14
+  - item: 42
+    price: 28
+    target: 2
+    initial: 0
+    daily: 2
+  - item: 43
+    price: 6
+    target: 8
+    initial: 4
+    daily: 10
+  - item: 44
+    price: 9
+    target: 6
+    initial: 2
+    daily: 8
+  - item: 45
+    price: 10
+    target: 6
+    initial: 2
+    daily: 8
+  - item: 46
+    price: 3
+    target: 16
+    initial: 6
+    daily: 20
+  - item: 47
+    price: 4
+    target: 16
+    initial: 0
+    daily: 20
+  - item: 48
+    price: 3
+    target: 16
+    initial: 0
+    daily: 20
+  - item: 49
+    price: 6
+    target: 12
+    initial: 0
+    daily: 16
+  - item: 50
+    price: 6
+    target: 12
+    initial: 0
+    daily: 16
+  - item: 51
+    price: 9
+    target: 6
+    initial: 2
+    daily: 8
+  - item: 52
+    price: 3
+    target: 8
+    initial: 4
+    daily: 10

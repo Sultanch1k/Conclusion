@@ -1,0 +1,254 @@
+<!doctype html><meta charset=utf-8><title>CONCLUSION · 1648 / Атлас</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#112629;color:#f6e5c4;font:15px 'Segoe UI';overflow:hidden}canvas{display:block}
+main{width:calc(100vw - 325px);height:100vh;overflow:hidden;cursor:grab;touch-action:none}aside{position:absolute;right:0;top:0;width:325px;padding:20px;height:100vh;overflow:auto;background:#182e30}
+h1{font:24px Georgia;letter-spacing:4px}small{color:#d7b87d;letter-spacing:2px}button,input,select{background:#243e40;color:#fff4da;border:1px solid #44605b;border-radius:4px;font:inherit;padding:8px;margin:3px 1px;max-width:100%}button{cursor:pointer}button:hover,.on{background:#ceac6b;color:#142a2a}p{line-height:1.55;color:#d4dfd8}#detail{border-top:1px solid #58716c;padding-top:12px}#legend{line-height:1.8}
+@media(max-width:740px){main{width:100vw;height:60vh}aside{top:60vh;width:100vw;height:40vh}}
+</style>
+<main><canvas id="view"></canvas></main><aside><small>1648　 /　 БЛОК 47</small><h1>CONCLUSION</h1>
+<button id="a">2 × 2 км</button><button id="b">3 × 3 км</button><button id="fit">Уся карта</button>
+<p>Колесо або + / − наближає карту. Перетягни карту, натисни на об’єкт.</p>
+<button id="plus">＋</button><button id="minus">−</button><button id="labels">Назви</button><button id="grid">Сектори</button>
+<p id="info"></p><small>ЗНАЙТИ НА КАРТІ</small><br><select id="group"></select><br><select id="kind"></select>
+<p id="detail">Обери категорію та тип. Точки показують ескізне розташування.</p>
+<div id="legend">🟧　Житло<br>🟦　Заклади й пошта<br>🟪　Резиденції<br>🟨　Лани<br>⬜　Головні шляхи</div>
+<p>П’ять початкових країв позначені кольорами назв. Політичні кордони змінні.</p><button id="save">Зберегти координати CSV</button></aside>
+<script>
+const catalog=CATALOG;
+const cities=[[295,945],[942,970],[922,298],[888,1710],[1430,1370]], villages=[[453,1100],[1110,793],[1080,430],[1070,1570],[1740,1440]];
+const names=['Королівський двір','Криничне','Путивль','Ор-Капи','Січ'],states=['КОРОНА','ВІЙСЬКО','МОСКОВІЯ','КРИМ','СІЧ'],colors=['#883e34','#245967','#39485d','#875524','#385645'];
+const anchors=[[190,183],[570,228],cities[2],[1378,335],[1805,182],[186,571],[510,535],[914,580],[1475,624],[1787,571],cities[0],villages[0],cities[1],[1600,951],[1830,1106],[233,1370],[567,1300],[1060,1332],cities[4],villages[4],[200,1772],[562,1615],cities[3],[1280,1795],[1794,1806]];
+const titles=['Чорний ліс','Путивльський тракт','Путивль','Північна переправа','Стара рудня','Дальній бір','Озеро','Сосновий бір','Каменоломня','Березові луки','Королівський двір','Мостище','Криничне','Ярмарок','Проскурівський хутір','Панські лани','Мисливський двір','Лозовий Брід','Січ','Січові хутори','Княжа могила','Дике Поле','Ор-Капи','Соляні ями','Руїни замку'];
+const D=y=>1355+63*Math.sin(y/145)+25*Math.sin(y/76),B=y=>625+52*Math.sin(y/184)+24*Math.cos(y/74);
+const fork=y=>Math.sqrt(Math.max(0,1-((y-1370)/246)**2));
+const L=y=>D(y)*(1-fork(y))+(1430-194)*fork(y),R=y=>D(y)*(1-fork(y))+1624*fork(y);
+const lakes=[[505,536,94,58],[215,349,62,38],[1650,265,80,48],[1620,1755,74,40]];
+const ponds=[[332,688],[780,1125],[1140,219],[650,1780],[1824,1320],[102,1110],[1110,1166],[1552,473],[732,1520],[1680,745]];
+const roads=[[[0,982],[125,987],cities[0],villages[0],[B(1060),1060],[760,1050],cities[1],[1190,946],[D(946),946],anchors[13],[1820,1106],[2000,1100]],[[782,0],[805,147],cities[2],villages[2],[1154,570],villages[1],cities[1],[906,1142],anchors[17],[1018,1460],villages[3],cities[3],[782,1840],[747,2000]],[anchors[23],[1190,1594],[1120,1410],[L(1370),1370],cities[4],[R(1370),1370],[1715,1315],[1600,1140],anchors[13],[1720,828],[2000,777]]];
+const forests=[[220,208,280,210],[230,590,260,243],[895,580,310,191],[1780,470,220,260]];
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function water(x,y,p=0){return Math.abs(x-L(y))<30+p||Math.abs(x-R(y))<26+p||Math.abs(x-B(y))<10+p||lakes.some(([u,v,a,b])=>((x-u)/(a+p))**2+((y-v)/(b+p))**2<1)||ponds.some(q=>dist(q,[x,y])<17+p)}
+const canvas=document.querySelector('canvas'),main=document.querySelector('main'),get=id=>document.getElementById(id);
+let side,unit,seed,base,c,items,collection,seen,roadsAll,bridge,areas;
+function rand(){return (seed=(1664525*seed+1013904223)>>>0)/4294967296}
+function near([x,y],r){let a=rand()*6.283,t=r*Math.sqrt(rand());return [x+Math.cos(a)*t,y+Math.sin(a)*t]}
+function local([x,y],dx,dy){return [x+dx*unit,y+dy*unit]}
+function cross(a,b){return [a[0]+b[0],a[1]+b[1]]}
+function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(x-w/2,y-h/2,w,h)}
+function oval(x,y,a,b,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,a,b,0,0,7);c.fill()}
+function line(path,w,col){c.lineWidth=w;c.strokeStyle=col;c.beginPath();for(const [x,y] of path)c.lineTo(x,y);c.stroke()}
+function label(x,y,s,size,col='#fff7da',bg='#29382f',font='Georgia'){
+ c.font='bold '+size+'px '+font;c.textAlign='center';c.textBaseline='middle';
+ let w=c.measureText(s).width+size*.84;
+ if(bg){c.fillStyle=bg;c.beginPath();c.roundRect(x-w/2,y-size*.72,w,size*1.44,4);c.fill()}
+ else{c.strokeStyle='#f6e4b7';c.lineWidth=4;c.strokeText(s,x,y)}
+ c.fillStyle=col;c.fillText(s,x,y+.5)
+}
+function pathpoint(path,f){let n=(path.length-1)*f,i=Math.min(Math.floor(n),path.length-2);return path[i].map((x,k)=>x+(path[i+1][k]-x)*(n-i))}
+function terrain(){
+ const size=1200,tmp=document.createElement('canvas');tmp.width=tmp.height=size;
+ const ctx=tmp.getContext('2d'),img=ctx.createImageData(size,size),data=img.data;
+ const h=new Float32Array(size*size),ns=Float32Array.from({length:65536},()=>rand()-.5);
+ function noise(x,y){let u=Math.floor(x),v=Math.floor(y),a=x-u,b=y-v;a=a*a*(3-2*a);b=b*b*(3-2*b);let i=(u+256*v)&65535;return (ns[i]*(1-a)+ns[(i+1)&65535]*a)*(1-b)+(ns[(i+256)&65535]*(1-a)+ns[(i+257)&65535]*a)*b}
+ for(let i=0;i<h.length;i++){let x=i%size,y=Math.floor(i/size);h[i]=noise(x/99,y/99)*60+noise(x/40,y/40)*25+noise(x/18,y/18)*12+noise(x/7,y/7)*4+noise(x/3,y/3)*1.8}
+ for(let i=0;i<h.length;i++){
+ let x=i%size,y=Math.floor(i/size),z=h[i],south=Math.max(0,Math.min(1,(y+z*2-420)/680)),v=(z-h[Math.max(0,i-size)]+z-h[Math.max(0,i-1)])*5+z*.55+rand()*12-(Math.abs(z%10)<.45?7:0);
+ data.set([147+south*75+v,164+south*19+v,102+south*12+v*.78,255],i*4)}
+ ctx.putImageData(img,0,0);c.drawImage(tmp,0,0,2000,2000);
+ for(let i=0;i<32000;i++){let x=rand()*2000,y=rand()*2000;oval(x,y,rand()*4+.4,rand()*1.5+.2,i%2?'#fbf2bb33':'#374c3530')}
+}
+
+function build(k,res=3000){
+ side=k;unit=2000/k;seed=1648;items=[];collection={};areas=[];
+ base=document.createElement('canvas');base.width=base.height=res;c=base.getContext('2d');c.scale(res/2000,res/2000);c.lineJoin=c.lineCap='round';
+ terrain();
+ let tributaries=[[[0,702],[166,712],[320,599],[505,536],[B(535),535]],[[2000,212],[1650,265],[D(249),249]],[[B(1500),1500],[810,1390],[1060,1332],[L(1290),1290]],[[2000,1650],[1780,1588],[R(1520),1520]]];
+ let river=(fn,y=0,z=2000)=>Array.from({length:Math.floor((z-y)/2)+1},(_,i)=>[fn(y+i*2),y+i*2]);
+ for(let [path,w] of [[river(B),19],...tributaries.map(t=>[t,9]),[river(L),54],[river(R,1124,1616),51]]){
+ for(let [dw,col] of [[14,'#56693e'],[9,'#e1cc91'],[3,'#87b6ac'],[-4,'#52969a'],[-14,'#377b88']])if(w+dw>0)line(path,w+dw,col)}
+ for(const [x,y,a,b] of [...lakes,...ponds.map(p=>[...p,17,13])]){
+ for(let [w,col] of [[4,'#dcc791'],[1,'#73ada7'],[-4,'#458998']])oval(x,y,a+w,b+w,col)}
+ for(let i=0;i<1800;i++){let y=rand()*2000;oval((rand()<.5?L(y):R(y))+rand()*44-22,y,rand()*5,.65,'#bfdfca56')}
+ const span=(fn,y)=>[[fn(y)-52,y],[fn(y)+52,y]];
+ roadsAll=[...roads,
+ [anchors[0],[131,275],[125,418],anchors[5],[165,766],cities[0],anchors[15],anchors[20],anchors[21],...span(B,1660),cities[3],anchors[23],anchors[24],villages[4],anchors[14],anchors[9],[1850,350],anchors[4]],
+ [anchors[0],anchors[1],...span(B,228),cities[2],...span(D,335),[1720,347],anchors[4]],
+ [anchors[5],[390,635],[523,620],...span(B,620),anchors[7],...span(D,618),anchors[8],anchors[9]],
+ [anchors[7],[840,725],cities[1]],[villages[0],anchors[16],...span(B,1300),anchors[17]],
+ [anchors[16],anchors[21]],[anchors[15],villages[0]],[[D(335)+52,335],anchors[8],anchors[13]],
+ [anchors[1],[490,375],[412,482],[390,635]], [anchors[17],cities[3]],
+ [anchors[24],[1715,1693],...span(R,1480).reverse(),cities[4]],
+ [[D(1810)+52,1810],[1541,1840],anchors[24]],[anchors[23],...span(D,1810)],
+ [anchors[23],[1150,1720],villages[3]]];
+ const feeds=[],streets=[],paths=[];
+ for(let r=0;r<5;r++){
+ let town=cities[r],v=villages[r];
+ for(let i=0;i<10;i++){let a=i*6.283/10,o=i%2?v:town;
+ feeds.push([o,local(o,Math.cos(a)*76,Math.sin(a)*76),local(o,Math.cos(a+.16)*132,Math.sin(a+.16)*132)])}
+ for(let i=0;i<20;i++){let o=i%2?v:town,d=(Math.floor(i/4)-2)*34;
+ streets.push(i%4<2?[local(o,d,-86),local(o,d,86)]:[local(o,-86,d),local(o,86,d)])}
+ }
+ for(let i=0;i<125;i++){let p=anchors[i%25],a=rand()*6.28;paths.push([p,local(p,Math.cos(a)*61,Math.sin(a)*61),local(p,Math.cos(a+.34)*99,Math.sin(a+.34)*99)])}
+ for(const path of paths)line(path,1.8*unit,'#eed298a0');
+ for(const path of [...feeds,...streets])line(path,4*unit,'#e1c087');
+ for(const [i,path] of roadsAll.entries()){
+ let w=(i<3?10:5)*unit;line(path,w+3,'#836439');line(path,w,'#efca8a');line(path,w*.42,'#ffe9b5')}
+ const mask=new Uint8Array(1000*1000);
+ function stamp(x,y,r){for(let j=Math.max(0,Math.floor((y-r)/2));j<=Math.min(999,(y+r)/2);j++)mask.fill(1,j*1000+Math.max(0,Math.floor((x-r)/2)),j*1000+Math.min(1000,Math.ceil((x+r)/2)+1))}
+ const masked=(x,y)=>mask[Math.floor(y/2)*1000+Math.floor(x/2)];
+ for(const path of [...roadsAll,...tributaries])for(let i=1;i<path.length;i++){
+ let a=path[i-1],b=path[i],n=dist(a,b)/3;for(let j=0;j<n;j++){let [x,y]=pathpoint([a,b],j/n);stamp(x,y,6*unit)}}
+ const site=(o,r,gap=0,clear=false)=>{
+ for(let i=0;i<4000;i++){let [x,y]=near(o,r*(i<300?1:i<900?1.55:i<1800?2.1:3.5));if(x<12||y<12||x>1988||y>1988||water(x,y,gap)||masked(x,y))continue;
+ if(clear&&[...cities,...villages,anchors[13]].some(q=>dist(q,[x,y])<115*unit))continue;
+ if(gap)stamp(x,y,gap);return [x,y]}throw Error('no room '+o)}
+ const forestPoint=i=>{
+ for(let j=0;j<800;j++){
+ let [x,y]=[rand()*2000,rand()*2000];
+ if(j<60&&i%7){let [u,v,w,h]=forests[(i%10<7?i%3:3)],p=near([0,0],1);x=u+p[0]*w;y=v+p[1]*h}
+ if(x<8||y<8||x>1992||y>1992||masked(x,y)||water(x,y,4))continue;
+ if([...cities,...villages,anchors[13]].some(p=>dist(p,[x,y])<115*unit))continue;
+ if(y>1280&&j<50&&rand()<.87)continue;
+ return [x,y]}return site(anchors[0],160)}
+ const bridges=[[B(1060),1060],[D(946),946],[L(1370),1370],[R(1370),1370],[D(335),335],[B(228),228],[B(620),620],[D(618),618],[B(1300),1300],[B(1660),1660],[D(1810),1810],[R(1480),1480]];
+ const geo=[[[D(1000),1000]],[[B(1000),1000]],tributaries.map(p=>p[1]),lakes,ponds,[[1510,222],[1225,398],[1530,563],[628,388],[1220,845],[1580,1560]],forests.map(p=>p.slice(0,2)),[cities[4],...[695,780,1630,1700].map(y=>[D(y),y])],Array.from({length:9},(_,i)=>[D(1020+i*10),1020+i*10])];
+ const gate=[],innd=[],apart=[],firms=[],wells=[];
+ function point(g,t,i,n){
+ let r=i%5,o=cities[r],v=villages[r],j=Math.floor(i/5),a=anchors[i%25],z=unit;
+ if(g===0){
+ let q=t===0||t===1?(j%3?v:o):o;
+ let p=site(q,97*z,(t===3?23:t===1?17:13)*z);
+ if(t===4)apart.push(p);if(t===5)innd.push(p);return p}
+ if(g===1){
+ let q=t===7&&r===0?anchors[16]:t===4&&r===2?anchors[3]:o;
+ let p=site(q,78*z,14*z);firms.push(p);return p}
+ if(g===2){
+ let q=i%2?v:o;
+ for(let h=0;h<2000;h++){
+ let [x,y]=near(q,(h<80?173:252)*z);if(x<30||x>1970||y<30||y>1970||water(x,y,30*z)||masked(x,y)||dist([x,y],q)<110*z||[...cities,...villages].some(p=>dist([x,y],p)<94*z))continue;
+ if(areas.some(([u,v])=>Math.abs(x-u)<46*z&&Math.abs(y-v)<32*z))continue;
+ if([[-18,-12],[18,-12],[18,12],[-18,12]].some(([u,v])=>masked(x+u*z,y+v*z)))continue;
+ areas.push([x,y]);stamp(x,y,26*z);return [x,y]}throw Error('field')}
+ if(g===3){if(t===0||t===12)return local(o,0,-36);if(t===11||t===9)return site(a,85*z);if(t===10)return near(o,15*z);if(t===6)return site([770,667],56,10);return site(o,75*z,12*z)}
+ if(g===4){if(t===0)return local(o,j?43:-43,-36);if(t===1)return local(o,j%2?43:-43,j<2?-76:4);
+ if(t===2||t===10){let h=j%4,f=Math.floor(j/4);return local(o,...[[43,0],[0,40],[-43,0],[0,-40]][h].map((x,k)=>x+(k?-36:0)+(x?0:((f+.5)/(t===2?2:4)-.5)*75)))}
+ if(t===12)return anchors[24];if(t===6)return site(bridges[i],65,6);if(t===8||t===7||t===5||t===11)return site(anchors[[1,3,7,8,17,16,19,21,23,24][i%10]],58);
+ return site(o,112*z,8*z)}
+ if(g===5){if(t<4)return pathpoint([roads,feeds,streets,paths][t][i],.5);
+ if(t===4)return bridges[i];if(t===5||t===6||t===7||t===11){let y=t===5?[400,690,850,1220,1540,1860][i]:t===6?[151,526,870,1906][i]:130+i*1720/n;return [t===5?B(y):R(y)+(t===7?33:0),y]}
+ if(t===8||t===9)return pathpoint(roadsAll[i%roadsAll.length],rand());
+ return site(i%2?o:v,102*z,6*z)}
+ if(g===6){
+ if(t===12)return i<20?local(anchors[13],(i%5-2)*18,(i<10?-1:1)*(17+Math.floor(i%10/5)*17)):site(o,85*z,5*z);
+ if(t>=14&&t<=17)return site(anchors[[4,8,23,23][t-14]],85,7);
+ if(t===3||t===13){let y=90+1750*(i+.3)/n;return [L(y)-36,y]}
+ let p=site(j%2?v:o,117*z,(t===8?3:9)*z);if(t===19)wells.push(p);return p}
+ if(g===7){if(t<=8)return geo[t][i].slice(0,2);if(t===12){let y=rand()*2000;return [L(y)+(rand()<.5?-1:1)*(27+rand()*5),y]}return site(anchors[t===9?20:t===10?8:i%25],t<11?120:320)}
+ if(g===8){if(t===6){let y=rand()*2000;return [R(y)+30+rand()*8,y]}return forestPoint(i)}
+ if(g===9){if(t===8){let y=50+1900*rand();return [R(y)+29,y]}return site(anchors[[7,5,8,4,4,23,23,16,6,6,23,21,5,20][t]],t<2?290:134)}
+ if(g===10){if(t===12)return firms[i];if(t===23)return wells[i];return site(i%2?o:v,104*z)}
+ if(g===11)return site(anchors[[0,5,7,19][t]],155);
+ if(g===12){if(t===0)return local(o,0,-36);if(t===4)return firms[i];return site(t===9?a:o,96*z)}
+ if(t===1)return innd[i];if(t===2)return apart[i];if(t===5)return a;if(t===6)return [125+i%8*250,125+Math.floor(i/8)*250];return site(t===3?a:o,70*z)
+ }
+ for(const [g,[group,types]] of Object.entries(catalog).entries())for(const [t,[name,n]] of Object.entries(types).entries()){
+ let set=collection[name]=[];
+ for(let i=0;i<n;i++){let q=point(g,t,i,n);if(!q)throw Error([g,t,i,name]);let [x,y]=q;if(!(x>=0&&x<=2000&&y>=0&&y<=2000))throw Error(name+' '+[x,y]);
+ let entry={x,y,g,t,i,name,group};items.push(entry);set.push(entry)}}
+
+ for(let {x,y,g,t} of items)if(g===7&&t>=11)oval(x,y,1.9*unit,1.4*unit,'#736a56ab');
+ let flora=items.filter(p=>p.g===8).sort((a,b)=>a.y-b.y);
+ for(let {x,y,t} of flora){
+ let s=(t<5?3.6+rand()*2.9:1.9)*unit;
+ if(t<5)oval(x+s*.5,y+s*.7,s*1.22,s*.91,'#293c3377');
+ oval(x,y,s,s,['#244637','#2c503a','#405827','#536333','#677737','#607238','#a9995d','#e4c96c'][t]);
+ if(t<5)oval(x-s*.24,y-s*.28,s*.69,s*.61,['#38644c','#457358','#657a37','#88974c','#a0a655'][t])}
+ for(let [x,y] of areas){
+ c.save();c.translate(x,y);c.scale(unit,unit);c.rotate(rand()*.28-.14);box(0,0,44,31,'#695832');box(0,0,42,29,rand()<.65?'#e4ad4c':'#b37d43');
+ for(let i=-18;i<21;i+=4)box(i,0,1.5,27,'#794f3280');c.restore()}
+ for(let [x,y] of bridges){
+ let w=Math.abs(B(y)-x)<5?36:78;
+ box(x,y,w,14,'#5e422c');box(x,y,w,9,'#ddb37c');for(let i=-w/2;i<w/2;i+=5)box(x+i,y,1,11,'#845636')}
+ for(let {x,y,g,t} of items){
+ if(g===7&&t===7)oval(x,y,13,22,'#acb766');
+ if(g===7&&t===8)box(x,y,33,1.5,'#c7e4d3');
+ if(g===6&&t!==12||g===6&&t===12&&dist([x,y],anchors[13])>90||g===4&&[3,4,5,6,7,9,12].includes(t)||g===3&&t<8||g<2){
+ let size=(g===0?[12,15,14,20,17,15][t]:g===1?14:g===6&&t===8?3:g===6&&t===12?6:11)*unit;
+ let roof=g===1?'#357698':g===0?t===3?'#812f31':'#b85636':g===3?'#76466a':g===6?'#805330':'#67544a';
+ c.save();c.translate(x,y);c.rotate((rand()-.5)*.8);
+ box(2,3,size*1.24,size,'#3c302291');box(0,0,size*1.25,size,'#4e3727');box(0,0,size*1.1,size*.81,roof);
+ box(0,-size*.21,size*1.09,size*.36,g===1?'#7fc4d0':g===0?'#f39458':'#c6af8a');box(0,0,size*1.11,1,'#ffde9e');c.restore()}}
+ for(let o of cities){
+ let path=[[-43,-76],[43,-76],[43,4],[-43,4],[-43,-76]].map(p=>local(o,...p));
+ line(path,9*unit,'#553e2c');line(path,5*unit,'#e1c59a');
+ for(let [x,y] of path){box(x,y,13*unit,13*unit,'#573923');box(x,y,9*unit,9*unit,'#c47e54')}
+ let [x,y]=local(o,0,-36);box(x,y,32*unit,27*unit,'#f3d9a1');box(x,y,29*unit,23*unit,'#703947');box(x,y-5*unit,29*unit,9*unit,'#b67377');
+ oval(x,y,5*unit,5*unit,'#f9d984')}
+ for(let [x,y] of [anchors[4],anchors[8],anchors[23],anchors[24]]){for(let i=0;i<15;i++){let p=near([x,y],30);oval(...p,9*unit,5*unit,'#746048');oval(p[0]-1,p[1]-2,8*unit,4*unit,'#c0ab87')}}
+ for(let j=0;j<20;j++){
+ let [x,y]=local(anchors[13],(j%5-2)*18,(j<10?-1:1)*(17+Math.floor(j%10/5)*17));
+ box(x,y,15*unit,11*unit,'#5b402c');box(x,y-2*unit,14*unit,9*unit,'#fce5b2');for(let i=-1;i<=1;i++)box(x+i*5*unit,y-2*unit,2.7*unit,9*unit,'#ab432d')}
+ if(items.length!==86488)throw Error('count');
+}
+function captions(){
+ for(let [i,p] of anchors.entries()){
+ if([2,10,12,18,22].includes(i))continue;
+ let [x,y]=p;
+ if(i===11)y+=54;if(i===14)x-=40;if(i===19)y+=65;if(i===13)y-=66;if(i===8)y+=48;if(i===3)y+=44;if(i===6)y+=18;
+ label(x,y,titles[i],i===13?31:24,i===13?'#fff5d5':'#252f20',i===13?'#784c29':null)}
+ for(let [i,[x,y]] of cities.entries()){
+ let dy=103*unit+26;
+ label(x,y+dy,names[i],36,'#fff1c9',colors[i]);label(x,y-dy-24,states[i],22,'#fff4d5',colors[i],'Segoe UI')}
+ c.save();c.translate(D(790),783);c.rotate(1.48);label(0,0,'Д Н І П Р О',22,'#edf6d9','#316979');c.restore();
+}
+function border(){
+ c.strokeStyle='#e3c586';c.lineWidth=4;c.strokeRect(16,16,1968,1968);
+ c.strokeStyle='#312f21';c.lineWidth=1;c.strokeRect(22,22,1956,1956);
+ label(180,65,side/1000+' × '+side/1000+' км   /   '+side**2/1e6+' км²',31,'#ffefcb','#1a3231');
+ label(1923,70,'Пн',25);line([[1902,138],[1923,101],[1944,138],[1923,128],[1902,138]],5,'#f9e3af');
+ box(256,1914,432,86,'#1a3231');let w=300*unit;box(70+w/2,1912,w,9,'#fbe9bf');box(70+w/2,1912,w/3,6,'#a1794b');
+ label(95+w+30,1912,'300 м',22,'#f9efce','#1a3231');label(1670,1914,'C O N C L U S I O N     /     1648',29,'#ffe7b0','#1a3231');
+}
+const query=new URLSearchParams(location.search);
+const ctx=canvas.getContext('2d');let zoom=1,tx=0,ty=0,labels=true,grid=false,filter=[],pin=null;
+function draw(){
+ let a=canvas.width/2000;
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.setTransform(a*zoom,0,0,a*zoom,tx,ty);ctx.drawImage(base,0,0,2000,2000);c=ctx;
+ if(grid){for(let i=250;i<2000;i+=250){line([[i,0],[i,2000]],2,'#1840468c');line([[0,i],[2000,i]],2,'#1840468c')}}
+ if(filter.length){box(1000,1000,2000,2000,'#0c211f78');let rad=(filter.length>1000?3:filter.length>100?7:12)/Math.sqrt(zoom);for(let {x,y} of filter){oval(x,y,rad,rad,'#382415');oval(x,y,rad*.8,rad*.8,'#ffcc51')}}
+ if(labels&&zoom<3)captions();if(zoom===1)border();
+ if(pin){oval(pin.x,pin.y,15/zoom,15/zoom,'#fff');oval(pin.x,pin.y,10/zoom,10/zoom,'#ef4e2c')}
+}
+function fit(){let s=Math.min(main.clientWidth,main.clientHeight);canvas.width=canvas.height=Math.round(s*devicePixelRatio);canvas.style.cssText='width:'+s+'px;height:'+s+'px;margin:auto';zoom=1;tx=ty=0;draw()}
+function scale(z,x=canvas.width/2,y=canvas.height/2){
+ let next=Math.max(1,Math.min(16,z));tx=x-(x-tx)*next/zoom;ty=y-(y-ty)*next/zoom;zoom=next;clamp();draw()}
+function clamp(){tx=Math.min(0,Math.max(canvas.width*(1-zoom),tx));ty=Math.min(0,Math.max(canvas.height*(1-zoom),ty))}
+function focus(){
+ let group=get('group').value,kind=get('kind').value;
+ filter=kind?collection[kind]:group?items.filter(p=>p.group===group):[];pin=null;
+ get('info').textContent=group?'Вибрано '+filter.length+' із 86 488':'160 типів · 86 488 записів';draw()}
+function load(k){build(k,3600);get('a').className=k===2000?'on':'';get('b').className=k===3000?'on':'';fit();focus()}
+function id(p){return 'G'+String(p.g+1).padStart(2,'0')+'-T'+String(p.t+1).padStart(2,'0')+'-'+String(p.i+1).padStart(5,'0')}
+function pos(p){return [Math.round((p.x-1000)/unit),Math.round((1000-p.y)/unit)]}
+function init(){
+ get('group').add(new Option('Усі категорії',''));for(let s of Object.keys(catalog))get('group').add(new Option(s,s));
+ get('group').onchange=()=>{let kind=get('kind');kind.length=0;kind.add(new Option('Усі типи',''));for(const [k,n] of Object.entries(catalog[get('group').value]||{}))kind.add(new Option(k+' · '+n,k));focus()};
+ get('kind').onchange=focus;get('a').onclick=()=>load(2000);get('b').onclick=()=>load(3000);get('fit').onclick=fit;
+ get('plus').onclick=()=>scale(zoom*1.5);get('minus').onclick=()=>scale(zoom/1.5);
+ get('grid').onclick=()=>{grid=!grid;draw()};get('labels').onclick=()=>{labels=!labels;draw()};
+ canvas.onwheel=e=>{e.preventDefault();scale(zoom*(e.deltaY>0?.8:1.25),e.offsetX*devicePixelRatio,e.offsetY*devicePixelRatio)};
+ let down=null;
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);down=[e.clientX,e.clientY,tx,ty]};
+ canvas.onpointermove=e=>{if(!down)return;tx=down[2]+(e.clientX-down[0])*devicePixelRatio;ty=down[3]+(e.clientY-down[1])*devicePixelRatio;clamp();draw()};
+ canvas.onpointerup=e=>{if(!down)return;let click=dist(down,[e.clientX,e.clientY])<4;down=null;if(!click)return;
+ let x=(e.offsetX*devicePixelRatio-tx)*2000/canvas.width/zoom,y=(e.offsetY*devicePixelRatio-ty)*2000/canvas.width/zoom;
+ let best=Infinity;for(let p of filter.length?filter:items){let d=Math.hypot(p.x-x,p.y-y)+(!filter.length&&p.g>6?8:0);if(d<best){best=d;pin=p}}
+ get('detail').textContent=pin.name+' · '+id(pin)+' · X, Z (м) '+pos(pin).join(', ');draw()};
+ get('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeffID;Тип;X;Z\n'+items.map(p=>[id(p),p.name,...pos(p)].join(';')).join('\n')],{type:'text/csv'}));a.download='Atlas-'+side+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+ window.onresize=fit;load(2000);get('group').onchange()
+}
+try{if(query.has('size')){
+ document.querySelector('aside').remove();main.style.width='100vw';let s=+query.get('res')||3000;canvas.width=canvas.height=s;
+ build(+query.get('size'),s);draw()
+}else init()}catch(err){document.body.innerText=err.stack}
+</script>

@@ -13,7 +13,15 @@
 .idea/
 .vscode/
 # Local checks, backups, test copy and saves
-/Checks/
+/Checks/*
+# The newest game lives here (Unity project)
+!/Checks/Estate56/
+/Checks/Estate56/*
+!/Checks/Estate56/Assets/
+!/Checks/Estate56/Packages/
+!/Checks/Estate56/ProjectSettings/
+!/Checks/Estate56/*.json
+/Checks/Estate56/Assets/InitTestScene*
 /SliceCheck/
 /NPC*-results.xml
 /NPC*-unity.log

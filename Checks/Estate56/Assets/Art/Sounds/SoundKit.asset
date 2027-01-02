@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d552e1953b0451b48ac4e0abd2faf112, type: 3}
+  m_Name: SoundKit
+  m_EditorClassIdentifier: Conclusion.World::Conclusion.World.SoundKit
+  steps:
+  - {fileID: 8300000, guid: 642fc5225499eb04e8ef446bd828a60b, type: 3}
+  - {fileID: 8300000, guid: 2c741c74988f6a24fa41759494a07de5, type: 3}
+  - {fileID: 8300000, guid: 6dc447b0111d10242be25ecfb3d69bc9, type: 3}
+  - {fileID: 8300000, guid: 1b6a4808416abf94fbc2c5a8fe756d02, type: 3}
+  chops:
+  - {fileID: 8300000, guid: 1f1d065a4d148f34186279b6339b9dc2, type: 3}
+  - {fileID: 8300000, guid: 751776388e7e25c4a80b54baf211a02f, type: 3}
+  - {fileID: 8300000, guid: ba41e3920be20d847b21f6c97a02244b, type: 3}
+  picks:
+  - {fileID: 8300000, guid: cd93b00e04b3339449de1abfcc57f271, type: 3}
+  - {fileID: 8300000, guid: 4d316951281ddd54b861e658243765f0, type: 3}
+  - {fileID: 8300000, guid: 7b00053b1fbd7f34bbf6314d6953bc51, type: 3}
+  rustles:
+  - {fileID: 8300000, guid: 33fa711e67c6f394488471a2bed8cd2e, type: 3}
+  - {fileID: 8300000, guid: bd49f1b86c824ed4ebee1d7bb262f59f, type: 3}
+  - {fileID: 8300000, guid: 8a1be34c64e8e3a48b7f23b899e29e15, type: 3}
+  reaps:
+  - {fileID: 8300000, guid: b693c3331103a2e4fb6a09a2117583a9, type: 3}
+  - {fileID: 8300000, guid: 05172c189fcd7084db5bf47de61785a8, type: 3}
+  anvil:
+  - {fileID: 8300000, guid: 3df280a4a513a024f9d1b9a06df93f53, type: 3}
+  - {fileID: 8300000, guid: b489c6ba6a75f3f48a77b79be3a97bd1, type: 3}
+  - {fileID: 8300000, guid: db2c91e4b2ba6974ea2fbebd1ee5ab93, type: 3}
+  scrapes:
+  - {fileID: 8300000, guid: 19f990553ae516d4eb479f3947145056, type: 3}
+  - {fileID: 8300000, guid: 111d4c07edcbe5e40bfa74e66a36ae90, type: 3}
+  splash:
+  - {fileID: 8300000, guid: aeff086ab5ef4d345986276a27a0570b, type: 3}
+  - {fileID: 8300000, guid: 7b1a61ff74f5f294ca840f33837209ee, type: 3}
+  - {fileID: 8300000, guid: d8b3f93c74ca1f045bdf30e3a20cae1f, type: 3}
+  hits:
+  - {fileID: 8300000, guid: 9ee80f0e56c215041afacae0650ad915, type: 3}
+  - {fileID: 8300000, guid: cbefcf4990d50904ebc11b70d1b1129e, type: 3}
+  draw: {fileID: 8300000, guid: 8127818dc396e6b438519766ef3d288f, type: 3}
+  shot: {fileID: 8300000, guid: 84f507e20a95c7a46b98f32dd4b24609, type: 3}
+  swing: {fileID: 8300000, guid: cf6064250eebe004a87652222ae72151, type: 3}
+  hurt: {fileID: 8300000, guid: 43f07b82e1ea35b43a68b5dd3c31382e, type: 3}
+  grunt: {fileID: 8300000, guid: ca741fb6cd4a06b4f9885e25e23e0dbc, type: 3}
+  squeal: {fileID: 8300000, guid: 567e9cfdc76b5e84587df80c6acff4ec, type: 3}
+  growl: {fileID: 8300000, guid: 5c5a800c85a816345ba9e5039bedd1ab, type: 3}
+  yelp: {fileID: 8300000, guid: f539808ecefb4c7429c9ab4c920c4d71, type: 3}
+  howl: {fileID: 8300000, guid: cb759dce1908795489433004e678daa0, type: 3}
+  musket: {fileID: 8300000, guid: 476798a9ffa86a247acccb7a09199702, type: 3}
+  reload: {fileID: 8300000, guid: f4791a5f0ec7e47428349a1a09292b3d, type: 3}
+  blade: {fileID: 8300000, guid: a0879da5e920d884c831d68c524f8515, type: 3}
+  roar: {fileID: 8300000, guid: bed9288c4091a614faec8e5cd904b643, type: 3}
+  bear: {fileID: 8300000, guid: 3283f4cf18f8b244cb9f12b60d855111, type: 3}
+  alarm: {fileID: 8300000, guid: 3b3dbb380f391524782fb2ded006c5d9, type: 3}
+  bark: {fileID: 8300000, guid: 723de976cb7e53f489e79f5870d52478, type: 3}
+  bleat: {fileID: 8300000, guid: ea4bc2a3cd3e9634dbc0804f2f202a95, type: 3}
+  jump: {fileID: 8300000, guid: 6c9f03de8244ae34b92ea083dba00132, type: 3}
+  land: {fileID: 8300000, guid: 2d3906a54ad02354ba5e0cbfed635906, type: 3}
+  craft: {fileID: 8300000, guid: 5a984d9f142b536499f159fbb5b6757c, type: 3}
+  day: {fileID: 8300000, guid: 6bb3e361ae611654382a7576dc09d725, type: 3}
+  night: {fileID: 8300000, guid: c702004d68b141c4299d105b47ee5096, type: 3}
+  fall: {fileID: 8300000, guid: de8dc60e31cd38c4c8598469eedf1cb2, type: 3}
+  open: {fileID: 8300000, guid: 45965e71241789347a7bfc7c5496b418, type: 3}
+  close: {fileID: 8300000, guid: 7d49b41f2b16c8e41bed48df8564fdb9, type: 3}
+  click: {fileID: 8300000, guid: a76dfbc56eab94447bb339a0afbac28d, type: 3}
+  hover: {fileID: 8300000, guid: f1b2e76ba0973fd418974373f687ed00, type: 3}
+  done: {fileID: 8300000, guid: 5738f795964fce848b7bffaf6de3a788, type: 3}
+  error: {fileID: 8300000, guid: 4398c9c7bb31eb542929edcefba76aa6, type: 3}
+  talk: {fileID: 8300000, guid: fc4d0f074e0d4b5448f4f86ffdb4e83f, type: 3}
+  coins: {fileID: 8300000, guid: fa9c175c2997b74428a8e7e55250585b, type: 3}
+  item: {fileID: 8300000, guid: 90933e1f92101b248b634e2d66b11c71, type: 3}

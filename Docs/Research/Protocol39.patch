@@ -1,0 +1,135 @@
+diff --git a/conclusion/Assets/Tests/PlayMode/BreadPlayTests.cs b/conclusion/Assets/Tests/PlayMode/BreadPlayTests.cs
+index fa9e70c..96d1b6a 100644
+--- a/conclusion/Assets/Tests/PlayMode/BreadPlayTests.cs
++++ b/conclusion/Assets/Tests/PlayMode/BreadPlayTests.cs
+@@ -141,7 +141,7 @@ public class BreadPlayTests : WirePlay
+         IEnumerator Wish(Action<BinaryWriter> fill) { yield return new WaitForSecondsRealtime(.12f); Tell(a,fill,"ask"); yield return new WaitForSecondsRealtime(.35f); }
+         Put(anna,host.land.Rest(middle));
+         yield return null;
+-        yield return Wish(w=>{ w.Write(Settle); w.Write((byte)3); });
++        yield return Wish(w=>{ w.Write(Settle); w.Write((ushort)3); });
+         Building Raise(Buildable rule,string name,Vector3 at)
+         {
+             var b=(Building)host.GetType().GetMethod("Put",Any,null,new[]{typeof(Buildable),typeof(string),typeof(Vector3),typeof(float),typeof(double),typeof(double),typeof(int),typeof(int),typeof(bool)},null)
+diff --git a/conclusion/Assets/Tests/PlayMode/CraftPlayTests.cs b/conclusion/Assets/Tests/PlayMode/CraftPlayTests.cs
+index 948c74c..92ff030 100644
+--- a/conclusion/Assets/Tests/PlayMode/CraftPlayTests.cs
++++ b/conclusion/Assets/Tests/PlayMode/CraftPlayTests.cs
+@@ -294,7 +294,7 @@ public class CraftPlayTests : WirePlay
+         IEnumerator Wish(Action<BinaryWriter> fill) { yield return new WaitForSecondsRealtime(.12f); Tell(a,fill,"ask"); yield return new WaitForSecondsRealtime(.35f); }
+         Put(anna,host.land.Rest(middle));
+         yield return null;
+-        yield return Wish(w=>{ w.Write(Settle); w.Write((byte)3); });
++        yield return Wish(w=>{ w.Write(Settle); w.Write((ushort)3); });
+         var home=host.EstateOf(anna);
+         Assert.IsNotNull(home);
+         Building Of(string id)=>host.Buildings.LastOrDefault(b=>b.Lot==3 && b.Rule.id==id);
+diff --git a/conclusion/Assets/Tests/PlayMode/EstatePlayTests.cs b/conclusion/Assets/Tests/PlayMode/EstatePlayTests.cs
+index 740bbfd..316cdf9 100644
+--- a/conclusion/Assets/Tests/PlayMode/EstatePlayTests.cs
++++ b/conclusion/Assets/Tests/PlayMode/EstatePlayTests.cs
+@@ -29,7 +29,7 @@ public class EstatePlayTests : WirePlay
+         Tell(g,fill,"ask");
+         yield return Until(()=>note!=null,.6f);
+     }
+-    IEnumerator Take(NetworkManager g,int lot) => Wish(g,w=>{ w.Write(Settle); w.Write((byte)lot); });
++    IEnumerator Take(NetworkManager g,int lot) => Wish(g,w=>{ w.Write(Settle); w.Write((ushort)lot); });
+     IEnumerator Shift(NetworkManager g,Item i,bool deposit,int n) => Wish(g,w=>{ w.Write(Move); w.Write((byte)i); w.Write(deposit); w.Write(n); });
+     IEnumerator Make(NetworkManager g,Item product) => Wish(g,w=>{ w.Write(Craft); w.Write((byte)Array.FindIndex(host.farm.recipes,r=>r.product==product)); w.Write((byte)1); });
+     IEnumerator Put(NetworkManager g,string id,Vector3 at,float turn=0) => Wish(g,w=>{ w.Write(Build); w.Write(id); w.Write(at.x); w.Write(at.y); w.Write(at.z); w.Write(turn); });
+@@ -51,6 +51,7 @@ public class EstatePlayTests : WirePlay
+         Put(anna,Middle(0));
+         Put(borys,Middle(0)+Vector3.right*3);
+         yield return null;
++        yield return Take(a,256); // Must not wrap to lot zero.
+         yield return Take(a,250);
+         yield return Take(a,1);
+         Assert.IsEmpty(host.Estates);
+diff --git a/conclusion/Assets/Tests/PlayMode/HomePlayTests.cs b/conclusion/Assets/Tests/PlayMode/HomePlayTests.cs
+index 30da9c9..0148b3d 100644
+--- a/conclusion/Assets/Tests/PlayMode/HomePlayTests.cs
++++ b/conclusion/Assets/Tests/PlayMode/HomePlayTests.cs
+@@ -262,7 +262,7 @@ public class HomePlayTests : WirePlay
+         IEnumerator Wish(Action<BinaryWriter> fill) { yield return new WaitForSecondsRealtime(.12f); Tell(a,fill,"ask"); yield return new WaitForSecondsRealtime(.35f); }
+         Put(anna,host.land.Rest(middle));
+         yield return null;
+-        yield return Wish(w=>{ w.Write(Settle); w.Write((byte)3); });
++        yield return Wish(w=>{ w.Write(Settle); w.Write((ushort)3); });
+         Building Of(string id)=>host.Buildings.LastOrDefault(b=>b.Lot==3 && b.Rule.id==id);
+         anna.Bag.Take(Item.Wood,anna.Bag[Item.Wood]);
+         anna.Bag.Add(Item.Wood,10);
+diff --git a/conclusion/Assets/Tests/PlayMode/HomeRaidPlayTests.cs b/conclusion/Assets/Tests/PlayMode/HomeRaidPlayTests.cs
+index 70ae9ae..77c745a 100644
+--- a/conclusion/Assets/Tests/PlayMode/HomeRaidPlayTests.cs
++++ b/conclusion/Assets/Tests/PlayMode/HomeRaidPlayTests.cs
+@@ -39,7 +39,7 @@ public class HomeRaidPlayTests : WirePlay
+         yield return Until(()=>Man(id) && g.IsConnectedClient,10);
+         Put(Man(id),Middle(lot));
+         yield return null;
+-        Tell(g,w=>{ w.Write(Settle); w.Write((byte)lot); },"ask");
++        Tell(g,w=>{ w.Write(Settle); w.Write((ushort)lot); },"ask");
+         yield return Until(()=>Of(lot).Length==2,3);
+         Assert.AreEqual(2,Of(lot).Length);
+     }
+diff --git a/conclusion/Assets/Tests/PlayMode/KindredPlayTests.cs b/conclusion/Assets/Tests/PlayMode/KindredPlayTests.cs
+index d237d30..0f3556c 100644
+--- a/conclusion/Assets/Tests/PlayMode/KindredPlayTests.cs
++++ b/conclusion/Assets/Tests/PlayMode/KindredPlayTests.cs
+@@ -47,7 +47,7 @@ public class KindredPlayTests : WirePlay
+         Listen(g);
+         Put(Man(id),Middle(lot));
+         yield return null;
+-        yield return Wish(g,w=>{ w.Write(Settle); w.Write((byte)lot); });
++        yield return Wish(g,w=>{ w.Write(Settle); w.Write((ushort)lot); });
+         Assert.AreEqual(2,Of(lot).Length,note);
+         // Where they stand is not the matter of most tests.
+         yield return null;
+diff --git a/conclusion/Assets/Scripts/World/Net/Link.cs b/conclusion/Assets/Scripts/World/Net/Link.cs
+index 6bccb34..b432b0b 100644
+--- a/conclusion/Assets/Scripts/World/Net/Link.cs
++++ b/conclusion/Assets/Scripts/World/Net/Link.cs
+@@ -18,7 +18,7 @@ namespace Conclusion.World
+     [DefaultExecutionOrder(100)]
+     public sealed class Link : MonoBehaviour
+     {
+-        public const int Protocol=38, Most=8;
++        public const int Protocol=39, Most=8;
+         public const ushort Port=7777;
+         const int Limit=4<<20;
+         const string Strange="Гра не впізнала гостя", Other="У вас різні версії гри", Twice="Цей гравець уже тут", Full="Місць більше немає";
+@@ -302,7 +302,7 @@ namespace Conclusion.World
+                     Ask.Swing=>host.ServeSwing(m.who),
+                     Ask.Eat=>host.ServeEat(m.who),
+                     Ask.Wear=>host.ServeWear(m.who,r.ReadBoolean()),
+-                    Ask.Settle=>host.ServeSettle(m.who,r.ReadByte()),
++                    Ask.Settle=>host.ServeSettle(m.who,r.ReadUInt16()),
+                     Ask.Move=>host.ServeMove(m.who,(Item)r.ReadByte(),r.ReadBoolean(),r.ReadInt32()),
+                     Ask.Craft=>host.ServeCraft(m.who,r.ReadByte(),r.ReadByte()),
+                     Ask.Handmade=>host.ServeHandmade(m.who,r.ReadByte(),r.ReadByte()),
+@@ -868,7 +868,7 @@ namespace Conclusion.World
+         internal void AskRelease(Vector3 way) => Beg(w=>{ w.Write((byte)Ask.Release); Look.Put(w,way); });
+         internal void AskSwing() => Beg(w=>w.Write((byte)Ask.Swing));
+         internal void AskEat() => Beg(w=>w.Write((byte)Ask.Eat));
+-        internal void AskSettle(int lot) => Beg(w=>{ w.Write((byte)Ask.Settle); w.Write((byte)lot); });
++        internal void AskSettle(int lot) => Beg(w=>{ w.Write((byte)Ask.Settle); w.Write(checked((ushort)lot)); });
+         internal void AskMove(Item item,bool deposit,int n) => Beg(w=>{ w.Write((byte)Ask.Move); w.Write((byte)item); w.Write(deposit); w.Write(n); });
+         internal void AskHandmade(int index,int n) => Beg(w=>{ w.Write((byte)Ask.Handmade); w.Write((byte)index); w.Write((byte)n); });
+         internal void AskCraft(int index,int n) => Beg(w=>{ w.Write((byte)Ask.Craft); w.Write((byte)index); w.Write((byte)n); });
+diff --git a/conclusion/Assets/Scripts/World/Net/Look.cs b/conclusion/Assets/Scripts/World/Net/Look.cs
+index 24dd555..842f380 100644
+--- a/conclusion/Assets/Scripts/World/Net/Look.cs
++++ b/conclusion/Assets/Scripts/World/Net/Look.cs
+@@ -52,10 +52,10 @@ namespace Conclusion.World
+             if(l.motion>(byte)VillagerPose.Motion.Read || l.tool>=Tools.Length || l.item>(byte)Item.Count) throw new InvalidDataException();
+             return l;
+         }
+-        // An animal has only a place and a turn. A centimetre is fine enough for it.
++        // An animal has only a place and a turn. Use a fixed-width position.
+         public const int Small=8;
+-        // A short holds 327 metres of centimetres, the land goes on to 440.
+-        const float Fine=74;
++        // Cover both edges of the 2 km map with room beyond the shore.
++        const float Fine=30;
+         public void WritePlace(BinaryWriter w)
+         {
+             foreach(float v in new[]{at.x,at.y,at.z}) w.Write((short)Mathf.Clamp(Mathf.RoundToInt(v*Fine),short.MinValue,short.MaxValue));

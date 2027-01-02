@@ -1,0 +1,1 @@
+{"name":"Conclusion.World","references":["Unity.AI.Navigation","Unity.InputSystem","Conclusion.NPC.Brain","Conclusion.NPC.Needs","Unity.Netcode.Runtime","Unity.Collections","Unity.RenderPipelines.Universal.Runtime","Unity.RenderPipelines.Core.Runtime"]}
